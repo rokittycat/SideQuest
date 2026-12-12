@@ -12,7 +12,7 @@ import type { LiveState, Quest, QuestOffer } from '../lib/types'
 import { ZONES, ZONE_BY_ID, walkMinutes } from '../lib/zones'
 import { getState, update as updateGame } from './store'
 
-const KEY = 'questline:partner:v2'
+const KEY = 'questline:partner:v3'
 const COOLDOWN_MS = 3 * 60_000
 const LAUNCH_MS = 24 * 3_600_000
 const HISTORY_MIN = 30
@@ -171,7 +171,13 @@ function launchOrPause(d: PartnerState, game: LiveState) {
         nearFills: near(c.stand_id).filter((z) => z.id !== source.id).map((z) => fillOf(game, z.id)),
         emergency: !!game.emergency,
       })
-      if (ok && !q) {
+      // relaunching reopens the same record, so the list does not grow however often the crowd moves
+      const paused = ok && !q
+        ? game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === source.id && x.status !== 'approved')
+        : undefined
+      if (paused) {
+        Object.assign(paused, { status: 'approved', closed_at: null, closed_reason: null, expires_at: now + LAUNCH_MS })
+      } else if (ok && !q) {
         game.quests.push({
           quest_id: uuid(), from_zone: source.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
           partner: { name: c.partner_name, demo: c.demo, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },

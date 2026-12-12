@@ -34,7 +34,7 @@ function bareCaseInIf(body) {
 
 function shadowedAliases(body) {
   const vars = variables(body)
-  return [...body.matchAll(/\b(?:from|join|update)\b(?=\s+(?:only\s+)?[a-z_]+\s+(?:as\s+)?([a-z_][a-z0-9_]*)\b)/gi)]
+  return [...body.matchAll(/\b(?:from|join|update)\b(?=\s+(?:only\s+)?[a-z_]+(?:\((?:[^()]|\([^()]*\))*\))?\s+(?:as\s+)?([a-z_][a-z0-9_]*)\b)/gi)]
     .map((m) => m[1].toLowerCase())
     .filter((alias) => !KEYWORDS.has(alias) && vars.has(alias))
     .map((alias) => `table alias "${alias}" is also a variable: the column reference becomes ambiguous`)

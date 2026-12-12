@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { frameAround, rotatePoint } from '../lib/mapFrame'
+import { frameAround, pickZone, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Zone } from '../lib/types'
 import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneLevel } from '../lib/zones'
 
@@ -65,7 +65,7 @@ function zoneAt(e: React.MouseEvent<SVGGElement>, fallback: string, zones: Zone[
   // detail 0: activated by assistive technology, so there is no real pointer position
   if (!matrix || e.detail === 0) return fallback
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
-  return zones.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)).id
+  return pickZone(p, zones)
 }
 
 function labelProps(z: Zone) {
@@ -102,7 +102,10 @@ export default function SiteMap({
   }, [])
 
   const { x0, y0, x1, y1 } = MAP_BOUNDS
-  const routes = state.quests.filter((q) => q.status === 'approved')
+  // Crowd quests always; partner quests only the one the fan accepted, or the map fills with arrows.
+  const routes = state.quests
+    .filter((q) => q.status === 'approved' && (!q.campaign_id || highlightZones.includes(q.to_zone)))
+    .filter((q, i, all) => !q.campaign_id || all.findIndex((x) => x.to_zone === q.to_zone) === i)
   // Zone positions are turned here, not with an SVG transform, so text stays upright.
   const zones: Zone[] = ZONES.map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
   const zoneById = Object.fromEntries(zones.map((z) => [z.id, z]))

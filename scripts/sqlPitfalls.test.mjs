@@ -16,7 +16,7 @@ test('a case expression in an if condition needs parentheses', () => {
 })
 
 test('a table alias must not reuse a variable name', () => {
-  for (const sql of ['select c.id into n from campaigns c;', 'update quests q set x = 1;', 'select 1 from a join quests as q on true;']) {
+  for (const sql of ['select c.id into n from campaigns c;', 'update quests q set x = 1;', 'select 1 from a join quests as q on true;', 'select 1 from near(e.id) n where true;']) {
     assert.match(sqlPitfalls(fn('c campaigns; q quests; n int;', sql)).join(), /alias/, sql)
   }
   assert.deepEqual(sqlPitfalls(fn('c campaigns; n int;', 'select k.id into n from campaigns k; for c in select * from campaigns loop end loop;')), [])

@@ -60,7 +60,7 @@ const launched = async () => {
 beforeEach(() => {
   store.clear()
   resetPartner()
-  store.set('questline:partner:v2', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
+  store.set('questline:partner:v3', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
   game.resetState()
   game.update((d) => void (d.zones[stand.id].fill = 0.3)) // room at the stand
 })
@@ -162,7 +162,7 @@ test('partners see hidden small counts and crowd patterns for their own stand on
 })
 
 test('corrupt storage does not crash', async () => {
-  store.set('questline:partner:v2', '{"campaigns":null}')
+  store.set('questline:partner:v3', '{"campaigns":null}')
   assert.ok(Array.isArray(await p.partnerCampaigns(stand.id)))
 })
 
@@ -190,9 +190,9 @@ test('no completion once the fan is no longer eligible', async () => {
 })
 
 const capTo = (n) => {
-  const d = JSON.parse(store.get('questline:partner:v2'))
+  const d = JSON.parse(store.get('questline:partner:v3'))
   d.campaigns[0].cap = n
-  store.set('questline:partner:v2', JSON.stringify(d))
+  store.set('questline:partner:v3', JSON.stringify(d))
 }
 const accepted = async (band) => {
   const r = tapAt(band, HOT)
@@ -320,4 +320,27 @@ test('simulated fans are offered quests, and only some arrive', async () => {
   assert.ok(of('completed') > 0, 'some arrive')
   assert.ok(of('accepted') > 0, 'some never do')
   assert.ok(state().quests.find((q) => q.campaign_id).partner.demo)
+})
+
+test('pausing and relaunching reuses the same quest record', async () => {
+  await launched()
+  const id = open()[0].quest_id
+  const total = () => game.getState().quests.length
+  const before = total()
+  for (let i = 0; i < 20; i++) {
+    flag('none')
+    await p.tick('t')
+    flag('bottleneck')
+    await p.tick('t')
+  }
+  assert.equal(total(), before)
+  assert.equal(open()[0].quest_id, id)
+})
+
+test('arriving at a crowded brand stand still completes', async () => {
+  await fan('a')
+  await launched()
+  rules.questAccept(tapAt('a', HOT).offer_id, 'a')
+  set(stand.id, { fill: 0.95 })
+  assert.equal(tapAt('a', stand.id).result, 'quest_complete')
 })

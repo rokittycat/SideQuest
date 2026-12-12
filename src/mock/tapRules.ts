@@ -116,7 +116,8 @@ export function tap(event: TapEvent): TapReply {
         accepted.state = 'expired'
         return finish(d, event, ok('ran_out'))
       }
-      if (zs.fill >= DENSITY_CAP) {
+      // the density rule is for sending people: a fan at a brand stand is already there
+      if (!quest.campaign_id && zs.fill >= DENSITY_CAP) {
         return finish(d, event, ok('reward_pending_zone_full'))
       }
       accepted.state = 'completed'
