@@ -6,4 +6,3 @@
 .map .route-start { stroke: var(--accent); }
 .map .route-end { fill: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .map .route-flow { animation: none; } }
-.map .map2d-heat { opacity: .72; }
