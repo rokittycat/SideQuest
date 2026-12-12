@@ -183,6 +183,7 @@ export interface LiveState {
   history: HistoryPoint[]
   impact: { people_moved: number; queue_min_saved: number }
   emergency: string | null
+  outdated?: boolean // the database knows fewer places than the app: it needs the latest migrations
   tap_log: TapLogEntry[] // mock only
 }
 

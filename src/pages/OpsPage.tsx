@@ -150,6 +150,13 @@ function OpsConsole() {
         )}
       </header>
 
+      {state.outdated && (
+        <div role="alert" className="mt-4 rounded-xl border border-warn p-3 text-sm text-warn">
+          The database is behind the app: places are missing, so their numbers show as empty. Run{' '}
+          <code className="font-mono">npm run db:update</code>, then Reset.
+        </div>
+      )}
+
       {state.emergency && (
         <div role="alert" className="mt-4 rounded-xl bg-bad p-3 font-bold text-night">
           ⚠ Emergency broadcast live on every screen: {state.emergency}

@@ -2,9 +2,10 @@
 // State lives in localStorage and changes are broadcast to every open tab
 // (/tap, /ops, /led) on the same machine. Use Supabase for multi-device.
 import type { LiveState, ZoneState } from '../lib/types'
+import { withAllZones } from '../lib/zoneStates'
 import { SCENARIO, ZONES } from '../lib/zones'
 
-const KEY = 'questline:state:v4'
+const KEY = 'questline:state:v5'
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
@@ -49,7 +50,10 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(C
 function load(): LiveState {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as LiveState
+    if (raw) {
+      const saved = JSON.parse(raw) as LiveState
+      return { ...saved, zones: withAllZones(saved.zones).zones }
+    }
   } catch {
     // corrupted state: fall through to a fresh one
   }

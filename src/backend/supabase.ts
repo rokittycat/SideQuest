@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { BAND_KEY } from '../lib/band'
 import { PASSCODE_KEY, getSupabase } from '../lib/supabase'
+import { withAllZones } from '../lib/zoneStates'
 import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
 import { supabasePartner } from './partnerSupabase'
@@ -52,7 +53,7 @@ function fromSnapshot(s: any): LiveState {
   return {
     sim: s.sim,
     host: s.host ? { tab_id: s.host.tab_id, heartbeat: Date.now() - s.host.age_ms } : null,
-    zones: s.zones,
+    ...withAllZones(s.zones),
     quests: s.quests.map(shiftQuest),
     offers: s.offers.map(shiftOffer),
     bands: Object.fromEntries(
