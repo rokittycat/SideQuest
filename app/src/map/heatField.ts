@@ -20,12 +20,3 @@ export function heatTemplate(walk: WalkGrid, box: Box, cell = 4): Field {
 /** A field to fill this tick: the template's shape and mask, its own zeroed values. */
 export const freshField = (t: Field): Field => ({ ...t, values: new Float32Array(t.w * t.h) })
 
-/** Fades values to 0 over the outer `metres` of the field, so the crop never shows as an edge. */
-export function fadeEdges(f: Field, metres: number): Field {
-  const n = Math.max(1, Math.round(metres / f.cell))
-  for (let r = 0; r < f.h; r++) for (let c = 0; c < f.w; c++) {
-    const d = Math.min(r, c, f.h - 1 - r, f.w - 1 - c)
-    if (d < n) f.values[r * f.w + c] *= d / n
-  }
-  return f
-}

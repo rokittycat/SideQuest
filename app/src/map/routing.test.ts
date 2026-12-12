@@ -133,7 +133,7 @@ describe('routeTo on open ground', () => {
 
   it('does not cut back into a crowd the A* walked around', () => {
     const f: Field = { w: 30, h: 20, cell: 4, x0: 0, y0: 0, mask: new Uint8Array(600).fill(1), values: new Float32Array(600) }
-    for (let r = 4; r <= 15; r++) for (let c = 13; c <= 16; c++) f.values[r * 30 + c] = 4
+    for (let r = 6; r <= 13; r++) for (let c = 13; c <= 16; c++) f.values[r * 30 + c] = 4 // y 24..56: going round adds < 20%
     const a: [number, number] = [20, 40], b: [number, number] = [100, 40]
     const r = open.routeTo(a, b, f)!
     const dense = r.path.some(([x, y], k) => {
@@ -158,15 +158,57 @@ describe('walkMinutes', () => {
 describe('routeTo with a crowd field that does not start at the grid origin', () => {
   it('reads the crowd from where the field really is', () => {
     const g: WalkGrid = { w: 60, h: 40, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(60 * 40).fill(WALK) }
-    // Field covers x 40..80, y 0..80 only; a dense band across it at x 48..72 except a gap at y 72..80.
+    // Field covers x 40..80, y 0..80 only; a dense band across it at x 48..72 from y 0 to 60.
     const f: Field = { w: 10, h: 20, cell: 4, x0: 40, y0: 0, mask: new Uint8Array(200).fill(1), values: new Float32Array(200) }
-    for (let r = 0; r < 18; r++) for (let c = 2; c <= 7; c++) f.values[r * 10 + c] = 4
-    const r = createRouter(ed, g).routeTo([20, 20], [100, 20], f)!
+    for (let r = 0; r < 15; r++) for (let c = 2; c <= 7; c++) f.values[r * 10 + c] = 4
+    const r = createRouter(ed, g).routeTo([20, 50], [100, 50], f)!
     const throughWall = r.path.some(([x, y], k) => k > 0 && (() => {
       const [px, py] = r.path[k - 1]
-      for (let s = 0; s <= 50; s++) { const xx = px + (x - px) * s / 50, yy = py + (y - py) * s / 50; if (xx >= 48 && xx < 72 && yy < 72) return true }
+      for (let s = 0; s <= 50; s++) { const xx = px + (x - px) * s / 50, yy = py + (y - py) * s / 50; if (xx >= 48 && xx < 72 && yy < 60) return true }
       return false
     })())
     expect(throughWall).toBe(false)
+  })
+})
+
+describe('paved walkways', () => {
+  // 40 x 80 m of grass with a paved path along three sides (x < 4, y < 4, x >= 36 m); w x h cells of 2 m.
+  const lawn = (w: number, h: number) => {
+    const g: WalkGrid = { w, h, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(w * h).fill(WALK) }
+    const code = new Uint8Array(w * h).fill(2), cost = new Float32Array(w * h).fill(2.5)
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (c < 2 || r < 2 || c >= w - 2) { code[r * w + c] = 0; cost[r * w + c] = 1 }
+    return { g, surface: { code, cost } }
+  }
+  const onPaved = (s: { code: Uint8Array }, g: WalkGrid, path: [number, number][]) => {
+    let p = 0, t = 0
+    for (let k = 1; k < path.length; k++) {
+      const [ax, ay] = path[k - 1], [bx, by] = path[k], L = Math.hypot(bx - ax, by - ay), m = Math.max(1, Math.ceil(L / 0.5))
+      for (let j = 0; j < m; j++) { const q = (j + 0.5) / m; t += L / m; if (s.code[idx(g, ax + (bx - ax) * q, ay + (by - ay) * q)] === 0) p += L / m }
+    }
+    return p / t
+  }
+
+  it('walks round on the path when that is not much longer than crossing the lawn', () => {
+    const { g, surface } = lawn(60, 40) // 120 x 80 m; across the lawn 116 m, round 40 + 116 + 40
+    const r = createRouter(ed, g, undefined, surface).routeTo([2, 40], [118, 40])!
+    expect(onPaved(surface, g, r.path)).toBeGreaterThan(0.95)
+  })
+
+  it('cuts across the grass when the path is far longer', () => {
+    const { g, surface } = lawn(20, 40) // 40 x 80 m; across 36 m, round 76 + 36 + 76 = 188 m
+    const r = createRouter(ed, g, undefined, surface).routeTo([2, 76], [38, 76])!
+    expect(r.metres).toBeLessThan(60)
+  })
+})
+
+describe('crowd avoidance stays light', () => {
+  it('never makes the walk more than 20% longer than the plain route', () => {
+    const g: WalkGrid = { w: 60, h: 40, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(60 * 40).fill(WALK) }
+    // A dense band from y 0 to 72 at x 52..68: going round it would add ~70%.
+    const f: Field = { w: 30, h: 20, cell: 4, x0: 0, y0: 0, mask: new Uint8Array(600).fill(1), values: new Float32Array(600) }
+    for (let r = 0; r < 18; r++) for (let c = 13; c <= 16; c++) f.values[r * 30 + c] = 4
+    const rt = createRouter(ed, g)
+    const plain = rt.routeTo([20, 20], [100, 20])!, crowded = rt.routeTo([20, 20], [100, 20], f)!
+    expect(crowded.metres).toBeLessThanOrEqual(plain.metres * 1.2 + 1e-6)
   })
 })
