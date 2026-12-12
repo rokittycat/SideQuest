@@ -21,8 +21,9 @@ function step(d: LiveState, dtSimMin: number) {
   for (const q of d.quests) {
     if (q.status === 'proposed' && now > q.expires_at) {
       closeQuest(d, q, 'closed_expired', 'approval expired (2 min)')
-    } else if (q.status === 'approved') {
-      if ((d.zones[q.to_zone]?.fill ?? 0) >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${zoneName(q.to_zone)} is full now`, 'warn')
+    } else if (q.status === 'approved' && !q.campaign_id) {
+      // partner quests are launched and paused by the partner tick
+      if (d.zones[q.to_zone].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${zoneName(q.to_zone)} is full now`, 'warn')
       else if (q.accepts >= q.cap) closeQuest(d, q, 'closed_full', 'cap reached', 'warn')
       else if (now > q.expires_at) closeQuest(d, q, 'closed_expired', 'time window ended')
     }

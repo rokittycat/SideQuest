@@ -25,11 +25,11 @@ const { nearZones } = await load('/src/lib/partnerRules.ts')
 const { ledQuests } = await load('/src/lib/ledQuests.ts')
 
 const HOT = 'ursus-beer-station'
-// a stand that is not a game zone, a short walk from the hot bar, away from the full main stage
+// a brand a short walk from the hot bar, away from the full main stage
 const [partnerName, stand] = PARTNERS.flatMap((x) => x.stands.map((s) => [x.name, s])).find(
   ([, s]) =>
-    !ZONE_BY_ID[s.id] && Math.hypot(s.x - ZONE_BY_ID[HOT].x, s.y - ZONE_BY_ID[HOT].y) <= 300 &&
-    nearZones(s, ZONES).length > 0 && nearZones(s, ZONES).every((z) => z.id !== 'center-stage'),
+    Math.hypot(s.x - ZONE_BY_ID[HOT].x, s.y - ZONE_BY_ID[HOT].y) <= 300 &&
+    nearZones(s, ZONES.filter((z) => z.kind !== 'stand')).every((z) => z.id !== 'center-stage'),
 )
 
 const text = (title, disclaimer = '') => ({ title, body: 'Come by.', disclaimer })
@@ -60,6 +60,7 @@ beforeEach(() => {
   store.clear()
   resetPartner()
   game.resetState()
+  game.update((d) => void (d.zones[stand.id].fill = 0.3)) // room at the stand
 })
 
 test('no wording filter, shape still checked, approve once', async () => {
@@ -164,8 +165,7 @@ test('corrupt storage does not crash', async () => {
 })
 
 test('a stage cannot be a partner stand', async () => {
-  const name = PARTNERS.find((x) => x.stands.some((s) => s.id === 'the-fool')).name
-  assert.equal((await p.submit('x', brief({ partner_name: name, stand_id: 'the-fool' }))).result, 'rejected')
+  assert.equal((await p.submit('x', brief({ partner_name: 'The Fool', stand_id: 'the-fool' }))).result, 'rejected')
 })
 
 test('the pop-up is near the crowded bar, never in a no-quest zone', async () => {
@@ -207,4 +207,34 @@ test('the LED wall always shows crowd quests and rotates partner ones', () => {
   assert.deepEqual(at(0), ['c1', 'p1'])
   assert.deepEqual(at(10_000), ['c1', 'p2'])
   assert.equal(ledQuests(all.slice(0, 4), 0).length, 2)
+})
+
+const set = (id, patch) => game.update((d) => void Object.assign(d.zones[id], patch))
+
+test('brand crowds rise and fall', () => {
+  const wave = { base: 0.6, amp: 0.33, period_min: 12, phase: 0 }
+  assert.equal(engine.brandFill(wave, 0), 0.6)
+  assert.ok(engine.brandFill(wave, 3) > 0.9 && engine.brandFill(wave, 9) < 0.3)
+})
+
+test('a crowded brand launches another brand, a stage never does', async () => {
+  await live()
+  const source = PARTNERS.flatMap((x) => x.stands).find((s) => s.id !== stand.id && walkMinutes(s.id, stand.id) <= 5)
+  set(source.id, { fill: 0.85 })
+  set('center-stage', { fill: 0.99 })
+  set(stand.id, { fill: 0.5 })
+  await p.tick('t')
+  assert.ok(open().some((q) => q.from_zone === source.id))
+  assert.ok(!open().some((q) => q.from_zone === 'center-stage'))
+})
+
+test('launched quests hold between 70% and 80%, and the crowd engine leaves them alone', async () => {
+  await launched()
+  set(HOT, { flag: 'none', wait_min: 1, fill: 0.72 })
+  set(stand.id, { fill: 0.65 })
+  await p.tick('t')
+  assert.equal(open().length, 1)
+  set(HOT, { fill: 0.6 })
+  await p.tick('t')
+  assert.equal(open().length, 0)
 })

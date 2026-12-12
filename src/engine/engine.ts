@@ -3,7 +3,7 @@
 //   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
 //   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
-import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
+import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
 import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
 
 export const AGENTS_PER_SIM_MIN = 60
@@ -20,6 +20,9 @@ const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // min
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed) * amp
+
+/** A brand's simulated crowd at minute t of the night. */
+export const brandFill = (w: Wave, t: number) => clamp(w.base + w.amp * Math.sin((2 * Math.PI * t) / w.period_min + w.phase), 0, 1)
 
 export interface Proposal {
   from_zone: string
@@ -101,6 +104,9 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     } else if (z.kind === 'bar') {
       s.wait_min = 6 + Math.min(3, afterHeadliner * 0.4) + wobble(t, i, 0.6)
       s.fill = clamp(s.wait_min / 22, 0.1, 1)
+    } else if (z.wave) {
+      s.fill = brandFill(z.wave, t)
+      s.wait_min = 1
     } else if (z.idle_fill != null) {
       // Nothing on: a few people around, unaffected by the headliner ending elsewhere
       s.fill = clamp(z.idle_fill + wobble(t, i, 0.005), 0, 1)

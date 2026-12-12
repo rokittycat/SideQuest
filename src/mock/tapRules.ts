@@ -2,7 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
-import { capOf, isStand, mayTake, partnerOffer, stillFits } from './partner'
+import { capOf, mayTake, partnerOffer, stillFits } from './partner'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -62,8 +62,7 @@ export function tap(event: TapEvent): TapReply {
     if (!event.event_id || !event.band_id || !event.zone_id || !event.type || !event.source || !Number.isFinite(event.ts)) {
       return reject('bad_request')
     }
-    // a partner stand is a tap point for its quest only: no crowd numbers, never a quest of its own
-    const zone = ZONE_BY_ID[event.zone_id] ?? (isStand(event.zone_id) ? { quest_allowed: false } : undefined)
+    const zone = ZONE_BY_ID[event.zone_id]
     if (!zone) return reject('unknown_zone')
 
     // 3. de-duplicate: the stored reply again, never re-running the rules
@@ -86,14 +85,14 @@ export function tap(event: TapEvent): TapReply {
     const band = ensureBand(d, event.band_id)
     const zs = d.zones[event.zone_id]
     if (event.source !== 'sim') {
-      if (zs) zs.audience_taps += 1
+      zs.audience_taps += 1
       band.last_tap = { zone_id: event.zone_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, zone_id: event.zone_id, ts: now }].slice(-MAX_AUDIENCE)
     }
     const ok = (note?: string): TapReply => ({
       result: 'ok',
       tap_id,
-      zone: { zone_id: event.zone_id, wait_min: Math.round(zs?.wait_min ?? 0) },
+      zone: { zone_id: event.zone_id, wait_min: Math.round(zs.wait_min) },
       ...(note ? { note } : {}),
     })
 
@@ -113,7 +112,7 @@ export function tap(event: TapEvent): TapReply {
         accepted.state = 'expired'
         return finish(d, event, ok())
       }
-      if ((zs?.fill ?? 0) >= DENSITY_CAP) {
+      if (zs.fill >= DENSITY_CAP) {
         return finish(d, event, ok('reward_pending_zone_full'))
       }
       accepted.state = 'completed'

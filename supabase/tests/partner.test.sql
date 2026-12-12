@@ -22,11 +22,11 @@ begin
   perform ops_reset(pass);
   select hot_bar_zone, quiet_zone into hot, quiet from scenario where id = 1;
   -- a stand that is not a game zone, a short walk from the hot bar, with room around it
-  select e.* into stand from entities e
-   where not exists (select 1 from zones z where z.zone_id = e.public_id)
-     and partner_walk_min(hot, e.public_id) <= 5
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
      and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
    order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
   assert stand.public_id is not null, 'found a stand to test with';
 
   brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
@@ -128,7 +128,7 @@ begin
 
   -- ---- reset removes stands and keeps the game zones
   perform ops_reset(pass);
-  assert (select count(*) from zones) = 11 and not exists (select 1 from campaigns) and not exists (select 1 from zone_history);
+  assert (select count(*) from zones) = 26 and not exists (select 1 from campaigns) and not exists (select 1 from zone_history);
 
   set local role anon;
   begin perform 1 from campaigns; assert false, 'anon campaigns'; exception when insufficient_privilege then null; end;
@@ -147,11 +147,11 @@ declare
 begin
   perform ops_reset(pass);
   select hot_bar_zone into hot from scenario where id = 1;
-  select e.* into stand from entities e
-   where not exists (select 1 from zones z where z.zone_id = e.public_id)
-     and partner_walk_min(hot, e.public_id) <= 5
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
      and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
    order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
   brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
     'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
       'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
@@ -201,6 +201,51 @@ begin
   update campaigns set status = 'live', cap = 1 where campaign_id = cid;
   perform partner_tick(pass, 'tabA');
   assert (select status from campaigns where campaign_id = cid) = 'closed', 'cap reached ends it';
+end $$;
+
+-- ---- crowded places (0011)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; other_stand text; brief jsonb; cid uuid; n int; alerts_before int;
+  partner text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
+   order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  select zone_id into other_stand from zones where kind = 'stand' and zone_id <> stand.public_id
+     and partner_walk_min(zone_id, stand.public_id) <= 5 limit 1;
+  brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '[]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+  cid := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  assert ops_claim_host(pass, 'tabA', true);
+  update zone_state set occupancy = (select capacity * 0.85 from zones where zone_id = other_stand) where zone_id = other_stand;
+  update zone_state set occupancy = (select capacity * 0.5 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'a crowded brand launches';
+  assert not exists (select 1 from quests where campaign_id = cid and from_zone = 'center-stage'), 'a stage never does';
+  update zone_state set occupancy = (select capacity * 0.72 from zones where zone_id = other_stand) where zone_id = other_stand;
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'holds above 70%';
+  select count(*) into alerts_before from alerts;
+  update zone_state set occupancy = (select capacity * 0.6 from zones where zone_id = other_stand) where zone_id = other_stand;
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'pauses below 70%';
+  assert (select count(*) from alerts) = alerts_before, 'a pause raises no alert';
+  -- many partner launches do not push anything out of the snapshot
+  for n in 1..40 loop
+    insert into quests (from_zone, to_zone, campaign_id, title, body, window_min, cap, status, risk_tier, expires_at)
+    values (hot, stand.public_id, cid, 'x', 'x', 5, 100000, 'approved', 'low', now() + interval '1 day');
+  end loop;
+  insert into quests (from_zone, to_zone, title, body, window_min, cap, status, risk_tier, expires_at, created_at)
+  values (hot, 'aryo-gaming', 'crowd', 'x', 5, 100, 'approved', 'medium', now() + interval '1 hour', now() - interval '1 hour');
+  assert exists (select 1 from jsonb_array_elements(public_snapshot(null) -> 'quests') q where q ->> 'title' = 'crowd'), 'crowd quest stays visible';
 end $$;
 
 rollback;

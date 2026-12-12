@@ -18,7 +18,8 @@ test('frameAround adds padding on each side', () => {
 })
 
 test('/tap view: main stage on top, taller than wide', () => {
-  const pts = zones.zones.map((z) => ({ id: z.id, ...rotatePoint(z, TAP_ROTATION) }))
+  // game places only: a brand may sit beyond the stage
+  const pts = zones.zones.filter((z) => z.kind !== 'stand').map((z) => ({ id: z.id, ...rotatePoint(z, TAP_ROTATION) }))
   const top = pts.reduce((a, b) => (b.y < a.y ? b : a))
   assert.equal(top.id, 'center-stage')
   const f = frameAround(pts, { top: 0, right: 0, bottom: 0, left: 0 })

@@ -2,7 +2,7 @@
 import type { OpsCampaignView, PartnerBackend, Popup } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import {
-  ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, makeEstimate, nearZones,
+  ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearZones,
   showCount, syntheticAudience, validateBrief, validateProfile,
   type Campaign, type CampaignBrief, type ConsentEntry, type Profile, type SwitchName,
 } from '../lib/partnerRules'
@@ -49,10 +49,9 @@ function update<T>(fn: (d: PartnerState) => T): T {
 
 export const resetPartner = () => localStorage.removeItem(KEY)
 
-/** A stand is a tap point once one of its activations has been approved. */
-export const isStand = (zone_id: string) => !!STAND_BY_ID[zone_id] && load().campaigns.some((c) => c.stand_id === zone_id && c.approved_at)
-
-const near = (stand_id: string) => (STAND_BY_ID[stand_id] ? nearZones(STAND_BY_ID[stand_id], ZONES) : [])
+// game places around a stand; other brands do not count
+const GAME_ZONES = ZONES.filter((z) => z.kind !== 'stand')
+const near = (stand_id: string) => (STAND_BY_ID[stand_id] ? nearZones(STAND_BY_ID[stand_id], GAME_ZONES) : [])
 
 function lastZone(game: LiveState, band_id: string) {
   const last = game.bands[band_id]?.last_tap
@@ -138,16 +137,17 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       for (const q of game.quests) if (q.campaign_id === c.campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'cap reached')
       continue
     }
-    for (const bar of ZONES.filter((z) => z.kind === 'bar' && z.quest_allowed && z.id !== c.stand_id)) {
-      const walk = walkMinutes(bar.id, c.stand_id)
-      const ok = ZONE_BY_ID[c.stand_id]?.quest_allowed !== false && canLaunch({
-        flag: game.zones[bar.id].flag, walkMin: walk,
-        nearFills: near(c.stand_id).map((z) => fillOf(game, z.id)), emergency: !!game.emergency,
+    for (const source of ZONES.filter((z) => z.quest_allowed && z.id !== c.stand_id)) {
+      const walk = walkMinutes(source.id, c.stand_id)
+      const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === source.id && x.status === 'approved')
+      const ok = canLaunch({
+        crowded: isCrowded(game.zones[source.id], !!q), walkMin: walk, standFill: fillOf(game, c.stand_id), live: !!q,
+        nearFills: near(c.stand_id).filter((z) => z.id !== source.id).map((z) => fillOf(game, z.id)),
+        emergency: !!game.emergency,
       })
-      const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === bar.id && x.status === 'approved')
       if (ok && !q) {
         game.quests.push({
-          quest_id: uuid(), from_zone: bar.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
+          quest_id: uuid(), from_zone: source.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
           partner: { name: c.partner_name, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
           title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
           window_min: Math.ceil(walk * 1.5) + 2, cap: c.cap - taken, accepts: 0, completed: 0, declined: 0,

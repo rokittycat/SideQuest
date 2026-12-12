@@ -14,7 +14,7 @@ export interface TapEvent {
   source: TapSource
 }
 
-export type ZoneKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest'
+export type ZoneKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest' | 'stand'
 
 export interface Wave {
   base: number

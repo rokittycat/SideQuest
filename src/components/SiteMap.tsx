@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { frameAround, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Zone } from '../lib/types'
-import { LEVEL_COLOR, MAP_BOUNDS, STANDS, ZONES, zoneLevel } from '../lib/zones'
+import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneLevel } from '../lib/zones'
 
 interface Props {
   state: LiveState
@@ -9,8 +9,6 @@ interface Props {
   showAudience?: boolean
   ownBand?: string
   highlightZones?: string[]
-  /** Partner stands to show as extra tap points (those that are not already game zones). */
-  stands?: string[]
   onZoneTap?: (zone_id: string) => void
   className?: string
   /** Turns the map (degrees, clockwise) and frames it around the zones. Labels stay upright. */
@@ -89,7 +87,6 @@ export default function SiteMap({
   showAudience = false,
   ownBand,
   highlightZones = [],
-  stands = [],
   onZoneTap,
   className = '',
   rotate = 0,
@@ -107,10 +104,7 @@ export default function SiteMap({
   const { x0, y0, x1, y1 } = MAP_BOUNDS
   const routes = state.quests.filter((q) => q.status === 'approved')
   // Zone positions are turned here, not with an SVG transform, so text stays upright.
-  const standZones = stands
-    .filter((id) => STANDS[id] && !ZONES.some((z) => z.id === id))
-    .map((id) => ({ ...STANDS[id], id, short: STANDS[id].name, kind: 'stand', label: 'below' }) as unknown as Zone)
-  const zones: Zone[] = [...ZONES, ...standZones].map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
+  const zones: Zone[] = ZONES.map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
   const zoneById = Object.fromEntries(zones.map((z) => [z.id, z]))
   const view = rotate
     ? frameAround(zones, FRAME_PAD)
@@ -185,9 +179,12 @@ export default function SiteMap({
         const level = zoneLevel(s)
         const flagged = s?.flag === 'bottleneck'
         const highlighted = highlightZones.includes(z.id)
+        // brands are small unlabelled dots until a quest points at them, so 26 places fit on a phone
+        const minor = z.kind === 'stand' && !highlighted
+        const radius = minor ? 5 : R
         const lp = labelProps(z)
         const metric =
-          !s ? 'tap here' : z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+          z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
         return (
           <g
             key={z.id}
@@ -206,46 +203,50 @@ export default function SiteMap({
             aria-label={onZoneTap ? `Tap ${z.name}, ${metric}` : undefined}
             className={onZoneTap ? 'zone-btn cursor-pointer' : undefined}
           >
-            {onZoneTap && <circle cx={z.x} cy={z.y} r={HIT_R} fill="transparent" />}
+            {onZoneTap && <circle cx={z.x} cy={z.y} r={minor ? HIT_R / 2 : HIT_R} fill="transparent" />}
             {highlighted && (
               <circle cx={z.x} cy={z.y} r={R + 7} fill="none" strokeWidth="3" className="flag-pulse" style={{ stroke: 'var(--color-hot)' }} />
             )}
             <circle
               cx={z.x}
               cy={z.y}
-              r={R}
+              r={radius}
               fillOpacity={0.3 + (s?.fill ?? 0) * 0.5}
               strokeWidth={flagged ? 3 : 1.8}
               className={`zone-dot ${flagged ? 'flag-pulse' : ''}`}
               style={{ fill: LEVEL_COLOR[level], stroke: LEVEL_COLOR[level] }}
             />
-            <text
-              x={lp.x}
-              y={lp.y}
-              textAnchor={lp.anchor}
-              fontSize="11"
-              fontWeight="700"
-              fill="#fff"
-              strokeWidth="3"
-              paintOrder="stroke"
-              pointerEvents="none"
-              style={{ stroke: 'var(--color-night)' }}
-            >
-              {z.short}
-            </text>
-            <text
-              x={lp.x}
-              y={lp.y + 10}
-              textAnchor={lp.anchor}
-              fontSize="9.5"
-              fill="#d6d3f0"
-              strokeWidth="3"
-              paintOrder="stroke"
-              pointerEvents="none"
-              style={{ stroke: 'var(--color-night)' }}
-            >
-              {metric}
-            </text>
+            {!minor && (
+              <>
+                <text
+                  x={lp.x}
+                  y={lp.y}
+                  textAnchor={lp.anchor}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="#fff"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--color-night)' }}
+                >
+                  {z.short}
+                </text>
+                <text
+                  x={lp.x}
+                  y={lp.y + 10}
+                  textAnchor={lp.anchor}
+                  fontSize="9.5"
+                  fill="#d6d3f0"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--color-night)' }}
+                >
+                  {metric}
+                </text>
+              </>
+            )}
           </g>
         )
       })}

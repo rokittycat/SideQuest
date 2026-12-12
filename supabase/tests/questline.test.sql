@@ -248,7 +248,7 @@ begin
   assert (select epoch from sim_state) = n + 1, 'reset bumps the epoch so the sim host notices';
   assert (select count(*) from zone_state where flag <> 'none' or audience_taps <> 0 or wait_min > 5) = 0, 'zone state back to the start';
   assert (select count(*) from entities) = 26 and (select count(*) from events) = 8
-     and (select count(*) from locations) = 8 and (select count(*) from zones) = 11, 'static venue data is untouched';
+     and (select count(*) from locations) = 8 and (select count(*) from zones) = 26, 'static venue data is untouched';
   assert exists (select 1 from scenario) and exists (select 1 from game_config), 'scenario and safety limits are untouched';
   assert ops_verify(pass), 'the ops passcode survives a reset';
   assert (public_snapshot(null) -> 'sim' ->> 'epoch')::int = n + 1, 'snapshot reports the epoch';

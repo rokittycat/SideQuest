@@ -253,7 +253,6 @@ function TapGame() {
           showAudience
           ownBand={band_id}
           highlightZones={acceptedQuest ? [acceptedQuest.to_zone] : []}
-          stands={acceptedQuest?.partner ? [acceptedQuest.to_zone] : []}
           onZoneTap={onZoneTap}
           rotate={TAP_ROTATION}
           labels={TAP_LABELS}

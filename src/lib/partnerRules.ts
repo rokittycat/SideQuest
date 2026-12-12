@@ -123,8 +123,22 @@ export function eligible(p: Profile | undefined, t: Pick<CampaignBrief, 'interes
   )
 }
 
-export function canLaunch(x: { flag: string; walkMin: number; nearFills: number[]; emergency: boolean }): boolean {
-  return !x.emergency && x.flag === 'bottleneck' && x.walkMin <= WALK_MAX && x.nearFills.every((f) => f < 0.8)
+// The red level of the status scale. Once launched, a quest holds a little longer so it does not flicker.
+export function isCrowded(s: { fill: number; wait_min: number; flag: string }, live: boolean): boolean {
+  return s.fill >= (live ? 0.7 : 0.8) || s.wait_min >= (live ? 10.5 : 12) || s.flag === 'bottleneck'
+}
+
+export function canLaunch(x: {
+  crowded: boolean
+  walkMin: number
+  standFill: number
+  nearFills: number[] // game places around the stand, without the crowded one
+  emergency: boolean
+  live: boolean
+}): boolean {
+  return (
+    !x.emergency && x.crowded && x.walkMin <= WALK_MAX && x.standFill < (x.live ? 0.7 : 0.6) && x.nearFills.every((f) => f < 0.8)
+  )
 }
 
 export function nearZones<Z extends { x: number; y: number }>(at: { x: number; y: number }, zones: Z[], m = NEAR_M): Z[] {
