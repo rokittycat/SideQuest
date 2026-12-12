@@ -20,7 +20,8 @@ const LEVEL_LABEL: Record<Level, string> = { safety: 'Safety', warn: 'Act', info
 
 export default function OverwatchPanel({ state }: { state: LiveState }) {
   const [campaigns, refreshCampaigns] = usePolled(() => partner.opsCampaigns(), 3000)
-  const snapshot = useMemo(() => buildSnapshot(state, campaigns), [state, campaigns])
+  const [shared] = usePolled(() => partner.opsLocations(), 5000)
+  const snapshot = useMemo(() => buildSnapshot(state, campaigns, shared?.length), [state, campaigns, shared])
   const allActions = useMemo(() => buildActions(state, campaigns, snapshot.risks), [state, campaigns, snapshot.risks])
 
   // staff tasks handled here stay hidden while they last

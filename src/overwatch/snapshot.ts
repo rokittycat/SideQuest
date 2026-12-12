@@ -6,6 +6,7 @@ import { RUN_MIN } from '../engine/engine'
 import { ENGINE } from '../engine/pick'
 import { ENTITIES, ENTITY_BY_ID, SCENARIO, entityId, formatClock } from '../lib/entities'
 import type { EntityKind, LiveState } from '../lib/types'
+import { simPhones } from '../lib/phones'
 import { SETS } from './sets'
 
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
@@ -92,6 +93,8 @@ export interface Snapshot {
   quests: QuestRow[]
   partner_campaigns: CampaignRow[]
   impact: { people_moved: number }
+  /** Counts only: Overwatch never sees a position. */
+  phones: { sharing_location: number | null; simulated_on_map: number }
   risks: Risk[]
 }
 
@@ -104,6 +107,7 @@ export const DEFINITIONS = {
     ENGINE === 'v2'
       ? "the planner (?engine=v2) picks the destination that saves the most expected queue-minutes without passing the density cap"
       : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations',
+  phones: 'sharing_location: real phones whose owners turned location on (a count; positions are never sent here). simulated_on_map: simulated phones drawn on the ops map',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
 }
 
@@ -118,7 +122,7 @@ export function questRefs(state: LiveState): Map<string, string> {
 
 const STATUS: Record<string, QuestRow['status']> = { proposed: 'waiting for approval', approved: 'live' }
 
-export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | undefined): Snapshot {
+export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | undefined, sharedPhones?: number | null): Snapshot {
   const clock = state.sim.clock
   const refs = questRefs(state)
   const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
@@ -195,6 +199,7 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
     quests,
     partner_campaigns,
     impact: { people_moved: state.impact.people_moved },
+    phones: { sharing_location: sharedPhones ?? null, simulated_on_map: simPhones(ENTITIES, state).length },
     risks: findRisks(state, sets),
   }
 }
