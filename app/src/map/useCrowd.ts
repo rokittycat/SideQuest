@@ -8,11 +8,11 @@ import type { ZoneState } from '@vendor/lib/types'
 import { crowdField } from './crowd'
 import { statusesFor, type Status } from './status'
 
-export interface Crowd { field: Field | null; statuses: Record<string, Status>; version: number }
+export interface Crowd { field: Field | null; statuses: Record<string, Status>; version: number; at: number }
 
 export function useCrowd(ed: Edition, zones: Record<string, ZoneState> | null, clock: number, loaded: boolean): Crowd {
   const walk = useMemo(() => walkGridOf(ed), [ed])
-  const [crowd, setCrowd] = useState<Crowd>({ field: null, statuses: {}, version: 0 })
+  const [crowd, setCrowd] = useState<Crowd>({ field: null, statuses: {}, version: 0, at: 0 })
   const last = useRef(0)
   const latest = useRef({ zones, clock, loaded })
   latest.current = { zones, clock, loaded }
@@ -21,9 +21,9 @@ export function useCrowd(ed: Edition, zones: Record<string, ZoneState> | null, c
     const compute = () => {
       last.current = Date.now()
       const { zones, clock, loaded } = latest.current
-      if (!loaded) return setCrowd((c) => ({ field: null, statuses: statusesFor(ed, null, null), version: c.version + 1 }))
+      if (!loaded) return setCrowd((c) => ({ field: null, statuses: statusesFor(ed, null, null), version: c.version + 1, at: Date.now() }))
       const field = crowdField(ed, createField(walk, 4), zones, clock)
-      setCrowd((c) => ({ field, statuses: statusesFor(ed, zones, field), version: c.version + 1 }))
+      setCrowd((c) => ({ field, statuses: statusesFor(ed, zones, field), version: c.version + 1, at: Date.now() }))
     }
     const wait = Math.max(0, 1000 - (Date.now() - last.current))
     const t = setTimeout(compute, wait)

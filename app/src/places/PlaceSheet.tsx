@@ -1,0 +1,83 @@
+// The place sheet: status, wait (game zones only), a better option, and the actions.
+import { useMemo } from 'react'
+import type { Edition, Place } from '@map/core/data.js'
+import type { Field } from '@map/core/heat.js'
+import { CATEGORIES } from '@map/editions/themes.js'
+import type { ZoneState } from '@vendor/lib/types'
+import { STATUS_WORD, type Status } from '../map/status'
+import { destinationOf } from '../map/crowd'
+import type { Route, Router } from '../map/routing'
+import { position } from '../map/usePosition'
+import { isGameZone } from '../app/edition'
+import { HoldToTap } from '../quests/HoldToTap'
+import { ESTIMATED_WAIT, betterOption, roughWalkMin } from './better'
+
+export function StatusBadge({ status }: { status: Status | undefined }) {
+  const s = status ?? 'unknown'
+  return <span className={'legend-item status-badge st-' + s}><i aria-hidden="true" />{STATUS_WORD[s]}</span>
+}
+
+export function PlaceHeader({ place, status }: { place: Place; status: Status | undefined }) {
+  return (
+    <>
+      <h2>{place.name}</h2>
+      <div className="sub">
+        {CATEGORIES[place.cat]?.label ?? place.cat}
+        {status && <> · <StatusBadge status={status} /></>}
+      </div>
+    </>
+  )
+}
+
+export function PlaceBody({ place, ed, statuses, zones, crowdAt, now, router, field, nav, onDirections, onWalk, onSelect, onTap }: {
+  place: Place; ed: Edition; statuses: Record<string, Status>; zones: Record<string, ZoneState>; crowdAt: number; now: number
+  router: Router; field: Field | null; nav: { route: Route | null } | null
+  onDirections: (p: Place) => void; onWalk: () => void; onSelect: (p: Place) => void; onTap: (zoneId: string) => void
+}) {
+  const game = isGameZone(place)
+  const zone = zones[place.id]
+  const status = statuses[place.id]
+
+  const better = useMemo(() => {
+    const from = position.get().pos
+    if (!from || !status) return null
+    const waitOf = (id: string) => zones[id] && isGameZone({ id }) ? zones[id].wait_min : ESTIMATED_WAIT[statuses[id] ?? 'unknown']
+    const pick = betterOption(place, ed.places, statuses, waitOf, (p) => roughWalkMin(from, destinationOf(p)))
+    if (!pick) return null
+    const route = router.routeTo(from, destinationOf(pick.place), field)
+    return route ? { place: pick.place, route, wait: zones[pick.place.id] && isGameZone(pick.place) ? zones[pick.place.id].wait_min : null } : null
+  }, [place.id, status, Math.floor(crowdAt / 5000)]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ago = Math.max(0, Math.round((now - crowdAt) / 1000))
+  return (
+    <div className="place-actions">
+      {game && zone
+        ? <p className="wait-line"><strong>~{Math.round(zone.wait_min)} min wait</strong><span className="muted"> · Simulated</span></p>
+        : status && <p className="muted small-line">Simulated crowd · updated {ago}s ago</p>}
+
+      {better && (
+        <div className="better glass">
+          <div className="better-text">
+            <span className="better-label">Better option</span>
+            <span className="better-what">
+              {better.place.name}
+              {better.wait != null ? ` · ~${Math.round(better.wait)} min wait` : ` · ${STATUS_WORD[statuses[better.place.id]]}`}
+              {` · ${Math.max(1, Math.round(better.route.minutes))} min walk`}
+            </span>
+          </div>
+          <button className="btn primary" onClick={() => { onSelect(better.place); onDirections(better.place) }}>Go</button>
+        </div>
+      )}
+
+      {nav && !nav.route && <p className="note">No walking route from your position.</p>}
+      {nav?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(nav.route.minutes))} min walk</strong> · {Math.round(nav.route.metres)} m</p>}
+      <div className="row">
+        <button className="btn" onClick={() => onDirections(place)}>Directions</button>
+        {nav?.route && <button className="btn primary" onClick={onWalk}>Walk me there</button>}
+      </div>
+      {game && <HoldToTap label="Tap wristband here" onTap={() => onTap(place.id)} />}
+      <button className="btn ghost" onClick={() => position.setPos(destinationOf(place))}>Move me here <span className="muted">(simulated)</span></button>
+      {place.desc && <p className="desc">{place.desc}</p>}
+    </div>
+  )
+}

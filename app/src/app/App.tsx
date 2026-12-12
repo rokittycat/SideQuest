@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Place } from '@map/core/data.js'
-import { CATEGORIES } from '@map/editions/themes.js'
 import { loadEditionData, type EditionData } from './edition'
 import { MapView } from '../map/MapView'
 import { useMapHandle } from '../map/useMapHandle'
@@ -26,8 +25,7 @@ import { position, usePosition } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { QuestLayer } from '../quests/QuestLayer'
 import { QuestsTab } from '../quests/QuestsTab'
-import { HoldToTap } from '../quests/HoldToTap'
-import { isGameZone } from './edition'
+import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { zoneName } from '@vendor/lib/zones'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
@@ -51,7 +49,11 @@ function Shell({ data }: { data: EditionData }) {
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
   useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
-  const select = (p: Place | null) => { setPlace(p); if (p) setDetent('half') }
+  const select = (p: Place | null) => {
+    setPlace(p)
+    if (p) setDetent('half')
+    if (p) setNav((n) => (n && n.placeId !== p.id ? null : n)) // a different place: its own route, not the old one
+  }
   const directions = (p: Place) => {
     const from = position.get().pos
     setNav({ placeId: p.id, route: from && router.routeTo(from, destinationOf(p), crowd.field) })
@@ -107,27 +109,18 @@ function Shell({ data }: { data: EditionData }) {
         tabs={[{ id: 'map', label: 'Map', icon: ICON.map }, { id: 'quests', label: 'Quests', icon: ICON.quests }]}
       />
       <Sheet
-        open={!!place}
+        open={!!place && tab === 'map'}
         detent={detent}
         onDetentChange={setDetent}
         onClose={() => setPlace(null)}
-        header={place && (
-          <>
-            <h2>{place.name}</h2>
-            <div className="sub">{CATEGORIES[place.cat]?.label ?? place.cat}</div>
-          </>
-        )}
+        header={place && <PlaceHeader place={place} status={crowd.statuses[place.id]} />}
       >
         {place && (
-          <div className="place-actions">
-            {navHere && !navHere.route && <p className="note">No walking route from your position.</p>}
-            {navHere?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(navHere.route.minutes))} min walk</strong> · {Math.round(navHere.route.metres)} m</p>}
-            <div className="row">
-              <button className="btn" onClick={() => directions(place)}>Directions</button>
-              {navHere?.route && <button className="btn primary" onClick={walk}>Walk me there</button>}
-            </div>
-            {isGameZone(place) && <HoldToTap label="Tap wristband here" onTap={() => quest.tapAt(place.id)} />}
-          </div>
+          <PlaceBody
+            place={place} ed={data.ed} statuses={crowd.statuses} zones={live.state.zones} crowdAt={crowd.at} now={now}
+            router={router} field={crowd.field} nav={navHere}
+            onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
+          />
         )}
       </Sheet>
       {SHOW_FPS && <Fps />}
