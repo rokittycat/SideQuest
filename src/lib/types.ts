@@ -153,6 +153,7 @@ export interface LiveState {
     speed: 1 | 10
     running: boolean
     agents: number
+    epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
   }
   host: { tab_id: string; heartbeat: number } | null
   zones: Record<string, ZoneState>

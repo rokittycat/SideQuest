@@ -163,11 +163,13 @@ function convertOfferReply(r: any): OfferReply {
 let isHost = false
 const carry: CarryRef = { v: 0 }
 let localClock = 0
+let localEpoch = 0
 let localImpact = { people_moved: 0, queue_min_saved: 0 }
 let localHistory: HistoryPoint[] = []
 let ticking = false
 
 function adoptServerState() {
+  localEpoch = state.sim.epoch ?? 0
   localClock = state.sim.clock
   localImpact = { ...state.impact }
   localHistory = [...state.history]
@@ -185,8 +187,8 @@ async function hostTick(tab_id: string, realSeconds: number) {
       if (!isHost) return // another tab is the live host: stay read-only
       adoptServerState()
     }
-    // The database was reset: start again from its clock.
-    if (state.sim.clock < localClock - 1) adoptServerState()
+    // The live data was reset: start again from the database (clock, impact and history are back to zero).
+    if ((state.sim.epoch ?? 0) !== localEpoch) adoptServerState()
 
     const payload: Record<string, unknown> = {}
     if (state.sim.running) {

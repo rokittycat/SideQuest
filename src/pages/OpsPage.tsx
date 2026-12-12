@@ -130,7 +130,9 @@ function OpsConsole() {
         </div>
         <button
           disabled={!isHost}
-          onClick={() => confirm(`Reset the scenario to ${formatClock(SCENARIO.start_clock)}?`) && resetState()}
+          onClick={() => confirm(
+              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and zones are not touched.`,
+            ) && resetState()}
           className="rounded-xl border border-edge px-3 py-2 text-sm disabled:opacity-50"
         >
           Reset

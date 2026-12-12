@@ -73,7 +73,7 @@ The script refuses to deploy without the two `VITE_` variables, so you cannot sh
 - Supabase project is not paused (open the dashboard the day before). Upgrade to Pro if you expect more than about 150 phones or you ran load tests.
 - Presenter laptop: plugged in, awake, `/ops` in the foreground and visible (browsers slow timers in background tabs). Only this tab runs the simulation.
 - Run `npm run deploy:check` and a production deploy at least a day ahead; rehearse on the venue Wi-Fi and on a phone hotspot.
-- Press Reset on `/ops` before the show to return to 23:38 and clear rehearsal taps.
+- Press Reset on `/ops` (or run `npm run db:reset`) before the show to return to 23:38 and clear rehearsal taps. It keeps the stands, events and zones. See [database.md](database.md#resetting-live-data).
 - Keep a backup: the mock works with no network (`npm run dev` with no `.env.local`, all three tabs in one browser).
 
 ## Troubleshooting

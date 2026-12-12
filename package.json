@@ -16,7 +16,8 @@
     "deploy:preview": "node scripts/deploy.mjs preview",
     "deploy:setup": "node scripts/deploy.mjs setup",
     "deploy:env": "node scripts/deploy.mjs env",
-    "deploy:check": "node scripts/deploy.mjs check"
+    "deploy:check": "node scripts/deploy.mjs check",
+    "db:reset": "node scripts/reset-live.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

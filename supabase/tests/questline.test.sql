@@ -231,10 +231,26 @@ begin
   assert (r ? 'alerts') and (r ? 'history') and (r ? 'host'), 'ops snapshot shape';
   assert not (r::text like '%' || bandA || '%'), 'ops snapshot hashes band ids';
 
-  -- ---- reset wipes raw taps
+  -- ---- reset wipes live data and keeps the static venue data
+  perform tap(pg_temp.new_event(), gen_random_uuid()::text, hot, 'totem', now_iso, 'audience');
+  perform ops_set_speed(pass, 10);
+  n := (select epoch from sim_state);
   perform ops_reset(pass);
-  assert (select count(*) from taps) = 0 and (select count(*) from quests) = 0, 'reset clears live data';
+  assert (select count(*) from taps) = 0 and (select count(*) from quests) = 0
+     and (select count(*) from bands) = 0 and (select count(*) from quest_offers) = 0
+     and (select count(*) from alerts) = 0 and (select count(*) from sim_history) = 0, 'reset clears live data';
   assert (select clock from sim_state) = (select start_clock from scenario), 'reset restores the clock';
+  assert (select speed from sim_state) = 1 and (select running from sim_state) and (select emergency from sim_state) is null,
+         'reset restores speed, running and clears the emergency';
+  assert (select epoch from sim_state) = n + 1, 'reset bumps the epoch so the sim host notices';
+  assert (select count(*) from zone_state where flag <> 'none' or audience_taps <> 0 or wait_min > 5) = 0, 'zone state back to the start';
+  assert (select count(*) from entities) = 175 and (select count(*) from events) = 145
+     and (select count(*) from locations) = 8 and (select count(*) from zones) = 11, 'static venue data is untouched';
+  assert exists (select 1 from scenario) and exists (select 1 from game_config), 'scenario and safety limits are untouched';
+  assert ops_verify(pass), 'the ops passcode survives a reset';
+  assert (public_snapshot(null) -> 'sim' ->> 'epoch')::int = n + 1, 'snapshot reports the epoch';
+  -- reset_live_data() has no passcode check: SQL editor only
+  perform reset_live_data();
 end $$;
 
 -- ---- test 11 and permissions as the anonymous (browser) role
@@ -259,6 +275,8 @@ begin
         values ('x', 'y', 'a', 'b', 1, 1, now()); assert false, 'anon must not write quests';
   exception when insufficient_privilege then null; end;
   begin perform set_ops_passcode('hacked'); assert false, 'anon must not set the passcode';
+  exception when insufficient_privilege then null; end;
+  begin perform reset_live_data(); assert false, 'anon must not call reset_live_data';
   exception when insufficient_privilege then null; end;
   begin perform run_quest_lifecycle(); assert false, 'internal functions are private';
   exception when insufficient_privilege then null; end;

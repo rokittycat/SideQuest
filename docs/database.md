@@ -102,6 +102,30 @@ These go past the spec's list of anonymous calls and are kept as small as possib
 - `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
 - Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
 
+## Resetting live data
+
+A reset returns the game to the start of the scripted night without touching the venue data.
+
+| Wiped (live) | Kept (static) |
+|---|---|
+| `taps`, `bands`, `quests`, `quest_offers`, `alerts`, `sim_history` | `entities` (stands, partners, activities), `events`, `locations`, `zones` |
+| Live numbers in `zone_state` (wait, density, flags, audience counts) | `scenario` (headliner, hot bar, quiet zone), `game_config` (safety limits) |
+| `sim_state`: clock back to the start (23:38), speed 1×, running, no emergency, impact zeroed | `ops_config` (the passcode) and the `sim_host` lock |
+
+Three ways to do it, all calling the same SQL (`reset_live_data()`):
+
+| Way | When |
+|---|---|
+| **Reset** button on `/ops` | Between rehearsals. Asks for confirmation and says what it wipes |
+| `npm run db:reset` | From a laptop, without opening the app. Needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and the ops passcode (`OPS_PASSCODE` or it asks). Type `RESET` to confirm, or pass `-- --yes` |
+| `select reset_live_data();` in the SQL editor | No passcode needed because the SQL editor is already privileged. Not callable from the browser |
+
+Every reset bumps `sim_state.epoch`. The sim-host tab sees the new value and restarts from the database, so it cannot write stale impact numbers back. Phones keep their anonymous band id and simply start a fresh band record on their next tap; unsent taps older than 10 minutes are rejected as `clock_skew`.
+
+Do **not** use `supabase db reset` for this: it drops and rebuilds the whole database, including the venue data. If you ever need to reload the venue data itself, use `npm run db:update`.
+
+The reset arrived in migration `0004_reset.sql`. On a project set up earlier, apply it with `npm run db:update`.
+
 ## Tests
 
 `supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
