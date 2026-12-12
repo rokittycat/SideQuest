@@ -530,6 +530,10 @@ def build_bp(nib=None):
                            "building": s["id"], "src": "poster-fit", "err_m": fit.err(s["front"]), "note": s["src"]})
     cw = ov["catwalk"]
     a, b2 = fit.xy(cw["line"][0]), fit.xy(cw["line"][1])
+    # The stage front is the catwalk direction (stage -> B-stage on the poster): towards the crowd.
+    ux, uy = b2[0] - a[0], b2[1] - a[1]
+    n = math.hypot(ux, uy)
+    next(b for b in ed["buildings"] if b["id"] == "bp-main-stage")["front"] = [round(ux / n, 3), round(uy / n, 3)]
     # The catwalk and B-stage are not drawn or labelled: they serve no visitor, and the Golden Circle
     # (built from the catwalk line below) already blocks that ground for routing.
     # Zones

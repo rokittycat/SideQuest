@@ -258,6 +258,9 @@ def facing_table(buildings):
     for b in buildings:
         if b.get("face") in F["letter_vectors"]:
             hint[b["id"]] = ("official-face", F["letter_vectors"][b["face"]])
+    for b in buildings:  # a front taken from a source drawing (the BP Main Stage: its catwalk direction)
+        if b.get("front"):
+            hint[b["id"]] = ("poster-front", b["front"])
     for k, v in F["vectors"].items():
         if k not in F["vectors_camera_only"]:
             hint[k] = ("official-vector", v)
