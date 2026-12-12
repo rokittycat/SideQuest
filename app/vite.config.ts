@@ -17,6 +17,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,json,woff2,png,webmanifest}'],
         maximumFileSizeToCacheInBytes: 3_000_000,
         navigateFallback: null,
+        ignoreURLParametersMatching: [/.*/], // ?mode=, ?select= deep links still load offline
       },
     }),
   ],
