@@ -129,9 +129,8 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   "Try it" list. To change the steps, edit the `<section class="how">` list.
 - **`/intro/`** is the project intro for reviewers: [`public/intro/index.html`](public/intro/index.html),
   one static file that Vite copies as is (no build step, no external fonts or scripts).
-  It presents the whole product plan (per-fan AI offers, store-and-forward readers, phone location,
-  wristband credit, surprise sets, partner ROI), with a small "In the demo" tag on features a reviewer
-  can try today and one line saying the demo runs on a simulated crowd. The engine numbers come from
+  Light page: the idea, the problem, the closed loop, results from simulated nights with their limits,
+  the three sides with links, and what is built, simulated and next. Its numbers come from
   `algorithms/web/engine.html`; when those change, change the intro too.
 - Locally (`npm run preview`) only `/`, `/intro/` and `/nibiru/` are served by this app. The other
   links work on the deployed site, which also serves Alexa's app, the map and the engine page.
