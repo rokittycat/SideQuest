@@ -20,6 +20,7 @@ export const {
   setSpeed,
   setRunning,
   resetState,
+  setMode,
   hostTick,
   takeOverHost,
   TICK_MS,

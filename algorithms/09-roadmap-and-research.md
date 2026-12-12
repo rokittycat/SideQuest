@@ -9,7 +9,7 @@
 | **2 · Pilot-ready** | weeks | Kalman sensing on real taps; Thompson-sampling rewards with a budget; randomised holdout; switchback plan; Beach, Please! overlay (fences, temporary bars/WCs) | Scripted impact card |
 | **3 · Learning** | after 2–3 weeks of season data | GBT on forecast residuals; calibrated confidence; contextual bandit; acceptance model | — |
 
-Tier 0 can be implemented in the TS mock (`src/mock/simulation.ts`) without changing the `tap()` contract in `src/lib/types.ts`. The `Quest` type already has `cap`, `window_min` and `reward_kind`. It would gain an optional `kind: 'substitute' | 'time_shift'`.
+**Status (2026-12-12):** Tier 0 and the Tier 1 simulator are done. The tuned planner runs in the app (`src/engine/v2/`) on a crowd model of the real site, for both the NIBIRU night and Beach, Please! 2026. The `Quest` type gained `kind: 'substitute' | 'time_shift'`, and `sim_write_state` gained an engine `close` list (migration `0005_v2_engine.sql`). Still open from Tier 0: the ensemble confidence. Tier 2 needs live data.
 
 ## Gemini Deep Research prompts (ready to paste)
 

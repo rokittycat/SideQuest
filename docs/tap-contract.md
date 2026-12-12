@@ -85,7 +85,7 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 | `confidence`, `audience_taps` | | **(built, extra)** Flag confidence and taps from real phones, for the ops table |
 | `updated_at` | timestamp | |
 
-Density is `occupancy / capacity`. **(built)** `wait_min` is scripted by the demo engine, and `queue_len` is `wait_min × service_rate`; neither is estimated from taps yet.
+Density is `occupancy / capacity`. **(built)** Neither `wait_min` nor `queue_len` is estimated from real taps yet. With the v2 engine they come from the demo crowd model (`queue_len` = people queuing, `wait_min` = `queue_len ÷ service rate`, and a bar's `occupancy` is its queue scaled so `occupancy / capacity` is the queue's share of the bar's capacity). With the scripted v1 night `wait_min` is scripted and `queue_len` is `wait_min × service_rate`. See [simulation.md](simulation.md).
 
 ### 4.5 `quests`
 
@@ -95,14 +95,16 @@ Density is `occupancy / capacity`. **(built)** `wait_min` is scripted by the dem
 | `from_zone` | text | Zone whose taps get interrupted |
 | `to_zone` | text | Destination zone |
 | `title`, `body` | text | RO and EN variants stored in `copy` (JSON); template fallback |
-| `reward_lei` | integer | Drink credit shown in the card (demo value only) |
+| `reward_lei` | integer | **(built)** Activation credit shown in the card (demo value only). `0` means information only: the card shows no reward |
 | `window_min` | integer | Minutes to reach the destination after accepting |
 | `cap` | integer | Maximum accepts before the quest closes |
 | `accepts` | integer | Counter, updated inside the same transaction |
 | `status` | enum | `proposed`, `approved`, `closed_full`, `closed_expired`, `closed_by_ops` |
-| `risk_tier` | enum | `low`, `medium`, `high` (from the plan) |
+| `risk_tier` | enum | `low`, `medium`, `high` (from the plan). **(built)** `low` only for a `cap` below 50 (section 7) |
 | `expires_at` | timestamp | **(built)** Proposed: the approval deadline (2 minutes). Approved: the end of the quest (10 minutes after approval) |
 | `sim_accepts`, `completed`, `declined`, `closed_reason`, `closed_at` | | **(built, extra)** Accepts by simulated agents (the cap counts `accepts + sim_accepts`), ops counters, and the text shown on `/ops` and `/led` |
+| `kind` | enum, nullable | **(built, extra)** `substitute` (another bar now) or `time_shift` (an activation now, the bar after the surge). Set by the v2 engine; null for v1 quests |
+| `created_clock`, `live_from_clock` | number | **(built, extra)** Sim clock when the quest was created and when it went live (approved). The v2 engine plans in sim minutes |
 
 ### 4.6 `quest_offers` (one per band per quest shown)
 
@@ -128,10 +130,10 @@ All calls are Supabase RPC: `POST /rest/v1/rpc/<name>` with a JSON body, using t
 | `quest_decline` | `/tap` | Decline a shown quest |
 | `ops_approve` | `/ops` | Approve a proposed quest. **(built)** Returns `approved`, or `refused` with a reason (`not_proposed`, `expired`, `density`) |
 | `ops_close_quest` | `/ops` | Kill switch for one quest. **(built)** Also used to reject a proposal |
-| `sim_write_state` | sim host | Write `zone_state` rows and propose quests. **(built)** One batched call per second |
+| `sim_write_state` | sim host | Write `zone_state` rows and propose quests. **(built)** One batched call per second. Also takes `close: [{quest_id, reason}]`: quests the engine ends itself, closed as `closed_expired` with that reason before the new proposals in the same transaction |
 | Read `zone_state`, `quests` | `/ops`, `/led` | Via table reads and Realtime |
 | `public_snapshot` | all screens | **(built, extra)** One read for what the spec leaves open: sim clock, the emergency message, and the caller's own band, offers and rewards. Never other bands |
-| `ops_snapshot`, `ops_verify`, `ops_claim_host`, `ops_set_emergency`, `ops_set_speed`, `ops_set_running`, `ops_reset` | `/ops` | **(built, extra)** Passcode-protected: alert feed and impact history, passcode check, the sim-host lock, the emergency broadcast, speed and pause, and the reset between rehearsals |
+| `ops_snapshot`, `ops_verify`, `ops_claim_host`, `ops_set_emergency`, `ops_set_speed`, `ops_set_running`, `ops_reset`, `ops_set_mode` | `/ops` | **(built, extra)** Passcode-protected: alert feed and impact history, passcode check, the sim-host lock, the emergency broadcast, speed and pause, the reset between rehearsals, and the switch between demo nights and engines (NIBIRU or Beach, Please!; v2 or the scripted v1, which is NIBIRU only) |
 
 ### 5.1 `tap` request
 
@@ -177,11 +179,11 @@ Always HTTP 200 for a valid request; the body says what happened.
   "quest": {
     "quest_id": "…",
     "title": "Skip the queue",
-    "body": "Bar B: ~18 min wait. The gaming zone bar is 2 min away: tap there within 5 min for 10 lei credit.",
+    "body": "Bar B: ~18 min wait. Bar 12 is 3 min away and much shorter: tap there within 7 min for 10 lei activation credit.",
     "from_zone": "bar_b",
-    "to_zone": "gaming",
+    "to_zone": "bar_12",
     "reward_lei": 10,
-    "window_min": 5,
+    "window_min": 7,
     "expires_at": "2026-12-12T23:46:07Z"
   }
 }
@@ -250,9 +252,10 @@ proposed ──(ops approves)──> approved ──> closed_full      (accepts 
     └──(ops ignores / times out) ─────> closed_expired
 ```
 
-- The engine creates `proposed` quests when a zone flag is `bottleneck` and a destination with spare capacity exists.
+- The engine creates `proposed` quests when a zone flag is `bottleneck` and a destination with spare capacity exists. **(built)** The v2 engine also closes its own quests (planned window done, queue back to normal, better destination found) through `sim_write_state`'s `close` list; they end as `closed_expired` with that reason.
 - **(built)** `ops_approve` refuses a high-risk quest, a destination at or above 80% density and a no-quest destination, closes the quest as `closed_by_ops` and raises a critical alert. A quest that fills up or whose destination fills up closes as `closed_full` with the reason text ("cap reached", "Aryo Gaming is full now"). Rejecting a proposal and the kill switch close it as `closed_by_ops`. The database enforces expiry, cap and density on every `sim_write_state` call and every `tap`.
-- Risk tiers from the plan: **low** auto-approves; **medium** (a quest that could move more than 500 people) needs one-click approval and expires after 2 minutes if not approved; **high** (anything near a zone above 80% density) is never approved and only raises an alert. For the demo the presenter approves on `/ops`.
+- Risk tiers: **low** (a quest for fewer than 50 people) auto-approves; **medium** (50 people or more) needs one-click approval and expires after 2 minutes if not approved; **high** (anything near a zone above 80% density) is never approved and only raises an alert. **(built)** The 50-person limit is `game_config.auto_approve_cap`; `sim_write_state` downgrades a `low` proposal with a larger `cap` to `medium`. The v1 engine's 600-person quests are always medium.
+- **(built)** No new quest from a zone within half a sim minute of the last one (sim clock, `created_clock`), on top of the "one open quest per source zone" rule.
 - Closing a quest does not cancel offers already `accepted`; those can still complete until their deadline unless the destination is over density (then the reward stays pending and the card says so) **(assumption)**.
 
 ## 8. Safety rules (hard-coded, not tunable at runtime except the kill switch)
@@ -261,12 +264,13 @@ proposed ──(ops approves)──> approved ──> closed_full      (accepts 
 | --- | --- | --- |
 | Interrupts per band | 1 per 3 minutes | `tap()` step 7 |
 | Quest cap | `cap` accepts, then closes | `quest_accept` |
+| Auto-approval | Only for fewer than 50 people | `sim_write_state` |
 | Destination density | Below 80% of capacity | `tap()` step 7 and `ops_approve` |
 | No-quest zones | `quest_allowed = false` | `tap()` step 7 |
 | Emergency override | Any emergency message replaces every quest on every screen | `/led`, `/tap` UI |
 | Kill switch | `ops_close_quest` closes a quest at once | `/ops` |
 
-Not modeled in the demo: age gating (the audience is anonymous). In the real system under-18 bands never get alcohol rewards; the demo reward is "drink credit" for display only, so flag it as out of scope in the pitch.
+Not modeled in the demo: age gating (the audience is anonymous). Rewards are activation credit, never drink credit, so no quest offers alcohol. In the real system partner-targeted quests still need age checks for under-18 bands; flag that as out of scope in the pitch.
 
 ## 9. Offline behavior (the `/tap` outbox)
 
@@ -321,15 +325,16 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 
 | # | Question | Decision |
 | --- | --- | --- |
-| 1 | Final zone list and ids | 11 real NIBIRU zones in `supabase/zones.config.json`; ids are entity ids (for example `ursus-beer-station`). The demo scenario is "Smiley @ NIBIRU Center Stage" ending at 23:45, a clogged Ursus Beer Station and a quiet Aryo Gaming |
+| 1 | Final zone list and ids | 11 real NIBIRU zones in `supabase/zones.config.json`; ids are entity ids (for example `ursus-beer-station`). Two demo nights: "Smiley @ NIBIRU Center Stage" ending at 23:45, and Beach, Please! 2026 with Future ending on the Main Stage at 02:20 (`src/engine/scenarios.ts`) |
 | 2 | Audience tap `type` | Always `totem` |
 | 3 | Clock-skew and rate limits | 10 minutes; 5 taps in 10 seconds (both in `game_config`) |
-| 4 | Reward display | Lei credit in the card (demo value only) |
+| 4 | Reward display | Lei activation credit in the card (demo value only); no drink credit. `0` lei = information only |
+| 7 | Auto-approval | Only quests for fewer than 50 people (2026-12-12) |
 | 5 | Ops passcode | A shared secret, hashed in the database and set from the SQL editor |
 | 6 | Accepted offers after the quest closes | Still honoured until their deadline; if the destination is then over 80% the reward stays pending |
 
 ## 15. Not done yet
 
 - Test 12: the 200-client load test (k6) is not written.
-- `wait_min` and the forecast are scripted by the demo engine, not estimated from taps.
+- `wait_min` and the forecast come from the demo crowd model (v2) or the script (v1), not from real taps. Feeding real `pos` and queue-entrance `totem` rates into the planner is a change to the join-rate input only (`algorithms/04-sensing-and-forecasting.md`).
 - The stretch items in section 12 (USB NFC reader) and squads.

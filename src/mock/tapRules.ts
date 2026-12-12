@@ -1,5 +1,5 @@
 // Mock of the Supabase calls (tap, quest_accept, quest_decline, ops_*). Same rules as
-// supabase/migrations/0002_functions.sql and docs/tech spec tap contract.md sections 6 to 8.
+// supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
 import { uid, update } from './store'
@@ -8,6 +8,8 @@ export const COOLDOWN_MS = 3 * 60_000
 export const DENSITY_CAP = 0.8
 export const APPROVAL_MS = 2 * 60_000
 export const QUEST_DURATION_MS = 10 * 60_000
+export const AUTO_APPROVE_CAP = 50 // low risk (auto-approve) only for quests that move fewer people
+export const REPROPOSE_SIM_MIN = 0.5 // no new quest from a zone within this many sim minutes of the last
 export const SKEW_MS = 10 * 60_000
 export const RATE_LIMIT = 5 // more than 5 taps from one band ...
 export const RATE_WINDOW_MS = 10_000 // ... in 10 seconds
@@ -256,6 +258,7 @@ export function opsApprove(quest_id: string): OpsApproveReply {
     }
     q.status = 'approved'
     q.expires_at = Date.now() + QUEST_DURATION_MS
+    q.live_from_clock = d.sim.clock
     pushAlert(d, 'info', `Ops approved quest: ${zoneName(q.from_zone)} → ${zoneName(q.to_zone)}`, q.quest_id)
     return { result: 'approved', quest_id }
   })

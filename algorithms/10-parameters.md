@@ -17,7 +17,7 @@ Sources are the six Gemini Deep Research reports in this folder:
 | Regulated site area | 201,413 m² | [L] ANMAP/DJM decision, Mar 2026 |
 | Peak daily attendance | 155,000 (Sat 2025 and 2026) | [L] organizers. A daily count, **not** simultaneous |
 | Whole-site capacity | "up to 150,000" | [L] organizers. The ISU-authorised cap is not public |
-| **NIBIRU Arena capacity** | **30,000** official | [L]. On the 13,461 m² floor that is 2.2 p/m², which is plausible. **The app's `nibiru-arena` capacity of 1,500 is wrong** |
+| **NIBIRU Arena capacity** | **30,000** official | [L]. On the 13,461 m² floor that is 2.2 p/m², which is plausible. The app's `nibiru-arena` capacity of 1,500 was wrong (**fixed:** 30,000) |
 | Main Stage crowd | 100k–140k (press); 110–150k is the report's own derived range | [L] [EST]. No official number exists. Not one of the app's 11 zones |
 | Main Stage bowl | 50–60k m² | [L] [EST]. This is why "110k on the 13k m² arena" was wrong: they are different areas |
 | Bar zones | 13 (2024 official); 15–20 estimated for 2026 | [L] |
@@ -66,12 +66,13 @@ The database's `density_cap = 0.8` agrees with the 80–85% practice figure. For
 
 | Param | Default | Tuned | Origin |
 |---|---|---|---|
-| `T_on` / `T_off` | 12 / 7 min | see `algorithms/data/tuning-results.json` | hysteresis [M]; tuned in the simulator |
-| `h` hassle margin | 2 min | tuned | [N]: detours up to ~3 min need no big reward |
+| `T_on` / `T_off` | 12 / 7 min | 10.9 / 4.0 (`src/engine/v2/tuned.ts`) | hysteresis [M]; tuned in the simulator |
+| `h` hassle margin | 2 min | 1.8 | [N]: detours up to ~3 min need no big reward |
 | `r` | 1.1 | fixed | [W] |
-| `pace` (quest life) | 5 min | tuned | staggered disclosure [M] |
-| `stick` | 1.3 | tuned | switching penalty [M] |
-| `auto_low` | 150 people | tuned | plan's risk tiers |
+| `pace` (quest life) | 5 min | 4.0 | staggered disclosure [M] |
+| `stick` | 1.3 | 1.98 | switching penalty [M] |
+| `auto_low` | 49 people (cap) | fixed | product rule 2026-12-12: auto-approve below 50 people |
 | `util_max` | 0.8 | fixed | database rule, [D] |
-| `rewards` | {0, 5, 10, 15} | tuned set | [N] |
+| `rewards` | {0, 5, 10, 15} | {0, 5, 10, 15} | [N]. Paid as activation credit, never drink credit |
+| `guard_mult` | 1.5 | 1.49 | pessimistic surge for the destination guard [EST] |
 | `dwell`, `ret` | 15 min, 0.7 | fixed beliefs | [EST]. The simulator's truth draws 10–25 min and 0.5–0.85 |

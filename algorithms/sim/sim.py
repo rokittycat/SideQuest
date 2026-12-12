@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 from profiles import ACTIVATIONS, BARS, POS_RATE, PROFILES  # noqa: E402
 from policy import BaselinePolicy, V2Policy, Quest  # noqa: E402
 
-WALK = json.loads((HERE.parent / "data" / "zone-walk.json").read_text(encoding="utf8"))["minutes"]
+WALK = json.loads((HERE.parents[1] / "src" / "data" / "zone-walk.json").read_text(encoding="utf8"))["minutes"]
 
 DT = 0.25          # sim minutes per step
 T_SET = 20.0       # set ends 20 min into the run

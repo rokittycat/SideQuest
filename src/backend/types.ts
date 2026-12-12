@@ -1,8 +1,8 @@
-import type { LiveState, OfferReply, OpsApproveReply, TapEvent, TapReply } from '../lib/types'
+import type { EngineKey, LiveState, OfferReply, OpsApproveReply, ScenarioKey, TapEvent, TapReply } from '../lib/types'
 
 // Everything the screens need from a backend. Implemented by the in-browser mock
 // (src/backend/mock.ts) and by Supabase (src/backend/supabase.ts). Names follow
-// docs/tech spec tap contract.md section 5.
+// docs/tap-contract.md section 5.
 export interface Backend {
   mode: 'mock' | 'supabase'
   /** Ops calls need the ops passcode (Supabase only). */
@@ -19,6 +19,8 @@ export interface Backend {
   setSpeed(speed: 1 | 10): Promise<void>
   setRunning(running: boolean): Promise<void>
   resetState(): Promise<void>
+  /** Switches the demo night and engine and restarts it (wipes live data like resetState). */
+  setMode(scenario: ScenarioKey, engine: EngineKey): Promise<void>
   /** Called by the /ops tab on every tick. Only the sim host actually advances the simulation. */
   hostTick(tab_id: string, realSeconds: number): Promise<void>
   takeOverHost(tab_id: string): Promise<void>

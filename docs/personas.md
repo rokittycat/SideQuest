@@ -9,7 +9,7 @@ Five users touch the system. In the hackathon demo, the audience plays the Fan, 
 - **Who:** a festival-goer on the Beach, Please! / NIBIRU site, mostly Gen Z, including minors aged 14-17 at some NIBIRU events.
 - **Job:** "Don't waste my night in queues; give me stories to post."
 - **Pain:** long bar, toilet and gate queues; missing sets; weak or dead phone signal at peak.
-- **What QUESTLINE gives them:** live wait times, timed side quests with real rewards (drink credit, Fast Lane, secret sets), an auto-logged recap of the artists they saw, and a Hype level (GTA-style stars).
+- **What QUESTLINE gives them:** live wait times, timed side quests with real rewards (activation credit, Fast Lane, secret sets), an auto-logged recap of the artists they saw, and a Hype level (GTA-style stars).
 - **How they use it:** the wristband is the controller. Every tap at a reader can show their active quest. The phone adds a richer view but is never required to earn or claim anything.
 - **In the demo:** scans the QR code, gets an anonymous virtual band, taps zones on the map, gets interrupted by a quest, accepts it, taps the destination and sees "Quest complete".
 - **Success signal:** less time queuing; recap shared.
@@ -31,9 +31,9 @@ Five users touch the system. In the hackathon demo, the audience plays the Fan, 
 - **Job:** "Tell me where it's about to go wrong, and give me a safe lever."
 - **Pain:** queues and surges are seen late; the only lever is sending stewards; medical calls run into the hundreds a day at this festival.
 - **What QUESTLINE gives them:** a heatmap of waits and density, early flags ("bottleneck forming", "quiet stage", "exit surge") with a confidence score, quest proposals they can approve, and a kill switch.
-- **How they use it:** low-risk actions run automatically; medium-risk (e.g. a quest moving more than 500 people) need one click and expire after 2 minutes; anything near a zone above 80% density is blocked and only raises an alert.
-- **In the demo:** the presenter approves the quest on `/ops` and watches audience dots move.
-- **Success signal:** lower peak queue length; faster time-to-clear; zero density breaches.
+- **How they use it:** low-risk actions (a quest for fewer than 50 people) run automatically; medium-risk (50 people or more) need one click and expire after 2 minutes; anything near a zone above 80% density is blocked and only raises an alert.
+- **In the demo:** small quests start on their own; the presenter approves the larger ones on `/ops` and watches audience dots move. The `/ops` header switches between the NIBIRU night and Beach, Please! 2026.
+- **Success signal:** lower peak queue length; faster time-to-clear; zero density breaches. (In the simulator, quests shorten the tail of a set-end queue, not its peak: `algorithms/11-simulation-results.md`.)
 - **Limits:** safety guardrails are hard-coded, not learned; emergency messages override every quest on every screen.
  
 ## 4. Activation / partner team
@@ -42,7 +42,7 @@ Five users touch the system. In the hackathon demo, the audience plays the Fan, 
 - **Job:** "Get people to my activation when it has room, and show me it worked."
 - **Pain:** uneven footfall (empty at some hours, overloaded at others); no hard proof of impact.
 - **What QUESTLINE gives them:** quests that route people to their activation when it has spare capacity; live footfall (taps per 10 minutes vs. the usual level); quest results with lift against a holdout group; busy and empty hours for staff and show planning.
-- **In the demo:** the activation impact card (people moved, forecast vs actual).
+- **In the demo:** the impact card (people moved, queue minutes saved, busiest bar wait vs the same night without quests; with the scripted v1 night, Aryo Gaming's impact vs the scripted curve).
 - **Success signal:** footfall lift vs holdout; quest completions.
 - **Limits:** aggregates only, never a list of band IDs; no partner-targeted quests for minors; no new programming, quests point at what already exists; no monetization is designed (flagged only as a potential concept).
  

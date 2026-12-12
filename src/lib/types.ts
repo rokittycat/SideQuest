@@ -1,5 +1,5 @@
 // Shared contract between the screens and the backend. Names follow
-// docs/tech spec tap contract.md (sections 4 to 6); times are epoch milliseconds in the app
+// docs/tap-contract.md (sections 4 to 6); times are epoch milliseconds in the app
 // (the database sends ISO strings on the wire for tap(), the Supabase adapter converts).
 
 export type TapType = 'pos' | 'gate' | 'totem' | 'redeem'
@@ -49,6 +49,9 @@ export interface ZoneState {
   fill: number // density = occupancy / capacity
 }
 
+// substitute: another bar now; time_shift: an activation now, back to the bar after the surge
+export type QuestKind = 'substitute' | 'time_shift'
+
 export type QuestStatus = 'proposed' | 'approved' | 'closed_full' | 'closed_expired' | 'closed_by_ops'
 export type RiskTier = 'low' | 'medium' | 'high'
 
@@ -74,8 +77,11 @@ export interface Quest {
   declined: number
   status: QuestStatus
   risk_tier: RiskTier
+  kind?: QuestKind | null // set by the v2 engine
   expires_at: number // proposed: approval deadline; approved: end of the quest
   created_at: number
+  created_clock?: number | null // sim clock at creation
+  live_from_clock?: number | null // sim clock when the quest went live (approved)
   closed_at: number | null
   closed_reason: string | null
 }
@@ -147,13 +153,18 @@ export interface TapLogEntry {
   reply: TapReply
 }
 
+export type ScenarioKey = 'nibiru' | 'beach-please'
+export type EngineKey = 'v1' | 'v2' // v1: scripted night + current rule; v2: crowd model + QUESTLINE v2 planner
+
 export interface LiveState {
   sim: {
     clock: number // simulated minutes since 00:00 of the festival day
     speed: 1 | 10
     running: boolean
     agents: number
-    epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
+    epoch?: number // bumped on every reset, so the sim host restarts its engine
+    scenario?: ScenarioKey
+    engine?: EngineKey
   }
   host: { tab_id: string; heartbeat: number } | null
   zones: Record<string, ZoneState>

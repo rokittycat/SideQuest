@@ -8,7 +8,7 @@ Snapshot of the plan doc as of 2026-12-12 (updated with the Vercel + Supabase + 
  
 The wristband is already mandatory and already tapped thousands of times an hour at bars, gates and top-up points. Every tap is a location ping with a timestamp. Add a handful of cheap NFC game points and we have a live crowd map that works without cell signal.
  
-- **For fans:** an auto-logged recap of every artist you saw, squad challenges, live wait-time heatmaps, and timed side quests that pay out real rewards (drink credit, Fast Lane entry, secret sets).
+- **For fans:** an auto-logged recap of every artist you saw, squad challenges, live wait-time heatmaps, and timed side quests that pay out real rewards (activation credit, Fast Lane entry, secret sets).
 - **For organizers:** early warning on queue build-up and quiet stages, plus a lever to fix both by flashing a quest on LED screens and wristbands.
 - **For partners and activations:** quests that route people to the brand activations and attractions already on site, with tap-level evidence of who showed up.
  
@@ -23,7 +23,7 @@ Both events share one site, one organizer team and one wristband, so one engine 
 | Fact | Beach, Please! 2026 | NIBIRU 2026 season |
 | --- | --- | --- |
 | Dates | 8–12 July ([rules](https://beach-please.ro/rules)) | Opened 16 July, extended to 6 September ([Revista Biz](https://www.revistabiz.ro/publicul-a-validat-modelul-nibiru-pentru-litoralul-romanesc/)) |
-| Scale | 600,000+ footfall, 155,000 peak concurrent ([Wikipedia](https://en.wikipedia.org/wiki/Beach,_Please!_Festival)) | 2.6M visits, ~42,000/day average ([Zile și Nopți](https://zilesinopti.ro/2026/09/01/primul-sezon-nibiru-vizitatori/)) |
+| Scale | 600,000+ footfall, 155,000 peak daily attendance ([Wikipedia](https://en.wikipedia.org/wiki/Beach,_Please!_Festival); a daily count, not people on site at once, see `algorithms/10-parameters.md`) | 2.6M visits, ~42,000/day average ([Zile și Nopți](https://zilesinopti.ro/2026/09/01/primul-sezon-nibiru-vizitatori/)) |
 | Programming | 4 stages ([Yourope](https://yourope.org/member/beach-please/)), 200+ artists | 350+ events, 500 artists; themed festivals (Galaxia, Nebula X, K-Pop Days, Rock Days, Retrograde) |
 | Venues | 21-hectare site ([G4Media](https://www.g4media.ro/infrastructura-de-proportii-la-beach-please-120-de-autobuze-care-circula-non-stop-trenuri-suplimentate-drum-special-asfaltat-in-mai-putin-de-o-saptamana.html)) | 4 locations incl. NIBIRU Arena, Central Stage, Promenade, Berăria (URSUS) ([Zile și Nopți](https://zilesinopti.ro/nibiru/embed/)) |
 | Audience | Gen Z, ~30,000 foreign visitors | Mixed: families, K-pop fans, EDM, rock |
@@ -78,10 +78,10 @@ The fan plays an open-world game where the festival site is the map, stages and 
 | --- | --- | --- | --- |
 | Auto-logged artist recap | Stage-entry taps + dwell time matched to the set schedule produce "You saw 11 artists, 6h 40m of music"; shareable card at night's end | Logged offline, rendered on sync | Yes |
 | Live wait heatmap | Bar, toilet, gate and merch queue times estimated from tap rates | App shows last cached map + LED walls show live | Yes |
-| Side quests | Timed missions: "Be at Stage 3 in 10 min for the opener, tap in, win a drink credit" | Claimed by tapping the band at any reader, offline | Yes (core) |
+| Side quests | Timed missions: "Be at Stage 3 in 10 min for the opener, tap in, win activation credit" | Claimed by tapping the band at any reader, offline | Yes (core) |
 | Squad challenges | Squad formed by tapping each band in turn at the same reader; challenges like "all 4 tap at the Promenade totem within 5 min" | Yes, reader-side | Stretch |
 | Wanted level / streaks | GTA nod: a 1–5 star "Hype level" rises with streaks of quests; high levels unlock better quests | Yes | Yes (cosmetic) |
-| Real rewards | Drink credit, Fast Lane entry, secret-set access, merch discount, partner samples, ride or attraction passes | Stored on band, checked at POS/gate | Yes (drink credit + Fast Lane) |
+| Real rewards | Activation credit, Fast Lane entry, secret-set access, merch discount, partner samples, ride or attraction passes (no drink credit) | Stored on band, checked at POS/gate | Yes (activation credit + Fast Lane) |
 | Secret sets | Unannounced sets unlocked when a quest chain completes; only bands that finished the chain open the gate | Yes | Demo as scripted moment |
  
 ### Design rules
@@ -109,14 +109,14 @@ The engine runs a sense → predict → decide → act → measure loop every 60
 ### 2. Predict
  
 - **Queue length and wait time.** Estimate arrival rate from tap/count streams and service rate from time between POS taps; wait ≈ people in line ÷ service rate (Little's Law). Calibrate with steward reports.
-- **Short-horizon forecast (10–30 min).** Per-zone forecast using day-of-season baselines, the set schedule (headliner ends → bar surge) and live deltas. Start with gradient-boosted trees.
+- **Short-horizon forecast (10–30 min).** Per-zone forecast driven by the set schedule (headliner ends → bar surge) and walk times on the real site: a fluid-queue model corrected online from taps, since no historical tap data exists yet. Add gradient-boosted trees on its residuals once a season of data exists ([algorithms/04](../algorithms/04-sensing-and-forecasting.md)).
 - **Anomaly flags.** "Bottleneck forming" (forecast wait above threshold), "quiet stage" (fill below expected for that slot), "exit surge" (end of headliner). Each flag carries a confidence score.
  
 ### 3. Decide
  
 - **Action menu:** spawn a quest pulling people *to* an under-used area, point people to an activation or attraction with spare capacity, open a Fast Lane, nudge a squad, or simply post a wait-time message.
 - **Optimizer:** maximise expected queue reduction and activation footfall, subject to hard limits: destination density below cap, no routes through pinch points, reward budget per activation, max quests per fan per hour.
-- **Learning reward sizes:** a contextual bandit tries reward sizes (e.g. 5 vs 10 vs 15 lei credit) and learns the cheapest that moves enough people per zone/time.
+- **Learning reward sizes:** a bandit tries reward sizes (information only vs 5 vs 10 vs 15 lei credit) in a few coarse context buckets and learns the cheapest that moves enough people; a full contextual bandit once there are ~5,000 offers ([algorithms/06](../algorithms/06-offer-and-reward.md)).
 - **LLM role (narrow):** writes quest copy in Romanian and English and summarises incidents for the ops lead. It never decides where crowds go; the optimizer does.
  
 ### 4. Act: output channels
@@ -134,8 +134,8 @@ Each quest is a mini experiment: compare the zone's wait time and the destinatio
  
 | Risk tier | Example | Approval |
 | --- | --- | --- |
-| Low | Wait-time message, small drink-credit quest to an empty bar | Auto |
-| Medium | Quest moving >500 people, Fast Lane opening | Ops lead one-click approve, auto-expires in 2 min |
+| Low | Wait-time message, a quest for fewer than 50 people | Auto |
+| Medium | Quest for 50 people or more, Fast Lane opening | Ops lead one-click approve, auto-expires in 2 min |
 | High | Anything near a zone above 80% density cap | Blocked; alert only |
  
 ## Offline-first architecture

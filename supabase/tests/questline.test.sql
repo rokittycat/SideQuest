@@ -1,4 +1,4 @@
--- SQL tests for docs/tech spec tap contract.md (section 13 acceptance tests, plus the ops rules).
+-- SQL tests for docs/tap-contract.md (section 13 acceptance tests, plus the ops rules).
 -- Run against a database that has the migrations + seed applied:
 --   psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/questline.test.sql
 -- Everything runs in one transaction that is rolled back, so no data is left behind.
@@ -128,7 +128,7 @@ begin
   assert (select accepts from quests where quest_id = qid) = 3, 'test 4: counter never exceeds cap';
 
   -- a card shown before the cap filled: accepting is refused
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q2', 'body', 'x', 'cap', 1, 'alert', 'q2'))));
   select quest_id into q2 from quests where title = 'q2';
@@ -142,7 +142,7 @@ begin
   assert (select accepts from quests where quest_id = q2) = 1, 'counter never exceeds cap';
 
   -- ---- test 5: destination density above 80%
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q3', 'body', 'x', 'cap', 50, 'alert', 'q3'))));
   select quest_id into qid from quests where title = 'q3';
@@ -151,7 +151,7 @@ begin
   r := tap(pg_temp.new_event(), bandA, hot, 'totem', now_iso, 'audience');
   assert r ->> 'result' = 'ok', 'test 5: destination above 80%: no quest';
   assert (select status from quests where quest_id = qid) = 'closed_full', 'quest closes as full';
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q4', 'body', 'x', 'cap', 50, 'alert', 'q4'))));
   assert (select count(*) from quests where title = 'q4') = 0, 'server refuses proposals into a full zone';
@@ -165,7 +165,7 @@ begin
   update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
 
   -- ---- test 6: a no-quest zone never gets a quest
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q6', 'body', 'x', 'cap', 50, 'alert', 'q6'))));
   select quest_id into qid from quests where title = 'q6';
@@ -177,7 +177,7 @@ begin
 
   -- ---- approval expiry
   perform ops_close_quest(pass, qid);
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q7', 'body', 'x', 'cap', 50, 'alert', 'q7'))));
   select quest_id into qid from quests where title = 'q7';
@@ -206,7 +206,7 @@ begin
          'more than 5 taps in 10 seconds is rate limited';
 
   -- ---- test 9: offline replay, in order, no late quest
-  update quests set created_at = now() - interval '2 minutes';
+  update quests set created_clock = created_clock - 1;  -- past the recent-quest guard (sim clock)
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
       'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q8', 'body', 'x', 'cap', 50, 'alert', 'q8'))));
   select quest_id into qid from quests where title = 'q8';
@@ -251,6 +251,53 @@ begin
   assert (public_snapshot(null) -> 'sim' ->> 'epoch')::int = n + 1, 'snapshot reports the epoch';
   -- reset_live_data() has no passcode check: SQL editor only
   perform reset_live_data();
+
+  -- ---- v2 engine: auto-approve only below 50 people, quest kind, sim-clock bookkeeping
+  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
+  perform sim_write_state(pass, 'tabA', jsonb_build_object('clock', 1430, 'proposals', jsonb_build_array(jsonb_build_object(
+      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 5, 'title', 'v2a', 'body', 'x', 'cap', 50, 'risk_tier', 'low',
+      'kind', 'time_shift', 'alert', 'v2a'))));
+  select quest_id into qid from quests where title = 'v2a';
+  assert (select status = 'proposed' and risk_tier = 'medium' from quests where quest_id = qid),
+         'a low-risk proposal for 50 people is downgraded to medium';
+  assert (select kind = 'time_shift' and created_clock = 1430 from quests where quest_id = qid), 'kind and created clock stored';
+  perform sim_write_state(pass, 'tabA', jsonb_build_object('clock', 1431));
+  perform ops_approve(pass, qid);
+  assert (select live_from_clock from quests where quest_id = qid) = 1431, 'approval records the sim clock';
+  -- the engine closes a quest and opens its replacement in the same tick
+  perform sim_write_state(pass, 'tabA', jsonb_build_object('clock', 1432,
+      'close', jsonb_build_array(jsonb_build_object('quest_id', qid, 'reason', 'better destination found')),
+      'proposals', jsonb_build_array(jsonb_build_object(
+      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 0, 'title', 'v2b', 'body', 'x', 'cap', 49, 'risk_tier', 'low',
+      'kind', 'time_shift', 'alert', 'v2b'))));
+  assert (select status = 'closed_expired' and closed_reason = 'better destination found' from quests where quest_id = qid),
+         'engine close is applied';
+  select quest_id into q2 from quests where title = 'v2b';
+  assert (select status = 'approved' and risk_tier = 'low' and live_from_clock = 1432 from quests where quest_id = q2),
+         'a replacement under 50 people auto-approves in the same tick';
+  assert exists (select 1 from jsonb_array_elements(public_snapshot(null) -> 'quests') e
+                  where e ->> 'quest_id' = q2::text and e ->> 'kind' = 'time_shift'), 'snapshot reports the quest kind';
+  -- no new quest from the same zone within half a sim minute of the last one
+  perform sim_write_state(pass, 'tabA', jsonb_build_object('clock', 1432.2,
+      'close', jsonb_build_array(jsonb_build_object('quest_id', q2, 'reason', 'queue back to normal')),
+      'proposals', jsonb_build_array(jsonb_build_object(
+      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 0, 'title', 'v2c', 'body', 'x', 'cap', 10, 'risk_tier', 'low', 'alert', 'v2c'))));
+  assert (select count(*) from quests where title = 'v2c') = 0, 'recent-quest guard runs on the sim clock';
+
+  -- ---- demo night and engine switch
+  perform ops_set_mode(pass, 'beach-please', 'v2', 1573, 155000);
+  assert (select scenario = 'beach-please' and clock = 1573 and agents = 155000 from sim_state),
+         'mode switch sets the night, its start clock and crowd label';
+  assert (select count(*) from quests) = 0, 'mode switch wipes live data';
+  assert (public_snapshot(null) -> 'sim' ->> 'scenario') = 'beach-please', 'snapshot reports the night';
+  perform ops_reset(pass);
+  assert (select clock from sim_state) = 1573, 'reset restarts the current night';
+  begin
+    perform ops_set_mode(pass, 'beach-please', 'v1', 1573, 155000);
+    assert false, 'v1 only runs the NIBIRU night';
+  exception when sqlstate '22023' then null; end;
+  perform ops_set_mode(pass, 'nibiru', 'v1', (select start_clock from scenario), 5000);
+  assert (select engine = 'v1' and clock = (select start_clock from scenario) from sim_state), 'back to the scripted night';
 end $$;
 
 -- ---- test 11 and permissions as the anonymous (browser) role

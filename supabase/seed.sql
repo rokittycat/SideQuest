@@ -354,7 +354,7 @@ on conflict (id) do update set title = excluded.title, url = excluded.url, start
 
 insert into zones (zone_id, entity_public_id, name, short_name, kind, capacity, service_rate, linked_activation, quest_allowed, polygon, lat, lng, sort_order) values
   ('center-stage', 'center-stage', 'Nibiru Central Stage', 'Center Stage', 'stage', 3000, null, 'Nibiru Central Stage', false, 'M250.4 -22.9L234.9 -12.3L260.5 24.6L276.1 13.8Z', 43.964993, 28.646189, 0),
-  ('nibiru-arena', 'nibiru-arena', 'Nibiru Arena', 'Arena', 'stage', 1500, null, 'Nibiru Arena', false, 'M-26.6 97.8L-45.4 147.5L-83.9 133.6L-97.9 173.7L48.7 229.9L56.7 212.1L86.3 137.5Z', 43.963524, 28.643019, 1),
+  ('nibiru-arena', 'nibiru-arena', 'Nibiru Arena', 'Arena', 'stage', 30000, null, 'Nibiru Arena', false, 'M-26.6 97.8L-45.4 147.5L-83.9 133.6L-97.9 173.7L48.7 229.9L56.7 212.1L86.3 137.5Z', 43.963524, 28.643019, 1),
   ('the-fool', 'the-fool', 'The Fool', 'The Fool', 'stage', 300, null, 'The Fool', false, 'M106.1 106L100 122.8L126.5 132.2L132.5 115.4Z', 43.96392, 28.644451, 2),
   ('ursus-beer-station', 'ursus-beer-station', 'Ursus Beer Station', 'Ursus Beer Station', 'bar', 250, 8, 'Ursus Beer Station', true, 'M164.2 105.3L182.9 112.1L185 106.5L166.2 99.7Z', 43.964043, 28.645178, 3),
   ('ursus-remix', 'ursus-remix', 'Ursus Remix', 'Ursus Remix', 'bar', 200, 8, 'Ursus Remix', true, 'M226 104.1L222.5 113.3L231.4 116.7L234.9 107.5Z', 43.964, 28.645855, 4),

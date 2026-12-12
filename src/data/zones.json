@@ -33,7 +33,7 @@
    "name": "Nibiru Arena",
    "short": "Arena",
    "kind": "stage",
-   "capacity": 1500,
+   "capacity": 30000,
    "lat": 43.963524,
    "lng": 28.643019,
    "x": 1.5,

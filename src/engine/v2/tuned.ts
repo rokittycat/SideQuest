@@ -3,12 +3,11 @@
 import type { PlannerParams } from './planner'
 
 export const TUNED_PARAMS: Partial<PlannerParams> = {
-  T_on: 12.425060204018282,
-  T_off: 4.01657163563924,
-  h: 3.291941432247984,
-  pace: 6.489592221342234,
-  stick: 1.5029710523624538,
-  auto_low: 197,
-  guard_mult: 1.1379128917228372,
+  T_on: 10.883256942933592,
+  T_off: 4.018113563330585,
+  h: 1.7744947326649192,
+  pace: 3.973557009069159,
+  stick: 1.9849113043179614,
+  guard_mult: 1.4853008416791984,
   rewards: [0, 5, 10, 15],
 }

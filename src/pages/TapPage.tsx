@@ -104,7 +104,7 @@ function TapGame() {
           setCard({ quest: reply.quest, offer_id: reply.offer_id, connecting: false })
           break
         case 'quest_complete':
-          pushToast('reward', `${prefix}Quest complete, +${reply.reward_lei} lei · Hype ${reply.hype_level}★`)
+          pushToast('reward', `${prefix}Quest complete${reply.reward_lei > 0 ? `, +${reply.reward_lei} lei` : ''} · Hype ${reply.hype_level}★`)
           break
         case 'ok':
           if (reply.note === 'reward_pending_zone_full') {
@@ -136,7 +136,7 @@ function TapGame() {
   const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
     switch (reply.result) {
       case 'accepted':
-        pushToast('pending', `Quest accepted · +${quest.reward_lei} lei pending`)
+        pushToast('pending', quest.reward_lei > 0 ? `Quest accepted · +${quest.reward_lei} lei pending` : 'Quest accepted')
         break
       case 'declined':
         pushToast('info', `Original tap logged · ${zoneName(quest.from_zone)}`)
@@ -226,7 +226,11 @@ function TapGame() {
               {formatCountdown((accepted.deadline_at ?? now) - now)}
             </span>
           </p>
-          <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
+          <p className="text-white/70">
+            {acceptedQuest.reward_lei > 0
+              ? `+${acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.`
+              : 'Tap your band at the destination to complete it.'}
+          </p>
         </div>
       )}
 

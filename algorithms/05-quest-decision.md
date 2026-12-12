@@ -12,7 +12,7 @@ This is the heart of QUESTLINE and the part of the current build that is weakest
 
 | Type | Destination | Removes load from source by | Reward makes sense as |
 |---|---|---|---|
-| **Substitute** | another outlet of the **same kind** (bar → bar, WC → WC) | serving the person elsewhere | drink credit at the destination |
+| **Substitute** | another outlet of the **same kind** (bar → bar, WC → WC) | serving the person elsewhere | activation credit (never drink credit), or information only |
 | **Time-shift** | any attractive zone with spare room (activation, quiet stage, secret set) | moving the person's demand to a later, quieter time | Fast Lane token for the source, valid after T_return. Also useful as a "be there for the opener" quest |
 
 A time-shift only helps if the source is quieter at `T_return`. The forecast tells us whether it will be. If the source stays busy past the horizon, don't offer time-shifts (they would just stack Fast Lane tokens onto the peak).
@@ -41,7 +41,7 @@ Then apply the hard constraints:
 n = min(n*,
         headroom_d(horizon)   # people d can absorb before ρ_d hits ρ_cap, counting in-flight arrivals
         route_ok ? ∞ : 0,     # route crosses no zone above ρ_route_max (see 03)
-        safety_cap)           # 600, as today; approval needed above 500
+        safety_cap)           # 600, as today; one-click approval from 50 people
 ```
 
 ## Many sources, many destinations: greedy marginal allocation
@@ -87,7 +87,7 @@ Because `n` is now computed, most quests will be well under 500, which is the pl
 | ≤ 500 | < 80% of cap | medium: one click, expires in 2 min (as now) |
 | > 500 or route near crowd_risk | any | high: blocked, alert only |
 
-This is a product/safety decision, not mine to set. Flagged in the README questions.
+**Decided (2026-12-12):** auto-approve only below 50 people; 50 or more needs the one click (medium); high stays blocked. The 30 s undo is not built yet (ops can end any quest at once). The simulator and tuner use this rule as fixed (`auto_low` = 49).
 
 ## Quest window and copy come from the graph
 

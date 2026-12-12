@@ -9,15 +9,27 @@ import {
   opsCloseQuest,
   resetState,
   setEmergency,
+  setMode,
   setRunning,
   setSpeed,
   takeOverHost,
   useLiveState,
   verifyPasscode,
 } from '../lib/api'
-import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
+import { SCENARIOS, engineOf, scenarioOf } from '../engine/scenarios'
+import type { Alert, EngineKey, HistoryPoint, LiveState, Quest, ScenarioKey } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
+
+const MODES: { scenario: ScenarioKey; engine: EngineKey; label: string }[] = [
+  { scenario: 'nibiru', engine: 'v2', label: `${SCENARIOS.nibiru.name} · QUESTLINE v2` },
+  { scenario: 'nibiru', engine: 'v1', label: `${SCENARIOS.nibiru.name} · current rule (scripted)` },
+  { scenario: 'beach-please', engine: 'v2', label: `${SCENARIOS['beach-please'].name} · QUESTLINE v2` },
+]
+
+const KIND_LABEL: Record<NonNullable<Quest['kind']>, string> = { substitute: 'substitute bar', time_shift: 'come back later' }
+
+const rewardText = (q: Quest) => (q.reward_lei > 0 ? `${q.reward_lei} lei` : 'info only')
 
 const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follow steward instructions.'
 
@@ -89,6 +101,9 @@ function OpsConsole() {
     return () => clearInterval(id)
   }, [tabId, otherHostLive])
 
+  const scenario = scenarioOf(state)
+  const engine = engineOf(state)
+  const mode = `${scenario.key}:${engine}`
   const proposed = state.quests.filter((q) => q.status === 'proposed')
   const active = state.quests.filter((q) => q.status === 'approved')
   const audienceBands = new Set(state.audience.map((a) => a.band_id)).size
@@ -99,10 +114,27 @@ function OpsConsole() {
         <div className="mr-auto">
           <p className="font-display text-xl leading-none">QUESTLINE · Ops</p>
           <p className="text-xs text-white/50">
-            Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
-            {SCENARIO.headliner_event.end.slice(11, 16)})
+            Crowd-steering control room · {scenario.name} · {scenario.headline}
           </p>
         </div>
+        <select
+          aria-label="Demo night and engine"
+          disabled={!isHost}
+          value={mode}
+          onChange={(e) => {
+            const next = MODES.find((m) => `${m.scenario}:${m.engine}` === e.target.value)
+            if (next && confirm(`Switch to ${next.label}?\n\nThis restarts the night and deletes all taps, bands, quests and alerts.`)) {
+              setMode(next.scenario, next.engine)
+            }
+          }}
+          className="rounded-xl border border-edge bg-panel px-3 py-2 text-sm disabled:opacity-50"
+        >
+          {MODES.map((m) => (
+            <option key={`${m.scenario}:${m.engine}`} value={`${m.scenario}:${m.engine}`}>
+              {m.label}
+            </option>
+          ))}
+        </select>
         <div className="rounded-xl bg-panel px-4 py-2 text-center">
           <p className="font-mono text-2xl font-bold tabular-nums">{formatClock(state.sim.clock)}</p>
           <p className="text-[10px] uppercase tracking-wider text-white/50">
@@ -131,7 +163,7 @@ function OpsConsole() {
         <button
           disabled={!isHost}
           onClick={() => confirm(
-              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and zones are not touched.`,
+              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(scenario.start_clock)}.\nStands, events and zones are not touched.`,
             ) && resetState()}
           className="rounded-xl border border-edge px-3 py-2 text-sm disabled:opacity-50"
         >
@@ -191,7 +223,7 @@ function OpsConsole() {
             ))}
           </section>
 
-          <ImpactCard state={state} />
+          <ImpactCard state={state} engine={engine} />
 
           <section className="rounded-2xl border border-edge bg-panel p-4">
             <h2 className="mb-3 font-semibold">Alert feed</h2>
@@ -279,7 +311,8 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
       </div>
       <p className="mt-1 text-sm text-white/80">{quest.body}</p>
       <p className="mt-1 text-xs text-white/50">
-        Risk: {quest.risk_tier} · cap {quest.cap} people · {quest.reward_lei} lei · destination {Math.round(destFill * 100)}% full
+        {quest.kind && `${KIND_LABEL[quest.kind]} · `}Risk: {quest.risk_tier} · cap {quest.cap} people · {rewardText(quest)} ·
+        destination {Math.round(destFill * 100)}% full
       </p>
       <div className="mt-3 flex gap-2">
         <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">
@@ -307,8 +340,10 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
         <div className="h-full bg-hot" style={{ width: `${Math.min(100, (quest.accepts / quest.cap) * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs text-white/60">
-        {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · {quest.declined} declined · destination{' '}
-        {Math.round(destFill * 100)}% (cap 80%)
+        {quest.kind && `${KIND_LABEL[quest.kind]} · `}
+        {quest.risk_tier === 'low' && 'auto-approved · '}
+        {rewardText(quest)} · {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · {quest.declined} declined ·
+        destination {Math.round(destFill * 100)}% (cap 80%)
       </p>
       <button onClick={() => opsCloseQuest(quest.quest_id)} className="mt-2 text-xs text-white/60 underline">
         End quest
@@ -336,12 +371,13 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
   )
 }
 
-function ImpactCard({ state }: { state: LiveState }) {
+function ImpactCard({ state, engine }: { state: LiveState; engine: EngineKey }) {
   const completed = state.quests.reduce((n, q) => n + q.completed, 0)
   const last = state.history[state.history.length - 1]
+  const v2 = engine === 'v2'
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">Activation impact · {zoneName(SCENARIO.quiet_zone)}</h2>
+      <h2 className="font-semibold">{v2 ? 'Quest impact · all bars' : `Activation impact · ${zoneName(SCENARIO.quiet_zone)}`}</h2>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <Stat label="People moved" value={state.impact.people_moved.toLocaleString()} />
         <Stat label="Queue min saved" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
@@ -349,9 +385,11 @@ function ImpactCard({ state }: { state: LiveState }) {
       </div>
       <div className="mt-3">
         <div className="mb-1 flex justify-between text-xs text-white/60">
-          <span>{zoneName(SCENARIO.hot_bar_zone)} wait</span>
+          <span>{v2 ? 'Busiest bar wait' : `${zoneName(SCENARIO.hot_bar_zone)} wait`}</span>
           <span>
-            <span className="text-bad">- - forecast without quest {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
+            <span className="text-bad">
+              - - {v2 ? 'without quests' : 'forecast without quest'} {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}
+            </span>
             {' · '}
             <span className="text-ok">— actual {last ? `${last.actual.toFixed(0)}′` : ''}</span>
           </span>

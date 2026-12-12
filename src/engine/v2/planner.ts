@@ -1,6 +1,6 @@
 // QUESTLINE quest planner v2: line-for-line port of V2Policy (db_compat path) in
-// algorithms/sim/policy.py. Pure: no React, no Supabase, no src/ imports. The adapter
-// (./adapter.ts) turns LiveState into PlannerObs and the plan into engine.ts Proposals.
+// algorithms/sim/policy.py. Pure: no React, no Supabase, no other src/ imports. The adapter
+// (./adapter.ts) turns LiveState into PlannerObs and the plan into engine Proposals.
 //
 // What it does each minute (docs: algorithms/04, 05, 10):
 //  1. sense    EWMA of each bar's join rate; background rate learnt outside surges
@@ -10,7 +10,7 @@
 //              sized by equalisation / deferral, guarded at 80% of capacity; destination and
 //              reward chosen together by expected (queue-minutes saved - lei)
 //  4. output   new quests (cap = people to move, life = `pace` minutes) and quests to close
-import walkData from '../data/zone-walk.json'
+import walkData from '../../data/zone-walk.json' with { type: 'json' }
 
 export const STEP = 0.5 // forecast resolution, minutes
 export const WALK: Record<string, Record<string, number | null>> = walkData.minutes
@@ -43,7 +43,7 @@ export interface PlannerParams {
 
 // Untuned defaults = V2Policy.DEFAULTS. TUNED_PARAMS (./tuned.ts) overrides them.
 export const DEFAULT_PARAMS: PlannerParams = {
-  T_on: 12, T_off: 7, H: 10, H_long: 45, h: 2, r: 1.1, pace: 5, lam_r: 1, auto_low: 150,
+  T_on: 12, T_off: 7, H: 10, H_long: 45, h: 2, r: 1.1, pace: 5, lam_r: 1, auto_low: 49,
   reach: 0.5, complete: 0.85, util_max: 0.8, dwell: 15, ret: 0.7, rewards: [0, 5, 10, 15],
   allow_activation: true, allow_substitute: true, stick: 1.3, guard_mult: 1.5, info: 0.4,
 }
@@ -111,9 +111,10 @@ export interface PlanResult {
   create: NewQuest[]
 }
 
-const walk = (a: string, b: string) => WALK[a]?.[b] ?? 99
+export const walk = (a: string, b: string) => WALK[a]?.[b] ?? 99
 
-function shape(tau: number) {
+/** Set-end exit flow over time (2-min ramp, plateau to 8 min, decay to 16 min); area = 11. */
+export function shape(tau: number) {
   if (tau < 0 || tau > 16) return 0
   return tau < 2 ? tau / 2 : tau < 8 ? 1 : (16 - tau) / 8
 }
@@ -317,12 +318,13 @@ export function plan(
       close.push({ id: existing.id, reason: 'better_destination' })
       live = live.filter((q) => q !== existing)
     }
+    const cap = Math.max(1, rnd(c.n))
     create.push({
       from_zone: s, to_zone: c.to, kind: c.kind, reward_lei: reward,
-      cap: Math.max(1, rnd(c.n)),
+      cap,
       window_min: Math.ceil(c.walk * 1.5) + 2,
       life_min: Math.max(k.pace, 1),
-      risk_tier: c.n <= k.auto_low ? 'low' : 'medium',
+      risk_tier: cap <= k.auto_low ? 'low' : 'medium',
       walk_min: c.walk,
       expected_wait_saved: c.net,
     })

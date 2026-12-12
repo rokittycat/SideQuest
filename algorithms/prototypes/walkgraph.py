@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GEO = ROOT / "map" / "data" / "nibiru-official-geojson.json"
 OUT = ROOT / "algorithms" / "data" / "walk-matrix.json"
 APP_ZONES = ROOT / "src" / "data" / "zones.json"          # the 11 zones the demo app uses
-OUT_APP = ROOT / "algorithms" / "data" / "zone-walk.json"
+OUT_APP = ROOT / "src" / "data" / "zone-walk.json"
 
 LAT0, LON0 = 43.964672, 28.643956  # same origin as map/shared/geo.js
 MY = 111_320.0

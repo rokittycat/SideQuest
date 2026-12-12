@@ -2,7 +2,7 @@
 
 v0.2, 2026-12-12 (updated to match the build). Read this before adding or changing any screen, component or user-facing string.
 
-This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tech spec tap contract.md](tech%20spec%20tap%20contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [persona briefs.md](../persona%20briefs.md). If a rule here conflicts with a safety rule there, the safety rule wins.
+This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tap-contract.md](tap-contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [personas.md](personas.md). If a rule here conflicts with a safety rule there, the safety rule wins.
 
 Rules marked **(gap)** are not yet true in the code. See section 10. Only gap 3 (the display font) remains.
 
@@ -20,7 +20,7 @@ QUESTLINE is a crowd-steering game for Beach, Please! × NIBIRU. A wristband tap
 4. **The server decides.** The UI never shows a reward as earned before the destination tap is confirmed. Until then it says **pending**.
 5. **Safety outranks fun.** An emergency message replaces quests on every screen.
 6. **Calm by default.** Colour, glow and motion mean something is happening. Do not use them as decoration.
-7. **Honest.** Demo credit is called demo credit. Simulated data is labelled simulated. The engine is rule-based, so do not claim a live LLM or real forecasting.
+7. **Honest.** Demo credit is called demo credit. Simulated data is labelled simulated. The engine is rule- and model-based and runs on a simulated crowd, so do not claim a live LLM or forecasts from real taps.
 
 ## 3. Surfaces
 
@@ -136,8 +136,9 @@ Patterns:
 
 Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
-- Lead with the fact, then the offer: "Ursus Beer Station: ~18 min wait. Aryo Gaming is 1 min away: tap there within 5 min for 10 lei drink credit." (walking time is computed from the real coordinates)
-- Always give the destination, walk time, deadline and reward.
+- Lead with the fact, then the offer: "Ursus Beer Station: ~14 min wait. Beer Garden is 7 min away and much shorter: tap there within 13 min for 10 lei activation credit." (walking time comes from the real path network, `src/data/zone-walk.json`)
+- Always give the destination, walk time, deadline and reward. A 0-lei (information only) quest shows no reward chip and no "+0 lei".
+- Rewards are activation credit, never drink credit.
 - Say "wristband" or "band", "tap", "quest", "zone". Use the zone names from `zones.ts` exactly.
 - Emergency copy is one calm instruction: what to do and where. No game words, no emoji other than ⚠.
 - Ops copy states cause and number: "Aryo Gaming is full now", not "Oops!".

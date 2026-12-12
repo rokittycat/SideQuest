@@ -20,7 +20,7 @@ flowchart LR
 
 Without the two `VITE_` variables the app runs on the in-browser mock.
 
-The schema and calls follow [tech spec tap contract.md](tech%20spec%20tap%20contract.md). Where the build goes beyond the spec it is listed under "Beyond the spec" below.
+The schema and calls follow [tap-contract.md](tap-contract.md). Where the build goes beyond the spec it is listed under "Beyond the spec" below.
 
 ## What is imported
 
@@ -30,7 +30,7 @@ The schema and calls follow [tech spec tap contract.md](tech%20spec%20tap%20cont
 | `entities.json` | `entities` | 175 | Real stands only (`is_dummy = false`) |
 | `events.json` | `events` | 145 | Bucharest local times converted to `timestamptz` |
 | `venue-geometry.geojson` | not in the database | | Kept as a static file; `public/site-map.json` is a slim projected copy for the SVG map |
-| `supabase/zones.config.json` | `zones`, `scenario` | 11 zones | Game zones are real entities; the scenario names the real headliner (event 298) |
+| `supabase/zones.config.json` | `zones`, `scenario` | 11 zones | Game zones are real entities; the scenario names the real NIBIRU headliner (event 298). The Beach, Please! night is defined in the app (`src/engine/scenarios.ts`) and selected with `ops_set_mode` |
 
 ## Tables
 
@@ -65,7 +65,7 @@ flowchart TD
     s["public_snapshot()"]
   end
   subgraph Ops["/ops (anon key + ops passcode)"]
-    o["ops_approve, ops_close_quest<br/>ops_set_emergency, ops_set_speed, ops_set_running<br/>ops_reset, ops_claim_host, ops_snapshot"]
+    o["ops_approve, ops_close_quest<br/>ops_set_emergency, ops_set_speed, ops_set_running<br/>ops_reset, ops_set_mode, ops_claim_host, ops_snapshot"]
     p["sim_write_state(batch)"]
   end
   t & a & o & p --> DB[("Tables")]
@@ -81,6 +81,9 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 | Phone clock within 10 min of the server; at most 5 taps per band in 10 s | `tap()` (`clock_skew`, `rate_limited`) |
 | 1 interrupt per band per 3 min, one offer per band per quest | `tap()` |
 | Quest cap, counted in the same transaction as the accept | `quest_accept()` |
+| Low risk (auto-approve) only below `game_config.auto_approve_cap` (50) people; a larger `low` proposal becomes `medium` | `sim_write_state()` |
+| One open quest per source zone, and none within 0.5 sim minutes of the last one (`created_clock`) | `sim_write_state()` |
+| Quests the engine ends itself (`close` list) close as `closed_expired` before new proposals, in the same transaction | `sim_write_state()` |
 | Destination density below 80% | proposal, `ops_approve`, `tap()`, every `sim_write_state` |
 | No quests to or from `quest_allowed = false` zones | proposal, `ops_approve`, `tap()` |
 | Proposals expire after 2 min unapproved | lifecycle |
@@ -97,20 +100,20 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 
 These go past the spec's list of anonymous calls and are kept as small as possible:
 - `public_snapshot(band_id)` returns what a screen needs and the spec leaves open: the sim clock, the emergency message (phones must see it), and the caller's own band and offers. It never returns other bands. `ops_snapshot(passcode)` adds the alert feed, impact history and hashed audience dots.
-- `ops_*` helpers for emergency, speed, pause, reset and the host lock.
-- Extra columns, each marked `(extra)` in `0001_schema.sql`: `quests.sim_accepts` (simulated agents), `quests.closed_reason`, `taps.result` (the stored reply), `zone_state.confidence`, `zones.lat/lng`.
+- `ops_*` helpers for emergency, speed, pause, reset, the host lock, and `ops_set_mode(passcode, scenario, engine, start_clock, agents)`, which switches the demo night (`nibiru` or `beach-please`) and engine (`v2`, or the scripted `v1`, NIBIRU only) and restarts it.
+- Extra columns, each marked `(extra)` in `0001_schema.sql`: `quests.sim_accepts` (simulated agents), `quests.closed_reason`, `taps.result` (the stored reply), `zone_state.confidence`, `zones.lat/lng`, `quests.kind/created_clock/live_from_clock`, `sim_state.scenario/engine/start_clock`, `game_config.auto_approve_cap`.
 - `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
 - Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
 
 ## Resetting live data
 
-A reset returns the game to the start of the scripted night without touching the venue data.
+A reset returns the game to the start of the current demo night (NIBIRU or Beach, Please!, see [simulation.md](simulation.md)) without touching the venue data.
 
 | Wiped (live) | Kept (static) |
 |---|---|
 | `taps`, `bands`, `quests`, `quest_offers`, `alerts`, `sim_history` | `entities` (stands, partners, activities), `events`, `locations`, `zones` |
 | Live numbers in `zone_state` (wait, density, flags, audience counts) | `scenario` (headliner, hot bar, quiet zone), `game_config` (safety limits) |
-| `sim_state`: clock back to the start (23:38), speed 1×, running, no emergency, impact zeroed | `ops_config` (the passcode) and the `sim_host` lock |
+| `sim_state`: clock back to the night's start (23:38 for NIBIRU, 02:13 for Beach, Please!), speed 1×, running, no emergency, impact zeroed. The chosen night and engine stay | `ops_config` (the passcode) and the `sim_host` lock |
 
 Three ways to do it, all calling the same SQL (`reset_live_data()`):
 
@@ -124,11 +127,11 @@ Every reset bumps `sim_state.epoch`. The sim-host tab sees the new value and res
 
 Do **not** use `supabase db reset` for this: it drops and rebuilds the whole database, including the venue data. If you ever need to reload the venue data itself, use `npm run db:update`.
 
-The reset arrived in migration `0004_reset.sql`. On a project set up earlier, apply it with `npm run db:update`.
+The reset arrived in migration `0004_reset.sql`, and the night/engine switch with the v2 engine in `0005_v2_engine.sql`. On a project set up earlier, apply them with `npm run db:update`.
 
 ## Tests
 
-`supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
+`supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy, anon permissions, the 50-person auto-approval limit, engine-side closes, the sim-clock recent-quest guard and the night/engine switch. It rolls back when done. Run it against a scratch database:
 
 ```
 TEST_DB_URL=postgresql://... npm run db:test

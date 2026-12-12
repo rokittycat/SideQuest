@@ -1,8 +1,8 @@
 // Checks the TypeScript planner against decisions recorded from the Python V2Policy.
-// Run from the repo root:  npx tsx algorithms/engine/parity.test.ts
+// Run from the repo root:  npm run test:engine
 // Regenerate fixtures:     python -I -X utf8 algorithms/sim/export_fixtures.py
 import { readFileSync } from 'node:fs'
-import { newMemory, plan, type OpenQuest, type PlannerObs, type PlannerParams, type PlannerProfile } from './planner'
+import { newMemory, plan, type OpenQuest, type PlannerObs, type PlannerParams, type PlannerProfile } from './planner.ts'
 
 interface Step {
   obs: { t: number; set_end: number; bars: PlannerObs['bars']; activations: PlannerObs['activations'] }
@@ -15,7 +15,7 @@ interface Step {
 }
 interface Case { profile: PlannerProfile; params: PlannerParams; steps: Step[] }
 
-const fx = JSON.parse(readFileSync(new URL('../data/parity-fixtures.json', import.meta.url), 'utf8')) as { cases: Case[] }
+const fx = JSON.parse(readFileSync(new URL('../../../algorithms/data/parity-fixtures.json', import.meta.url), 'utf8')) as { cases: Case[] }
 let failures = 0
 let checked = 0
 for (const c of fx.cases) {

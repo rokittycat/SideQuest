@@ -42,7 +42,7 @@ W_now = L / μ̂
 
 ## With the real tap contract (bracelet readers + bar POS)
 
-`docs/tech spec tap contract.md` gives us one event type: `tap(event_id, band_id, zone_id, type ∈ {pos, gate, totem, redeem}, ts, source)`. Mapping it onto the estimator above:
+`docs/tap-contract.md` gives us one event type: `tap(event_id, band_id, zone_id, type ∈ {pos, gate, totem, redeem}, ts, source)`. Mapping it onto the estimator above:
 
 | Tap | Gives the engine |
 |---|---|
@@ -53,7 +53,7 @@ W_now = L / μ̂
 
 **Placement matters more than the algorithm: an interrupt at the POS comes too late.** `tap()` shows a quest when a band taps the *from* zone. If the only reader at a bar is the POS, the person has already waited by the time they tap, and the quest is useless to them. The reader that triggers quests has to be at the **queue entrance** (a totem). The simulator assumes half of the joiners tap it (`reach = 0.5`). With `reach` lower, quests move fewer people, roughly in proportion.
 
-What the build does today: `wait_min` is scripted, and `queue_len = wait × service_rate`. The V2 adapter (`algorithms/engine/adapter.ts`) inverts that with the fluid identity **λ = μ + dL/dt**, so it works on the scripted demo now. Feeding it real `pos` and `totem` rates later is a one-function change (`joinRate()`).
+What the build does today: the planner (`src/engine/v2/planner.ts`) gets per-minute queue-join rates and waits from the demo crowd model (`src/engine/v2/world.ts`), the same quantities real taps would give. Feeding it real `pos` and queue-entrance `totem` rates later only changes where `join_rate` comes from (`World.observe()` in the demo).
 
 ## P2 · Forecasting: arrivals driven by the schedule
 

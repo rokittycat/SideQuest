@@ -1,9 +1,10 @@
-// The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
-// shared by the in-browser mock and by the sim host that publishes to Supabase.
+// The v1 crowd-steering engine for the scripted NIBIRU night (the current rule). Pure functions over
+// a LiveState draft, shared by the in-browser mock and by the sim host that publishes to Supabase.
+// The v2 engine is in ./v2; ./index.ts picks one per night.
 //   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
 //   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
-import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
+import { isOpenQuest, type LiveState, type Quest, type QuestKind } from '../lib/types'
 import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
 
 export const AGENTS_PER_SIM_MIN = 60
@@ -30,9 +31,16 @@ export interface Proposal {
   body: string
   copy: Quest['copy']
   risk_tier: Quest['risk_tier']
+  kind?: QuestKind
   window_min: number
   cap: number
   alert: string
+}
+
+/** A quest the engine closes itself (window done, queue back to normal, better destination). */
+export interface QuestClose {
+  quest_id: string
+  reason: string
 }
 
 export interface CarryRef {
@@ -53,11 +61,11 @@ export function questCopy(from: string, to: string, wait: number, reward: number
   const walk = walkMinutes(from, to)
   const en = {
     title: `Side quest: ${t}`,
-    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
+    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei activation credit.`,
   }
   const ro = {
     title: `Misiune: ${t}`,
-    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la activări.`,
   }
   return { title: en.title, body: en.body, copy: { en, ro } }
 }

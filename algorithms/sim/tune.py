@@ -24,8 +24,8 @@ SCENARIOS = {
 PROFILES = ["beach-please", "nibiru"]
 SPACE = {
     "T_on": (9.0, 16.0), "T_off": (4.0, 9.0), "h": (0.5, 4.0), "pace": (2.0, 8.0),
-    "stick": (1.0, 2.0), "auto_low": (60, 300), "guard_mult": (1.0, 2.5),
-}
+    "stick": (1.0, 2.0), "guard_mult": (1.0, 2.5),
+}  # auto_low is a product rule (auto-approve below 50 people), not a tuning knob
 REWARD_SETS = [(0, 5, 10, 15), (0, 5, 10), (0, 10), (10,)]
 
 

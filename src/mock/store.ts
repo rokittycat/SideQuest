@@ -1,15 +1,15 @@
 // In-browser stand-in for Supabase tables + Realtime.
 // State lives in localStorage and changes are broadcast to every open tab
 // (/tap, /ops, /led) on the same machine. Use Supabase for multi-device.
-import type { LiveState, ZoneState } from '../lib/types'
+import { DEFAULT_ENGINE, DEFAULT_SCENARIO, SCENARIOS } from '../engine/scenarios'
+import type { EngineKey, LiveState, ScenarioKey, ZoneState } from '../lib/types'
 import { SCENARIO, ZONES } from '../lib/zones'
 
-const KEY = 'questline:state:v3'
+const KEY = 'questline:state:v4'
 const CHANNEL = 'questline'
 
-export const START_CLOCK = SCENARIO.start_clock
-
-export function initialState(): LiveState {
+export function initialState(scenario: ScenarioKey = DEFAULT_SCENARIO, engine: EngineKey = DEFAULT_ENGINE): LiveState {
+  const sc = SCENARIOS[scenario]
   const zones: Record<string, ZoneState> = {}
   for (const z of ZONES) {
     const bar = z.kind === 'bar'
@@ -27,7 +27,7 @@ export function initialState(): LiveState {
     }
   }
   return {
-    sim: { clock: START_CLOCK, speed: 1, running: true, agents: 5000 },
+    sim: { clock: sc.start_clock, speed: 1, running: true, agents: sc.agents, epoch: 0, scenario, engine },
     host: null,
     zones,
     quests: [],
@@ -93,12 +93,20 @@ export function update<T>(fn: (draft: LiveState) => T): T {
   return result
 }
 
+function restart(d: LiveState, scenario: ScenarioKey, engine: EngineKey) {
+  const fresh = initialState(scenario, SCENARIOS[scenario].engines.includes(engine) ? engine : 'v2')
+  fresh.host = d.host
+  fresh.sim.epoch = (d.sim.epoch ?? 0) + 1
+  Object.assign(d, fresh)
+}
+
 export function resetState() {
-  update((d) => {
-    const fresh = initialState()
-    fresh.host = d.host
-    Object.assign(d, fresh)
-  })
+  update((d) => restart(d, d.sim.scenario ?? DEFAULT_SCENARIO, d.sim.engine ?? DEFAULT_ENGINE))
+}
+
+/** Switches the demo night and engine, and starts it from the beginning. */
+export function setMode(scenario: ScenarioKey, engine: EngineKey) {
+  update((d) => restart(d, scenario, engine))
 }
 
 import { uuid } from '../lib/band'

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from profiles import ACTIVATIONS, BARS
 
-WALK = json.loads((Path(__file__).resolve().parent.parent / "data" / "zone-walk.json")
+WALK = json.loads((Path(__file__).resolve().parents[2] / "src" / "data" / "zone-walk.json")
                   .read_text(encoding="utf8"))["minutes"]
 DENSITY_CAP = 0.8  # the database rule (tap contract section 8)
 STEP = 0.5         # forecast resolution, minutes
@@ -110,7 +110,7 @@ class V2Policy:
         "r": 1.1,                    # wait/walk disutility ratio (RES-W default 1.10)
         "pace": 5.0,                 # spread a quest's target over this many minutes
         "lam_r": 1.0,                # lei per queue-minute (objective weight)
-        "auto_low": 150,             # n <= this -> low risk, auto-approve
+        "auto_low": 49,              # cap <= this -> low risk, auto-approve (product rule: < 50 people)
         "reach": 0.5,                # belief: share of joiners reachable by an offer
         "complete": 0.85,            # belief: accepted -> arrives
         "util_max": 0.8,             # destination guard (matches the database rule)
@@ -318,7 +318,7 @@ class V2Policy:
                 if existing:
                     existing.closed = True  # ops_close_quest, then propose the better destination
                     quests = [x for x in quests if x is not existing]
-                low = n <= k["auto_low"]
+                low = max(1, rnd(n)) <= k["auto_low"]
                 q = Quest(s, d, c["kind"], reward, max(1, rnd(n)), t, active_from=t if low else t + 1.0,
                           duration=max(k["pace"], 1.0))
                 q.window = math.ceil(c["walk"] * 1.5) + 2
@@ -334,7 +334,7 @@ class V2Policy:
                 if existing:
                     existing.closed = True
                     quests = [x for x in quests if x is not existing]
-                low = n <= k["auto_low"]
+                low = max(1, rnd(n)) <= k["auto_low"]
                 q = Quest(s, d, c["kind"], reward, n, t, active_from=t if low else t + 1.0)
                 q.window = math.ceil(c["walk"] * 1.5) + 2
                 quests.append(q)

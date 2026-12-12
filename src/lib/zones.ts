@@ -1,5 +1,6 @@
 import data from '../data/zones.json'
 import scenarioData from '../data/scenario.json'
+import walkData from '../data/zone-walk.json'
 import type { Zone, ZoneState } from './types'
 
 // Generated from nibiru-data/ by `npm run db:generate` (real NIBIRU entities, projected to metres).
@@ -18,12 +19,17 @@ export function zoneCenter(id: string): { cx: number; cy: number } {
   return z ? { cx: z.x, cy: z.y } : { cx: 0, cy: 0 }
 }
 
-// Straight-line walking time at ~80 m/min, at least 1 minute.
+const WALK_MIN: Record<string, Record<string, number | null>> = walkData.minutes
+
+// Walking time on the real path network (algorithms/prototypes/walkgraph.py, 1.0 m/s), at least
+// 1 minute. Falls back to straight line x 1.15 at 60 m/min for a pair the walk matrix lacks.
 export function walkMinutes(from: string, to: string): number {
+  const graph = WALK_MIN[from]?.[to]
+  if (graph !== null && graph !== undefined) return Math.max(1, Math.round(graph))
   const a = ZONE_BY_ID[from]
   const b = ZONE_BY_ID[to]
   if (!a || !b) return 1
-  return Math.max(1, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 80))
+  return Math.max(1, Math.round((Math.hypot(a.x - b.x, a.y - b.y) * 1.15) / 60))
 }
 
 export type ZoneLevel = 'ok' | 'busy' | 'bad'

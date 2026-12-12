@@ -1,11 +1,13 @@
 // Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
 // through the SQL functions in supabase/migrations/0002_functions.sql, which implement
-// docs/tech spec tap contract.md, so every safety rule is enforced in the database.
+// docs/tap-contract.md, so every safety rule is enforced in the database.
 //   /ops, /led  subscribe to Realtime (zone_state, quests) and re-read the snapshot on change
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
-import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
+import { SIM_MIN_PER_SEC } from '../engine/engine'
+import { createRuntime, hostStep } from '../engine/index'
+import { SCENARIOS } from '../engine/scenarios'
 import { BAND_KEY } from '../lib/band'
 import { getSupabase } from '../lib/supabase'
 import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
@@ -161,7 +163,7 @@ function convertOfferReply(r: any): OfferReply {
 // ---------------------------------------------------------------- sim host
 
 let isHost = false
-const carry: CarryRef = { v: 0 }
+let runtime = createRuntime()
 let localClock = 0
 let localEpoch = 0
 let localImpact = { people_moved: 0, queue_min_saved: 0 }
@@ -173,7 +175,7 @@ function adoptServerState() {
   localClock = state.sim.clock
   localImpact = { ...state.impact }
   localHistory = [...state.history]
-  carry.v = 0
+  runtime = createRuntime()
 }
 
 async function hostTick(tab_id: string, realSeconds: number) {
@@ -198,14 +200,13 @@ async function hostTick(tab_id: string, realSeconds: number) {
       draft.history = [...localHistory]
       const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
 
-      advance(draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, carry)
+      const { proposals, alerts, close } = hostStep(runtime, draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, Date.now())
 
       localClock = draft.sim.clock
       localImpact = { ...draft.impact }
       const lastBefore = localHistory[localHistory.length - 1]
       const lastAfter = draft.history[draft.history.length - 1]
       localHistory = draft.history
-      const { proposals, alerts } = propose(draft, Date.now())
 
       Object.assign(payload, {
         clock: draft.sim.clock,
@@ -227,6 +228,7 @@ async function hostTick(tab_id: string, realSeconds: number) {
             sim_completed_delta: q.completed - (before.get(q.quest_id)?.completed ?? q.completed),
           }))
           .filter((p) => p.sim_accepts_delta > 0 || p.sim_completed_delta > 0),
+        close,
         proposals,
         alerts: alerts.map((text) => ({ level: 'warn', text })),
       })
@@ -299,6 +301,10 @@ export const supabaseBackend: Backend = {
   },
   async resetState() {
     await ops('ops_reset')
+  },
+  async setMode(scenario, engine) {
+    const sc = SCENARIOS[scenario]
+    await ops('ops_set_mode', { p_scenario: scenario, p_engine: engine, p_start_clock: sc.start_clock, p_agents: sc.agents })
   },
   hostTick,
   takeOverHost,
