@@ -15,6 +15,7 @@
 | A table alias with the same name as a variable (`declare c campaigns;` then `from campaigns c`) | `column reference "c.id" is ambiguous`, only when the line runs | Use another alias, such as `k` |
 | Joining text to `jsonb` with `\|\|` in an assert message | `invalid input syntax for type json` | `format('...: %s', value)` |
 | A test that assumes data a reset or the seed has changed | A failing assert far from the cause | Set up what the test needs inside the test |
+| `delete` or `update` with no `where` in a function the app calls | `DELETE requires a WHERE clause`, only on real Supabase: the in-memory database allows it | Write `where true` |
 | A new function left callable by the browser | Anyone with the public key can call it | `revoke execute ... from public, anon, authenticated`, then grant only what the app calls |
 
 ## Redefining a function

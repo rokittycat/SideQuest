@@ -43,3 +43,20 @@ function shadowedAliases(body) {
 export function sqlPitfalls(sql) {
   return bodies(sql).flatMap((b) => [...bareCaseInIf(b), ...shadowedAliases(b)])
 }
+
+/** Bare DELETE or UPDATE in the latest definition of each function; `migrations` in order. */
+export function unfilteredWrites(migrations) {
+  const latest = new Map()
+  for (const sql of migrations) {
+    for (const m of sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([a-z_0-9]+)\s*\([\s\S]*?\$\$([\s\S]*?)\$\$/gi)) {
+      latest.set(m[1], strip(m[2]))
+    }
+  }
+  return [...latest].flatMap(([name, body]) =>
+    body
+      .split(';')
+      .map((st) => st.match(/(?:^|\bbegin\b|\bthen\b|\bloop\b|\belse\b)\s*((?:delete\s+from|update)\s+[a-z_0-9]+[\s\S]*)$/i)?.[1])
+      .filter((st) => st && !/\bwhere\b/i.test(st))
+      .map((st) => `${name}: ${st.trim().replace(/\s+/g, ' ').slice(0, 40)} has no where`),
+  )
+}
