@@ -43,7 +43,7 @@ flowchart TD
   F["Zone flagged bottleneck"] --> D["Candidates = activation zones, quest_allowed, density < 50%"]
   D -->|none| W["Warn alert: no safe destination<br/>(no quest)"]
   D -->|some| P["Pick the emptiest"]
-  P --> C["Create quest:<br/>10 lei drink credit, cap 600 people,<br/>risk = medium, 5 min to tap in"]
+  P --> C["Create quest:<br/>cap 600 people,<br/>risk = medium, 5 min to tap in"]
   C --> AP["Status: proposed<br/>expires in 2 min if not approved"]
 ```
 
@@ -88,7 +88,7 @@ flowchart TD
 ```
 
 After the offer, the phone calls:
-- **`quest_accept`**: checks the cap and the increment in one transaction. The reward shows as *pending* and becomes credit only after a tap at the destination within `window_min`. Replies: `accepted`, `closed` (`full`, `expired`, `ops`), `already_done`.
+- **`quest_accept`**: checks the cap and the increment in one transaction. The reward shows as *pending* and is earned only after a tap at the destination within `window_min`. Replies: `accepted`, `closed` (`full`, `expired`, `ops`), `already_done`.
 - **`quest_decline`**: counts the decline and keeps the original tap logged.
 - Accept and decline need the network. The card shows "Connecting…" and retries until the card expires.
 
@@ -117,6 +117,5 @@ The density check runs four times: when a quest is proposed, at approval, every 
 ## 8. Not built yet
 
 - Real forecasting (the plan suggests gradient-boosted trees). Waits are scripted, not estimated from taps.
-- A bandit that tunes reward size (currently a fixed 10 lei).
 - An LLM that writes quest copy (currently a template).
 - Age-gated rewards.

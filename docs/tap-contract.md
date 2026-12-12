@@ -97,7 +97,6 @@ Density is `occupancy / capacity`. **(built)** `wait_min` is scripted by the dem
 | `from_zone` | text | Zone whose taps get interrupted |
 | `to_zone` | text | Destination zone |
 | `title`, `body` | text | RO and EN variants stored in `copy` (JSON); template fallback |
-| `reward_lei` | integer | Drink credit shown in the card (demo value only) |
 | `window_min` | integer | Minutes to reach the destination after accepting |
 | `cap` | integer | Maximum accepts before the quest closes |
 | `accepts` | integer | Counter, updated inside the same transaction |
@@ -179,10 +178,9 @@ Always HTTP 200 for a valid request; the body says what happened.
   "quest": {
     "quest_id": "…",
     "title": "Skip the queue",
-    "body": "Bar B: ~18 min wait. The gaming zone bar is 2 min away: tap there within 5 min for 10 lei credit.",
+    "body": "Bar B: ~18 min wait. The gaming zone bar is 2 min away: tap there within 5 min.",
     "from_zone": "bar_b",
     "to_zone": "gaming",
-    "reward_lei": 10,
     "window_min": 5,
     "expires_at": "2026-12-12T23:46:07Z"
   }
@@ -191,7 +189,7 @@ Always HTTP 200 for a valid request; the body says what happened.
 
 **Variant C: duplicate event**: the stored result of the first call, plus `"duplicate": true`. It never re-runs the rules and never counts again.
 
-**Variant E: quest complete** (see 5.4): `{ "result": "quest_complete", "tap_id": "…", "quest_id": "…", "reward_lei": 10, "hype_level": 1 }`.
+**Variant E: quest complete** (see 5.4): `{ "result": "quest_complete", "tap_id": "…", "quest_id": "…", "hype_level": 1 }`.
 
 **(built)** Variant A can carry `"note": "reward_pending_zone_full"` when a band taps the destination of an accepted offer while that zone is over density: the tap is plain, the reward stays pending. Variant B also carries `quest.copy` (`{ en: {title, body}, ro: {title, body} }`) next to `title` and `body`, and its `expires_at` is the card's deadline.
 
@@ -205,11 +203,11 @@ Reasons: `unknown_zone`, `bad_request`, `clock_skew`, `rate_limited`. The tap is
 
 ### 5.3 `quest_accept` and `quest_decline`
 
-Request: `{ "offer_id": "…", "band_id": "…" }` (sent as `p_offer_id`, `p_band_id`). **(built)** `accepted` returns `{ offer_id, reward_lei, deadline_at }`.
+Request: `{ "offer_id": "…", "band_id": "…" }` (sent as `p_offer_id`, `p_band_id`). **(built)** `accepted` returns `{ offer_id, deadline_at }`.
 
 | Result | Meaning |
 | --- | --- |
-| `accepted` | Offer moves to `accepted`; deadline set; reward is **pending**, not paid |
+| `accepted` | Offer moves to `accepted`; deadline set; reward is **pending** |
 | `declined` | Offer moves to `declined`; the original tap stays logged; the engine records the ignore |
 | `closed` with `reason` `full` | The quest reached its cap (or its destination filled up) before the accept; shows "Aryo Gaming is full now" |
 | `closed` with `reason` `expired` | Past `expires_at` |
@@ -219,7 +217,7 @@ Request: `{ "offer_id": "…", "band_id": "…" }` (sent as `p_offer_id`, `p_ban
 
 ### 5.4 Completion
 
-There is no separate call. When a band with an `accepted` offer taps the quest's `to_zone` before `deadline_at`, `tap()` moves the offer to `completed`, returns `{ "result": "quest_complete", "reward_lei": 10 }`, and raises `hype_level` by one (max 5).
+There is no separate call. When a band with an `accepted` offer taps the quest's `to_zone` before `deadline_at`, `tap()` moves the offer to `completed`, returns `{ "result": "quest_complete" }`, and raises `hype_level` by one (max 5).
 
 ## 6. Decision logic inside `tap()`
 
@@ -268,7 +266,7 @@ proposed ──(ops approves)──> approved ──> closed_full      (accepts 
 | Emergency override | Any emergency message replaces every quest on every screen | `/led`, `/tap` UI |
 | Kill switch | `ops_close_quest` closes a quest at once | `/ops` |
 
-Not modeled in the demo: age gating (the audience is anonymous). In the real system under-18 bands never get alcohol rewards; the demo reward is "drink credit" for display only, so flag it as out of scope in the pitch.
+Not modeled in the demo: age gating (the audience is anonymous). In the real system under-18 bands never get alcohol rewards.
 
 ## 9. Offline behavior (the `/tap` outbox)
 
@@ -326,7 +324,7 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 | 1 | Final zone list and ids | 11 real NIBIRU zones in `supabase/zones.config.json`; ids are entity ids (for example `ursus-beer-station`). The demo scenario is "Smiley @ NIBIRU Center Stage" ending at 23:45, a clogged Ursus Beer Station and a quiet Aryo Gaming |
 | 2 | Audience tap `type` | Always `totem` |
 | 3 | Clock-skew and rate limits | 10 minutes; 5 taps in 10 seconds (both in `game_config`) |
-| 4 | Reward display | Lei credit in the card (demo value only) |
+| 4 | Reward display | Hype stars for crowd quests; the partner's reward for partner quests |
 | 5 | Ops passcode | A shared secret, hashed in the database and set from the SQL editor |
 | 6 | Accepted offers after the quest closes | Still honoured until their deadline; if the destination is then over 80% the reward stays pending |
 

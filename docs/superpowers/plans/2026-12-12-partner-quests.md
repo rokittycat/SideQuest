@@ -61,7 +61,7 @@
 **Files:** `src/pages/{PartnerPage,TapPage,LedPage,OpsPage}.tsx`, `src/components/{QuestCard,SiteMap,PartnerCampaigns}.tsx`; delete `PartnerOfferCard.tsx`.
 
 - [ ] `/partner`: dropdown from `PARTNERS`, stand select when there are several, EN and RO disclaimer fields, estimate, and per quest a status (waiting, ready, launched, ended), crowd-pattern lines and counts.
-- [ ] `QuestCard`: for `partner`, show the brand, "Partner quest", the reward label instead of lei, and the disclaimer.
+- [ ] `QuestCard`: for `partner`, show the brand, "Partner quest", the reward label, and the disclaimer.
 - [ ] `/tap`: poll `popup` every 4 s when online with no card open; show the stand on the map after accepting. `/led`: launched partner quests with disclaimer. `/ops`: approve, reject, end.
 - [ ] Browser test on the mock (390×844 and 1400×900): opt in, submit with a disclaimer, approve, wait for the bottleneck, see it on `/led`, pop-up on `/tap` after tapping the bar, accept, tap the stand, "Quest complete"; a fan without a profile sees no pop-up. No console errors. Commit.
 

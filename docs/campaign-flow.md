@@ -6,10 +6,9 @@
 
 Status: the original draft. The build follows [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md) instead where they differ: an activation is a quest, every real entity is a partner, content is not filtered (the event's partner terms cover it), and only profile targeting is restricted.
 
-## 1. Two things to confirm first
+## 1. One thing to confirm first
 
 1. **Anonymous virtual band stays the default.** Your fixed decision says the audience scans a QR code and gets an anonymous virtual band. This design adds an **optional** profile on top. Skip it and nothing changes. Please confirm this is what you want.
-2. **Monetization boundary.** Partners submitting campaigns is close to monetization. This draft treats a campaign as a **brief to ops with no price, no bidding and no billing**. Any paid version stays a "potential concept".
 
 ## 2. Profile at registration
 
@@ -120,7 +119,6 @@ Privacy protections:
 2. **Age verification:** self-declared age band is weak; the pilot needs a better check or a rule that anything sensitive is 18+ only after ticket-based verification.
 3. **Location accuracy in a dense crowd:** zone-level is realistic; street-level is not.
 4. **Alert fatigue and safety:** more partner alerts can crowd activations; the density check and caps must be enforced in the database function, not only the UI.
-5. **Monetization:** keep pricing out of the portal.
 
 ## 10. Decisions needed from you
 

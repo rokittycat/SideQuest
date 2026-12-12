@@ -22,7 +22,7 @@ QUESTLINE is a crowd-steering game for Beach, Please! × NIBIRU. A wristband tap
 4. **The server decides.** The UI never shows a reward as earned before the destination tap is confirmed. Until then it says **pending**.
 5. **Safety outranks fun.** An emergency message replaces quests on every screen.
 6. **Calm by default.** Colour, glow and motion mean something is happening. Do not use them as decoration.
-7. **Honest.** Demo credit is called demo credit. Simulated data is labelled simulated. The engine is rule-based, so do not claim a live LLM or real forecasting.
+7. **Honest.** Simulated data is labelled simulated. The engine is rule-based, so do not claim a live LLM or real forecasting.
 
 ## 3. Surfaces
 
@@ -54,7 +54,7 @@ Defined in [src/index.css](../src/index.css). Use the Tailwind token names, not 
 | `edge` | `#2a2650` | Borders and dividers | Text, or the only cue that something is clickable |
 | `hot` | `#ff3d8b` | Brand, quests, primary action, audience dots, routes | Errors |
 | `sea` | `#2bb3c0` | Sea, links, impact and info, `quiet` flag, sim speed | Status of a queue |
-| `ok` | `#34d399` | Healthy, approve, earned credit | |
+| `ok` | `#34d399` | Healthy, approve, earned reward | |
 | `warn` | `#fbbf24` | Busy, pending, offline, approval waiting, Hype stars, reward chip | |
 | `bad` | `#f43f5e` | Over limit, emergency, kill switch, last minute of a countdown | Ordinary "No" or "Reject" |
 | `sand` | `#f5d9a8` | Reserved, currently unused | |
@@ -132,7 +132,6 @@ Patterns:
 - **Toasts:** bottom of screen, at most 3, about 3.5 s. Never the only record of a reward or an error.
 - **Countdowns:** `m:ss` through `formatCountdown`; turns `bad` under 60 s.
 - **Waits:** `~6 min` on phones, `6′` in the compact LED footer. Always rounded, never decimals.
-- **Money:** `10 lei`, `+10 lei pending`.
 - **Destructive ops actions** (reset, emergency): ask for confirmation and say what will happen.
 - **Empty states:** one plain line ("No quests waiting.").
 - **Offline:** show the state, the pending count and "Saved, will sync". Nothing looks lost.
@@ -141,7 +140,7 @@ Patterns:
 
 Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
-- Lead with the fact, then the offer: "Ursus Beer Station: ~18 min wait. Aryo Gaming is 1 min away: tap there within 5 min for 10 lei drink credit." (walking time is computed from the real coordinates)
+- Lead with the fact, then the offer: "Ursus Beer Station: ~18 min wait. Aryo Gaming is 1 min away: tap there within 5 min." (walking time is computed from the real coordinates)
 - Always give the destination, walk time, deadline and reward.
 - Say "wristband" or "band", "tap", "quest", "zone". Use the zone names from `zones.ts` exactly.
 - Emergency copy is one calm instruction: what to do and where. No game words, no emoji other than ⚠.

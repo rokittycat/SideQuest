@@ -19,7 +19,7 @@
 - Offer expires after 5 min; at most one per campaign and one per hour per band.
 - Activation fill at 80% or more blocks a campaign and stops delivery.
 - Limits: interests ≤5, title ≤40, body ≤140 (EN and RO), duration 5–30 min, alert cap 50–1000.
-- No prices, no email field, no change to quest selection.
+- No email field, no change to quest selection.
 - UI follows [design.md](../../design.md): colour tokens, `night` text on bright fills, 44px targets, ops has no exclamation marks.
 - No commits unless the user asks. The working tree holds the user's uncommitted map changes (including `src/pages/TapPage.tsx`): edit on top of them, never revert them.
 - Do not apply the migration to the live Supabase project.

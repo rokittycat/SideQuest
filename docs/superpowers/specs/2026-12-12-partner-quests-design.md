@@ -25,7 +25,7 @@ Replaces the partner offer cards of [2026-12-12-profile-partner-design.md](2026-
 ## 3. Partner and brief
 
 - `/partner` opens with a dropdown of entity names, one per name (158 names, 175 entities; dummies excluded).
-- Brief: stand (if the brand has several), EN and RO title and text, an optional EN and RO disclaimer in the partner's own words (up to 200 characters), interests, language, reward from the fixed list (no drink credit), total cap 50–1000.
+- Brief: stand (if the brand has several), EN and RO title and text, an optional EN and RO disclaimer in the partner's own words (up to 200 characters), interests, language, reward from the fixed list, total cap 50–1000.
 - Every entity can submit. The platform does not filter brands or wording, and adds no disclaimer of its own. The only restriction is on profile targeting (section 5). What goes live is what ops approves. Legal responsibility for content is set in the terms of service between the event and each partner.
 
 ## 4. Lifecycle
