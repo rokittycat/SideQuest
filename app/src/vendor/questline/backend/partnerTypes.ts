@@ -3,7 +3,12 @@
 import type { Campaign, CampaignBrief, ConsentEntry, Estimate, Profile, Results } from '../lib/partnerRules'
 import type { QuestCard } from '../lib/types'
 
-export type CampaignView = Campaign & { launched: boolean; results: Results }
+export type CampaignView = Campaign & {
+  launched: boolean
+  results: Results
+  /** Earlier evenings, hour by hour. */
+  trend: { label: string; offered: number; completed: number }[]
+}
 export type OpsCampaignView = CampaignView & { estimate: Estimate }
 export interface Mine {
   profile: Profile | null
@@ -18,10 +23,12 @@ export interface Popup {
   quest: QuestCard
 }
 export interface Pattern {
-  zone_id: string
+  entity_id: string
   fill: number
   wait_min: number
   history: { clock: number; fill: number; wait_min: number }[]
+  /** Fill hour by hour on the last earlier evening. */
+  past: number[]
 }
 
 export interface PartnerBackend {
@@ -32,8 +39,10 @@ export interface PartnerBackend {
   popup(band_id: string): Promise<Popup | null>
   estimate(partner_id: string, input: EstimateInput): Promise<Estimate | 'too_soon'>
   submit(partner_id: string, brief: CampaignBrief): Promise<SubmitReply>
-  partnerCampaigns(partner_id: string): Promise<CampaignView[]>
-  patterns(partner_id: string, campaign_id: string): Promise<Pattern[]>
+  partnerCampaigns(stand_id: string): Promise<CampaignView[]>
+  patterns(stand_id: string, campaign_id: string): Promise<Pattern[]>
+  /** The brand's own switch, e.g. when the merch runs out. False if the campaign is not theirs or not approved. */
+  setEnabled(stand_id: string, campaign_id: string, enabled: boolean): Promise<boolean>
   opsCampaigns(): Promise<OpsCampaignView[]>
   opsDecide(campaign_id: string, action: 'approve' | 'reject' | 'end'): Promise<{ result: 'ok' | 'refused' }>
   /** Launches and pauses partner quests. Only the sim host calls it. */

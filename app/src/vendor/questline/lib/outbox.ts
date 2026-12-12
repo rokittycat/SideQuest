@@ -11,7 +11,7 @@ export interface OutboxItem {
   next_at: number
 }
 
-const DB = 'questline'
+const DB = 'questline-v2' // v1 queued taps with the old zone field, which the server no longer accepts
 const STORE = 'outbox'
 
 function openDb(): Promise<IDBDatabase> {

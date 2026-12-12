@@ -5,6 +5,8 @@
 -- (Test 12, 200 concurrent clients, is a load test and is not covered here.)
 begin;
 
+create function pg_temp.eid(p_public text) returns text language sql as $$ select id from entities where public_id = p_public $$;
+
 create function pg_temp.new_event() returns text language sql as $$ select gen_random_uuid()::text $$;
 
 do $$
@@ -18,7 +20,7 @@ declare
   ev text; now_iso text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
 begin
   perform set_ops_passcode(pass);
-  select hot_bar_zone, quiet_zone, headliner_zone into hot, quiet, head from scenario where id = 1;
+  select hot_bar_entity, quiet_entity, headliner_entity into hot, quiet, head from scenario where id = 1;
   perform ops_reset(pass);
 
   -- ---- seed data matches nibiru-data (real entities only)
@@ -27,15 +29,15 @@ begin
   assert exists (select 1 from events e join scenario s on s.headliner_event_id = e.id
                   where e.ends_at = timestamp '2026-09-04 23:45' at time zone 'Europe/Bucharest'),
          'headliner end time is converted from Bucharest local time';
-  assert (select count(*) from zones z join entities e on e.public_id = z.entity_public_id) = (select count(*) from zones),
-         'every zone points at a real entity';
-  assert (select bool_and(polygon is not null) from zones), 'every zone has a polygon';
-  select zone_id into nonquest from zones where quest_allowed = false limit 1;
-  assert nonquest is not null, 'there are no-quest zones (stages)';
+  assert (select bool_and(kind is not null and capacity > 0) from entities), 'every entity has its crowd settings';
+  assert to_regclass('zones') is null and to_regclass('zone_state') is null, 'the old tables are gone';
+  assert (select bool_and(polygon is not null) from entities), 'every entity has a polygon';
+  select id into nonquest from entities where quest_allowed = false limit 1;
+  assert nonquest is not null, 'there are no-quest entities (stages)';
 
   -- ---- outside a show the arena is about 5% full, also after a reset
-  assert abs(zone_fill('nibiru-arena') - 0.05) < 0.001, format('arena fill %s', zone_fill('nibiru-arena'));
-  assert abs(zone_fill('the-fool') - 0.45) < 0.01, 'other stages are unchanged';
+  assert abs(entity_fill(pg_temp.eid('nibiru-arena')) - 0.05) < 0.001, format('arena fill %s', entity_fill(pg_temp.eid('nibiru-arena')));
+  assert abs(entity_fill(pg_temp.eid('the-fool')) - 0.45) < 0.01, 'other stages are unchanged';
 
   -- ---- ops passcode
   begin
@@ -54,21 +56,21 @@ begin
   assert ops_claim_host(pass, 'tabA', true);
 
   -- ---- engine proposes, ops approves
-  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
+  update entity_state set occupancy = round((select capacity from entities where id = quiet) * 0.2) where entity_id = quiet;
   perform sim_write_state(pass, 'tabA', jsonb_build_object(
     'clock', 1420,
     'proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'Skip the queue', 'body', 'en body',
+      'from_entity', hot, 'to_entity', quiet, 'title', 'Skip the queue', 'body', 'en body',
       'copy', jsonb_build_object('en', jsonb_build_object('title', 't', 'body', 'b'), 'ro', jsonb_build_object('title', 't', 'body', 'b')),
       'risk_tier', 'medium', 'window_min', 5, 'cap', 3, 'alert', 'proposed'))));
   select quest_id into qid from quests where status = 'proposed';
   assert qid is not null, 'quest proposed';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'dup', 'body', 'x', 'cap', 3, 'alert', 'dup'))));
-  assert (select count(*) from quests) = 1, 'no second quest while one is open for the same zone';
+      'from_entity', hot, 'to_entity', quiet, 'title', 'dup', 'body', 'x', 'cap', 3, 'alert', 'dup'))));
+  assert (select count(*) from quests) = 1, 'no second quest while one is open for the same entity';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', nonquest, 'to_zone', quiet, 'title', 'x', 'body', 'x', 'cap', 3, 'alert', 'x'))));
-  assert (select count(*) from quests) = 1, 'no quests from a no-quest zone';
+      'from_entity', nonquest, 'to_entity', quiet, 'title', 'x', 'body', 'x', 'cap', 3, 'alert', 'x'))));
+  assert (select count(*) from quests) = 1, 'no quests from a no-quest entity';
 
   r := tap(pg_temp.new_event(), bandA, hot, 'totem', now_iso, 'audience');
   assert r ->> 'result' = 'ok', 'a proposed quest is not offered';
@@ -78,7 +80,7 @@ begin
   -- ---- test 1: duplicate event_id
   ev := pg_temp.new_event();
   r := tap(ev, bandA, hot, 'totem', now_iso, 'audience');
-  -- ---- test 2: flagged zone with an approved quest returns a card
+  -- ---- test 2: flagged entity with an approved quest returns a card
   assert r ->> 'result' = 'quest', 'test 2: quest card returned';
   assert r -> 'quest' ->> 'title' = 'Skip the queue' and (r -> 'quest' ->> 'window_min')::int = 5, 'card fields';
   assert (select state from quest_offers where offer_id = (r ->> 'offer_id')::uuid) = 'shown', 'offer is shown';
@@ -133,7 +135,7 @@ begin
   -- a card shown before the cap filled: accepting is refused
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q2', 'body', 'x', 'cap', 1, 'alert', 'q2'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q2', 'body', 'x', 'cap', 1, 'alert', 'q2'))));
   select quest_id into q2 from quests where title = 'q2';
   perform ops_approve(pass, q2);
   r := tap(pg_temp.new_event(), bandF, hot, 'totem', now_iso, 'audience');
@@ -147,53 +149,56 @@ begin
   -- ---- test 5: destination density above 80%
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q3', 'body', 'x', 'cap', 50, 'alert', 'q3'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q3', 'body', 'x', 'cap', 50, 'alert', 'q3'))));
   select quest_id into qid from quests where title = 'q3';
   perform ops_approve(pass, qid);
-  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.85) where zone_id = quiet;
+  update entity_state set occupancy = round((select capacity from entities where id = quiet) * 0.85) where entity_id = quiet;
   r := tap(pg_temp.new_event(), bandA, hot, 'totem', now_iso, 'audience');
   assert r ->> 'result' = 'ok', 'test 5: destination above 80%: no quest';
   assert (select status from quests where quest_id = qid) = 'closed_full', 'quest closes as full';
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q4', 'body', 'x', 'cap', 50, 'alert', 'q4'))));
-  assert (select count(*) from quests where title = 'q4') = 0, 'server refuses proposals into a full zone';
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q4', 'body', 'x', 'cap', 50, 'alert', 'q4'))));
+  assert (select count(*) from quests where title = 'q4') = 0, 'server refuses proposals into a full entity';
   -- approval refused when the destination filled while the proposal waited
-  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
+  update entity_state set occupancy = round((select capacity from entities where id = quiet) * 0.2) where entity_id = quiet;
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q5', 'body', 'x', 'cap', 50, 'alert', 'q5'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q5', 'body', 'x', 'cap', 50, 'alert', 'q5'))));
   select quest_id into qid from quests where title = 'q5';
-  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.9) where zone_id = quiet;
+  update entity_state set occupancy = round((select capacity from entities where id = quiet) * 0.9) where entity_id = quiet;
   assert (ops_approve(pass, qid)) ->> 'result' = 'refused', 'test 5: /ops approval refused';
-  update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
+  update entity_state set occupancy = round((select capacity from entities where id = quiet) * 0.2) where entity_id = quiet;
 
-  -- ---- test 6: a no-quest zone never gets a quest
+  -- ---- test 6: a no-quest entity never gets a quest
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q6', 'body', 'x', 'cap', 50, 'alert', 'q6'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q6', 'body', 'x', 'cap', 50, 'alert', 'q6'))));
   select quest_id into qid from quests where title = 'q6';
   perform ops_approve(pass, qid);
-  update quests set from_zone = nonquest where quest_id = qid;  -- force a quest that points at a no-quest zone
+  update quests set from_entity = nonquest where quest_id = qid;  -- force a quest that points at a no-quest entity
   assert (tap(pg_temp.new_event(), gen_random_uuid()::text, nonquest, 'totem', now_iso, 'audience')) ->> 'result' = 'ok',
-         'test 6: tapping a no-quest zone never returns a quest';
-  update quests set from_zone = hot where quest_id = qid;
+         'test 6: tapping a no-quest entity never returns a quest';
+  update quests set from_entity = hot where quest_id = qid;
 
   -- ---- approval expiry
   perform ops_close_quest(pass, qid);
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q7', 'body', 'x', 'cap', 50, 'alert', 'q7'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q7', 'body', 'x', 'cap', 50, 'alert', 'q7'))));
   select quest_id into qid from quests where title = 'q7';
   update quests set expires_at = now() - interval '1 second' where quest_id = qid;
   perform sim_write_state(pass, 'tabA', '{}');
   assert (select status from quests where quest_id = qid) = 'closed_expired', 'unapproved quests expire';
 
-  -- ---- test 10: rejected taps store nothing (bad_request, unknown_zone)
+  -- ---- test 10: rejected taps store nothing (bad_request, unknown_entity)
   n := (select count(*) from taps);
   assert (tap('not-a-uuid', bandA, hot, 'totem', now_iso, 'audience')) ->> 'reason' = 'bad_request', 'bad event id';
   assert (tap(pg_temp.new_event(), bandA, hot, 'totem', null, 'audience')) ->> 'reason' = 'bad_request', 'missing ts';
   assert (tap(pg_temp.new_event(), bandA, hot, 'bogus', now_iso, 'audience')) ->> 'reason' = 'bad_request', 'bad type';
-  assert (tap(pg_temp.new_event(), bandA, 'nowhere', 'totem', now_iso, 'audience')) ->> 'reason' = 'unknown_zone', 'unknown zone';
+  assert (tap(pg_temp.new_event(), bandA, 'nowhere', 'totem', now_iso, 'audience')) ->> 'reason' = 'unknown_entity', 'unknown entity';
+  assert (tap(pg_temp.new_event(), bandA, 'ursus-beer-station', 'totem', now_iso, 'audience')) ->> 'reason' = 'unknown_entity',
+         'a readable slug is not an entity_id: only the UUID is';
+  assert hot = pg_temp.eid('ursus-beer-station') and hot::uuid is not null, 'entity_id is the entity UUID';
   assert (select count(*) from taps) = n, 'test 10: nothing stored';
 
   -- ---- clock skew and rate limit (spec 6, steps 2 and 4)
@@ -211,7 +216,7 @@ begin
   -- ---- test 9: offline replay, in order, no late quest
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'title', 'q8', 'body', 'x', 'cap', 50, 'alert', 'q8'))));
+      'from_entity', hot, 'to_entity', quiet, 'title', 'q8', 'body', 'x', 'cap', 50, 'alert', 'q8'))));
   select quest_id into qid from quests where title = 'q8';
   perform ops_approve(pass, qid);
   r := tap(pg_temp.new_event(), gen_random_uuid()::text, hot, 'totem',
@@ -246,9 +251,9 @@ begin
   assert (select speed from sim_state) = 1 and (select running from sim_state) and (select emergency from sim_state) is null,
          'reset restores speed, running and clears the emergency';
   assert (select epoch from sim_state) = n + 1, 'reset bumps the epoch so the sim host notices';
-  assert (select count(*) from zone_state where flag <> 'none' or audience_taps <> 0 or wait_min > 5) = 0, 'zone state back to the start';
+  assert (select count(*) from entity_state where flag <> 'none' or audience_taps <> 0 or wait_min > 5) = 0, 'entity state back to the start';
   assert (select count(*) from entities) = 26 and (select count(*) from events) = 8
-     and (select count(*) from locations) = 8 and (select count(*) from zones) = 26, 'static venue data is untouched';
+     and (select count(*) from locations) = 8 and (select count(*) from entities) = 26, 'static venue data is untouched';
   assert exists (select 1 from scenario) and exists (select 1 from game_config), 'scenario and safety limits are untouched';
   assert ops_verify(pass), 'the ops passcode survives a reset';
   assert (public_snapshot(null) -> 'sim' ->> 'epoch')::int = n + 1, 'snapshot reports the epoch';
@@ -263,7 +268,7 @@ declare z text; r jsonb;
 begin
   begin perform 1 from taps limit 1; assert false, 'test 11: anon must not read taps';
   exception when insufficient_privilege then null; end;
-  begin insert into taps (event_id, band_id, zone_id, type, source) values (gen_random_uuid(), gen_random_uuid(), 'x', 'pos', 'sim');
+  begin insert into taps (event_id, band_id, entity_id, type, source) values (gen_random_uuid(), gen_random_uuid(), 'x', 'pos', 'sim');
         assert false, 'test 11: anon must not insert into taps';
   exception when insufficient_privilege then null; end;
   begin perform 1 from bands limit 1; assert false, 'anon must not read bands';
@@ -274,7 +279,7 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform 1 from ops_config limit 1; assert false, 'anon must not read the passcode hash';
   exception when insufficient_privilege then null; end;
-  begin insert into quests (from_zone, to_zone, title, body, cap, expires_at)
+  begin insert into quests (from_entity, to_entity, title, body, cap, expires_at)
         values ('x', 'y', 'a', 'b', 1, now()); assert false, 'anon must not write quests';
   exception when insufficient_privilege then null; end;
   begin perform set_ops_passcode('hacked'); assert false, 'anon must not set the passcode';
@@ -283,8 +288,8 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform run_quest_lifecycle(); assert false, 'internal functions are private';
   exception when insufficient_privilege then null; end;
-  assert (select count(*) from zone_state) > 0 and (select count(*) from quests) >= 0, 'anon can read zone_state and quests';
-  select zone_id into z from zone_state limit 1;
+  assert (select count(*) from entity_state) > 0 and (select count(*) from quests) >= 0, 'anon can read entity_state and quests';
+  select entity_id into z from entity_state limit 1;
   r := tap(gen_random_uuid()::text, gen_random_uuid()::text, z, 'totem',
            to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'audience');
   assert r ->> 'result' = 'ok', 'anon can tap';

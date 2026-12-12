@@ -71,7 +71,7 @@ function preflight() {
       console.warn('  ! VITE_SUPABASE_URL does not look like https://<ref>.supabase.co')
     }
   }
-  for (const f of ['public/site-map.json', 'src/data/zones.json', 'src/data/scenario.json', 'vercel.json']) {
+  for (const f of ['public/site-map.json', 'src/data/entities.json', 'src/data/scenario.json', 'vercel.json']) {
     if (!existsSync(join(ROOT, f))) fail(`${f} is missing. Run: npm run db:generate`)
   }
   step('Local build (same command Vercel runs)')

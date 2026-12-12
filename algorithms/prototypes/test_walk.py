@@ -17,7 +17,7 @@ import fields as F  # noqa: E402
 import walkgrid  # noqa: E402
 
 DATA = F.ROOT / "algorithms" / "data"
-ZW = json.loads((DATA / "zone-walk.json").read_text(encoding="utf8"))["editions"]
+ZW = json.loads((DATA / "entity-walk.json").read_text(encoding="utf8"))["editions"]
 ED = {}
 
 
@@ -72,11 +72,11 @@ class WalkGraph(unittest.TestCase):
         a, b = F.point(g, P["costinesti-station"])[0], F.point(g, P["gate-general-access-parcare"])[0]
         self.assertAlmostEqual(F.field(g, a, [b])[b], 1008, delta=10)
 
-    def test_planner_routes_respect_barriers_block_zones_and_enclosures(self):
+    def test_planner_routes_respect_barriers_block_entities_and_enclosures(self):
         for ed in ("nibiru", "beach-please"):
             d, g, gc, shut = edition(ed)
-            Z = ZW[ed]["zones"]
-            blocks = [z["poly"] for z in d.get("zones", []) if z.get("block")]
+            Z = ZW[ed]["entities"]
+            blocks = [z["poly"] for z in d.get("entities", []) if z.get("block")]
             opens = [o["line"] for o in d.get("openings", []) if o["status"] == "open"]
             closed = [o["line"] for o in d.get("openings", []) if o["status"] != "open"]
             encl = F.enclosures(d)
@@ -94,8 +94,8 @@ class WalkGraph(unittest.TestCase):
                         for i in path:
                             xy = grid.xy(i)
                             self.assertEqual(grid.cells[i], walkgrid.WALK)
-                            self.assertFalse(any(F.inside(xy, poly) for poly in blocks), f"{ed} {a}->{b} enters a block zone at {xy}")
-                            if shut.cells[i] != walkgrid.WALK and g.cells[i] == walkgrid.WALK and not any(F.inside(xy, z["poly"]) for z in d.get("zones", []) if z.get("walk")):
+                            self.assertFalse(any(F.inside(xy, poly) for poly in blocks), f"{ed} {a}->{b} enters a block entity at {xy}")
+                            if shut.cells[i] != walkgrid.WALK and g.cells[i] == walkgrid.WALK and not any(F.inside(xy, z["poly"]) for z in d.get("entities", []) if z.get("walk")):
                                 self.assertTrue(any(near_line(xy, ln, 4.5) for ln in opens),
                                                 f"{ed} {a}->{b} crosses a barrier away from an open opening at {xy}")
                             self.assertFalse(any(near_line(xy, ln, 1.0) for ln in closed), f"{ed} {a}->{b} uses an unverified opening at {xy}")

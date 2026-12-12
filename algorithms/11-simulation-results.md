@@ -2,8 +2,8 @@
 
 ## Setup
 
-**Site.** The rebuilt map (`map/data/built/`, commit a8858bb: Golden Circle on both sides of the catwalk; Main Stage crowd point on the audience lawn surf-125; the map's own enclosure mask), with walk times from `data/zone-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
-- **NIBIRU** uses the app's 11 zones.
+**Site.** The rebuilt map (`map/data/built/`, commit a8858bb: Golden Circle on both sides of the catwalk; Main Stage crowd point on the audience lawn surf-125; the map's own enclosure mask), with walk times from `data/entity-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
+- **NIBIRU** uses the app's 11 entities.
 - **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 0.1–4.7 min from the crowd (3 of them inside the Arena). The same 4 activations serve as time-shift destinations.
 
 **Night.** A set ends at minute 20. Leavers walk to bars, chosen by a logit on walk time plus the queues they can see. Background demand keeps the bars at 75–78% utilisation before the surge. Runs last 80 min.

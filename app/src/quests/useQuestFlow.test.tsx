@@ -14,11 +14,12 @@ vi.mock('../live/mode', () => ({
 }))
 
 import { useQuestFlow } from './useQuestFlow'
+import { entityIdOf } from '../live/entityIds'
 import { saveFlow } from './questFlow'
 
 const card: QuestCard = {
-  quest_id: 'q1', title: 'Side quest', body: 'b', from_zone: 'ursus-beer-station', to_zone: 'aryo-gaming',
-  reward_lei: 10, window_min: 5, expires_at: Date.now() + 60_000,
+  quest_id: 'q1', title: 'Side quest', body: 'b', from_entity: entityIdOf('ursus-beer-station'), to_entity: entityIdOf('aryo-gaming'),
+  window_min: 5, expires_at: Date.now() + 60_000,
 }
 
 beforeEach(() => {
@@ -29,7 +30,7 @@ beforeEach(() => {
 describe('useQuestFlow', () => {
   it('resumes an accept that was in flight when the app reloaded', async () => {
     saveFlow({ s: 'accepting', card: { ...card, expires_at: Date.now() + 60_000 }, offer_id: 'o1' })
-    mocks.questAccept.mockResolvedValue({ result: 'accepted', offer_id: 'o1', reward_lei: 10, deadline_at: Date.now() + 300_000 })
+    mocks.questAccept.mockResolvedValue({ result: 'accepted', offer_id: 'o1', deadline_at: Date.now() + 300_000 })
     const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => []))
     await waitFor(() => expect(result.current.flow.s).toBe('active'))
     expect(mocks.questAccept).toHaveBeenCalledWith('o1', 'band')

@@ -12,9 +12,9 @@ test('the demo set is the 11 game places plus 15 brands, copied unchanged', () =
   assert.equal(demo.length, 26)
   for (const e of demo) assert.deepEqual(e, raw.get(e.public_id), e.public_id)
   assert.ok(demo.every((e) => !e.is_dummy))
-  const zones = read('demo-data/zones.json').zones
-  assert.equal(zones.length, 26)
-  assert.deepEqual(zones.filter((z) => z.kind === 'stand').map((z) => z.id).sort(), [...BRANDS].sort())
+  const entities = read('demo-data/settings.json').entities
+  assert.equal(entities.length, 26)
+  assert.deepEqual(entities.filter((z) => z.kind === 'stand').map((z) => z.public_id).sort(), [...BRANDS].sort())
 })
 
 test('only the demo weekend events, with the headliner', () => {
@@ -25,15 +25,16 @@ test('only the demo weekend events, with the headliner', () => {
 })
 
 test('every brand gets crowded and has room at some point', () => {
-  for (const z of read('demo-data/zones.json').zones.filter((x) => x.kind === 'stand')) {
-    assert.ok(z.wave.base + z.wave.amp >= 0.85, z.id)
-    assert.ok(z.wave.base - z.wave.amp < 0.55, z.id)
-    assert.equal(z.idle_fill, z.wave.base, z.id)
-    assert.ok(z.capacity > 0 && z.wave.period_min >= 8, z.id)
+  for (const z of read('demo-data/settings.json').entities.filter((x) => x.kind === 'stand')) {
+    assert.ok(z.wave.base + z.wave.amp >= 0.85, z.public_id)
+    assert.ok(z.wave.base - z.wave.amp < 0.55, z.public_id)
+    assert.equal(z.idle_fill, z.wave.base, z.public_id)
+    assert.ok(z.capacity > 0 && z.wave.period_min >= 8, z.public_id)
   }
 })
 
 test('the partners are the 15 brands', () => {
   const partners = read('src/data/partners.json')
-  assert.deepEqual(partners.flatMap((p) => p.stands.map((s) => s.id)).sort(), [...BRANDS].sort())
+  const publicId = new Map(read('demo-data/entities.json').map((e) => [e.id, e.public_id]))
+  assert.deepEqual(partners.flatMap((p) => p.stands.map((s) => publicId.get(s.id))).sort(), [...BRANDS].sort())
 })

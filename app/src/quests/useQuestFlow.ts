@@ -5,7 +5,8 @@ import { newEventId } from '@vendor/lib/band'
 import type { OfferReply, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
 import { backend, useOnline } from '../live/mode'
 import { loadFlow, saveFlow, step, type Flow, type FlowEvent } from './questFlow'
-import { REJECTED, SAVED_OFFLINE, SENDING, credit } from './copy'
+import { entityIdOf, placeIdOf } from '../live/entityIds'
+import { REJECTED, SAVED_OFFLINE, SENDING } from './copy'
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
 const RETRY_MS = 2000
@@ -37,18 +38,18 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
 
   const onReply = useCallback((reply: TapReply, event: TapEvent) => {
     const before = flowRef.current
-    const after = dispatch({ t: 'tapReply', reply, zone_id: event.zone_id })
+    const after = dispatch({ t: 'tapReply', reply, place_id: placeIdOf(event.entity_id) })
     if (reply.result === 'rejected') say(REJECTED[reply.reason], 'warn')
-    else if (reply.result === 'quest_complete') say(credit(reply.reward_lei), 'good')
+    else if (reply.result === 'quest_complete') say('Quest complete', 'good')
     else if (reply.result === 'ok' && !(after.s === 'pending' && before.s !== 'pending')) {
-      say(`Tapped at ${placeName(event.zone_id)}. Wait about ${Math.round(reply.zone.wait_min)} min.`)
+      say(`Tapped at ${placeName(placeIdOf(event.entity_id))}. Wait about ${Math.round(reply.entity.wait_min)} min.`)
     }
   }, [dispatch, say, placeName])
 
   const outbox = useOutbox(online, backend.tap, onReply)
 
-  const tapAt = useCallback(async (zone_id: string) => {
-    const event: TapEvent = { event_id: newEventId(), band_id: band, zone_id, type: 'totem', ts: Date.now(), source: 'audience' }
+  const tapAt = useCallback(async (placeId: string) => {
+    const event: TapEvent = { event_id: newEventId(), band_id: band, entity_id: entityIdOf(placeId), type: 'totem', ts: Date.now(), source: 'audience' }
     const reply = await outbox.submit(event)
     if (reply) onReply(reply, event)
     else say(online ? SENDING : SAVED_OFFLINE, 'info') // online: held behind a retry, it goes in a moment

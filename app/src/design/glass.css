@@ -20,7 +20,7 @@
 .chip.bad .dot { background: var(--st-packed); }
 
 /* Tab bar */
-.tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--bottom); display: flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); z-index: 15; }
+.tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--bottom); display: flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); z-index: 20; }
 .tab { position: relative; border: 0; background: none; border-radius: var(--r-pill); min-width: 92px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: var(--ink-soft); transition: background .25s var(--spring), color .25s; }
 .tab[aria-selected="true"] { background: var(--hairline); color: var(--accent); }
 .tab-icon { width: 24px; height: 24px; display: grid; place-items: center; }
@@ -91,7 +91,7 @@
 .me-dot { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; }
 .me-core { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: #0a84ff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .me-pulse { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(10,132,255,.18); animation: me-pulse 2s ease-out infinite; }
-.me-label { position: absolute; left: 14px; top: -24px; font-size: 10px; font-weight: 600; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: var(--panel-solid); color: var(--ink-soft); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.me-label { position: absolute; left: 0; top: -34px; transform: translateX(-50%); font-size: 10px; font-weight: 600; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: var(--panel-solid); color: var(--ink-soft); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 @keyframes me-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .me-pulse { animation: none; } }
 

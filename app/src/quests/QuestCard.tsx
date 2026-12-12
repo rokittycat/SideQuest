@@ -1,7 +1,7 @@
 // The quest offer: thick glass, springs in from the bottom. Two equal answers.
 import { motion } from 'motion/react'
 import type { QuestCard as Card } from '@vendor/lib/types'
-import { LANG, cardText, countdown, credit } from './copy'
+import { LANG, cardText, countdown, rewardOf } from './copy'
 
 export function QuestCard({ card, toName, walkMin, busy, now, onAccept, onDecline }: {
   card: Card; toName: string; walkMin: number | null; busy: boolean; now: number
@@ -19,7 +19,7 @@ export function QuestCard({ card, toName, walkMin, busy, now, onAccept, onDeclin
       transition={{ type: 'spring', stiffness: 380, damping: 34 }}
     >
       {card.partner && <div className="tag partner">Partner quest · {card.partner.name}</div>}
-      <div className="quest-reward">{credit(card.reward_lei)}</div>
+      {rewardOf(card) ? <div className="quest-reward">{rewardOf(card)}</div> : <div className="quest-reward quiet">Crowd quest</div>}
       <h2 id="quest-title">{title}</h2>
       <p className="quest-body">{body}</p>
       <dl className="quest-facts">

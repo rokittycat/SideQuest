@@ -4,10 +4,11 @@ import { mockBackend } from '@vendor/backend/mock'
 import { getState } from '@vendor/mock/store'
 import { newEventId } from '@vendor/lib/band'
 import type { TapEvent } from '@vendor/lib/types'
-import { step, type Flow } from './questFlow'
+import { questDest, step, type Flow } from './questFlow'
+import { entityIdOf } from '../live/entityIds'
 
 const band = 'band-e2e'
-const tapEv = (zone_id: string): TapEvent => ({ event_id: newEventId(), band_id: band, zone_id, type: 'totem', ts: Date.now(), source: 'audience' })
+const tapEv = (placeId: string): TapEvent => ({ event_id: newEventId(), band_id: band, entity_id: entityIdOf(placeId), type: 'totem', ts: Date.now(), source: 'audience' })
 
 describe('quest loop in Local mode', () => {
   it('busy Ursus → approve → quest → accept → tap at destination → complete or pending', async () => {
@@ -15,15 +16,15 @@ describe('quest loop in Local mode', () => {
     await mockBackend.takeOverHost('h')
     await mockBackend.setSpeed(10)
     await mockBackend.setRunning(true)
-    for (let i = 0; i < 400 && !getState().quests.some((q) => q.status === 'proposed' && q.from_zone === 'ursus-beer-station'); i++) {
+    for (let i = 0; i < 400 && !getState().quests.some((q) => q.status === 'proposed' && q.from_entity === entityIdOf('ursus-beer-station')); i++) {
       await mockBackend.hostTick('h', 0.5)
     }
-    const proposed = getState().quests.find((q) => q.status === 'proposed' && q.from_zone === 'ursus-beer-station')
+    const proposed = getState().quests.find((q) => q.status === 'proposed' && q.from_entity === entityIdOf('ursus-beer-station'))
     expect(proposed, 'the engine proposes a quest from Ursus Beer Station').toBeTruthy()
 
     let flow: Flow = { s: 'idle' }
     const first = await mockBackend.tap(tapEv('ursus-beer-station'))
-    flow = step(flow, { t: 'tapReply', reply: first, zone_id: 'ursus-beer-station' }, Date.now())
+    flow = step(flow, { t: 'tapReply', reply: first, place_id: 'ursus-beer-station' }, Date.now())
     expect(first.result).toBe('ok')
 
     await mockBackend.opsApprove(proposed!.quest_id)
@@ -31,7 +32,7 @@ describe('quest loop in Local mode', () => {
     // Rate limit is 5 taps per 10 s, and the server may hold back an offer right after a tap: retry a few times.
     let reply = await mockBackend.tap(tapEv('ursus-beer-station'))
     for (let i = 0; i < 3 && reply.result !== 'quest'; i++) reply = await mockBackend.tap(tapEv('ursus-beer-station'))
-    flow = step(flow, { t: 'tapReply', reply, zone_id: 'ursus-beer-station' }, Date.now())
+    flow = step(flow, { t: 'tapReply', reply, place_id: 'ursus-beer-station' }, Date.now())
     expect(flow.s, JSON.stringify(reply)).toBe('offer')
     if (flow.s !== 'offer') return
 
@@ -41,8 +42,8 @@ describe('quest loop in Local mode', () => {
     expect(flow.s).toBe('active')
     if (flow.s !== 'active') return
 
-    const done = await mockBackend.tap(tapEv(flow.card.to_zone))
-    flow = step(flow, { t: 'tapReply', reply: done, zone_id: flow.card.to_zone }, Date.now())
+    const done = await mockBackend.tap(tapEv(questDest(flow.card)))
+    flow = step(flow, { t: 'tapReply', reply: done, place_id: questDest(flow.card) }, Date.now())
     expect(['complete', 'pending']).toContain(flow.s)
   })
 })

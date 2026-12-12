@@ -1,8 +1,8 @@
 # QUESTLINE fan app (NIBIRU)
 
 The festival-goer's app: the map with live place statuses, a better option when a place is busy,
-walking routes around the crowd ("the river"), the quest loop (tap, quest, walk, tap, credit) and
-taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
+walking routes around the crowd ("the river"), the quest loop (tap, quest, walk, tap; partner quests
+give a free item such as a sample or merch) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
 
 Design: [`docs/2026-12-12-fan-app-design.md`](docs/2026-12-12-fan-app-design.md).
 Checkpoint walkthrough: [`docs/checkpoint-script.md`](docs/checkpoint-script.md).
@@ -29,19 +29,25 @@ VITE_SUPABASE_ANON_KEY=...   # the publishable key
 
 ## Modes
 
-- **Live**: Alexa's Supabase project. Her `/ops` tab must be open and running the sim
-  (the app shows "Live · paused" otherwise).
+- **Live**: Alexa's Supabase project, read through her `public_snapshot` and written only by taps
+  and quest accept/decline. Her numbers come from her sim host: her `/ops` tab must be open and
+  running (the app shows "Live · paused" or "Live · stalled" otherwise), so they are labelled "Simulated".
 - **Local**: her in-browser mock engine, with this tab as the sim host. Works fully offline.
-  Default when `.env.local` is missing. Switch with the top-right chip, or `?mode=local`.
+  Default when `.env.local` is missing, or when built with `VITE_DEFAULT_MODE=local` (the public site).
+  Switch with the top-right chip, or `?mode=local` / `?mode=live`.
 
 The top-right chip opens the **Demo** panel: mode, an Offline switch, and in Local: speed 1×/10×,
 pause, reset, and approving the newest proposed quest.
 
 ## Deploy
 
-Live at **https://sidequest.davidpetrea.ro/nibiru/**: a static nginx container on David's server,
-behind his CloudPanel reverse proxy and Cloudflare. To update it: `npm run build`, then copy
-`dist/` into the container's web root (David has the details). Pages and the service worker are
+Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David's server, behind his
+CloudPanel reverse proxy and Cloudflare. The site is a main menu (`app/index.html`) linking to:
+this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/ops`, `/led`, `/tap`,
+`/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`), and
+David's map at `/map/web/app.html`. To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
+`VITE_USE_MOCK=1` build and `map/web` + `map/data/built`, and copy everything into the container's
+web root (David has the details; deploys need his OK). Pages and the service worker are
 served `no-cache`, hashed assets are cached for a year.
 
 iPhone: open the URL in Safari, Share, Add to Home Screen, open from the Home Screen.
@@ -50,9 +56,13 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
 ## Layout
 
 - `src/app/`: shell, demo panel, emergency screen, edition loading.
-- `src/live/`: Live/Local mode, the festival clock.
+- `src/live/`: Live/Local mode, the festival clock, and `entityIds.ts`: Alexa's backend names places
+  by entity UUID; the app and the map use the readable slug (the entity's `public_id`, which is the
+  map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river, your dot.
 - `src/places/`: the place sheet and the better option.
 - `src/quests/`: the quest flow, card, capsule, hold-to-tap, Quests tab.
-- `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README). Do not edit; re-copy.
+- `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).
+  Do not edit; re-copy, then let `npx tsc -b` and the tests list what changed. Watch string values
+  tsc can't check (tap reply notes such as `reward_pending_entity_full`).
 - The map renderer is David's `map/web/`, imported through the `@map` alias.

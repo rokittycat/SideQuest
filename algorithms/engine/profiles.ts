@@ -2,16 +2,16 @@
 // nominal beliefs; the simulator draws the "truth" around them). Sources: algorithms/10-parameters.md
 import type { PlannerProfile } from './planner'
 
-// Zones are place ids in map/data/built/<edition>.json (walk times: ../data/zone-walk.json, per edition).
-const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden'] // the app's 4 bar zones
+// Entities are place ids in map/data/built/<edition>.json (walk times: ../data/entity-walk.json, per edition).
+const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden'] // the app's 4 bar entities
 // Beach, Please! poster bars: 4 nearest the Main Stage crowd + 2 nearest the Arena (walkgraph.py bp_bars)
 const BP_BARS = ['bp-bar-669x725', 'bp-bar-678x700', 'bp-bar-896x683', 'bp-bar-859x940', 'bp-bar-985x995', 'bp-bar-889x881']
 const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // in both editions
 
 export interface EventProfile extends PlannerProfile {
   label: string
-  bar_capacity: Record<string, number> // density guard denominator per bar zone
-  service_rate: Record<string, number> // people/min; falls back to the zone's service_rate
+  bar_capacity: Record<string, number> // density guard denominator per bar entity
+  service_rate: Record<string, number> // people/min; falls back to the entity's service_rate
 }
 
 export const NIBIRU: EventProfile = {
@@ -19,7 +19,7 @@ export const NIBIRU: EventProfile = {
   label: 'NIBIRU night: Smiley @ Center Stage ends 23:45',
   bars: NIBIRU_BARS,
   activations: ACTIVATIONS,
-  stages: [{ zone: 'center-stage', crowd: 3000, leave_share: 0.65 }],
+  stages: [{ entity: 'center-stage', crowd: 3000, leave_share: 0.65 }],
   drink_share: 0.3,
   modelled_bar_share: 1,
   activation_capacity: { 'aryo-gaming': 600, 'hype-play': 500, 'energy-games-roller-rink': 300, 'ferris-wheel': 200 },
@@ -37,7 +37,7 @@ export const BEACH_PLEASE: EventProfile = {
   activations: ACTIVATIONS,
   // ASSUMPTION: crowd = mapped area x assumed density (lawn 15,436 m2 x 3 + overflow 12,184 m2 x 2 +
   // Golden Circle 3,609 m2 x 3 p/m2). No 2026 capacity is published; the 100k figure is 2025 design.
-  stages: [{ zone: 'bp-main-stage', crowd: 81_500, leave_share: 0.35 }],
+  stages: [{ entity: 'bp-main-stage', crowd: 81_500, leave_share: 0.35 }],
   drink_share: 0.15,
   modelled_bar_share: 0.54, // logit on walk over all 19 poster bars (beta 0.3)
   activation_capacity: { 'aryo-gaming': 1500, 'hype-play': 2500, 'energy-games-roller-rink': 800, 'ferris-wheel': 400 },

@@ -1,19 +1,25 @@
 // The fan's side of one quest, as a pure reducer. The server decides everything that matters
 // (offers, completion, rewards); this only follows its replies, and survives a reload.
 import type { OfferReply, QuestCard, TapReply } from '@vendor/lib/types'
+import type { Reward } from '@vendor/lib/partnerRules'
+import { placeIdOf } from '../live/entityIds'
+
+/** Where a quest sends the fan, as a map place id (the backend names it by entity UUID). */
+export const questDest = (card: QuestCard): string => placeIdOf(card.to_entity)
 
 export type Flow =
   | { s: 'idle' }
   | { s: 'offer'; card: QuestCard; offer_id: string }
   | { s: 'accepting'; card: QuestCard; offer_id: string }
   | { s: 'active'; card: QuestCard; offer_id: string; deadline_at: number }
-  | { s: 'complete'; reward_lei: number; hype_level?: number }
+  // reward: a partner's item (free sample, merch, fast lane, ride pass); null for a crowd quest.
+  | { s: 'complete'; reward: Reward | null; partner?: string; place?: string }
   // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
-  | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'zone_full' }
+  | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'full_now' }
   | { s: 'closed'; reason: 'full' | 'expired' | 'ops' }
 
 export type FlowEvent =
-  | { t: 'tapReply'; reply: TapReply; zone_id: string }
+  | { t: 'tapReply'; reply: TapReply; place_id: string }
   | { t: 'offerReply'; reply: OfferReply; deadline_at?: number } // deadline_at: the server's, when known from the snapshot
   | { t: 'accept' }
   | { t: 'decline' }
@@ -21,20 +27,26 @@ export type FlowEvent =
   | { t: 'dismiss' }
 
 const IDLE: Flow = { s: 'idle' }
-const KEY = 'sq:flow'
+const KEY = 'sq:flow:v2' // v2: cards name places by entity UUID (to_entity); a v1 card is dropped
 
 export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
   switch (ev.t) {
     case 'tapReply': {
       const r = ev.reply
-      if (r.result === 'quest_complete') return { s: 'complete', reward_lei: r.reward_lei, hype_level: r.hype_level }
+      if (r.result === 'quest_complete') {
+        const card = 'card' in flow ? flow.card : null
+        const p = card?.partner
+        if (p && p.reward !== 'none') return { s: 'complete', reward: p.reward, partner: p.name, place: questDest(card!) }
+        return card ? { s: 'complete', reward: null, place: questDest(card) } : { s: 'complete', reward: null }
+      }
       if (r.result === 'quest') {
         // A new card only when nothing is in progress.
         if (flow.s === 'offer' || flow.s === 'accepting' || flow.s === 'active') return flow
         return { s: 'offer', card: r.quest, offer_id: r.offer_id }
       }
-      if (r.result === 'ok' && r.note === 'reward_pending_zone_full' && flow.s === 'active') {
-        return { ...flow, s: 'pending', reason: 'zone_full' }
+      // The database said entity_full from migration 0016 on, zone_full before it.
+      if (r.result === 'ok' && (r.note === 'reward_pending_entity_full' || r.note === 'reward_pending_zone_full') && flow.s === 'active') {
+        return { ...flow, s: 'pending', reason: 'full_now' }
       }
       return flow // ok elsewhere, or rejected: nothing changes
     }

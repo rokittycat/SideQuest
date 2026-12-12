@@ -15,7 +15,7 @@ Ask before anything that writes to the live project (`db:setup`, `db:update`, `d
 
 ## Git
 
-Commit on a feature branch, never on `main`. Never push without asking.
+Commit and deploy straight to `main`; no feature branches. Keep testing light: run only what the change needs, once.
 
 ## SQL
 

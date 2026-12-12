@@ -6,7 +6,7 @@ export type AgeBand = '14-15' | '16-17' | '18+'
 export type Language = 'ro' | 'en' | 'other'
 export type SwitchName = 'personalised_quests' | 'location' | 'partner_offers'
 export type Interest = 'hip-hop' | 'trap' | 'edm' | 'rock' | 'k-pop' | 'gaming' | 'sports' | 'art' | 'rides' | 'comedy'
-export type Reward = 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+export type Reward = 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
 
 export interface Profile {
   band_id: string
@@ -30,7 +30,10 @@ export interface QuestText {
   disclaimer: string // the partner's own words; may be empty
 }
 
+export type CampaignType = 'sample' | 'merch' | 'challenge'
+
 export interface CampaignBrief {
+  type: CampaignType
   partner_name: string
   stand_id: string
   interests: Interest[]
@@ -40,7 +43,7 @@ export interface CampaignBrief {
   copy: { en: QuestText; ro: QuestText }
 }
 
-export type CampaignStatus = 'pending' | 'live' | 'closed' | 'rejected'
+export type CampaignStatus = 'pending' | 'live' | 'paused' | 'closed' | 'rejected'
 
 export interface Campaign extends CampaignBrief {
   campaign_id: string
@@ -48,6 +51,7 @@ export interface Campaign extends CampaignBrief {
   status: CampaignStatus // live = approved: it launches and pauses by itself
   created_at: number
   approved_at: number | null
+  demo?: boolean // invented for the demo, not a real offer
 }
 
 export interface Counts {
@@ -66,7 +70,8 @@ export interface Estimate {
 }
 
 export const INTERESTS: Interest[] = ['hip-hop', 'trap', 'edm', 'rock', 'k-pop', 'gaming', 'sports', 'art', 'rides', 'comedy']
-export const REWARDS: Reward[] = ['none', 'fast_lane', 'sample', 'merch_discount', 'ride_pass']
+export const REWARDS: Reward[] = ['none', 'fast_lane', 'sample', 'merch', 'ride_pass']
+export const CAMPAIGN_TYPES: CampaignType[] = ['sample', 'merch', 'challenge']
 export const POLICY_VERSION = '2026-12-12'
 export const K = 50
 export const NEAR_M = 150
@@ -100,6 +105,7 @@ export function validateBrief(b: CampaignBrief): string[] {
   const errors: string[] = []
   if (!b.partner_name.trim() || tooLong(b.partner_name, 60)) errors.push('Choose a partner.')
   if (!b.stand_id) errors.push('Choose a stand.')
+  if (!CAMPAIGN_TYPES.includes(b.type)) errors.push('Choose a campaign type.')
   if (!REWARDS.includes(b.reward)) errors.push('Choose a reward.')
   if (badInterests(b.interests)) errors.push('Choose up to 5 interests.')
   if (b.language !== 'any' && !LANGUAGES.includes(b.language)) errors.push('Choose a language.')
@@ -123,12 +129,26 @@ export function eligible(p: Profile | undefined, t: Pick<CampaignBrief, 'interes
   )
 }
 
-export function canLaunch(x: { flag: string; walkMin: number; nearFills: number[]; emergency: boolean }): boolean {
-  return !x.emergency && x.flag === 'bottleneck' && x.walkMin <= WALK_MAX && x.nearFills.every((f) => f < 0.8)
+// The red level of the status scale. Once launched, a quest holds a little longer so it does not flicker.
+export function isCrowded(s: { fill: number; wait_min: number; flag: string }, live: boolean): boolean {
+  return s.fill >= (live ? 0.7 : 0.8) || s.wait_min >= (live ? 10.5 : 12) || s.flag === 'bottleneck'
 }
 
-export function nearZones<Z extends { x: number; y: number }>(at: { x: number; y: number }, zones: Z[], m = NEAR_M): Z[] {
-  return zones.filter((z) => Math.hypot(z.x - at.x, z.y - at.y) <= m)
+export function canLaunch(x: {
+  crowded: boolean
+  walkMin: number
+  standFill: number
+  nearFills: number[] // game places around the stand, without the crowded one
+  emergency: boolean
+  live: boolean
+}): boolean {
+  return (
+    !x.emergency && x.crowded && x.walkMin <= WALK_MAX && x.standFill < (x.live ? 0.7 : 0.6) && x.nearFills.every((f) => f < 0.8)
+  )
+}
+
+export function nearEntities<Z extends { x: number; y: number }>(at: { x: number; y: number }, entities: Z[], m = NEAR_M): Z[] {
+  return entities.filter((z) => Math.hypot(z.x - at.x, z.y - at.y) <= m)
 }
 
 // Stand-in for opted-in adults in the simulated crowd, which has no individual agents.

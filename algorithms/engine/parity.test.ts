@@ -10,7 +10,7 @@ interface Step {
   expect: {
     flags: Record<string, boolean>
     closed: string[]
-    create: { from_zone: string; to_zone: string; kind: string; reward_lei: number; cap: number; window_min: number }[]
+    create: { from_entity: string; to_entity: string; kind: string; reward_lei: number; cap: number; window_min: number }[]
   }
 }
 interface Case { profile: PlannerProfile; params: PlannerParams; steps: Step[] }
@@ -30,7 +30,7 @@ for (const c of fx.cases) {
     const got = {
       flags: res.flags,
       closed: res.close.map((x) => x.id).sort(),
-      create: res.create.map(({ from_zone, to_zone, kind, reward_lei, cap, window_min }) => ({ from_zone, to_zone, kind, reward_lei, cap, window_min })),
+      create: res.create.map(({ from_entity, to_entity, kind, reward_lei, cap, window_min }) => ({ from_entity, to_entity, kind, reward_lei, cap, window_min })),
     }
     const a = JSON.stringify(got)
     const b = JSON.stringify({ flags: s.expect.flags, closed: s.expect.closed, create: s.expect.create })

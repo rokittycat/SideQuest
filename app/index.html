@@ -1,4 +1,104 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>QUESTLINE</title>
-<meta http-equiv="refresh" content="0; url=./nibiru/"></head>
-<body><a href="./nibiru/">QUESTLINE · NIBIRU</a></body></html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0a1a" />
+<title>SideQuest · QUESTLINE</title>
+<link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
+<style>
+  @font-face { font-family: 'Archivo Black'; src: local('Archivo Black'); }
+  :root { --night: #0b0a1a; --panel: #15132b; --edge: #2a2650; --hot: #ff3d8b; --sea: #2bb3c0; --ink: #fff; --soft: rgba(255,255,255,.66); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 80% -10%, #2a1240 0%, transparent 60%), var(--night); color: var(--ink);
+    font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; padding: max(48px, env(safe-area-inset-top)) 24px 48px; display: flex; flex-direction: column; gap: 36px; }
+  .kicker { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--hot); font-weight: 700; margin: 0; }
+  h1 { font-family: 'Archivo Black', 'Arial Black', system-ui, sans-serif; font-size: clamp(48px, 10vw, 84px); line-height: .95; margin: 8px 0 0; letter-spacing: -.01em; }
+  .lead { font-size: 18px; color: var(--soft); max-width: 640px; margin: 14px 0 0; }
+  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); margin: 0 0 12px; font-weight: 700; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  a.card { display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--edge); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  a.card:hover, a.card:focus-visible { border-color: var(--hot); transform: translateY(-2px); outline: none; }
+  a.card.feature { background: linear-gradient(160deg, #3a1236, var(--panel) 70%); border-color: #5a2050; }
+  .path { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--hot); }
+  .title { font-size: 19px; font-weight: 800; }
+  .body { font-size: 14px; color: var(--soft); }
+  .tag { align-self: flex-start; margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(43,179,192,.16); color: var(--sea); }
+  .how { background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; padding: 20px 22px; }
+  .how ol { margin: 0; padding-left: 20px; color: var(--soft); }
+  .how li { margin: 4px 0; }
+  .how b { color: var(--ink); }
+  footer { color: rgba(255,255,255,.4); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">SideQuest · NIBIRU · Costinești</p>
+    <h1>QUESTLINE</h1>
+    <p class="lead">The festival is the map. Your wristband is the controller. When a place gets packed, the crowd gets quests that move people to where there is room, and fans get something for walking.</p>
+  </header>
+
+  <section>
+    <h2>For fans</h2>
+    <div class="grid">
+      <a class="card feature" href="/nibiru/">
+        <span class="path">/nibiru</span>
+        <span class="title">Fan app</span>
+        <span class="body">The phone app: live map with Free / Busy / Packed for every place, a better option when it's busy, walking routes around the crowd, quests, and taps that work offline. Add it to your Home Screen.</span>
+        <span class="tag">Installable · works offline</span>
+      </a>
+      <a class="card" href="/tap">
+        <span class="path">/tap</span>
+        <span class="title">Wristband tap screen</span>
+        <span class="body">The first audience prototype: tap map with quest interrupts and the offline outbox.</span>
+      </a>
+      <a class="card" href="/profile">
+        <span class="path">/profile</span>
+        <span class="title">Fan profile</span>
+        <span class="body">Optional age, interests and consent switches for personalised and partner quests.</span>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>For the festival</h2>
+    <div class="grid">
+      <a class="card feature" href="/ops">
+        <span class="path">/ops</span>
+        <span class="title">Ops control room</span>
+        <span class="body">Heatmap, alert feed, quest approvals and the impact card. Runs the crowd simulation.</span>
+      </a>
+      <a class="card" href="/led">
+        <span class="path">/led</span>
+        <span class="title">LED wall</span>
+        <span class="body">Join QR code and live quest countdowns for the screens.</span>
+      </a>
+      <a class="card" href="/partner">
+        <span class="path">/partner</span>
+        <span class="title">Partner portal</span>
+        <span class="body">Brands send a campaign brief for an activation (free samples, merch) and see counts only.</span>
+      </a>
+      <a class="card" href="/map/web/app.html">
+        <span class="path">/map</span>
+        <span class="title">Site map</span>
+        <span class="body">The rebuilt NIBIRU site: every stand, gate, fence and entrance, walk grid and crowd heat, in 2D and 3D.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>Try it in two tabs</h2>
+    <ol>
+      <li>Open <b>Ops control room</b> in one tab and the <b>Fan app</b> in another, in the same browser. They share one simulated festival that runs in your browser.</li>
+      <li>In Ops, let the simulation run until a bar is packed, then approve the quest it proposes.</li>
+      <li>In the Fan app, tap that bar, tap your wristband: the quest card arrives. Accept, walk, tap at the destination.</li>
+      <li>Watch Ops: people moved, queue minutes saved.</li>
+    </ol>
+  </section>
+
+  <footer>Demo data. Simulated crowd, simulated wristbands. Built at the hackathon, 12 December 2026.</footer>
+</main>
+</body>
+</html>
