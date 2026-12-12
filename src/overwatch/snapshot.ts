@@ -3,6 +3,7 @@
 // The same object is shown to ops ("What Overwatch sees") and sent to the language model.
 import type { OpsCampaignView } from '../backend/partnerTypes'
 import { RUN_MIN } from '../engine/engine'
+import { ENGINE } from '../engine/pick'
 import { ENTITIES, ENTITY_BY_ID, SCENARIO, entityId, formatClock } from '../lib/entities'
 import type { EntityKind, LiveState } from '../lib/types'
 import { SETS } from './sets'
@@ -99,6 +100,10 @@ export const DEFINITIONS = {
   trend_10_min: "a trend line, the wait now plus the last minute's rise carried 10 minutes on; not a probabilistic forecast",
   fill_pct: 'people against the set capacity of the place, not people per square metre',
   bottleneck: 'a bar whose 10 minute trend is at or above 17 min',
+  destination:
+    ENGINE === 'v2'
+      ? "the planner (?engine=v2) picks the destination that saves the most expected queue-minutes without passing the density cap"
+      : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
 }
 
