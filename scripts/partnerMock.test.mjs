@@ -344,3 +344,16 @@ test('arriving at a crowded brand stand still completes', async () => {
   set(stand.id, { fill: 0.95 })
   assert.equal(tapAt('a', stand.id).result, 'quest_complete')
 })
+
+test('a shared location is kept until the location switch goes off', async () => {
+  const saved = () => JSON.parse(store.get('questline:partner:v4')).locations?.a
+  const at = { lat: 43.9647, lon: 28.6440, accuracy_m: 5, ts: Date.now() }
+  await p.saveProfile('a', { age_band: '18+', interests: ['gaming'], language: 'en', switches: { personalised_quests: true, location: true, partner_offers: true } })
+  assert.equal((await p.shareLocation('a', at)).result, 'ok')
+  await fan('b') // any later write to the partner state
+  await p.tick('t')
+  assert.deepEqual(saved(), at)
+  assert.equal((await p.shareLocation('nobody', at)).result, 'rejected')
+  await fan('a') // location switch off
+  assert.equal(saved(), undefined)
+})

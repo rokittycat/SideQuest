@@ -10,3 +10,5 @@
 .view-switch { position: fixed; right: var(--gap); top: calc(var(--top) + 92px); z-index: 15; display: flex; height: 30px; padding: 3px; gap: 2px; border-radius: var(--r-pill); }
 .view-switch button { border: 0; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 700; padding: 0 10px; border-radius: var(--r-pill); opacity: .6; cursor: pointer; }
 .view-switch button.on { background: var(--accent); color: #fff; opacity: 1; }
+/* Recenter (3D, after a drag): under the 2D | 3D switch. */
+.recenter { position: fixed; right: var(--gap); top: calc(var(--top) + 132px); z-index: 15; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border: 0; border-radius: var(--r-pill); color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }

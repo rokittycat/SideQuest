@@ -1,5 +1,6 @@
 // In-browser stand-in for the partner tables and functions (supabase/migrations/0008_partner_quests.sql).
-import type { OpsCampaignView, PartnerBackend, Popup } from '../backend/partnerTypes'
+import type { OpsCampaignView, PartnerBackend, Popup, Position } from '../backend/partnerTypes'
+import { SKEW_MS } from './tapRules'
 import mocks from '../data/mocks.json'
 import { uuid } from '../lib/band'
 import {
@@ -22,13 +23,14 @@ const HISTORY_MIN = 30
 interface PartnerState {
   profiles: Record<string, Profile>
   log: Record<string, ConsentEntry[]>
+  locations: Record<string, Position> // latest only, per band
   campaigns: Campaign[]
   estimated: Record<string, number> // partner_id -> last estimate
   history: { entity_id: string; clock: number; fill: number; wait_min: number }[]
   secret: string // seeds the noise, so a partner cannot work it out
 }
 
-const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
+const empty = (): PartnerState => ({ profiles: {}, log: {}, locations: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
 
 const night = (h: number) => (h < 6 ? h + 24 : h) // hours after midnight belong to the same evening
 const PAST = new Map(mocks.campaigns.map((c) => [c.campaign_id, mocks.history.filter((h) => h.campaign_id === c.campaign_id)]))
@@ -294,14 +296,31 @@ export const mockPartner: PartnerBackend = {
           }]
         }
       }
+      if (!switches.location) delete d.locations?.[band_id]
       const { age_band, interests, language } = input
       return (d.profiles[band_id] = { band_id, age_band, interests, language, switches })
+    })
+  },
+  async shareLocation(band_id, at) {
+    const { lat, lon, accuracy_m, ts } = at
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && accuracy_m >= 0 && Number.isFinite(ts))) {
+      return { result: 'rejected', reason: 'bad_request' }
+    }
+    return update((d) => {
+      const profile = d.profiles[band_id]
+      if (!profile) return { result: 'rejected', reason: 'no_profile' } as const
+      if (!profile.switches.location) return { result: 'rejected', reason: 'no_consent' } as const
+      if (Math.abs(Date.now() - ts) > SKEW_MS) return { result: 'rejected', reason: 'clock_skew' } as const
+      const all = (d.locations ??= {})
+      if (!all[band_id] || ts >= all[band_id].ts) all[band_id] = { lat, lon, accuracy_m, ts }
+      return { result: 'ok' } as const
     })
   },
   async deleteProfile(band_id) {
     update((d) => {
       delete d.profiles[band_id]
       delete d.log[band_id]
+      delete d.locations?.[band_id]
     })
   },
   async popup(band_id) {
