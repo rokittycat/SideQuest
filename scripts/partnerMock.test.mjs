@@ -357,3 +357,16 @@ test('a shared location is kept until the location switch goes off', async () =>
   await fan('a') // location switch off
   assert.equal(saved(), undefined)
 })
+
+test('ops sees the phones that shared a location in the last 2 minutes, without band ids', async () => {
+  const on = { personalised_quests: true, location: true, partner_offers: true }
+  for (const band of ['a', 'b']) await p.saveProfile(band, { age_band: '18+', interests: ['gaming'], language: 'en', switches: on })
+  await p.shareLocation('a', { lat: 43.9647, lon: 28.644, accuracy_m: 5, ts: Date.now() })
+  await p.shareLocation('b', { lat: 43.965, lon: 28.645, accuracy_m: 5, ts: Date.now() })
+  assert.equal((await p.opsLocations()).length, 2)
+  assert.ok((await p.opsLocations()).every((x) => !('band_id' in x) && Number.isFinite(x.lat) && Number.isFinite(x.lon)))
+  const d = JSON.parse(store.get('questline:partner:v4'))
+  d.locations.b.ts = Date.now() - 3 * 60_000 // stale
+  store.set('questline:partner:v4', JSON.stringify(d))
+  assert.equal((await p.opsLocations()).length, 1)
+})
