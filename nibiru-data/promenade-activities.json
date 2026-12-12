@@ -1,0 +1,114 @@
+{
+ "activities": [
+  {
+   "title": "Amusement Park & Thrills",
+   "description": "A 40m Ferris wheel, carousels for all ages, Fly Tour, a pendulum ride and electric cars.",
+   "badge": "Thrills"
+  },
+  {
+   "title": "Food & Seaside Terraces",
+   "description": "Over 20 food concepts: themed restaurants, craft burgers, seafood, gelato and cocktail bars.",
+   "badge": "Food & Drinks"
+  },
+  {
+   "title": "Culture & Immersive Experiences",
+   "description": "The Planets Museum with astronomy exhibits, MINA immersive projections, the Bookzone bookshop and acrobatics.",
+   "badge": "Culture"
+  },
+  {
+   "title": "Sport & Gaming Zone",
+   "description": "An official outdoor basketball court, 2 professional padel courts, a Gaming Café and VR simulators.",
+   "badge": "Sport"
+  },
+  {
+   "title": "Families & Kids",
+   "description": "The interactive Hype Play universe, the Noriel toy store, creative workshops, puppet shows and mascots.",
+   "badge": "For Kids"
+  },
+  {
+   "title": "Center Stage & Live Shows",
+   "description": "Daily concerts with Romania's top artists, street performances, circus shows and themed nights.",
+   "badge": "Concerts"
+  }
+ ],
+ "atractii": [
+  {
+   "label": "Ferris wheel",
+   "hint": "A sweeping view over the whole park"
+  },
+  {
+   "label": "Zipline",
+   "hint": "An adrenaline flight above the park"
+  },
+  {
+   "label": "Amusement park",
+   "hint": "Fly Tour, Pendulum, electric bumper cars"
+  },
+  {
+   "label": "Hype Play",
+   "hint": "Interactive play zone for kids"
+  },
+  {
+   "label": "VR & games",
+   "hint": "Virtual reality experiences"
+  },
+  {
+   "label": "Internet café gaming",
+   "hint": "Computer games for all ages"
+  },
+  {
+   "label": "Roller ring",
+   "hint": "A rink for rollerskating fans"
+  },
+  {
+   "label": "Basketball court",
+   "hint": "1 full-size court available daily"
+  },
+  {
+   "label": "2 padel courts",
+   "hint": "The sport of the moment, in the heart of the park"
+  },
+  {
+   "label": "Noriel",
+   "hint": "The largest toy store"
+  },
+  {
+   "label": "Book Zone library",
+   "hint": "Books and educational activities for kids"
+  }
+ ],
+ "concerte": [
+  {
+   "label": "MINA immersive projections",
+   "hint": "A spectacular open-air visual show"
+  },
+  {
+   "label": "Live concerts",
+   "hint": "On the Central Stage – national and international artists"
+  },
+  {
+   "label": "Museum of the planets",
+   "hint": "Spectacularly lit, impressive even at night"
+  },
+  {
+   "label": "Street artists",
+   "hint": "Caricaturists, pianists, drummers, mascots"
+  }
+ ],
+ "mancare": [
+  {
+   "label": "30+ restaurants & cafés",
+   "hint": "KFC, Taco Bell, Splendid Chicken and many more"
+  }
+ ],
+ "atmosfera": [
+  {
+   "label": "5,000+ trees & plants",
+   "hint": "The greenest entertainment space in the city"
+  },
+  {
+   "label": "Safety & cleanliness",
+   "hint": "High standards for the comfort of families"
+  }
+ ]
+}

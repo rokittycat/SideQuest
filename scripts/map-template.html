@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>NIBIRU site map · QUESTLINE</title>
+<style>
+  :root {
+    --bg: #12102a; --panel: #1b1838; --panel2: #24204a; --line: #34305e;
+    --text: #f4f2ff; --muted: #a9a4d6; --accent: #ff3d8b; --sea: #2bb3c0;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; height: 100dvh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  header { padding: 16px 16px 10px; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: .5px; }
+  h1 b { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .tabs { display: flex; gap: 4px; padding: 0 16px; }
+  .tabs button { flex: 1; background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent;
+    padding: 8px 0; font: inherit; font-weight: 600; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+  .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .controls { padding: 12px 16px 8px; display: flex; flex-direction: column; gap: 8px; }
+  input[type=search], select { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 9px 12px; font: inherit; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .chip[aria-pressed="false"] { opacity: .4; }
+  .count { color: var(--muted); font-size: 12px; padding: 0 16px 6px; }
+  ul.list { list-style: none; margin: 0; padding: 0 8px 16px; overflow-y: auto; flex: 1; }
+  ul.list li button { width: 100%; text-align: left; background: transparent; border: 0; color: var(--text);
+    padding: 8px 10px; border-radius: 10px; cursor: pointer; display: flex; gap: 10px; align-items: center; font: inherit; }
+  ul.list li button:hover, ul.list li button.on { background: var(--panel2); }
+  ul.list .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  ul.list .meta { color: var(--muted); font-size: 12px; }
+  ul.list .day { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    padding: 12px 10px 4px; }
+  main { position: relative; min-width: 0; overflow: hidden; }
+  svg#map { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; background: var(--bg); }
+  svg#map.drag { cursor: grabbing; }
+  .zoom { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--text); font-size: 18px; cursor: pointer; }
+  .legend { position: absolute; left: 14px; bottom: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12px; color: var(--muted);
+    display: grid; grid-template-columns: auto auto; gap: 4px 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .card { position: absolute; right: 14px; bottom: 14px; width: min(360px, calc(100% - 28px)); max-height: 60%;
+    overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .card h2 { margin: 0 32px 4px 0; font-size: 17px; display: flex; gap: 10px; align-items: center; }
+  .card h2 img { width: 34px; height: 34px; border-radius: 8px; object-fit: contain; background: #fff; }
+  .card .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #12102a; }
+  .card p { color: #d6d3f0; margin: 10px 0 0; }
+  .card .close { position: absolute; right: 10px; top: 10px; background: transparent; border: 0; color: var(--muted);
+    font-size: 20px; cursor: pointer; }
+  .card .ev { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .card .ev div { padding: 3px 0; font-size: 13px; }
+  .card .ev small { color: var(--muted); }
+  .card a { color: var(--sea); }
+  .lbl { font-weight: 700; fill: #fff; paint-order: stroke; stroke: #12102a; stroke-width: 3px; stroke-linejoin: round;
+    pointer-events: none; text-anchor: middle; }
+  .pin { cursor: pointer; }
+  .pin.dim { opacity: .12; pointer-events: none; }
+  .pin.sel circle { stroke: var(--accent); stroke-width: 3; }
+  .bld { cursor: pointer; }
+  .bld.sel { stroke: var(--accent) !important; stroke-width: 2.5 !important; }
+  .pulse { fill: none; stroke: var(--accent); stroke-width: 2; animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { from { r: 6; opacity: 1; } to { r: 26; opacity: 0; } }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+    .legend { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <header>
+      <h1>NIBIRU <b>site map</b></h1>
+      <div class="sub">Costinești · <span id="stats"></span></div>
+    </header>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="places">Locuri</button>
+      <button role="tab" aria-selected="false" data-tab="events">Evenimente</button>
+    </div>
+    <section class="pane" id="pane-places">
+      <div class="controls">
+        <input type="search" id="q" placeholder="Caută standuri…" />
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="count" id="count"></div>
+      <ul class="list" id="list"></ul>
+    </section>
+    <section class="pane" id="pane-events" hidden>
+      <div class="controls">
+        <select id="day"></select>
+      </div>
+      <ul class="list" id="evlist"></ul>
+    </section>
+  </aside>
+  <main>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NIBIRU site map">
+      <g id="g-surf"></g><g id="g-bld"></g><g id="g-tree"></g><g id="g-lbl"></g><g id="g-pin"></g><g id="g-fx"></g>
+    </svg>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="zfit" aria-label="Fit">⤢</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="card" id="card" hidden></div>
+  </main>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const CATS = {
+  food:          { label: 'Mâncare',       color: '#f59e0b' },
+  coffee:        { label: 'Cafea',         color: '#c08457' },
+  nightlife:     { label: 'Nightlife',     color: '#ff3d8b' },
+  entertainment: { label: 'Entertainment', color: '#60a5fa' },
+  activities:    { label: 'Activități',    color: '#34d399' },
+  shopping:      { label: 'Shopping',      color: '#a78bfa' },
+  beauty:        { label: 'Beauty',        color: '#f472b6' },
+  health:        { label: 'Medical',       color: '#ef4444' },
+  events:        { label: 'Evenimente',    color: '#fbbf24' },
+  info:          { label: 'Info & servicii', color: '#94a3b8' },
+};
+const catOf = c => CATS[c] ? c : 'info';
+const SURF = { 'iarbă': '#1d4636', 'terasă': '#3a3358', 'alee': '#2c2850', 'piațetă': '#3d3768',
+  'beton': '#302e48', 'nisip': '#6b5b3a', 'sine': '#4b4b5c' };
+const SURF_LABEL = { 'iarbă': 'Iarbă', 'terasă': 'Terasă', 'alee': 'Alee', 'piațetă': 'Piațetă', 'beton': 'Beton', 'nisip': 'Nisip' };
+
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ptsStr = flat => { let s = ''; for (let i = 0; i < flat.length; i += 2) s += flat[i] + ',' + flat[i + 1] + ' '; return s; };
+
+// ---------- render geometry ----------
+const svg = $('map');
+for (const [type, pts] of DATA.surfaces)
+  el('polygon', { points: ptsStr(pts), fill: SURF[type] || '#2a2748', stroke: '#12102a', 'stroke-width': .4 }, $('g-surf'));
+
+const bldEls = {};
+for (const b of DATA.buildings) {
+  const c = b.cat ? CATS[catOf(b.cat)].color : null;
+  const p = el('polygon', {
+    points: ptsStr(b.pts), class: 'bld',
+    fill: c || '#3a3664', 'fill-opacity': c ? .45 : .9,
+    stroke: c || '#4c4880', 'stroke-width': 1,
+  }, $('g-bld'));
+  p.addEventListener('click', e => { e.stopPropagation(); b.entity && ENT[b.entity] ? select(b.entity) : showBuilding(b); });
+  (bldEls[b.entity] ||= []).push(p);
+}
+for (const [x, y, kind, color, h] of DATA.props)
+  el('circle', { cx: x, cy: y, r: kind === 'dome' ? h : kind === 'sphere' ? h / 2 : 1.6 + (h || 4) / 6,
+    fill: color || (kind === 'tree' ? '#2f7a55' : '#3f8f62'), 'fill-opacity': kind.startsWith('tree') ? .55 : .8 }, $('g-tree'));
+
+// labels for the larger named buildings
+const labels = [];
+for (const b of DATA.buildings) {
+  if (!b.name || b.area < 120) continue;
+  const t = el('text', { x: b.cx, y: b.cy, class: 'lbl' }, $('g-lbl'));
+  t.textContent = b.name; labels.push([t, b.area]);
+}
+
+// ---------- entities ----------
+const ENT = Object.fromEntries(DATA.entities.map(e => [e.id, e]));
+const pinEls = {};
+for (const e of DATA.entities) {
+  const g = el('g', { class: 'pin', transform: `translate(${e.x},${e.y})` }, $('g-pin'));
+  el('circle', { r: 4.2, fill: CATS[catOf(e.cat)].color, stroke: '#12102a', 'stroke-width': 1.4 }, g);
+  el('title', {}, g).textContent = e.name;
+  g.addEventListener('click', ev => { ev.stopPropagation(); select(e.id); });
+  pinEls[e.id] = g;
+}
+
+// ---------- view (pan / zoom) ----------
+// fit to the park itself (where the places are); parking and access roads stay reachable by panning
+const B = DATA.entities.reduce((b, e) => [Math.min(b[0], e.x), Math.min(b[1], e.y), Math.max(b[2], e.x), Math.max(b[3], e.y)],
+  [Infinity, Infinity, -Infinity, -Infinity]);
+let vb = null;
+function fit() {
+  const pad = 40, w = B[2] - B[0] + pad * 2, h = B[3] - B[1] + pad * 2;
+  const r = svg.clientWidth / svg.clientHeight || 1;
+  let vw = w, vh = h;
+  if (w / h > r) vh = w / r; else vw = h * r;
+  vb = [B[0] - pad - (vw - w) / 2, B[1] - pad - (vh - h) / 2, vw, vh];
+  apply();
+}
+function apply() {
+  svg.setAttribute('viewBox', vb.join(' '));
+  const k = vb[2] / svg.clientWidth; // map units per screen px
+  for (const [t, area] of labels) {
+    t.setAttribute('font-size', 11 * k);
+    t.style.display = area / (k * k) > 2500 ? '' : 'none';
+  }
+  for (const id in pinEls) pinEls[id].firstChild.setAttribute('transform', `scale(${Math.min(1.6, Math.max(.55, k * 1.6))})`);
+}
+function zoomAt(f, sx = svg.clientWidth / 2, sy = svg.clientHeight / 2) {
+  const nw = Math.min(Math.max(vb[2] * f, 40), 3000), nf = nw / vb[2];
+  const mx = vb[0] + sx / svg.clientWidth * vb[2], my = vb[1] + sy / svg.clientHeight * vb[3];
+  vb = [mx - (mx - vb[0]) * nf, my - (my - vb[1]) * nf, vb[2] * nf, vb[3] * nf];
+  apply();
+}
+function centerOn(x, y, width = 220) {
+  const r = svg.clientHeight / svg.clientWidth;
+  vb = [x - width / 2, y - width * r / 2, width, width * r];
+  apply();
+}
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect();
+  zoomAt(Math.exp(e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+const ptrs = new Map(); let moved = false;
+svg.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = false; svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); });
+svg.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId);
+  if (ptrs.size === 1) {
+    const k = vb[2] / svg.clientWidth, dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+    if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+    vb[0] -= dx * k; vb[1] -= dy * k; apply();
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const other = a === prev ? b : a;
+    const d0 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d1 = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+    const r = svg.getBoundingClientRect();
+    if (d0 > 0) zoomAt(d0 / d1, (e.clientX + other[0]) / 2 - r.left, (e.clientY + other[1]) / 2 - r.top);
+    moved = true;
+  }
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+});
+const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) svg.classList.remove('drag'); };
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+svg.addEventListener('click', () => { if (!moved) closeCard(); }, true);
+$('zin').onclick = () => zoomAt(.7); $('zout').onclick = () => zoomAt(1.4); $('zfit').onclick = fit;
+let touched = false; // keep re-fitting on resize until the user pans or zooms
+svg.addEventListener('pointerdown', () => { touched = true; });
+svg.addEventListener('wheel', () => { touched = true; }, { passive: true });
+new ResizeObserver(() => (vb && touched) ? apply() : fit()).observe(svg);
+
+// ---------- events helpers ----------
+const fmtDay = d => new Date(d.replace(' ', 'T')).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtTime = d => d.slice(11, 16);
+const eventsFor = id => DATA.events.filter(ev => DATA.venueEntity[ev.venue] === id);
+
+// ---------- selection card ----------
+let selected = null;
+function select(id, { pan = true } = {}) {
+  const e = ENT[id]; if (!e) return;
+  if (selected) { pinEls[selected]?.classList.remove('sel'); (bldEls[selected] || []).forEach(p => p.classList.remove('sel')); }
+  selected = id;
+  pinEls[id].classList.add('sel'); (bldEls[id] || []).forEach(p => p.classList.add('sel'));
+  $('g-pin').appendChild(pinEls[id]);
+  $('g-fx').replaceChildren(); el('circle', { cx: e.x, cy: e.y, class: 'pulse' }, $('g-fx'));
+  const c = CATS[catOf(e.cat)];
+  const today = DATA.today;
+  const evs = eventsFor(id).filter(v => v.end >= today).slice(0, 6);
+  $('card').innerHTML = `
+    <button class="close" aria-label="Închide">×</button>
+    <h2>${e.logo ? `<img src="${esc(e.logo)}" alt="" onerror="this.remove()">` : ''}${esc(e.name)}</h2>
+    <span class="tag" style="background:${c.color}">${esc(c.label)}</span>
+    ${e.desc ? `<p>${esc(e.desc)}</p>` : ''}
+    ${evs.length ? `<div class="ev"><small>Următoarele evenimente</small>${evs.map(v =>
+      `<div><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title)}</a><br><small>${esc(fmtDay(v.start))} · ${fmtTime(v.start)}</small></div>`).join('')}</div>` : ''}`;
+  $('card').hidden = false;
+  $('card').querySelector('.close').onclick = closeCard;
+  document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  if (pan) centerOn(e.x, e.y, Math.min(vb[2], 260));
+}
+function showBuilding(b) {
+  closeCard();
+  $('card').innerHTML = `<button class="close" aria-label="Închide">×</button><h2>${esc(b.name || b.id)}</h2>
+    <p>${b.h ? `Înălțime ${b.h} m` : ''}${b.cls ? ` · ${esc(b.cls)}` : ''}</p>`;
+  $('card').hidden = false; $('card').querySelector('.close').onclick = closeCard;
+}
+function closeCard() {
+  $('card').hidden = true; $('g-fx').replaceChildren();
+  if (selected) { pinEls[selected]?.classList.remove('sel'); (bldEls[selected] || []).forEach(p => p.classList.remove('sel')); selected = null; }
+}
+
+// ---------- sidebar: places ----------
+const active = new Set(Object.keys(CATS));
+const counts = {}; for (const e of DATA.entities) counts[catOf(e.cat)] = (counts[catOf(e.cat)] || 0) + 1;
+for (const k of Object.keys(CATS)) {
+  if (!counts[k]) continue;
+  const b = document.createElement('button');
+  b.className = 'chip'; b.setAttribute('aria-pressed', 'true');
+  b.innerHTML = `<i style="background:${CATS[k].color}"></i>${CATS[k].label} <span style="opacity:.6">${counts[k]}</span>`;
+  b.onclick = () => { active.has(k) ? active.delete(k) : active.add(k); b.setAttribute('aria-pressed', active.has(k)); renderList(); };
+  b.ondblclick = () => { active.clear(); active.add(k); document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); };
+  $('chips').appendChild(b);
+}
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function renderList() {
+  const q = norm($('q').value.trim());
+  const shown = DATA.entities.filter(e => active.has(catOf(e.cat)) && (!q || norm(e.name + ' ' + (e.desc || '')).includes(q)));
+  const ids = new Set(shown.map(e => e.id));
+  for (const id in pinEls) pinEls[id].classList.toggle('dim', !ids.has(id));
+  $('count').textContent = `${shown.length} din ${DATA.entities.length} locuri`;
+  $('list').innerHTML = shown.map(e => `<li><button data-id="${esc(e.id)}" class="${e.id === selected ? 'on' : ''}">
+    <span class="dot" style="background:${CATS[catOf(e.cat)].color}"></span>
+    <span><div>${esc(e.name)}</div><div class="meta">${esc(CATS[catOf(e.cat)].label)}</div></span></button></li>`).join('');
+}
+$('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) select(b.dataset.id); });
+$('q').addEventListener('input', renderList);
+renderList();
+
+// ---------- sidebar: events ----------
+const days = [...new Set(DATA.events.map(v => v.start.slice(0, 10)))].sort();
+const firstUpcoming = days.find(d => d >= DATA.today.slice(0, 10)) || days[days.length - 1];
+$('day').innerHTML = `<option value="upcoming">Toate evenimentele viitoare</option>` +
+  days.map(d => `<option value="${d}">${fmtDay(d + ' 00:00')}</option>`).join('');
+$('day').value = firstUpcoming;
+function renderEvents() {
+  const v = $('day').value;
+  const list = DATA.events.filter(ev => v === 'upcoming' ? ev.end >= DATA.today : ev.start.slice(0, 10) === v);
+  let html = '', last = '';
+  for (const ev of list) {
+    const d = ev.start.slice(0, 10);
+    if (d !== last) { html += `<li class="day">${esc(fmtDay(ev.start))}</li>`; last = d; }
+    const ent = DATA.venueEntity[ev.venue];
+    html += `<li><button data-ent="${esc(ent || '')}"><span class="dot" style="background:var(--accent)"></span>
+      <span><div>${esc(ev.title)}</div><div class="meta">${fmtTime(ev.start)}–${fmtTime(ev.end)} · ${esc(ev.venue || '')}${ev.price ? ` · de la ${ev.price} lei` : ''}</div></span></button></li>`;
+  }
+  $('evlist').innerHTML = html || '<li class="meta" style="padding:12px">Niciun eveniment în ziua aleasă.</li>';
+}
+$('evlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.ent) select(b.dataset.ent); });
+$('day').addEventListener('change', renderEvents);
+renderEvents();
+
+document.querySelectorAll('.tabs button').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === t));
+  $('pane-places').hidden = t.dataset.tab !== 'places';
+  $('pane-events').hidden = t.dataset.tab !== 'events';
+});
+
+// ---------- legend + stats ----------
+$('legend').innerHTML = Object.entries(SURF_LABEL).map(([k, l]) => `<span><i style="background:${SURF[k]}"></i>${l}</span>`).join('') +
+  `<span><i style="background:#3a3664"></i>Clădire</span><span><i style="background:#2f7a55;border-radius:50%"></i>Copac</span>`;
+$('stats').textContent = `${DATA.entities.length} locuri · ${DATA.events.length} evenimente`;
+</script>
+</body>
+</html>
