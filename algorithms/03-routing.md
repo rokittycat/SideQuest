@@ -111,9 +111,9 @@ Measured (desktop Node 24; a phone is typically 3–5× slower):
 | `walkgraph.py --force` (both editions: planner matrices 13×13 + 15×15, reference 58×58 + 38×38, 19 app fields) | 63 s (cache hit: 0.3 s) |
 | `flowmap.py` (2 editions × 3 variants) | 47 s (7 s each, of which 5.5 s are distance fields) |
 | `test_walk.py` (6 checks) | 49 s |
-| `tune.py 80 6` (80 configs × 6 seeds × 5 scenarios × 2 events) | 1,241 s |
+| `tune.py 80 8` (80 configs × 8 seeds × 6 scenarios × 2 events) | 2,095 s |
 | `export_fixtures.py` | 1.2 s |
-| `holdout.py 12` | 77 s |
+| `holdout.py 12` | 57 s |
 | `chart.py` (both) | 7 s |
 
 ## Walking speed is a function of density

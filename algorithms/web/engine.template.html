@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUESTLINE · The crowd-ops engine</title>
+<meta name="description" content="How the QUESTLINE planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
+<style>
+:root{--night:#0b0a1a;--panel:#15132b;--edge:#2a2650;--sand:#f5d9a8;--sea:#2bb3c0;--hot:#ff3d8b;--ok:#34d399;--warn:#fbbf24;--mute:#a9a6c4;--text:#f4f2ff}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--sea)}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 28px;border-bottom:1px solid var(--edge);background:radial-gradient(900px 300px at 80% -10%,rgba(255,61,139,.16),transparent),radial-gradient(700px 260px at 0% 0%,rgba(43,179,192,.14),transparent)}
+.kick{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--sand);margin:0 0 10px}
+h1{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-weight:900;font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 14px}
+h1 span{color:var(--hot)}
+.lede{font-size:clamp(17px,2.4vw,20px);color:#dcd9f2;max-width:720px;margin:0}
+h2{font-size:clamp(21px,3.4vw,28px);margin:0 0 6px;line-height:1.2}
+.sub{color:var(--mute);margin:0 0 22px;max-width:700px}
+section{padding:42px 0;border-bottom:1px solid var(--edge)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:20px}
+.big{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-size:clamp(34px,6vw,46px);line-height:1;color:var(--sea)}
+.big small{font-size:.45em;color:var(--mute);font-family:system-ui,sans-serif;font-weight:500}
+.card p{margin:10px 0 0;color:#dcd9f2;font-size:15px;line-height:1.5}
+.card .vs{color:var(--mute);font-size:13px;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.item{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
+.item h3{margin:0 0 6px;font-size:16px;color:var(--sand)}
+.item p{margin:0;color:#dcd9f2;font-size:15px;line-height:1.55}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;position:relative;padding:14px 18px 14px 56px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;color:#dcd9f2;font-size:15px}
+.steps li:before{content:counter(s);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--hot);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.steps b{color:var(--text)}
+figure{margin:0}
+.chart{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px 14px 10px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .grid{stroke:#2a2650;stroke-width:1}
+.chart .tick{fill:#a9a6c4;font-size:16px}
+.chart .set{stroke:#f5d9a8;stroke-dasharray:4 4;opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 4px 4px;font-size:13px;color:#dcd9f2}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.legend b{color:var(--mute);font-weight:500}
+figcaption{color:var(--mute);font-size:13.5px;margin:10px 4px 0}
+.tablewrap{overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:var(--panel);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--edge)}
+thead th{color:var(--mute);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+tbody th{text-align:left;font-weight:500;text-transform:capitalize}
+tr:last-child td,tr:last-child th{border-bottom:0}
+td.hl{color:var(--sea);font-weight:700}
+.spanrow th{text-align:center}
+h4{margin:22px 0 8px;font-size:15px;color:var(--sand)}
+.limits{display:grid;gap:12px}
+.limit{border-left:3px solid var(--warn);background:var(--panel);border-radius:0 14px 14px 0;padding:14px 18px;color:#dcd9f2;font-size:15px}
+.limit b{color:var(--text)}
+.mapimg{border:1px solid var(--edge);border-radius:16px;width:100%;height:auto;display:block;background:#fff}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+footer{padding:30px 0 60px;color:var(--mute);font-size:13.5px}
+code{background:#1d1a3a;padding:1px 6px;border-radius:5px;font-size:.9em}
+@media (max-width:760px){
+ .cards,.grid2,.two{grid-template-columns:1fr}
+ header{padding:32px 0 22px}
+ section{padding:32px 0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<p class="kick">QUESTLINE · crowd-ops engine</p>
+<h1>The engine behind <span>the quests</span></h1>
+<p class="lede">When a headliner ends, thousands of people head for the nearest bar at once. The engine watches the queues, predicts where they will jam, and sends a small, timed quest to just enough people to keep the lines short. Here is what it decides, what it reads, and how we tested it.</p>
+</div></header>
+
+<section><div class="wrap">
+<h2>The result, on nights it never saw</h2>
+<p class="sub">Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50. Compared with the rule-based engine the app uses today, over {{NSEEDS}} simulated nights that the tuning never saw (seeds {{SEED_RANGE}}). All figures are model output.</p>
+<div class="cards">
+ <div class="card"><div class="big">{{SAVED_V2}}</div><p>less time spent queueing at the bars near the stage.</p><div class="vs">Current rule: {{SAVED_CUR}}</div></div>
+ <div class="card"><div class="big">{{LEI_CUT}}<small> lower</small></div><p>reward spend for that result: {{LEI_V2}} against {{LEI_CUR}} lei per night.</p><div class="vs">Flag flips per night: {{FLIPS_V2}} against {{FLIPS_CUR}}</div></div>
+ <div class="card"><div class="big">{{BREACH_V2}}<small> breaches</small></div><p>{{BREACH_LINE}}. A breach means a quest pushed a bar area past its safe density.</p><div class="vs">Current rule: breaches in {{BREACH_CUR}} scenarios</div></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>What the planner decides</h2>
+<p class="sub">Every minute, for every bar, it answers four questions. Nobody scripts the answers: they come from the numbers below.</p>
+<div class="grid2">
+ <div class="item"><h3>Which quest</h3><p>Go to a quieter bar now (<b>substitute</b>), or do an activation first and come back after the surge (<b>time-shift</b>). After a set ends, time-shift turns out to be the stronger lever.</p></div>
+ <div class="item"><h3>To whom</h3><p>Only people who are about to join a long queue, and only as many as it takes to even the lines out. It counts quests already in flight so it never sends the same crowd twice.</p></div>
+ <div class="item"><h3>Which reward</h3><p>Information only, or a reward sized to how much waiting the move saves for everyone behind. The tuned sizes: {{REWARDS}}.</p></div>
+ <div class="item"><h3>When</h3><p>It forecasts each queue from the stage schedule, starting when the forecast wait passes {{T_ON}} min and stopping well below that, so quests do not flicker on and off.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>What it reads</h2>
+<p class="sub">Four inputs, all things a festival already has or the app already collects.</p>
+<ol class="steps">
+ <li><b>Bar POS</b> gives the service rate: how fast each bar actually serves.</li>
+ <li><b>Bracelet taps at queue entrances</b> give how fast people join, and the queue length by difference.</li>
+ <li><b>The stage schedule</b> says when the next crowd arrives and how big it will be.</li>
+ <li><b>The real site map</b> gives walking times: fence, gates, Arena walls and rail crossings all count. A bar that looks close but sits behind a wall is far, and the engine knows.</li>
+</ol>
+</div></section>
+
+<section><div class="wrap">
+<h2>How we know it works</h2>
+<p class="sub">There is no tap history from this festival yet, so the engine was built and judged in a simulator that runs on the real site geometry.</p>
+<ol class="steps">
+ <li><b>A simulated night.</b> Crowds leave the stage, choose bars by walking time and the queues they can see, and accept or ignore quests like real people.</li>
+ <li><b>The simulator does not trust the engine.</b> Each night it draws its own crowd size (±20%), drink share (±30%) and how strongly people prefer short walks, so the engine's assumptions are always a little wrong.</li>
+ <li><b>Six stress scenarios:</b> nominal, a crowd 1.3 and 1.5 times the expected size, fewer people accepting quests, noisy sensors, fewer people tapping.</li>
+ <li><b>Tuning with a safety rule.</b> The settings were searched over 80 candidates. Any density breach in any scenario disqualifies a candidate, including at 1.5 times the expected crowd. The first tuned setting that only just avoided breaches at 1.3 times breached on held-out nights, so we added the margin and re-tuned.</li>
+ <li><b>Held-out nights.</b> The numbers on this page come from {{NSEEDS}} nights per scenario that were never used for tuning.</li>
+</ol>
+</div></section>
+
+<section><div class="wrap">
+<h2>The queue, minute by minute</h2>
+<p class="sub">The worst bar wait around the stage after the headliner ends, averaged over simulated nights.</p>
+<figure>
+<div class="chart">{{CHART}}</div>
+<div class="legend">{{LEGEND}}</div>
+<figcaption>The peak barely moves: the surge arrives within about ten minutes, and a quest can only reach people as they join a queue. The gain is in the tail, which comes down faster.</figcaption>
+</figure>
+
+<h4>Every scenario, Beach, Please!</h4>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th colspan="2" style="text-align:center">Queue time saved</th><th colspan="2" style="text-align:center">Reward spend (lei)</th><th colspan="2" style="text-align:center">Breach (min)</th></tr>
+<tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
+<tbody>{{BP_ROWS}}</tbody></table></div>
+<h4>The same, NIBIRU</h4>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
+<tbody>{{NB_ROWS}}</tbody></table></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">Saved is measured against sending no quests at all. On the noisy-sensors night the current rule can save more, but only by firing many more quests and flipping flags constantly; it is not a better policy.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>It also reads the ground</h2>
+<p class="sub">The same map drives a second tool: where the crowd jams on the way out. 120,000 people leaving Beach, Please! on foot, along shortest routes through the real gates.</p>
+<div class="two">
+ <img class="mapimg" alt="Exit flow map: routes from the stages to the gates, thicker and redder where more people pass" src="data:image/png;base64,{{FLOW_IMG}}">
+ <div>
+  <div class="card"><div class="big">{{FALEZA}}</div><p>of the leaving crowd goes through a single gate (Faleza), because everyone heading for the camping walks up the coast road.</p></div>
+  <p class="sub" style="margin-top:14px">If the unverified service-road gap by the Lidl store is really open, that falls to {{FALEZA_U}}. Whether it is open is a question for the organiser, and it decides where the exit bottleneck is. Crowd sizes here are assumptions derived from the mapped area and a stated density; no 2026 capacity is published.</p>
+ </div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>What this does not show</h2>
+<p class="sub">So you can discount it correctly.</p>
+<div class="limits">
+ <div class="limit"><b>It is a simulation, not field data.</b> The numbers are model output on the real map. They show the engine behaves sensibly under stress, not what a festival crowd will do.</div>
+ <div class="limit"><b>Peak waits do not drop.</b> About {{PEAK_V2}} min with the planner, {{PEAK_NONE}} min with no quests. The improvement is a shorter tail, so the honest claim is "less time in queues", not "no long queues".</div>
+ <div class="limit"><b>The live test is designed, not run.</b> The plan is a holdout group that receives no quests, compared against the rest on the night. It has not happened yet.</div>
+ <div class="limit"><b>Several inputs are assumptions.</b> Share of people who want a drink, how many accept a quest, the crowd density in front of the stage. They are written down next to each number in the project docs, and the first real night's taps should replace them.</div>
+ <div class="limit"><b>Rewards are a modelled cost.</b> The engine picks a reward size; whether that is lei, points or a perk is a product decision it does not depend on.</div>
+</div>
+</div></section>
+
+<footer><div class="wrap">
+Planner and simulator: <code>algorithms/</code> in the project repository. Every number above is regenerated from <code>algorithms/data/holdout-results.json</code> by <code>algorithms/web/build_engine.py</code>. NIBIRU and Beach, Please! are the two site layouts used; nothing on this page is a measurement of a real event.
+</div></footer>
+</body>
+</html>
