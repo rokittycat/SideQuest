@@ -53,3 +53,24 @@
 .tag { display: inline-flex; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: var(--hairline); color: var(--ink-soft); }
 
 .fps { position: fixed; left: 8px; bottom: 90px; z-index: 99; font: 600 12px/1 ui-monospace, monospace; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,.7); color: #0f0; }
+
+/* Demo panel */
+.demo-panel { position: fixed; top: calc(var(--top) + 52px); right: var(--gap); width: min(320px, calc(100vw - 2 * var(--gap))); z-index: 40; border-radius: var(--r-card); padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+.demo-head { display: flex; align-items: center; justify-content: space-between; }
+.demo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; min-height: 36px; }
+.demo-row input[type=checkbox] { width: 44px; height: 26px; accent-color: var(--accent); }
+.demo-note { margin: 0; font-size: 13px; opacity: .7; }
+.seg { display: inline-flex; background: rgba(127,127,127,.15); border-radius: var(--r-pill); padding: 2px; }
+.seg button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: var(--r-pill); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--panel-solid, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.seg button:disabled { opacity: .4; }
+.icon-btn { border: 0; background: transparent; color: inherit; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; }
+.icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.clock-note { font-size: 12px; font-weight: 600; color: var(--st-busy); }
+
+/* Emergency */
+.emergency { position: fixed; inset: 0; z-index: 100; background: rgba(10,10,12,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; padding: 24px; }
+.emergency-card { background: #fff; color: #111; border-radius: 24px; padding: 24px; max-width: 420px; border-top: 8px solid var(--st-packed); }
+.emergency-title { font-weight: 700; font-size: 20px; margin-bottom: 8px; }
+.emergency-card p { font-size: 17px; line-height: 1.4; margin: 0 0 8px; }
+.emergency-sub { opacity: .7; font-size: 14px !important; }
