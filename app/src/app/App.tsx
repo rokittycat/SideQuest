@@ -142,6 +142,7 @@ function Shell({ data }: { data: EditionData }) {
           <PlaceBody
             place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
+            mission={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />
         )}
