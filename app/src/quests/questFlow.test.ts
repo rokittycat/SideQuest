@@ -122,4 +122,11 @@ describe('step', () => {
     expect(step(worse, tap(done), 1)).not.toHaveProperty('saved')
     expect(savedMin(est)).toBe(14)
   })
+
+  it('shows the plain-words title the fan accepted on completion', () => {
+    const acc = step(offer, { t: 'accept', title: 'Ride Enterprise now, skip the line later' }, 0)
+    const act = step(acc, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', deadline_at: 700_000 } }, 0)
+    const done: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' }
+    expect(step(act, tap(done), 1)).toMatchObject({ s: 'complete', title: 'Ride Enterprise now, skip the line later' })
+  })
 })

@@ -7,6 +7,7 @@ import { backend, useOnline } from '../live/mode'
 import { loadFlow, saveFlow, step, type Est, type Flow, type FlowEvent } from './questFlow'
 import { entityIdOf, placeIdOf } from '../live/entityIds'
 import { REJECTED, SAVED_OFFLINE, SENDING } from './copy'
+import { logTap, loadTapLog, tapEntry, type TapLogEntry } from './tapLog'
 import { MIN_GAP_MS, addDone, gateOffer, loadMissions, markShown, notNow as snooze, saveMissions, type Missions } from './missions'
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
@@ -28,6 +29,7 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
   const setMissions = useCallback((m: Missions) => { missionsRef.current = m; saveMissions(m); setMissionsState(m) }, [])
   // The offer shown as a pop-up card; other offers wait quietly in the Quests tab.
   const [cardFor, setCardFor] = useState<string | null>(null)
+  const [taps, setTaps] = useState<TapLogEntry[]>(() => loadTapLog())
   const optsRef = useRef(opts)
   optsRef.current = opts
 
@@ -51,6 +53,7 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
   const onReply = useCallback((reply: TapReply, event: TapEvent) => {
     const before = flowRef.current
     const after = dispatch({ t: 'tapReply', reply, place_id: placeIdOf(event.entity_id) })
+    setTaps(logTap(tapEntry(placeIdOf(event.entity_id), event.ts, reply)))
     if (reply.result === 'rejected') say(REJECTED[reply.reason], 'warn')
     else if (reply.result === 'quest_complete') {
       if (after.s === 'complete') {
@@ -93,10 +96,10 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     }
   }, [band, dispatch])
 
-  const answer = useCallback((kind: 'accept' | 'decline', est?: Est) => {
+  const answer = useCallback((kind: 'accept' | 'decline', est?: Est, title?: string) => {
     const f = flowRef.current
     if (f.s !== 'offer') return
-    dispatch(kind === 'accept' ? { t: 'accept', est } : { t: 'decline' })
+    dispatch(kind === 'accept' ? { t: 'accept', est, title } : { t: 'decline' })
     void send(kind, f.card, f.offer_id)
   }, [dispatch, send])
 
@@ -139,8 +142,10 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     /** The current offer pops up as a card (otherwise it waits in the Quests tab). */
     showCard: (flow.s === 'offer' || flow.s === 'accepting') && cardFor === flow.offer_id,
     done: missions.done,
-    /** est: the numbers shown on the offer, so the end screen can say how much time the walk saved. */
-    accept: (est?: Est) => answer('accept', est),
+    /** Every answered tap on this phone, newest first (the last 50; localStorage sq:taps, see tapLog.ts). */
+    taps,
+    /** est: the numbers shown on the offer (only like-for-like ones, so "saved" is honest); title: the card's plain-words title. */
+    accept: (est?: Est, title?: string) => answer('accept', est, title),
     decline: () => answer('decline'),
     notNow,
     dismiss: () => dispatch({ t: 'dismiss' }),
