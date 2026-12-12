@@ -3,7 +3,7 @@
 //
 //   npm run db:generate   rebuild supabase/seed.sql + src/data/* + public/site-map.json from nibiru-data/
 //   npm run db:setup      first time: link the hosted project, apply migrations, load the seed
-//   npm run db:update     after changing nibiru-data/ or supabase/zones.config.json: regenerate and push
+//   npm run db:update     after changing demo-data/: regenerate and push
 //   npm run db:test       run the SQL safety tests (needs psql and TEST_DB_URL, ideally a scratch database)
 //
 // Settings come from the environment or .env.local (never commit it):

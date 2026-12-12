@@ -16,6 +16,13 @@ export interface TapEvent {
 
 export type ZoneKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest'
 
+export interface Wave {
+  base: number
+  amp: number
+  period_min: number // simulated minutes
+  phase: number // radians
+}
+
 export interface Zone {
   id: string // zone_id
   name: string
@@ -26,6 +33,7 @@ export interface Zone {
   linked_activation: string
   quest_allowed: boolean
   idle_fill?: number | null // share of capacity present when nothing is on there
+  wave?: Wave | null // brands: a simulated crowd that rises and falls
   polygon: string // SVG path of the building footprint
   lat: number
   lng: number

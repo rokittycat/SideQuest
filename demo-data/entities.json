@@ -1,0 +1,952 @@
+[
+ {
+  "id": "f4ba2778-e492-4104-a829-ae70fe99815b",
+  "public_id": "nuba-2",
+  "name": "Altos Bar",
+  "description": "Clubul Nuba, unul dintre reperele de nightlife premium ale festivalului. Atmosfera exclusivista, productie de scena pe cinste si petreceri care tin pana tarziu, locul serilor de neuitat.",
+  "category": "nightlife",
+  "type": "private",
+  "lat": 43.965015,
+  "lng": 28.644081,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_f4ba2778_v1.jpg",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-046"
+  ]
+ },
+ {
+  "id": "22dd1d5b-a9d1-4863-925a-a94d0a3254db",
+  "public_id": "aryo-gaming",
+  "name": "Aryo Gaming / No Name Lounge",
+  "description": "Zona de gaming cu console si jocuri video pentru toate varstele. Locul ideal sa te racoresti la umbra si sa te distrezi cu prietenii intre concerte, cu competitii amicale si multa adrenalina.",
+  "category": "activities",
+  "type": "private",
+  "lat": 43.964344,
+  "lng": 28.645203,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_22dd1d5b_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-274"
+  ]
+ },
+ {
+  "id": "15169f96-5a87-4697-8dac-4b4b55004e35",
+  "public_id": "bt",
+  "name": "BT",
+  "description": "Prezenta Banca Transilvania in festival, cu informatii si servicii utile pentru vizitatori. Treci pe aici daca ai nevoie de suport bancar sau vrei sa afli despre ofertele si activarile lor.",
+  "category": "financial",
+  "type": "private",
+  "lat": 43.965343,
+  "lng": 28.641947,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_15169f96_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-148"
+  ]
+ },
+ {
+  "id": "1612e1d1-d3cc-48dc-904a-6431f50e100f",
+  "public_id": "beer-garden",
+  "name": "Beer Garden",
+  "description": "Gradina de bere cu mese lungi din lemn, locul perfect pentru grupuri mari si seri lungi. Atmosfera relaxata, bere rece si voie buna, chiar langa barurile si scenele din inima festivalului.",
+  "category": "nightlife",
+  "type": "private",
+  "lat": 43.96606,
+  "lng": 28.641539,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_1612e1d1_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-162"
+  ]
+ },
+ {
+  "id": "49c06115-b754-4d60-8fc8-4c2a85a4ad10",
+  "public_id": "burgr-factory",
+  "name": "Burgr Factory",
+  "description": "Burgeri suculenti si cartofi crocanti pentru o masa rapida si satioasa. Un popas gustos cand vrei ceva consistent intre atractii, cu arome care te imbie sa te opresti de departe.",
+  "category": "food",
+  "type": "private",
+  "lat": 43.965797,
+  "lng": 28.643757,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_49c06115_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-181"
+  ]
+ },
+ {
+  "id": "0418abd0-8cdd-4245-91da-d000399a8109",
+  "public_id": "buzz-over",
+  "name": "Buzz Over",
+  "description": "Buzz Over, remediul anti-mahmureala care te pune pe picioare dupa o noapte lunga de festival. O doza rapida de revigorare cand ai nevoie sa iti revii si sa fii gata de inca o zi de distractie.",
+  "category": "health",
+  "type": "private",
+  "lat": 43.964172,
+  "lng": 28.645115,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_0418abd0_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-278"
+  ]
+ },
+ {
+  "id": "10b08938-ef6c-4178-9735-a1c61f2ae49a",
+  "public_id": "cartofisserie-2",
+  "name": "Cartofisserie",
+  "description": "Cartofi prajiti crocanti cu tot felul de sosuri si toppinguri, un clasic imbietor. Perfect pentru o gustare rapida si satioasa cand hoinaresti prin festival cu pofta de ceva bun.",
+  "category": "food",
+  "type": "private",
+  "lat": 43.966354,
+  "lng": 28.641499,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_10b08938_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-164"
+  ]
+ },
+ {
+  "id": "1655cafe-5546-4d8a-82f3-913435526ba8",
+  "public_id": "energy-games-roller-rink",
+  "name": "Energy Games Roller Rink",
+  "description": "Patinoar cu role si zona de energie plina de miscare si adrenalina. Vino sa patinezi, sa te distrezi si sa arzi energie intr-un spatiu dinamic, perfect pentru pauzele active dintre concerte.",
+  "category": "activities",
+  "type": "private",
+  "lat": 43.96552,
+  "lng": 28.641182,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_1655cafe_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-140"
+  ]
+ },
+ {
+  "id": "19c18307-245e-4336-96e0-fa69cc07e08f",
+  "public_id": "enterprise",
+  "name": "Enterprise",
+  "description": "Carusel rotativ spectaculos in stil clasic de parc de distractii, cu miscare ampla si senzatii tari. Un reper vertical al zonei de divertisment, o rotire plina de adrenalina si voie buna.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.96634,
+  "lng": 28.642778,
+  "is_dummy": false,
+  "logo_url": null,
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-320"
+  ]
+ },
+ {
+  "id": "2b70fd3d-7417-4542-8d3c-a569ff383ee8",
+  "public_id": "girl-code",
+  "name": "Girl Code",
+  "description": "Boutique de moda pentru tinere cu tinute la moda si accesorii cool. Locul unde gasesti piesa care iti face tinuta de festival memorabila, cu multe optiuni de stil si culoare.",
+  "category": "shopping",
+  "type": "private",
+  "lat": 43.964672,
+  "lng": 28.644611,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_2b70fd3d_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-242"
+  ]
+ },
+ {
+  "id": "e2907948-f0d3-4862-b50b-74b8adadeb8d",
+  "public_id": "hype-play",
+  "name": "Hype Play",
+  "description": "Cel mai mare loc de joaca al festivalului, cu tiroliana, traseu de ninja, turn de catarare, tobogane si trambuline. Un paradis de aventura si energie pentru copii si adolescenti.",
+  "category": "activities",
+  "type": "private",
+  "lat": 43.963207,
+  "lng": 28.644516,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_e2907948_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-002"
+  ]
+ },
+ {
+  "id": "9ffbfa0c-0547-4e51-ba5f-54a39cc49fc4",
+  "public_id": "kaf",
+  "name": "KAF",
+  "description": "Cafenea KAF cu cafea proaspata si deserturi, un popas aromat pentru o pauza binemeritata. Locul unde iei un espresso sau o cafea cu lapte si te reincarci cu energie intre atractiile festivalului.",
+  "category": "coffee",
+  "type": "private",
+  "lat": 43.96562,
+  "lng": 28.643093,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_9ffbfa0c_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-059"
+  ]
+ },
+ {
+  "id": "3590f509-dcaa-40d8-9415-d08146b9c671",
+  "public_id": "lidl-2",
+  "name": "LIDL",
+  "description": "Prezenta Lidl in festival, cu bauturi, gustari si cele necesare la indemana. Un colt practic unde te aprovizionezi rapid cu tot ce iti trebuie ca sa profiti de eveniment.",
+  "category": "shopping",
+  "type": "private",
+  "lat": 43.96447,
+  "lng": 28.64658,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_3590f509_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-053"
+  ]
+ },
+ {
+  "id": "3fb38e8a-8937-4b62-b4d0-a9d29874921d",
+  "public_id": "nibiru-arena",
+  "name": "Nibiru Arena",
+  "description": "Arena principala Nibiru, scena celor mai mari concerte si evenimente ale festivalului. Aici se aduna publicul pentru momentele de varf, inima spectacolului si a energiei intregii incinte.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.963524,
+  "lng": 28.643019,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_3fb38e8a_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-155"
+  ]
+ },
+ {
+  "id": "5040acff-0a4a-4181-accd-6b44a3a4ad59",
+  "public_id": "center-stage",
+  "name": "Nibiru Central Stage",
+  "description": "Scena centrala principala, inima concertelor si a celor mai mari momente live ale festivalului. Aici se aduna publicul pentru artistii de top si pentru serile care raman de neuitat.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.964993,
+  "lng": 28.646189,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_5040acff_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-350"
+  ]
+ },
+ {
+  "id": "6681e89c-88fb-4d9b-9c66-aba1aa5e27ff",
+  "public_id": "noriel",
+  "name": "Noriel",
+  "description": "Jucarii Noriel, un colt vesel pentru copii si familii plin de jocuri si cadouri. Locul unde cei mici gasesc o bucurie de dus acasa dupa o zi plina de distractie la festival.",
+  "category": "shopping",
+  "type": "private",
+  "lat": 43.963734,
+  "lng": 28.64571,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_6681e89c_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-079"
+  ]
+ },
+ {
+  "id": "895883a3-3c1b-4f17-9b85-5bb24e8fe70e",
+  "public_id": "padel-court-2",
+  "name": "Padel Court",
+  "description": "Teren de padel pentru meciuri si demonstratii, distractie sportiva activa pentru vizitatori. Vino sa joci sau sa privesti partidele. Entitate de confirmat inainte de mapare: ent-onyx-padel.",
+  "category": "activities",
+  "type": "private",
+  "lat": 43.9653,
+  "lng": 28.643518,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_895883a3_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-147"
+  ]
+ },
+ {
+  "id": "6bb13975-956b-4d74-89e0-70589242a4be",
+  "public_id": "ferris-wheel",
+  "name": "Roata Panoramică",
+  "description": "Roata mare panoramica, un reper iconic de unde vezi intreg festivalul de sus. O rotire linistita cu priveliste spectaculoasa, o experienta memorabila si un cadru perfect pentru fotografii.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.96554,
+  "lng": 28.642056,
+  "is_dummy": false,
+  "logo_url": null,
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-006"
+  ]
+ },
+ {
+  "id": "8ccb39c6-37f2-4b76-a2ec-1129078c405a",
+  "public_id": "scena-2",
+  "name": "Scena",
+  "description": "Scena secundara a festivalului, dedicata concertelor si momentelor artistice. Un spatiu viu care completeaza programul principal, cu spectacole ce merita prinse pe durata evenimentului.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.965847,
+  "lng": 28.64143,
+  "is_dummy": false,
+  "logo_url": null,
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "venue_feature_ids": [
+   "nib-195"
+  ]
+ },
+ {
+  "id": "3aca2a8f-8192-4af1-92c5-b7554c903035",
+  "public_id": "sound-waves",
+  "name": "Soundwaves Tattoo",
+  "description": "Salon de tatuaje si piercing Sound Waves, unde iti faci un tatuaj sau un piercing chiar in mijlocul festivalului. Artisti cu mana sigura si design-uri personalizate, un amintire de purtat mult dupa eveniment.",
+  "category": "beauty",
+  "type": "private",
+  "lat": 43.96416,
+  "lng": 28.645327,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_3aca2a8f_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-280"
+  ]
+ },
+ {
+  "id": "b6ac651a-3331-4998-8eeb-4621e0c867f8",
+  "public_id": "hama",
+  "name": "Stay Fit",
+  "description": "Accesorii si gadgeturi Hama pentru cei mereu conectati. Gasesti aici tot felul de produse utile pentru telefon, audio si foto, exact ce iti trebuie ca sa profiti la maxim de festival.",
+  "category": "activities",
+  "type": "private",
+  "lat": 43.964592,
+  "lng": 28.64315,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_b6ac651a_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-192"
+  ]
+ },
+ {
+  "id": "54ec8a15-2712-455e-a868-af68e6fce5a1",
+  "public_id": "the-fool",
+  "name": "The Fool",
+  "description": "Zona de stand-up comedy a festivalului, unde serile se umplu de umor si voie buna pe scena. Un spatiu relaxat pentru rasete si spectacole live, perfect cand vrei o pauza distractiva de la muzica. Entitate de confirmat: ent-check-the-space sau ent-the-refresh.",
+  "category": "entertainment",
+  "type": "private",
+  "lat": 43.96392,
+  "lng": 28.644451,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_54ec8a15_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-075"
+  ]
+ },
+ {
+  "id": "bfe4c5b4-5595-4bee-8da5-bfca4757e07a",
+  "public_id": "treevi-bao-house",
+  "name": "Treevi/Bao House",
+  "description": "Bao buns pufoase cu umpluturi aromate, bucataria asiatica moderna si gustoasa. Un popas savuros cand vrei ceva altfel, cu arome care te transporta direct in strazile Asiei.",
+  "category": "food",
+  "type": "private",
+  "lat": 43.96553,
+  "lng": 28.644735,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_bfe4c5b4_573766ed_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-185"
+  ]
+ },
+ {
+  "id": "31cc3063-2191-4b79-a297-1d706b2e13df",
+  "public_id": "ursus-beer-station",
+  "name": "Ursus Beer Station",
+  "description": "Statie de bere Ursus cu halbe reci si atmosfera de gradina de bere. Un popas racoritor de neratat, unde te asezi la o bere buna si prinzi energie pentru inca o seara de distractie.",
+  "category": "nightlife",
+  "type": "private",
+  "lat": 43.964043,
+  "lng": 28.645178,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_31cc3063_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-213"
+  ]
+ },
+ {
+  "id": "23905154-dbd8-4772-9d84-118789ee5a27",
+  "public_id": "ursus-cooler",
+  "name": "Ursus Cooler",
+  "description": "Bar Ursus Cooler cu bere rece si racoritoare, pentru pauze binemeritate. Atmosfera relaxata si voie buna, locul unde iei ceva rece si stai la o poveste cu prietenii intre concerte.",
+  "category": "nightlife",
+  "type": "private",
+  "lat": 43.96562,
+  "lng": 28.642931,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_23905154_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-142"
+  ]
+ },
+ {
+  "id": "80b9474f-8671-4e66-beef-e764a4b2697d",
+  "public_id": "ursus-remix",
+  "name": "Ursus Remix",
+  "description": "Bar Ursus Remix cu bere aromata si racoritoare, servite rapid. Un colt animat si racoritor unde te opresti pentru ceva rece si prinzi din nou energie pentru distractia de la festival.",
+  "category": "nightlife",
+  "type": "private",
+  "lat": 43.964,
+  "lng": 28.645855,
+  "is_dummy": false,
+  "logo_url": "https://cdn.myomni.ai/logo_nibiru_80b9474f_v1.png",
+  "banner_url": null,
+  "allow_public_chat": false,
+  "verified": false,
+  "short_description": null,
+  "long_description": null,
+  "address": null,
+  "links": null,
+  "actions": null,
+  "conversation_count": 0,
+  "open_now": null,
+  "parents": [
+   {
+    "id": "298fc362-387f-4b77-a508-62c1b9f7ef11",
+    "public_id": "hub-nibiru",
+    "name": "Nibiru",
+    "type": "hub",
+    "category": "entertainment",
+    "logo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0lanf6DZQpJ0kdKfOn0-XapV9zPCiRRvbhA&s",
+    "verified": false,
+    "is_dummy": false
+   }
+  ],
+  "venue_feature_ids": [
+   "nib-152"
+  ]
+ }
+]

@@ -22,8 +22,8 @@ begin
   perform ops_reset(pass);
 
   -- ---- seed data matches nibiru-data (real entities only)
-  assert (select count(*) from entities) = 175, 'expected 175 real entities';
-  assert (select count(*) from events) = 145, 'expected 145 events';
+  assert (select count(*) from entities) = 26, 'expected the 26 demo entities';
+  assert (select count(*) from events) = 8, 'expected 8 demo events';
   assert exists (select 1 from events e join scenario s on s.headliner_event_id = e.id
                   where e.ends_at = timestamp '2026-09-04 23:45' at time zone 'Europe/Bucharest'),
          'headliner end time is converted from Bucharest local time';
@@ -247,7 +247,7 @@ begin
          'reset restores speed, running and clears the emergency';
   assert (select epoch from sim_state) = n + 1, 'reset bumps the epoch so the sim host notices';
   assert (select count(*) from zone_state where flag <> 'none' or audience_taps <> 0 or wait_min > 5) = 0, 'zone state back to the start';
-  assert (select count(*) from entities) = 175 and (select count(*) from events) = 145
+  assert (select count(*) from entities) = 26 and (select count(*) from events) = 8
      and (select count(*) from locations) = 8 and (select count(*) from zones) = 11, 'static venue data is untouched';
   assert exists (select 1 from scenario) and exists (select 1 from game_config), 'scenario and safety limits are untouched';
   assert ops_verify(pass), 'the ops passcode survives a reset';

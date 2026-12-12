@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Turns nibiru-data/ (+ supabase/zones.config.json) into everything the app needs:
+// Turns demo-data/ (plus the map geometry in nibiru-data/) into everything the app needs:
 //   supabase/seed.sql        idempotent upserts for locations, entities, events, zones, scenario
 //   src/data/zones.json      game zones with projected map coordinates (used by the screens)
 //   src/data/scenario.json   the scripted demo night (headliner, hot bar, quiet zone, start clock)
 //   public/site-map.json     slim, projected site map (buildings + surfaces) for the SVG map
 //
-// Re-run after changing nibiru-data/ or zones.config.json:  npm run db:generate
+// Re-run after changing demo-data/:  npm run db:generate
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DATA = join(ROOT, 'nibiru-data')
+// The demo set (see scripts/build-demo-data.mjs); only the map geometry comes from the raw extraction.
+const DATA = join(ROOT, 'demo-data')
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const write = (rel, text) => {
   const p = join(ROOT, rel)
@@ -25,8 +26,8 @@ const allEntities = readJson(join(DATA, 'entities.json'))
 const entities = allEntities.filter((e) => !e.is_dummy) // real stands only
 const events = readJson(join(DATA, 'events.json'))
 const locationsTree = readJson(join(DATA, 'locations.json'))
-const geometry = readJson(join(DATA, 'venue-geometry.geojson'))
-const config = readJson(join(ROOT, 'supabase', 'zones.config.json'))
+const geometry = readJson(join(ROOT, 'nibiru-data', 'venue-geometry.geojson'))
+const config = readJson(join(DATA, 'zones.json'))
 
 // locations.json nests children; flatten with parents first so foreign keys resolve.
 const locations = []
@@ -65,7 +66,7 @@ const project = (lng, lat) => [(lng - LNG0) * KX, -(lat - LAT0) * KY]
 const byPublicId = new Map(entities.map((e) => [e.public_id, e]))
 const zones = config.zones.map((z, i) => {
   const e = byPublicId.get(z.id)
-  if (!e) throw new Error(`zones.config.json: no real entity with public_id "${z.id}"`)
+  if (!e) throw new Error(`demo-data/zones.json: no real entity with public_id "${z.id}"`)
   const [x, y] = project(e.lng, e.lat)
   return {
     id: z.id,
@@ -82,6 +83,7 @@ const zones = config.zones.map((z, i) => {
     sort_order: i,
     service_rate: z.service_rate ?? null,
     idle_fill: z.idle_fill ?? null,
+    wave: z.wave ?? null,
     quest_allowed: z.quest_allowed ?? true,
     linked_activation: z.linked_activation ?? e.name,
     feature_id: (e.venue_feature_ids ?? [])[0] ?? null,
@@ -103,9 +105,10 @@ const scenario = {
   start_clock: endMin - config.scenario.minutes_before_headliner_end,
 }
 
-// ---------- partners: every real entity, one entry per name --------------------
+// ---------- partners: the demo brands, one entry per name --------------------
+const brandIds = new Set(config.zones.filter((z) => z.kind === 'stand').map((z) => z.id))
 const byName = new Map()
-for (const e of entities) {
+for (const e of entities.filter((x) => brandIds.has(x.public_id))) {
   const [x, y] = project(e.lng, e.lat)
   const stands = byName.get(e.name) ?? byName.set(e.name, []).get(e.name)
   stands.push({ id: e.public_id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: e.lat, lng: e.lng })
@@ -279,7 +282,7 @@ sql.push(
     'zone_id',
   ),
 )
-sql.push(`insert into zone_state (zone_id) select zone_id from zones where kind <> 'stand' on conflict do nothing;\n`)
+sql.push(`insert into zone_state (zone_id) select zone_id from zones on conflict do nothing;\n`)
 sql.push(
   `insert into scenario (id, headliner_event_id, headliner_zone, hot_bar_zone, quiet_zone, start_clock)
 values (1, ${num(scenario.headliner_event.id)}, ${str(scenario.headliner_zone)}, ${str(scenario.hot_bar_zone)}, ${str(scenario.quiet_zone)}, ${num(scenario.start_clock)})
@@ -290,7 +293,7 @@ on conflict (id) do update set headliner_event_id = excluded.headliner_event_id,
 // Remove reference rows that disappeared from the source (children first).
 const ids = (list, f) => list.map(f).join(', ')
 sql.push(`-- sync deletions
-delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))}) and kind <> 'stand';
+delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))});
 delete from events where id not in (${ids(events, (e) => num(e.id))});
 delete from entities where id not in (${ids(entities, (e) => str(e.id))});
 delete from locations where id not in (${ids(locations, (l) => num(l.id))});
