@@ -27,10 +27,9 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
   const measure = document.createElement('canvas').getContext('2d')
 
   const items = []
-  const dup = duplicateGates(ed)
   for (const p of ed.places) {
     const meta = CATEGORIES[p.cat] || CATEGORIES.service
-    if (!meta.tier || p.same_as || dup.has(p.id)) continue   // staff-only, and second pins for one gate
+    if (!meta.tier || p.same_as) continue   // staff-only, and OSM fence gates that are an entrance shown elsewhere
     const name = shortName(p)
     const size = p.cat === 'stage' ? SIZE.stage : SIZE[meta.tier]
     const el = document.createElement('button')
@@ -100,15 +99,6 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     },
     destroy() { root.remove() },
   }
-}
-
-// The OSM fence gates ("General Access · Parcare/Faleza") are the same gates as each edition's own
-// entrances (ops.gates notes; 54–127 m apart in the data). Until the build marks them with same_as,
-// hide an OSM gate that has an edition entrance within 150 m.
-export function duplicateGates(ed) {
-  const gates = ed.places.filter((p) => p.cat === 'gate')
-  const own = gates.filter((g) => g.src !== 'osm' && !/golden/i.test(g.id))
-  return new Set(gates.filter((g) => g.src === 'osm' && own.some((o) => Math.hypot(o.x - g.x, o.y - g.y) < 150)).map((g) => g.id))
 }
 
 export function shortName(p) {

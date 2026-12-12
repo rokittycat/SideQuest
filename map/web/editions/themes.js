@@ -155,11 +155,10 @@ export const pinInk = (theme, cat) => {
   return (c === 'accent' && theme.accentInk) || (c === 'ink' && theme.mode === 'dark' ? '#121620' : '#ffffff')
 }
 
-// What a fan sees about a place, cleaned of source notes. Shared by the map page and the fan app.
+// What a fan sees about a place: the description as plain text (build.py strips CMS notes; p.note is never shown). Shared by the map page and the fan app.
 export function fanText(p) {
   const desc = (p.desc || '')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/\s*Entitate de confirmat[^.]*(\.[^.]*)?$/i, '')
     .replace(/\s+/g, ' ').trim()
   return { desc }
 }
