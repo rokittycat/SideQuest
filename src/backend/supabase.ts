@@ -5,7 +5,8 @@
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
-import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
+import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { decide } from '../engine/pick'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
@@ -207,7 +208,9 @@ async function hostTick(tab_id: string, realSeconds: number) {
       const lastBefore = localHistory[localHistory.length - 1]
       const lastAfter = draft.history[draft.history.length - 1]
       localHistory = draft.history
-      const { proposals, alerts } = propose(draft, Date.now())
+      const { proposals, alerts, close } = decide(draft, Date.now())
+      // closed first, so the server accepts a replacement quest
+      for (const c of close) await rpc('ops_close_quest', { p_passcode: passcode(), p_quest_id: c.quest_id, p_reason: c.reason })
 
       Object.assign(payload, {
         clock: draft.sim.clock,
