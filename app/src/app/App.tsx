@@ -24,7 +24,8 @@ import { MeDot, WalkCapsule } from '../map/MeDot'
 import { position, usePosition } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
-import { QuestLayer } from '../quests/QuestLayer'
+import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
+import { DEMO_GAP_MS, MIN_GAP_MS } from '../quests/missions'
 import { QuestsTab } from '../quests/QuestsTab'
 import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { entityName } from '@vendor/lib/entities'
@@ -71,7 +72,14 @@ function Shell({ data }: { data: EditionData }) {
   const nameOf = (id: string) => data.ed.placeById.get(id)?.name ?? entityName(entityIdOf(id))
   const offersRef = useRef(live.state.offers)
   offersRef.current = live.state.offers
-  const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band))
+  const navRef = useRef(nav)
+  navRef.current = nav
+  const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band), {
+    // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
+    busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
+    gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+  })
+  const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf }
   const goTo = (id: string) => {
     const p = data.ed.placeById.get(id)
     if (!p) return
@@ -101,10 +109,10 @@ function Shell({ data }: { data: EditionData }) {
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       <WalkCapsule />
       {tab === 'quests' && (
-        <QuestsTab flow={quest.flow} band={live.state.bands[live.band]} toName={nameOf} now={now}
+        <QuestsTab quest={quest} ctx={missionCtx} now={now}
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
       )}
-      <QuestLayer quest={quest} ed={data.ed} router={router} field={crowd.field} nameOf={nameOf} onGo={goTo} now={now} />
+      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
       <LocalHost />
       <Emergency message={live.state.emergency} />

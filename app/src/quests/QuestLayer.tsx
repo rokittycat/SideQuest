@@ -1,14 +1,17 @@
-// Everything the quest loop puts over the map: the card, the capsule, the arrival tap,
-// the result, and short messages.
-import { useMemo } from 'react'
-import { AnimatePresence } from 'motion/react'
+// Everything a mission puts over the map: the offer card (only when it's welcome), the capsule,
+// the automatic check-in on arrival, "Mission passed", the reward screen, and short messages.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { Edition } from '@map/core/data.js'
 import type { Field } from '@map/core/heat.js'
+import type { EntityState, QuestCard as Card } from '@vendor/lib/types'
 import type { Router } from '../map/routing'
 import { destinationOf } from '../map/crowd'
 import { position, usePosition } from '../map/usePosition'
+import { placeIdOf } from '../live/entityIds'
 import type { useQuestFlow } from './useQuestFlow'
-import { questDest } from './questFlow'
+import { questDest, type Est, type Flow } from './questFlow'
+import { isArrived } from './missions'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
@@ -16,33 +19,52 @@ import { CLOSED, CROWD_THANKS, countdown, pendingText, rewardLabel } from './cop
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
-const ARRIVED_M = 25
+const BANNER_MS = 2400
 
-export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
-  quest: Quest; ed: Edition; router: Router; field: Field | null
-  nameOf: (id: string) => string; onGo: (placeId: string) => void; now: number
-}) {
+/** What the offer card and the Quests tab need to put numbers on a mission. */
+export interface MissionCtx {
+  ed: Edition; router: Router; field: Field | null; entities: Record<string, EntityState>; nameOf: (id: string) => string
+}
+
+/** The model's waits now at both ends of a mission: honest numbers, or missing ones. */
+export const waitsFor = (card: Card, entities: Record<string, EntityState>) =>
+  ({ waitFrom: entities[placeIdOf(card.from_entity)]?.wait_min, waitTo: entities[questDest(card)]?.wait_min })
+
+/** The walk from your dot to the mission place, in minutes. */
+export function walkFor(card: Card, ctx: MissionCtx): number | undefined {
+  const p = ctx.ed.placeById.get(questDest(card)), me = position.get().pos
+  return p && me ? ctx.router.routeTo(me, destinationOf(p), ctx.field)?.minutes : undefined
+}
+
+export const estimate = (card: Card, ctx: MissionCtx): Partial<Est> => ({ ...waitsFor(card, ctx.entities), walk: walkFor(card, ctx) })
+
+/** Only complete numbers go with an accept; a partial estimate can't say what was saved. */
+export const fullEst = (e: Partial<Est>): Est | undefined =>
+  e.waitFrom != null && e.waitTo != null && e.walk != null ? (e as Est) : undefined
+
+export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: MissionCtx; onGo: (placeId: string) => void; now: number }) {
   const { flow } = quest
-  const offerId = flow.s === 'offer' || flow.s === 'accepting' ? flow.offer_id : null
-  const walkMin = useMemo(() => {
-    if (flow.s !== 'offer' && flow.s !== 'accepting') return null
-    const from = position.get().pos, to = ed.placeById.get(questDest(flow.card))
-    return from && to ? router.routeTo(from, destinationOf(to), field)?.minutes ?? null : null
-  }, [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { nameOf } = ctx
+  const offering = flow.s === 'offer' || flow.s === 'accepting' ? flow : null
+  const offerId = offering?.offer_id ?? null
+  // Waits update live; the walk is from where you were when the offer came.
+  const walkAtOffer = useMemo(() => (offering ? walkFor(offering.card, ctx) : undefined), [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const est = offering ? { ...waitsFor(offering.card, ctx.entities), walk: walkAtOffer } : null
 
   return (
     <>
       <AnimatePresence>
-        {(flow.s === 'offer' || flow.s === 'accepting') && (
+        {offering && quest.showCard && est && (
           <QuestCard
-            key={flow.offer_id}
-            card={flow.card}
-            toName={nameOf(questDest(flow.card))}
-            walkMin={walkMin}
+            key={offering.offer_id}
+            card={offering.card}
+            fromName={nameOf(placeIdOf(offering.card.from_entity))}
+            toName={nameOf(questDest(offering.card))}
+            est={est}
             busy={flow.s === 'accepting'}
             now={now}
-            onAccept={quest.accept}
-            onDecline={quest.decline}
+            onAccept={() => quest.accept(fullEst(est))}
+            onNotNow={quest.notNow}
           />
         )}
       </AnimatePresence>
@@ -54,21 +76,12 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
               {pendingText(nameOf(questDest(flow.card)), countdown(flow.deadline_at - now))}
             </div>
           )}
-          <ArrivalTap ed={ed} placeId={questDest(flow.card)} name={nameOf(questDest(flow.card))} onTap={() => quest.tapAt(questDest(flow.card))} />
+          <CheckIn ed={ctx.ed} flow={flow} name={nameOf(questDest(flow.card))} online={quest.online} onTap={() => quest.tapAt(questDest(flow.card))} />
         </>
       )}
-      {flow.s === 'complete' && (
-        <div className="float-panel glass-thick result-good" role="status">
-          <h3>Quest complete</h3>
-          {flow.reward
-            ? <>
-                <p className="big-credit">{rewardLabel(flow.reward)}</p>
-                <p>From {flow.partner}. Show this screen at {flow.place ? nameOf(flow.place) : 'the stand'} to collect it.</p>
-              </>
-            : <p>{CROWD_THANKS}</p>}
-          <button className="btn primary block" onClick={quest.dismiss}>Nice</button>
-        </div>
-      )}
+      <AnimatePresence>
+        {flow.s === 'complete' && <Completion key="done" flow={flow} nameOf={nameOf} onDone={quest.dismiss} />}
+      </AnimatePresence>
       {flow.s === 'closed' && (
         <div className="float-panel glass-thick result-warn" role="status">
           <p>{CLOSED[flow.reason]}</p>
@@ -80,18 +93,83 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
   )
 }
 
-/** Shown once your dot is at the quest's destination. */
-function ArrivalTap({ ed, placeId, name, onTap }: { ed: Edition; placeId: string; name: string; onTap: () => void }) {
+/**
+ * At the destination the mission checks in by itself: the app already knows you're there, so it sends
+ * the wristband tap. If the place is full (pending), you tap again yourself when there's room.
+ */
+function CheckIn({ ed, flow, name, online, onTap }: {
+  ed: Edition; flow: Extract<Flow, { s: 'active' | 'pending' }>; name: string; online: boolean; onTap: () => void
+}) {
   const { pos, walking } = usePosition()
-  const p = ed.placeById.get(placeId)
-  if (!pos || !p || walking) return null
-  const [x, y] = destinationOf(p)
-  if (Math.hypot(pos[0] - x, pos[1] - y) > ARRIVED_M) return null
+  const p = ed.placeById.get(questDest(flow.card))
+  const here = !!p && !walking && isArrived(pos, destinationOf(p))
+  const sent = useRef<string | null>(null)
+  useEffect(() => {
+    if (here && flow.s === 'active' && sent.current !== flow.offer_id) { sent.current = flow.offer_id; onTap() }
+  }, [here, flow.s, flow.offer_id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!here) return null
+  if (flow.s === 'active') {
+    return (
+      <div className="float-panel glass-thick" role="status">
+        <h3>You're at {name}</h3>
+        <p>{online ? 'Checking in…' : "Checked in on your phone. It confirms when you're back online."}</p>
+      </div>
+    )
+  }
   return (
     <div className="float-panel glass-thick">
       <h3>You're at {name}</h3>
-      <p>Tap your wristband on the reader to finish the quest.</p>
+      <p>It's full right now. Tap again when there's room.</p>
       <HoldToTap label="Tap wristband here" onTap={onTap} />
     </div>
   )
+}
+
+/** "Mission passed" right after completing, then the reward screen (straight to it after a reload). */
+function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'complete' }>; nameOf: (id: string) => string; onDone: () => void }) {
+  const left = flow.at ? flow.at + BANNER_MS - Date.now() : 0
+  const [banner, setBanner] = useState(left > 0)
+  useEffect(() => {
+    if (!banner) return
+    const t = setTimeout(() => setBanner(false), Math.max(0, left))
+    return () => clearTimeout(t)
+  }, [banner]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sub = [flow.reward ? rewardLabel(flow.reward) : null, flow.saved ? `~${flow.saved} min saved` : null].filter(Boolean).join(' · ')
+  return (
+    <AnimatePresence mode="wait">
+      {banner ? (
+        <motion.div key="banner" className="mission-passed" role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setBanner(false)}>
+          <motion.div className="mp-band" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 30 }}>
+            <motion.p className="mp-title" initial={{ opacity: 0, letterSpacing: '0.5em' }} animate={{ opacity: 1, letterSpacing: '0.16em' }} transition={{ delay: 0.12, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>
+              Mission passed
+            </motion.p>
+            {sub && <motion.p className="mp-sub" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>{sub}</motion.p>}
+          </motion.div>
+        </motion.div>
+      ) : (
+        <motion.div key="reward" className="float-panel glass-thick reward-screen" role="status" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
+          <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Mission passed{flow.title ? ` · ${flow.title}` : ''}</div>
+          {flow.reward ? (
+            <>
+              <p className="big-credit">{rewardLabel(flow.reward)}</p>
+              <p>From {flow.partner}. Show this screen at <strong>{flow.place ? nameOf(flow.place) : 'the stand'}</strong> to collect it.</p>
+              <LiveStamp />
+            </>
+          ) : <p>{CROWD_THANKS}</p>}
+          {flow.saved && <p className="saved-line">You saved about {flow.saved} min of queueing.</p>}
+          <button className="btn primary block" onClick={onDone}>Done</button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** A ticking clock on the reward, so staff can see it's this phone, now, not a screenshot. */
+function LiveStamp() {
+  const [t, setT] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setT(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  return <p className="live-stamp"><span className="live-dot" aria-hidden="true" />Valid now · {t.toLocaleTimeString('en-GB')}</p>
 }
