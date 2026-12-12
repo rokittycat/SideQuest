@@ -14,6 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import geo  # noqa: E402
 import georef  # noqa: E402
+import access  # noqa: E402
+import ops  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 NIB = ROOT / "nibiru-data"
@@ -123,6 +125,7 @@ def load_json(p):
 
 
 def finish(ed):
+    access.apply(ed, load_json(SRC / "osm-context.json"))
     for p in ed["places"]:
         p["lon"], p["lat"] = (round(v, 7) for v in geo.to_wgs(p["x"], p["y"]))
     feats = [f for f in ed["ground"] + ed["buildings"] if not f.get("sketch")]
@@ -149,6 +152,8 @@ def build_nibiru():
             b = {"id": p["id"], "name": p.get("name"), "h": p.get("height_m") or 3.0,
                  "cls": p.get("class"), "model": p.get("model"), "poly": poly_local(g),
                  "open": p.get("name") in OPEN_FLOOR_NAMES}
+            if p.get("face"):
+                b["face"] = p["face"]  # official counter / entrance side (N/S/E/W)
             if p.get("entity_public_id"):
                 b["entity"] = p["entity_public_id"]
             if p["id"] in LINK_FIX:
@@ -251,7 +256,8 @@ def build_nibiru():
         x, y = geo.to_local(lon, lat)
         n += 1
         extrap = "extrapolated" in (f.get("est_quality") or "")
-        places.append({"id": f"poster-{cat}-{n}", "name": FACILITY_NAME.get(cat, cat.title()), "cat": cat,
+        px = f.get("poster_px") or [n, 0]  # poster pixel = stable id across rebuilds
+        places.append({"id": f"poster-{cat}-{px[0]}x{px[1]}", "name": FACILITY_NAME.get(cat, cat.title()), "cat": cat,
                        "x": r1(x), "y": r1(y), "src": "poster-fit",
                        "err_m": POSTER_EXTRAP_ERR_M if extrap else POSTER_FIT_ERR_M})
 
@@ -266,7 +272,10 @@ def build_nibiru():
             "notes": notes,
         },
     }
-    return finish(ed)
+    ed = finish(ed)
+    ed["ops"] = ops.nibiru_ops(ed)
+    ops.tag_barriers(ed, ed["ops"])
+    return ed
 
 
 def box_poly(cx, cy, w, d, rot):
@@ -464,7 +473,7 @@ def build_bp(nib=None):
     # Facility icons
     for cat, pts in ov["icons"].items():
         for i, px in enumerate(pts, 1):
-            places.append(place_at(f"bp-{cat}-{i}", FACILITY_NAME.get(cat, cat.title()), cat, px))
+            places.append(place_at(f"bp-{cat}-{px[0]}x{px[1]}", FACILITY_NAME.get(cat, cat.title()), cat, px))
     # Two places may have snapped to the same NIBIRU building: keep the first.
     seen, uniq = set(), []
     for p in places:
@@ -486,7 +495,10 @@ def build_bp(nib=None):
             "Essence Stage at the NIBIRU Center Stage structure is inferred (3 stages, 3 stage structures on the poster).",
         ],
     }
-    return finish(ed)
+    ed = finish(ed)
+    ed["ops"] = ops.bp_ops()
+    ops.tag_barriers(ed, ed["ops"])
+    return ed
 
 
 # ---------------------------------------------------------------- surroundings

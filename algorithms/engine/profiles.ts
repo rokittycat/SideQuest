@@ -25,7 +25,7 @@ export const NIBIRU: EventProfile = {
 }
 
 // Worst case: 155k on site (Sat 11 Jul 2026), ~100k in front of the Main Stage when Future ends.
-// 'main-stage' is not an app zone; the walk matrix has it (SW lawn crowd anchor, map x -179 z -15; see 2026 beach-please-layout.json).
+// 'main-stage' is not an app zone; the walk matrix has it (SW lawn crowd anchor, map x -179 z -15; see map/data/built/beach-please.json, bp-main-stage).
 export const BEACH_PLEASE: EventProfile = {
   name: 'beach-please',
   label: 'Beach, Please! Sat 11 Jul 2026: Future ends on the Main Stage',

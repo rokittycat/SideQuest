@@ -73,8 +73,17 @@ def extract(src):
     i = src.index('"nib-405":"space-theater"')
     j = src.rindex('Object.fromEntries(Object.entries({', 0, i) if 'Object.fromEntries(Object.entries({' in src[:i] else None
     slugs = js_to_json(grab(src, src.index("{", j))) if j is not None else {}
+    # Stand facing (which side the counter / entrance is on). Same precedence as the official renderer:
+    # lV (12 hard-coded letters) <- per-feature "face" letters (venue-geometry.geojson) <- lG vectors unless in lW.
+    lv = js_to_json(grab(src, src.index("{", src.index("lV={"))))
+    lg = js_to_json(grab(src, src.index("{", src.index("let lG={"))))
+    lw = js_to_json(grab(src, src.index("[", src.index("lW=new Set("))))
+    e8 = js_to_json(grab(src, src.index("{", src.index(",e8={") + 1)))
+    lc = js_to_json(grab(src, src.index("{", src.index("lC={"))))
     return {
         "source": "nibiru-data/raw/map-bundle.js (nibiru.net/harta bundle, 2026-12-12)",
+        "facing": {"face_letters": lv, "vectors": lg, "vectors_camera_only": lw, "camera_defaults": e8,
+                   "rot_deg": lc, "letter_vectors": {"N": [0, 1], "S": [0, -1], "E": [1, 0], "W": [-1, 0]}},
         "labels": labels, "facilities": facilities, "categories": categories,
         "aliases": aliases, "models": models, "slugs": slugs,
     }

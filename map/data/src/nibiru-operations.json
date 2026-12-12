@@ -1,0 +1,177 @@
+{
+  "_about": "NIBIRU (Costinesti) operations facts for navigation, heatmaps and crowd simulation. Compiled 2026-12-12. Full report with quotes and labels: map/docs/research/nibiru-2026-operations.md. Labels: 'confirmed 2026', '2027 rule (2026 likely same)', '2025 (likely same)', 'unverified'. null = not published anywhere we could find.",
+  "source": [
+    "https://nibiru.net/intrebari-frecvente",
+    "https://nibiru.net/legal/regulament",
+    "https://nibiru.net/cum-ajungi",
+    "https://nibiru.net/bus-transport",
+    "https://nibiru.net/pers-dizabilitati",
+    "https://nibiru.net/despre",
+    "https://nibiru.net/promenada",
+    "https://nibiru.net/location/nibiru-arena",
+    "https://nibiru.net/article/everything-you-need-to-know-about-nibiru",
+    "https://stirileprotv.ro/stiri/travel/cum-poti-vizita-nibiru-noua-statiune-de-pe-litoralul-romanesc-cum-ajungi-care-sunt-preturile-si-ce-poti-face-aici.html",
+    "https://anchetaonline.ro/costa-accesul-cine-intra-gratis-pana-este-deschis-nibiru-costinesti-anuntul-facut-selly-331236/",
+    "https://hotnews.ro/o-ciocnire-dintre-generatii-care-nu-a-mai-avut-loc-reportaj-de-la-nibiru-noua-statiune-de-pe-litoralul-romanesc-2323207",
+    "https://zilesinopti.ro/2026/07/20/nibiru-vizitatori-primele-zile-deschide/",
+    "https://zilesinopti.ro/2026/07/18/galaxia-70-000-de-oameni-nibiru-litoral/",
+    "https://zilesinopti.ro/2026/07/19/o-noua-zi-sold-out-la-nibiru-show-hugel/",
+    "https://zilesinopti.ro/2026/09/01/primul-sezon-nibiru-vizitatori/",
+    "https://zilesinopti.ro/2026/09/08/nibiru-incheie-primul-sezon-2026/",
+    "https://zilesinopti.ro/2026/07/03/cat-costa-experienta-completa-la-nibiru/",
+    "https://www.wall-street.ro/articol/retail/lidl-costinesti-beach-please-nibiru-2026.html",
+    "https://beach-please.ro/buses",
+    "https://www.openstreetmap.org/node/12974139140",
+    "https://www.openstreetmap.org/node/12974139141",
+    "https://www.openstreetmap.org/node/2411903743"
+  ],
+  "areas": [
+    {
+      "id": "nibiru-promenade",
+      "name": "Promenada NIBIRU (The Walk)",
+      "access": "ticketed",
+      "hours": "18:00-03:00 daily (confirmed 2026, press). Galaxia weekend 17-19 Jul 2026: 18:00-04:00. 2027 FAQ says from 17:00.",
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Marketed as 'free with a minimum drinks spend': 25 RON online (voucher) or 35 RON at the gate (access only). Free in 2026 for children up to 5, students (studenti.nibiru.net), and festival/event ticket holders on their day. Entry is capped by capacity, but no number is published. No age limit; under-12s must be accompanied (2027 regulament). Organiser area: about 6 ha (nibiru.net article)."
+    },
+    {
+      "id": "center-stage",
+      "name": "NIBIRU Central Stage",
+      "access": "free",
+      "hours": "Concerts from 21:00; street shows 17:00/18:30-21:00 (FAQ, 2027 rule; 2026 press says concerts from 21:00)",
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Included in the Promenade ticket, so it is free once inside."
+    },
+    {
+      "id": "nibiru-arena",
+      "name": "NIBIRU Arena",
+      "access": "ticketed",
+      "hours": "Per event. Galaxia 2026: 17:00-03:00 (ProTV 2026-07-15).",
+      "capacity": 30000,
+      "capacity_source": "https://nibiru.net/article/everything-you-need-to-know-about-nibiru",
+      "age_min": null,
+      "notes": "30,000 also appears in Galaxia 2026 ticket copy on nibiru.net ('main stage-ul de 30,000 capacitate'). A 150,000 figure in older nibiru.net copy is a pre-launch claim. Wristband after ticket check; daily body and bag search; bags must be at most 29x21x12 cm. Entry only through gates designated for your ticket type; VIP has a separate entrance. No minimum age: 15 and under must be accompanied, 16-18 need parental consent. Some Arena zones are 18+, but the regulament does not say which. The event-ticket price includes Promenade access."
+    },
+    {
+      "id": "beer-garden",
+      "name": "Beraria NIBIRU by URSUS (Beer Garden)",
+      "access": "mixed",
+      "hours": "18:00-03:00 (regulament art. 4.1; 2027 text, 2026 likely same)",
+      "capacity": 1000,
+      "capacity_source": "https://nibiru.net/location/the-beer-garden",
+      "age_min": null,
+      "notes": "The 1,000 figure is seats, not total standing capacity. Entry is by a ticket or invitation per date, event or time slot: paid for most concerts (e.g. 99 lei, HotNews 2026-08-18), free for some. Daily body and bag search; bags must be at most 29x21x12 cm. Same minor rules as the Arena. Access can be stopped temporarily when full."
+    },
+    {
+      "id": "the-fool",
+      "name": "The Fool (stand-up amphitheatre)",
+      "access": "ticketed",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Tickets 9.9-49.99 lei per show (ZdN 2026-07-03). Only 'locuri limitate' is published, with no number."
+    },
+    {
+      "id": "hype-play",
+      "name": "Hype Play",
+      "access": "ticketed",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Inside the Promenade but paid separately (FAQ lists it as 'contra cost'). Arcade and VR run on tokens (ZdN 2026-07-03). Area figures conflict: 3,500 m2 (nibiru.net) vs 5,000 m2 (press). The site says 'Zilnic' (daily) but gives no hours."
+    },
+    {
+      "id": "amusement-park",
+      "name": "Parc de distractii (Amusement Park)",
+      "access": "mixed",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "The zone is inside the Promenade, and each ride is paid separately (tickets, tokens or direct payment, per Ancheta Online 2026-07-15). No entity of its own: poster marker F is linked to pista-cu-masinute."
+    },
+    {
+      "id": "muzeul-planetelor",
+      "name": "Muzeul Planetelor",
+      "access": "free",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Included in the Promenade ticket (FAQ)."
+    },
+    {
+      "id": "piateta-nibiru",
+      "name": "Piateta NIBIRU",
+      "access": "free",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Not in entities.json. About 5,000 people watched the World Cup final here on a 33 m screen (ZdN 2026-07-20). That is an observed crowd, not a rated capacity."
+    },
+    {
+      "id": "lidl-2",
+      "name": "Magazin LIDL (seasonal store)",
+      "access": "free",
+      "hours": "From inside NIBIRU: Sun-Thu 21:30-02:00, Fri-Sat 21:00-03:00. From Str. Emil Costinescu (outside): Sun-Thu 08:00-20:00, Fri-Sat 08:00-19:30. Open 16 Jul-30 Aug 2026.",
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "1,024 m2 store with two doors, one inside the perimeter and one on the town side (wall-street.ro 2026-07-07, confirmed 2026)."
+    },
+    {
+      "id": "nib-404",
+      "name": "Kent (partner stand)",
+      "access": "unknown",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "No published adults-only rule for the stand. Selling tobacco to under-18s is banned site-wide (regulament art. 2.46), so 18+ is likely but unverified."
+    },
+    {
+      "id": "nib-351",
+      "name": "Camping (Lun.R Camp)",
+      "access": "ticketed",
+      "hours": null,
+      "capacity": null,
+      "capacity_source": null,
+      "age_min": null,
+      "notes": "Operated by Lun.R Camp and booked with a festival ticket (nibiru.net strings)."
+    }
+  ],
+  "rides": [
+    {"id": "ferris-wheel", "name": "Roata Panoramica", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": "https://nibiru.net/promenada", "notes": "40 m tall, per nibiru.net copy ('Roata Panoramica de 40m'). Paid separately (FAQ). geojson height_m 9.6 is a placeholder."},
+    {"id": "fly-tower", "name": "Fly Tower", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null, "notes": "Drop tower. Nothing else published."},
+    {"id": "enterprise", "name": "Enterprise", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "pendul", "name": "Pendul", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "tiroliana-lidl", "name": "Tiroliana LIDL (zipline)", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": "https://nibiru.net/intrebari-frecvente", "notes": "Not in entities.json; the towers are lidl / lidl-tower. The 2027 FAQ lists it as free with Promenade entry. Riders get a video (Lidl, wall-street.ro 2026-07-07)."},
+    {"id": "energy-games-roller-rink", "name": "Energy Games Roller Rink", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "pista-cu-masinute", "name": "Pista cu masinute (electric cars)", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "rebound-island", "name": "Rebound Island (trampolines)", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "hype-play", "name": "Hype Play (playground, zipline, ninja, VR)", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": null},
+    {"id": "padel-court", "name": "Padel courts (2)", "throughput_per_hour": null, "ride_minutes": null, "min_height_cm": null, "source": "https://nibiru.net/intrebari-frecvente", "notes": "Paid separately (FAQ)."}
+  ],
+  "gates": [
+    {"id": "nib-poarta-acces-1", "use": "entry", "notes": "NW gate on the parking / railway-crossing side. OSM entrance node 12974139141 'General Access Parcare' (43.966781, 28.6411), about 97 m from the nib-156 centroid. The poster marks it 'ACCES RAPID'. This is the DN39-side approach; HotNews (2026-08-18) says that approach runs through a private car park and jams. Exit use is not published."},
+    {"id": "nib-poarta-acces-2", "use": "entry", "notes": "SE gate on the town / Str. Henri Coanda side. OSM entrance node 12974139140 'General Access Faleza' (43.961816, 28.645696), about 126 m from the nib-008 centroid. The official Waze/Google 'NIBIRU Costinesti' navigation pins (43.96177, 28.64576 / 43.96181, 28.64562) point here. Ticket booths and lockers are drawn on the poster here. Exit use is not published."},
+    {"id": "other", "use": "unknown", "notes": "NIBIRU Arena has its own control points: 'access only through zones designated for the ticket type' (art. 5.2), plus a separate VIP entrance (Galaxia 2026 VIP copy). Locations are not published."},
+    {"id": "other", "use": "unknown", "notes": "Beraria has its own security checkpoint with a daily body and bag search (art. 4.28). Location is not published."},
+    {"id": "other", "use": "both", "notes": "The LIDL store (lidl-2) is reachable from Str. Emil Costinescu outside the perimeter during the day and from inside NIBIRU at night. It is a store door, not a park gate."},
+    {"id": "other", "use": "unknown", "notes": "'Fast Lane' tickets give priority entry with no queue, so a separate lane exists at the gates. Its location is not published."}
+  ],
+  "season": {"open": "2026-07-16", "close": "2026-09-06"},
+  "bus_stop": {
+    "description": "No official location is published for the NIBIRU bus stop. nibiru.net/bus-transport gives maps links for every boarding stop, but the final stop is just 'NIBIRU' with no link. The airport coach page says it drops 'direct la intrarea in festival'. The poster draws 'STATIE AUTOBUZ' west of the railway by the NW gate (Poarta Acces 1), near the 6 check-in kiosks. OSM (queried 2026-12-12) has no bus stop at the site. Separately, beach-please.ro/buses puts the Beach, Please! festival bus station at 43.943937, 28.601967, in a field on the east side of DN39 about 4 km SW of NIBIRU. That is a festival-only terminal, season not stated, and is not the NIBIRU stop.",
+    "lat": null,
+    "lon": null,
+    "source": null
+  }
+}

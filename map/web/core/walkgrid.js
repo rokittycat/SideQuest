@@ -1,19 +1,24 @@
 // Rasterised walking surface. Cell values: 0 unknown (blocked), 1 walkable, 2 blocked.
-// Same rules as map/tools/walkgrid.py and algorithms/prototypes/walkgraph.py.
+// Same rules and order as map/tools/walkgrid.py (the reference implementation):
+// approach corridors, ground, walk zones, buildings, block zones, barriers, open openings.
 export const UNKNOWN = 0, WALK = 1, BLOCK = 2
 
-export function buildWalkGrid(ed, cell = 2) {
+export function buildWalkGrid(ed, cell = 2, { includeUnverified = false } = {}) {
   const [bx0, by0, bx1, by1] = ed.walkBounds || ed.bounds
   const x0 = Math.floor(bx0), y0 = Math.floor(by0)
   const w = Math.ceil((bx1 - x0) / cell) + 1, h = Math.ceil((by1 - y0) / cell) + 1
   const cells = new Uint8Array(w * h)
   const grid = { w, h, cell, x0, y0, cells }
+  for (const a of ed.approach || []) {
+    if (a.poly) fillPoly(grid, a.poly, WALK)
+    else strokeLine(grid, a.line, WALK, 0, a.width)
+  }
   for (const g of ed.ground) fillPoly(grid, g.poly, g.walk ? WALK : BLOCK)
   for (const z of ed.zones || []) if (z.walk) fillPoly(grid, z.poly, WALK)
   for (const b of ed.buildings) if (!b.staffWalk) fillPoly(grid, b.poly, b.open ? WALK : BLOCK)
   for (const z of ed.zones || []) if (z.block) fillPoly(grid, z.poly, BLOCK)
   for (const br of ed.barriers || []) strokeLine(grid, br.line, BLOCK)
-  for (const gt of ed.openings || []) strokeLine(grid, gt.line, WALK, 1)
+  for (const gt of ed.openings || []) if (gt.status === 'open' || includeUnverified) strokeLine(grid, gt.line, WALK, 1)
   return grid
 }
 
@@ -45,15 +50,24 @@ function fillPoly(g, pts, v) {
 }
 
 // Marks every cell a polyline passes through (plus `pad` cells either side) so diagonals cannot slip through.
-function strokeLine(g, line, v, pad = 0) {
+// width > 0 paints a corridor that many metres wide (approach streets and paths).
+function strokeLine(g, line, v, pad = 0, width = 0) {
+  const rad = width / 2, k = Math.ceil((2 * rad) / g.cell)
   for (let i = 1; i < line.length; i++) {
     const [xa, ya] = line[i - 1], [xb, yb] = line[i]
-    const n = Math.ceil(Math.hypot(xb - xa, yb - ya) / (g.cell / 3)) + 1
+    const L = Math.hypot(xb - xa, yb - ya)
+    const n = Math.ceil(L / (g.cell / 3)) + 1
+    const nx = L ? -(yb - ya) / L : 0, ny = L ? (xb - xa) / L : 0
     for (let s = 0; s <= n; s++) {
       const x = xa + ((xb - xa) * s) / n, y = ya + ((yb - ya) * s) / n
-      for (let dx = -pad; dx <= pad; dx++) for (let dy = -pad; dy <= pad; dy++) {
-        const j = idx(g, x + dx * g.cell, y + dy * g.cell)
-        if (j >= 0) g.cells[j] = v
+      for (let o = -k; o <= k; o++) {
+        const off = (o * g.cell) / 2
+        if (rad <= 0 ? o !== 0 : Math.abs(off) > rad + 1e-9) continue
+        const px = x + nx * off, py = y + ny * off
+        for (let dx = -pad; dx <= pad; dx++) for (let dy = -pad; dy <= pad; dy++) {
+          const j = idx(g, px + dx * g.cell, py + dy * g.cell)
+          if (j >= 0) g.cells[j] = v
+        }
       }
     }
   }

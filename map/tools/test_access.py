@@ -1,0 +1,135 @@
+"""Access layer: fence, gates, entries, reachability, ops. Run: python -I -X utf8 map/tools/test_access.py"""
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import access  # noqa: E402
+import build  # noqa: E402
+import geo  # noqa: E402
+import walkgrid  # noqa: E402
+
+
+def inside(pt, ring):
+    x, y = pt
+    hit = False
+    for i in range(len(ring)):
+        (xa, ya), (xb, yb) = ring[i - 1], ring[i]
+        if (ya > y) != (yb > y) and x < xa + (y - ya) * (xb - xa) / (yb - ya):
+            hit = not hit
+    return hit
+
+
+class AccessMixin:
+    def test_grid_matches_gridcheck(self):
+        gc = self.ed["gridCheck"]
+        self.assertEqual((self.g.w, self.g.h), (gc["w"], gc["h"]))
+        self.assertEqual(self.g.cells.count(walkgrid.WALK), gc["walk"])
+        self.assertEqual(self.g.cells.count(walkgrid.BLOCK), gc["block"])
+
+    def test_two_surveyed_gates_open(self):
+        gates = [o for o in self.ed["openings"] if o["kind"] == "gate"]
+        self.assertEqual(len(gates), 2)
+        self.assertTrue(all(o["status"] == "open" for o in gates))
+        self.assertEqual(set(self.ed["site"]["gates"]),
+                         {"gate-general-access-parcare", "gate-general-access-faleza"})
+
+    def test_unverified_openings_are_closed(self):
+        for o in self.ed["openings"]:
+            if o["status"] != "open":
+                mid = o["line"][len(o["line"]) // 2] if "line" in o else (o["x"], o["y"])
+                self.assertNotEqual(self.g.at(*mid), walkgrid.WALK, o["id"])
+
+    def test_every_place_reachable_from_the_gates(self):
+        seen = access.reachable_from(self.g, [(p["x"], p["y"]) for p in self.ed["places"]
+                                              if p["id"] in self.ed["site"]["gates"]])
+        bad = []
+        for p in self.ed["places"]:
+            x, y = p.get("entry") or (p["x"], p["y"])
+            i = walkgrid.nearest_walkable(self.g, x, y, max_r=2)
+            if i < 0 or not seen[i]:
+                bad.append(p["id"])
+        self.assertEqual(bad, [])
+
+    def test_entries_walkable_and_outside_their_building(self):
+        polys = {b["id"]: b["poly"] for b in self.ed["buildings"]}
+        n = 0
+        for p in self.ed["places"]:
+            if "entry" not in p:
+                continue
+            self.assertTrue(self.g.walkable(*p["entry"]) or walkgrid.nearest_walkable(self.g, *p["entry"], max_r=1) >= 0,
+                            p["id"])
+            b = polys.get(p.get("building"))
+            if b and not p["entry_src"].startswith("open-floor"):
+                n += 1
+                self.assertFalse(inside(p["entry"], b), p["id"])
+        self.assertGreater(n, 80)
+
+    def test_entry_moves_are_small(self):
+        P = self.ed["places"]
+        moved = [p["entry_moved_m"] for p in P if p.get("entry_src", "").endswith("+nearest-reachable")]
+        self.assertLessEqual(len(moved), 5)
+        self.assertTrue(all(m < 20 for m in moved), moved)
+        # Free-standing icons snap to the path next to them; only the hand-drawn bus stop is far off.
+        snapped = {p["id"]: p["entry_moved_m"] for p in P if p.get("entry_src") == "position+snapped"}
+        self.assertTrue(all(m < 15 for k, m in snapped.items() if k not in ("nib-bus-stop", "bp-vip-platform")), snapped)
+        # (the VIP platform is a raised block zone: its entry is the nearest lawn cell)
+
+    def test_every_place_has_a_walkable_entry_or_position(self):
+        for p in self.ed["places"]:
+            self.assertTrue(self.g.walkable(*(p.get("entry") or (p["x"], p["y"]))), p["id"])
+
+
+class NibiruAccessTest(AccessMixin, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ed = build.build_nibiru()
+        cls.g = walkgrid.build(cls.ed)
+
+    def test_station_to_gate_route(self):
+        P = {p["id"]: p for p in self.ed["places"]}
+        a, b = P["costinesti-station"], P["gate-general-access-parcare"]
+        d, _ = walkgrid.astar(self.g, (a["x"], a["y"]), (b["x"], b["y"]))
+        straight = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
+        self.assertTrue(straight < d < straight * 1.25, (d, straight))
+
+    def test_rail_is_a_barrier_with_crossings(self):
+        self.assertTrue(any(b["kind"] == "railway" for b in self.ed["barriers"]))
+        self.assertGreaterEqual(sum(o["kind"] == "rail-crossing" for o in self.ed["openings"]), 2)
+
+    def test_enclosures_have_access_rules(self):
+        enc = {b["id"]: b for b in self.ed["barriers"] if b["kind"] == "enclosure"}
+        self.assertGreaterEqual(len(enc), 2)
+        for b in enc.values():
+            self.assertIn("access", b)
+
+    def test_ops(self):
+        ops = self.ed["ops"]
+        self.assertEqual(ops["season"]["open"], "2026-07-16")
+        self.assertEqual(ops["season"]["close"], "2026-09-06")
+        ids = {p["id"] for p in self.ed["places"]}
+        for a in ops.get("areas", []):
+            if a.get("place"):
+                self.assertIn(a["place"], ids)
+
+
+class BeachPleaseAccessTest(AccessMixin, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ed = build.build_bp()
+        cls.g = walkgrid.build(cls.ed)
+
+    def test_schedule_stages_are_places(self):
+        ids = {p["id"] for p in self.ed["places"]}
+        sets = [s for day in self.ed["ops"]["schedule"] for s in day["sets"]]
+        self.assertGreater(len(sets), 100)
+        for s in sets:
+            if s["stage"].startswith("other:"):  # stage not published; place stays None on purpose
+                self.assertIsNone(s["place"])
+            else:
+                self.assertIn(s["place"], ids)
+
+
+if __name__ == "__main__":
+    unittest.main()

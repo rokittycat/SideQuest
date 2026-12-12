@@ -1,6 +1,6 @@
 """Walking-distance spike over the real NIBIRU / Beach, Please! venue geometry.
 
-Pure stdlib (no numpy). Rasterises map/data/nibiru-official-geojson.json (same ground for both
+Pure stdlib (no numpy). Rasterises nibiru-data/venue-geometry.geojson (same ground for both
 editions; the Beach, Please! Main Stage crowd is a fixed SW-lawn anchor) onto a
 metre grid, marks what a pedestrian can stand on, and runs 8-connected Dijkstra
 from each point of interest. Output: algorithms/data/walk-matrix.json
@@ -25,12 +25,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GEO = ROOT / "map" / "data" / "nibiru-official-geojson.json"
+GEO = ROOT / "nibiru-data" / "venue-geometry.geojson"  # partner-owned copy of the official geometry
 OUT = ROOT / "algorithms" / "data" / "walk-matrix.json"
 APP_ZONES = ROOT / "src" / "data" / "zones.json"          # the 11 zones the demo app uses
 OUT_APP = ROOT / "algorithms" / "data" / "zone-walk.json"
 
-LAT0, LON0 = 43.964672, 28.643956  # same origin as map/shared/geo.js
+LAT0, LON0 = 43.964672, 28.643956  # same origin as map/web/core/project.js
 MY = 111_320.0
 MX = 111_320.0 * math.cos(math.radians(LAT0))
 
@@ -279,7 +279,8 @@ def app_zone_matrix(grid, fill_gaps):
     Each zone is snapped from its lat/lng to the nearest walkable cell."""
     zones = json.loads(APP_ZONES.read_text(encoding="utf8"))["zones"]
     pts = [(z["id"], proj(z["lng"], z["lat"])) for z in zones]
-    # Beach, Please! Main Stage is not an app zone. map/docs/beach-please-layout.json (2026)
+    # Beach, Please! Main Stage is not an app zone. The old 2026 layout file (since replaced by
+    # map/data/built/beach-please.json, place bp-main-stage)
     # puts the stage on the SW lawn at map (x=-232, z=86) facing NNE; its crowd fills the
     # Golden Circle (-202, 11) and GA lawn (-156, -42). Leavers start from the crowd, so
     # anchor midway: map (-179, -15). Map +z is south; this file's y is north -> y = -z.
@@ -300,7 +301,7 @@ def app_zone_matrix(grid, fill_gaps):
         out[a] = {b: (None if dist.get(cb) is None else round(dist[cb])) for b, cb in cells.items()}
     OUT_APP.write_text(json.dumps({
         "generated_by": "algorithms/prototypes/walkgraph.py",
-        "source": "map/data/nibiru-official-geojson.json + src/data/zones.json",
+        "source": "nibiru-data/venue-geometry.geojson + src/data/zones.json",
         "walk_speed_m_s": WALK_SPEED_MS,
         "metres": out,
         "minutes": {a: {b: (None if d is None else round(d / WALK_SPEED_MS / 60, 2)) for b, d in row.items()}

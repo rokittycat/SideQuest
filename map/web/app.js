@@ -114,8 +114,9 @@ function mainGate() {
 function drawRoute() {
   const from = mainGate()
   const to = (state.selected && ed.placeById.get(state.selected)) || ed.places.find((p) => p.cat === 'stage')
-  const target = to.crowdX != null ? [to.crowdX, to.crowdY] : [to.x, to.y]
-  const path = astar(walk(), [from.x, from.y], target)
+  // Stages: where the audience stands. Stands: in front of the counter (entry). Else the place itself.
+  const target = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
+  const path = astar(walk(), from.entry || [from.x, from.y], target)
   map.setRoute(path)
   if (path) toast(`Demo route: ${shortName(from)} → ${shortName(to)} · ${Math.round(pathLength(path))} m · about ${Math.max(1, Math.round(pathLength(path) / 70))} min`)
 }

@@ -1,0 +1,1010 @@
+{
+ "source": [
+  "https://www.radioimpuls.ro/miercuri-8-iulie-incepe-beach-please-2026-cine-sunt-artistii-care-vor-face-show-pe-scenele-de-la-costinesti-programul-pe-zile-si-ore-20536340",
+  "http://web.archive.org/web/20260706194232/https://beach-please.ro/line-up",
+  "http://web.archive.org/web/20260706145458/https://beach-please.ro/rules",
+  "https://www.euronews.ro/articole/beach-please-2026-bilete-line-up-program-pe-zile-check-in-reguli",
+  "https://www.euronews.ro/articole/peste-120000-de-oameni-la-beach-please-in-a-doua-seara-de-festival-playboi-carti",
+  "https://g4media.ro/beach-please-festival-ziua-2-134-000-de-participanti-iar-playboi-carti-ofera-show-ul-asteptat-de-o-tara-intreaga.html"
+ ],
+ "notes": [
+  "Times are local (EEST, UTC+3). A start earlier than 12:00 is the following calendar morning (the festival night of 'date').",
+  "Only start times were published; end is null everywhere. For simulation, a set ends when the next set on the same stage starts; the last set of each stage has no published end.",
+  "doors 16:00 = official 2026 regulation art. 2.1 (public access from 16:00 each festival day). No official closing time was published.",
+  "confidence 'confirmed' = published day-by-day timetable (press reproduction of the official programme, 2026-07-08); not checked against the official app.",
+  "Main Stage and NIBIRU Arena were dark on Wed 8 Jul; only Essence ran."
+ ],
+ "days": [
+  {
+   "date": "2026-07-08",
+   "doors": "16:00",
+   "close": null,
+   "sets": [
+    {
+     "stage": "essence",
+     "artist": "Dulka",
+     "start": "18:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Iorga",
+     "start": "18:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Vanilla",
+     "start": "19:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Na-No",
+     "start": "20:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Lazy Ed",
+     "start": "20:55",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Lucian",
+     "start": "21:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Killa Fonic",
+     "start": "22:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Șatra B.E.N.Z.",
+     "start": "23:15",
+     "end": null,
+     "confidence": "unverified",
+     "note": "Press timetable puts it Wed 8 Jul on Essence; official line-up page lists it under Sun 12 Jul."
+    },
+    {
+     "stage": "essence",
+     "artist": "Albert NBN",
+     "start": "00:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Lucky",
+     "start": "01:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Petre Ștefan",
+     "start": "02:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Rava & Friends",
+     "start": "02:55",
+     "end": null,
+     "confidence": "confirmed"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-09",
+   "doors": "16:00",
+   "close": null,
+   "sets": [
+    {
+     "stage": "main",
+     "artist": "Vanilla",
+     "start": "18:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Apollored1",
+     "start": "18:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Prettifun",
+     "start": "19:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Xaviersobased",
+     "start": "20:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Surprise performance",
+     "start": "21:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Erika Isac",
+     "start": "21:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Surprise performance",
+     "start": "22:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Alex Velea",
+     "start": "22:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Nemzzz",
+     "start": "23:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Playboi Carti",
+     "start": "01:20",
+     "end": null,
+     "confidence": "unverified",
+     "note": "Did NOT play this slot (flight/weather). Played ~04:00 the night of Fri 10 -> Sat 11 Jul instead, see 2026-07-10."
+    },
+    {
+     "stage": "main",
+     "artist": "Albert NBN",
+     "start": "02:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Badd G",
+     "start": "03:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "YNY Sebi",
+     "start": "03:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "IDK",
+     "start": "04:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Hriscu",
+     "start": "17:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Oldskull",
+     "start": "17:45",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Roza (ihateroza)",
+     "start": "18:55",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Ryaa",
+     "start": "19:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Gheboasa",
+     "start": "20:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DZWS & Lucawts",
+     "start": "21:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Vanilla",
+     "start": "22:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Petre Ștefan",
+     "start": "23:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Cash",
+     "start": "00:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Tussin",
+     "start": "01:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "La Familia",
+     "start": "02:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "OG Eastbull",
+     "start": "03:45",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "DJ Woody",
+     "start": "20:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "U-Gin",
+     "start": "21:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Mentol",
+     "start": "22:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Serr",
+     "start": "23:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Arias",
+     "start": "00:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Nano",
+     "start": "01:50",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Mo Onsound",
+     "start": "03:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "DJ Andi",
+     "start": "04:10",
+     "end": null,
+     "confidence": "confirmed"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-10",
+   "doors": "16:00",
+   "close": null,
+   "sets": [
+    {
+     "stage": "main",
+     "artist": "Calinacho",
+     "start": "18:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "DJ Na-No",
+     "start": "18:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Marko Glass & Bvcovia",
+     "start": "19:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Rich Amiri",
+     "start": "20:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Jeleel",
+     "start": "21:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Surprise performance",
+     "start": "21:55",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Puya",
+     "start": "22:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Ski Mask The Slump God",
+     "start": "23:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Yeat",
+     "start": "01:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "IAN x Azteca",
+     "start": "02:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Oscar",
+     "start": "03:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Rava",
+     "start": "04:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Bad & Boujee",
+     "start": "17:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Dizo",
+     "start": "18:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Serotone",
+     "start": "19:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Churo* Farcas",
+     "start": "19:55",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Arkan (Arkanian)",
+     "start": "20:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Badd G",
+     "start": "21:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Calinacho",
+     "start": "22:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Na-No",
+     "start": "23:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Remy Lewbel",
+     "start": "00:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Robi",
+     "start": "01:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "IDK",
+     "start": "02:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Killa Fonic",
+     "start": "03:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "New Era",
+     "start": "04:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Close Vibe",
+     "start": "04:45",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Hip-Hop Takeovers",
+     "start": "20:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Playboi Carti (rescheduled)",
+     "start": "04:00",
+     "end": null,
+     "confidence": "unverified",
+     "note": "Press: rescheduled to ~04:00 after the Fri 10 Jul programme (i.e. Sat 11 Jul morning), Main Stage; exact start/end not published."
+    }
+   ]
+  },
+  {
+   "date": "2026-07-11",
+   "doors": "16:00",
+   "close": null,
+   "sets": [
+    {
+     "stage": "main",
+     "artist": "Adelin MM",
+     "start": "18:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Amuly",
+     "start": "18:50",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Babasha",
+     "start": "19:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "INNA",
+     "start": "21:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "B.U.G. Mafia",
+     "start": "22:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Quavo",
+     "start": "23:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Future",
+     "start": "01:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Che",
+     "start": "02:50",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Nine Vicious",
+     "start": "03:50",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Azteca",
+     "start": "04:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Balkan",
+     "start": "17:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Defu",
+     "start": "17:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Nasa",
+     "start": "18:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Cezar Guna",
+     "start": "19:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Tomi Marfa",
+     "start": "20:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Deliric x Silent Strike",
+     "start": "21:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Vlad Fluieraru",
+     "start": "22:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Vlad Dobrescu",
+     "start": "23:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DOC",
+     "start": "00:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Maximilian",
+     "start": "01:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "IAN",
+     "start": "02:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Tony One",
+     "start": "04:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Lucas",
+     "start": "20:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Sebbastian",
+     "start": "21:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Manuel Riva",
+     "start": "22:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "N'Amour DJ",
+     "start": "23:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Dansen",
+     "start": "00:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Lucian Bărbulescu",
+     "start": "01:50",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Andrew Maze",
+     "start": "03:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "DJ Vndrei",
+     "start": "04:10",
+     "end": null,
+     "confidence": "confirmed"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-12",
+   "doors": "16:00",
+   "close": null,
+   "sets": [
+    {
+     "stage": "main",
+     "artist": "Ursaru' & Madatorricelli",
+     "start": "18:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "M.G.L.",
+     "start": "18:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "DJ Moon (Ken Carson DJ)",
+     "start": "19:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Surprise performance",
+     "start": "20:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Noua Unspe",
+     "start": "20:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "SoFaygo",
+     "start": "21:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Tyla",
+     "start": "23:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Don Toliver",
+     "start": "01:05",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Homixide Gang",
+     "start": "02:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Petre Ștefan",
+     "start": "03:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "Surprise performance",
+     "start": "04:15",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "main",
+     "artist": "IAN",
+     "start": "04:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "DJ Undoo",
+     "start": "17:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Supernova",
+     "start": "18:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Tania",
+     "start": "20:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "HVNDS",
+     "start": "21:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "M.G.L.",
+     "start": "22:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Adelin MM",
+     "start": "23:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Ursaru' & Madatorricelli",
+     "start": "23:55",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Blanco",
+     "start": "00:35",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Candyboii",
+     "start": "01:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Azteca & Sarba & Ray",
+     "start": "02:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Rava & Friends",
+     "start": "03:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "essence",
+     "artist": "Albert NBN",
+     "start": "04:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Bergh C",
+     "start": "20:00",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Lexi",
+     "start": "21:10",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Andrew Dum",
+     "start": "22:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Alb Who",
+     "start": "23:30",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Hrișq",
+     "start": "01:40",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Daniel Lupaș",
+     "start": "03:20",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "arena",
+     "artist": "Tania Nova",
+     "start": "04:25",
+     "end": null,
+     "confidence": "confirmed"
+    },
+    {
+     "stage": "other:unknown",
+     "artist": "Rares",
+     "start": null,
+     "end": null,
+     "confidence": "lineup-only",
+     "note": "Listed for Sun 12 Jul on the official line-up page; absent from the published timetable."
+    }
+   ]
+  }
+ ]
+}

@@ -43,10 +43,24 @@ Places also carry `lon` and `lat`.
                  "osm": "osm-1300278467",      // src osm: the OSM feature the label sits on
                  "legend": {"group": "food", "key": "20", "label": "Kfc"},
                  "crowdX": 0, "crowdY": 0,     // stages: where the audience stands
-                 "inferred": true, "note": "...", "desc": "..."}],
+                 "inferred": true, "note": "...", "desc": "...",
+                 "entry": [x, y],              // where a walker reaches it: a walkable cell (see "Entries")
+                 "entry_src": "official-face|official-vector|official-camera|inferred-path-side|position+snapped|...",
+                 "face": "N",                  // the side the entry is on, when the stand has a front
+                 "entry_moved_m": 4.7}],       // only when the entry had to move to reach the network
   "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience", "poly": [...], "walk": false, "block": true,
                  "src": "...", "err_m": 12.3, "poster_check_m": 2.4}],
-  "barriers":  [{"id": "...", "line": [[x, y], ...]}],
+  "walkBounds": [-1100, -900, 700, 850], // the walk grid's extent: site, station, parking, camping
+  "approach":  [{"id": "osm-road-1", "cls": "minor|path|...", "width": 5.0, "line": [...], "src": "osm"},
+                {"id": "...", "poly": [...], "src": "osm"}],      // streets and paths outside the venue
+  "barriers":  [{"id": "site-perimeter", "kind": "perimeter|enclosure|railway", "line": [...],
+                 "building": "nib-155",                           // enclosures: the walled building
+                 "access": "ticketed|mixed", "capacity": 30000, "hours": "...", "src": "..."}],
+  "openings":  [{"id": "...", "kind": "gate|rail-crossing|enclosure-gap|gap", "line": [...],
+                 "status": "open|unverified|inferred", "src": "osm node ..."}],
+  "site":      {"perimeter": [[x, y], ...], "gates": ["gate-general-access-parcare", ...], "src": "osm way ..."},
+  "gridCheck": {"cell": 2, "w": 901, "h": 876, "walk": 115462, "block": 10455},
+  "ops":       {...},                    // operations: see "Operations"
   "accuracy":  {"base": "...", "loo_rms_m": 9.5, "landmarks": [...], "notes": [...]}
 }
 ```
@@ -67,20 +81,42 @@ All types are walkable except `sine`.
 
 ### Place categories (`cat`)
 
-`stage`, `gate`, `bar`, `food`, `coffee`, `toilet`, `medical`, `topup`, `atm`, `police`, `info`, `checkin`, `locker`, `tickets`, `cupreturn`, `ride`, `activity`, `shop`, `vip`, `camping`, `transport`, `service`
+`stage`, `gate`, `bar`, `food`, `coffee`, `toilet`, `medical`, `topup`, `atm`, `police`, `info`, `checkin`, `locker`, `tickets`, `cupreturn`, `ride`, `activity`, `shop`, `vip`, `camping`, `transport`, `service`, `staff` (staff-only buildings, labelled but not for routing fans)
 
 ## Walkability (for heatmaps and routing)
 
-`map/web/core/walkgrid.js` rasterises the walking surface in this order (later steps overwrite earlier ones):
-1. Ground: walkable if `walk`, otherwise blocked.
-2. Zones with `walk`: walkable.
-3. Buildings: walkable if `open` (arena floor, Hype Play, roller rink and so on), otherwise blocked. Stages, the catwalk and the B-stage are blocked.
-4. Zones with `block`: blocked (the BP VIP platform for general-admission routes).
-5. Barriers: blocked lines.
+The reference implementation is `map/tools/walkgrid.py`; `map/web/core/walkgrid.js` is a line-for-line port. Over `walkBounds`, on a 2 m grid, later steps overwrite earlier ones:
+1. Approach: `approach` lines stroked `width` metres wide, polygons filled. Walkable.
+2. Ground: walkable if `walk`, otherwise blocked.
+3. Zones with `walk`: walkable.
+4. Buildings: walkable if `open` (arena floor, Hype Play, roller rink and so on), otherwise blocked. Stages, the catwalk and the B-stage are blocked.
+5. Zones with `block`: blocked (the BP VIP platform for general-admission routes).
+6. Barriers: stroked so a diagonal step cannot slip through.
+7. Openings with `status: "open"`: stroked walkable, one cell of padding. `unverified` and `inferred` openings stay closed unless you ask for them (`include_unverified` / `includeUnverified`).
 
-Anything else is unknown, and treated as blocked.
+Anything else is unknown, and treated as blocked. Cell values: 0 unknown, 1 walk, 2 block.
 
-These are the same rules as `algorithms/prototypes/walkgraph.py`. `astar()` on a 2 m grid matches its walk matrix within 15% (`map/web/test/`).
+**Check your own rasteriser against `gridCheck`.** Same cell size and bounds must give the same `w`, `h` and walk/block counts (the JS port matches within 0.2%; the Python reference is exact). `astar()` is 8-connected with no corner cutting.
+
+### Entries
+
+Every place whose `x, y` a walker cannot stand on (a closed building, a raised platform, an icon just off a path) has `entry`, a walkable cell reachable from the site gates. Route **to `entry`**, not to `x, y`. For stages, route to `crowdX, crowdY` when present.
+
+How the entry side is chosen (`entry_src`):
+- `official-face` / `official-vector`: NIBIRU's own facing tables (`face` letters, facing vectors). Checked against the geometry: the chosen front is more open than the back for 57 of 59 NIBIRU stands with a face.
+- `official-camera`: the official camera default, used only for the stages.
+- `inferred-path-side`: no official facing; the side with the most walkable ground in front.
+- `…+snapped`, `…+nearest-reachable`: the entry was moved (`entry_moved_m`) to the nearest walkable cell reachable from the gates.
+
+A place with no `entry` already stands on walkable ground reachable from the gates (open-floor buildings, lawn areas); route to `x, y`.
+
+## Operations (`ops`)
+
+NIBIRU: `season {open, close}`, `areas` and `rides` (each with `place`, access, prices, hours where published), `gates`, `bus_stop`, `visitors`, `unknown` (what we could not find), `sources`.
+
+Beach, Please!: `dates`, `rules`, `attendance` (by day) and `attendance_total`, `schedule` (per day: `doors`, `close`, `sets [{stage, artist, start, end, confidence, place}]`), `schedule_notes`, `unknown`, `sources`. Only start times are published; `end` is `null`. A set whose stage is unknown has `stage: "other:unknown"` and `place: null`.
+
+Barriers carry `access`, `capacity` and `hours` from `ops` (the Arena and the Beer Garden are ticketed separately from the promenade).
 
 ## `context.json`
 
@@ -104,3 +140,10 @@ Data © OpenStreetMap contributors, ODbL 1.0.
 | `nibiru-legend.json` | Legend audit: poster legend ↔ entities and buildings, plus poster-only facilities |
 | `bp-landmarks.json` | Pixel ↔ geometry pairs for georeferencing the BP poster, plus the pairs left out and why |
 | `bp-overlay.json` | BP structures traced in poster pixels (stages, catwalk, zones, gates, facility icons) and the NIBIRU objects hidden during BP |
+| `nibiru-bundle-labels.json` | The official map's label table, categories, facing tables and models (`map/tools/bundle_extract.py`) |
+| `osm-access-raw.json` | Overpass snapshot of the fence, gates, paths and level crossings (2026-12-12) |
+| `nibiru-operations.json`, `bp-2026-schedule.json` | Operations research, with sources (see `docs/research/*-operations.md`) |
+
+### Stable ids
+
+Place ids never depend on build order. Poster-only facilities are keyed on their poster pixel: `poster-locker-1675x590` (NIBIRU poster), `bp-bar-631x310` (BP poster).

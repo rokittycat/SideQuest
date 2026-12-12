@@ -51,6 +51,40 @@ for (const edName of ['nibiru', 'beach-please']) {
     for (const [x, y] of p) assert(grid.cells[idx(grid, x, y)] === WALK, `blocked at ${x},${y}`)
   })
 
+  await test(`${edName}: JS walk grid matches the Python reference`, () => {
+    const c = ed.gridCheck, n = (v) => grid.cells.reduce((s, x) => s + (x === v), 0)
+    assert(grid.w === c.w && grid.h === c.h, `size ${grid.w}x${grid.h} vs ${c.w}x${c.h}`)
+    const dw = Math.abs(n(WALK) - c.walk) / c.walk, db = Math.abs(n(2) - c.block) / c.block
+    assert(dw < 0.002 && db < 0.002, `walk ${n(WALK)} vs ${c.walk}, block ${n(2)} vs ${c.block}`)
+  })
+
+  await test(`${edName}: station -> gate route crosses the fence only at an open gate`, () => {
+    const P = (id) => ed.placeById.get(id)
+    const st = P('costinesti-station'), gate = P('gate-general-access-parcare')
+    const p = astar(grid, [st.x, st.y], P(edName === 'nibiru' ? 'nib-poarta-acces-1' : 'bp-gate-west').entry || [gate.x, gate.y])
+    assert(p, 'no route from the station')
+    const L = pathLength(p)
+    assert(L > 900 && L < 1400, `length ${L.toFixed(0)} m`)
+    const ring = ed.site.perimeter, opens = ed.openings.filter((o) => o.status === 'open' && o.kind === 'gate')
+    for (let i = 1; i < p.length; i++) {
+      if (inside(...p[i - 1], ring) !== inside(...p[i], ring)) {
+        const near = opens.some((o) => o.line.some(([x, y]) => Math.hypot(x - p[i][0], y - p[i][1]) < 8))
+        assert(near, `crosses the fence at ${p[i].map(Math.round)}`)
+      }
+    }
+  })
+
+  await test(`${edName}: stand entries are walkable and in front of the stand`, () => {
+    const B = new Map(ed.buildings.map((b) => [b.id, b]))
+    let n = 0
+    for (const p of ed.places.filter((p) => p.entry && p.building)) {
+      assert(grid.cells[idx(grid, ...p.entry)] === WALK, `${p.id} entry not walkable`)
+      assert(!inside(...p.entry, B.get(p.building).poly), `${p.id} entry inside its own footprint`)
+      n++
+    }
+    assert(n > 150, `only ${n} entries`)
+  })
+
   if (edName === 'nibiru') {
     for (const [a, b] of [['Nibiru Arena', 'Center Stage'], ['Poarta Acces 1', 'Poarta Acces 2'], ['Beer Garden', 'Hype Play']]) {
       await test(`${edName}: ${a} -> ${b} within 15% of walk-matrix`, () => {

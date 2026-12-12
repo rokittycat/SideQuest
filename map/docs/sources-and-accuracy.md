@@ -6,6 +6,7 @@ The full research reports are in [`research/`](research/):
 - [`geo-validation.md`](research/geo-validation.md): NIBIRU geometry vs OpenStreetMap and satellite imagery.
 - [`nibiru-2026.md`](research/nibiru-2026.md) and [`nibiru-2026-web-facts.md`](research/nibiru-2026-web-facts.md): the official map, a legend audit, and 2026 facts.
 - [`beach-please-2026.md`](research/beach-please-2026.md): the Beach, Please! 2026 layout, with cited sources and verdicts on older claims.
+- [`nibiru-2026-operations.md`](research/nibiru-2026-operations.md) and [`beach-please-2026-operations.md`](research/beach-please-2026-operations.md): tickets, hours, capacities, the BP 2026 timetable and attendance.
 
 ## TL;DR
 
@@ -19,6 +20,9 @@ The full research reports are in [`research/`](research/):
 | Surroundings (roads, rail, coast, town, parking, camping) | OpenStreetMap, snapshot 2026-12-12 | OSM quality, a few metres |
 | Beach, Please! 2026 structures (Main Stage, catwalk, gates, poster facilities) | The official BP 2026 poster, georeferenced onto NIBIRU geometry | **About 10 m** (leave-one-out RMS 9.5 m). Every point carries its own `err_m`. |
 | BP VIP platform | NIBIRU geometry `surf-126`, confirmed by the poster | The traced poster outline lands **2.4 m** from it |
+| Site fence and the two outer gates | OpenStreetMap way 1366545872, mapped on site 2026-07-28 and edited 2026-08-21 | OSM survey quality, a few metres |
+| Arena and Beer Garden walls | The official map's `perimeter` models | Same as the NIBIRU geometry |
+| Entrances of stands (`entry`) | The official map's facing tables, checked against the geometry | The side is right for 57 of 59 checked stands; the point is the middle of that side |
 
 Every place in `map/data/built/*.json` has a `src`:
 - `nibiru-geojson`: NIBIRU's geometry.
@@ -153,6 +157,44 @@ These were wrong:
 - "Beach, Please! moved here starting in 2026": 2025 was on the same land.
 
 Gemini's "BP poster is north-up" was roughly right, contrary to what we first assumed.
+
+## Fences, gates and entrances
+
+Routing needs to know where people **cannot** walk, not only where they can. `map/tools/access.py` adds this from two sources.
+
+**The site fence (OpenStreetMap).** Way 1366545872 ("Nibiru", also "Beach Please") outlines the fenced venue. It was mapped on site on 2026-07-28 (changeset 186531116, aerial imagery) and refined on 2026-08-21 (changeset 187809512: Esri imagery, Strava heatmap, local knowledge). Two entrance nodes sit on it:
+- **General Access Parcare** (node 12974139141), on the car-park side;
+- **General Access Faleza** (node 12974139140), on the seafront side.
+
+Both are `access=customers`. NIBIRU's own gate buildings (`nib-156`, `nib-008`) are 38–46 m further in, and the OSM footpaths lead from the outer gates to them. The fence is drawn as a barrier with these two gates open.
+
+Three more OSM paths cross the fence without a mapped gate. They are kept **closed** (`status: "unverified"`): they may be staff or emergency gates. Ask for them explicitly (`include_unverified`) if you want to model those.
+
+**The railway** is a barrier along its whole length. It can be crossed only at the two crossings OSM maps (node 14056681224, the foot crossing by the car park, and level crossing 2406320011).
+
+**Walled areas inside the park.** The official map draws the NIBIRU Arena (`nib-155`) and the Beer Garden (`nib-162`) as walled outlines (`model: "perimeter"`). They are barriers.
+- The Arena has 5 openings, where mapped OSM paths cross its wall.
+- No path crosses the Beer Garden wall, so its official front side (face E) is opened instead and marked `inferred`.
+- During Beach, Please! the Beer Garden is hidden (the poster draws it as lawn), so only the Arena wall remains.
+
+**Station to gate.** With these rules the walk from Costinești station to the Parcare gate is **1,008 m** (927 m straight line), over the foot crossing.
+
+**Stand entrances.** The official map knows which side each stand faces: face letters for 82 stands, facing vectors for 20, camera defaults for the stages. We checked each against the geometry by comparing how much walkable ground lies in front of the chosen side and the opposite one:
+- **official face letters:** front more open in 44, back more open in 2;
+- **official facing vectors:** front more open in 11, back in 0;
+- **camera defaults:** weak, so used only for the two stages (`nib-189`, `nib-350`).
+
+Stands with no official facing get their most open side (`inferred-path-side`). The entry is the middle of that side, 1.5 m out. Three NIBIRU poster facilities in fenced pockets were moved 4.7, 8.4 and 12.0 m to the nearest reachable cell; every move is recorded in `entry_moved_m`.
+
+**Beach, Please! gate discrepancy.** The BP poster's main entrance (`bp-gate-west`, `err_m` 10 m), georeferenced, lands **54 m** from the OSM Parcare gate. The south-east entrance lands **127 m** from the OSM Faleza gate. Both pairs are kept: the poster gates as the festival's own Fast Lane entrances, and the OSM gates as the surveyed openings in the fence that routing uses. The gap is larger than the poster's error, so BP 2026 may have used gates further along the same fence. That can't be settled without a 2026 photo or survey of the BP entrances.
+
+**Still unknown:** ticket checkpoint and bag-check positions inside the gates, the Golden Circle outline, ride throughput, and the bus stop (only the hand-drawn ±150 m position).
+
+## Operations
+
+`ops` in each edition carries what is published about how the site runs. Every value has a source in the research reports.
+- **NIBIRU:** season 2026-07-16 to 2026-09-06. The promenade is ticketed: 25 RON online (a drinks voucher) or 35 RON at the gate, open 18:00–03:00. The Arena (capacity 30,000) and the Beer Garden are ticketed separately. Visitors: about 42,000 a day on average, 50,000 at peak.
+- **Beach, Please! 2026 (8–12 July):** doors 16:00; 136 sets across the three stages. Only start times are published, so `end` is `null`; one set has no published stage. Attendance is given by day, peaking at 155,000 on Saturday.
 
 ## Licences
 
