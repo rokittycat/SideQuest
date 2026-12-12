@@ -65,6 +65,12 @@ export default function PartnerCampaigns() {
                 Offered {shownCount(c.results.offered)} · accepted {shownCount(c.results.accepted)} · completed {shownCount(c.results.completed)}
               </p>
             )}
+            {c.trend.length > 0 && (
+              <p className="mt-1 text-xs tabular-nums text-white/60">
+                Past nights: offered {c.trend.reduce((n, h) => n + h.offered, 0).toLocaleString()} · completed{' '}
+                {c.trend.reduce((n, h) => n + h.completed, 0).toLocaleString()}
+              </p>
+            )}
             <div className="mt-2 flex gap-2">
               {c.status === 'pending' ? (
                 <>
