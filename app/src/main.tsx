@@ -1,5 +1,7 @@
-import { loadEdition } from '@map/core/data.js'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './design/tokens.css'
+import './design/glass.css'
+import { App } from './app/App'
 
-loadEdition('nibiru').then((ed) => {
-  document.getElementById('root')!.textContent = `${ed.places.length} places`
-})
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

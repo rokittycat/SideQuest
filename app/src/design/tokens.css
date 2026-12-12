@@ -1,0 +1,30 @@
+/* Seaglass base: sizes, type, status colours. Brand colours come from the map's theme (applyTheme). */
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+
+:root {
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --gap: 12px;
+  --r-pill: 999px; --r-card: 18px; --r-sheet: 26px;
+  --top: max(10px, env(safe-area-inset-top));
+  --bottom: max(10px, env(safe-area-inset-bottom));
+  --st-free: #38bdf8; --st-busy: #f59e0b; --st-packed: #dc2626; --st-unknown: #9ca3af;
+  --shadow: 0 1px 2px rgba(20,10,30,.06), 0 10px 30px rgba(20,10,30,.14);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-mode="dark"] { --shadow: 0 1px 2px rgba(0,0,0,.45), 0 12px 34px rgba(0,0,0,.5); }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--land); color: var(--ink);
+  font: 15px/1.35 var(--ui); -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation; font-variant-numeric: tabular-nums;
+}
+button { font: inherit; color: inherit; touch-action: manipulation; }
+.display { font-family: var(--display); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
