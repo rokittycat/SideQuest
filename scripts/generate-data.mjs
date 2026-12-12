@@ -103,6 +103,17 @@ const scenario = {
   start_clock: endMin - config.scenario.minutes_before_headliner_end,
 }
 
+// ---------- partners: every real entity, one entry per name --------------------
+const byName = new Map()
+for (const e of entities) {
+  const [x, y] = project(e.lng, e.lat)
+  const stands = byName.get(e.name) ?? byName.set(e.name, []).get(e.name)
+  stands.push({ id: e.public_id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: e.lat, lng: e.lng })
+}
+const partners = [...byName]
+  .sort(([a], [b]) => a.localeCompare(b, 'ro'))
+  .map(([name, stands]) => ({ name, stands: stands.map((s, i) => ({ label: stands.length > 1 ? `Stand ${i + 1}` : name, ...s })) }))
+
 // ---------- slim site map ---------------------------------------------------
 const pad = 45
 const xs = zones.map((z) => z.x)
@@ -290,6 +301,7 @@ write('supabase/seed.sql', sql.join('\n'))
 write('src/data/zones.json', JSON.stringify({ projection: { lat0: LAT0, lng0: LNG0 }, bounds, zones }, null, 1) + '\n')
 write('src/data/scenario.json', JSON.stringify(scenario, null, 1) + '\n')
 write('public/site-map.json', JSON.stringify(siteMap))
+write('src/data/partners.json', JSON.stringify(partners) + '\n')
 
 console.log(
   `\n${entities.length}/${allEntities.length} entities (real only), ${events.length} events, ${locations.length} locations, ${zones.length} zones`,
