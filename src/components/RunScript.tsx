@@ -4,15 +4,42 @@ import { SIM_MIN_PER_SEC } from '../engine/engine'
 import { RUN_CAMPAIGNS } from '../engine/fans'
 import { SCENARIO, formatClock } from '../lib/entities'
 
-// minutes from the start of the night; keep in step with engine.ts and fans.ts
-const SCRIPT: [number, string][] = [
-  [0, 'Night starts. Main Stage 92% full, Ursus Beer Station queue about 4 min. KAF Free sample is promoted to people at Cartofisserie.'],
-  [1, 'Enterprise Stand challenge is promoted to people at Treevi/Bao House.'],
-  [2, 'The Ursus Beer Station queue starts growing, about 2 min every minute.'],
-  [5, 'The queue passes 12 min: Burgr Factory Merch drop is promoted to move people away from the bar.'],
-  [10, 'The queue peaks at about 22 min and holds.'],
-  [25, 'The queue starts to ease.'],
-  [30, 'Run ends, queue about 18 min.'],
+// Minutes from the start of the night, at 1×. Worked out from engine.ts, crowd.ts and fans.ts: keep in step.
+interface Step {
+  at: number
+  actions: string
+  impact: string
+  decision: string
+}
+const SCRIPT: Step[] = [
+  {
+    at: 0,
+    actions: 'Crowd taps per batch: Center Stage 552, Cartofisserie 20, Treevi/Bao House 14, Ursus Beer Station 9. Demo fans: 2 taps a minute at Cartofisserie.',
+    impact: 'Bar queue 4 min, steady. Center Stage packed.',
+    decision: 'Promote KAF Free sample to Cartofisserie.',
+  },
+  {
+    at: 1,
+    actions: 'Add 2 demo fan taps a minute at Treevi/Bao House.',
+    impact: 'Bar queue 4 min, steady.',
+    decision: 'Promote Enterprise Stand challenge to Treevi/Bao House.',
+  },
+  {
+    at: 2,
+    actions: 'Ursus Beer Station crowd taps start rising from 9.',
+    impact: 'Queue starts growing, about 2 min every minute.',
+    decision: 'Crowd quest Ursus Beer Station → Aryo Gaming, waiting for ops approval. No new campaign.',
+  },
+  {
+    at: 5,
+    actions: 'Bar crowd taps 25. Add 2 demo fan taps a minute there.',
+    impact: 'Queue about 11 min and growing.',
+    decision: 'Promote Burgr Factory Merch drop to move people from the bar.',
+  },
+  { at: 10, actions: 'Bar crowd taps 49.', impact: 'Queue peaks at about 22 min.', decision: 'No new campaign.' },
+  { at: 18, actions: 'Demo fan taps stop: all 97 opted-in adults have tapped.', impact: 'Queue about 22 min.', decision: 'No new campaign.' },
+  { at: 25, actions: 'Bar crowd taps 50.', impact: 'Queue starts to ease.', decision: 'No new campaign.' },
+  { at: 30, actions: 'Bar crowd taps 41. Run ends.', impact: 'Queue about 18 min.', decision: 'None.' },
 ]
 
 const ids = mocks.campaigns.filter((c) => RUN_CAMPAIGNS.includes(`${c.partner_name} ${c.type}`)).map((c) => c.campaign_id)
@@ -25,25 +52,39 @@ const nights = [...new Set(mocks.history.map((h) => h.day))].sort().map((day) =>
 
 export default function RunScript({ clock, speed }: { clock: number; speed: number }) {
   const t = clock - SCENARIO.start_clock
-  const now = SCRIPT.reduce((current, [at], i) => (t >= at ? i : current), 0)
+  const now = SCRIPT.reduce((current, step, i) => (t >= step.at ? i : current), 0)
   return (
     <div className="space-y-4 text-left">
       <section className="rounded-2xl border border-edge bg-panel p-4">
         <h2 className="mb-2 font-semibold">Simulation script</h2>
-        <ol className="space-y-2 text-sm">
-          {SCRIPT.map(([at, text], i) => (
-            <li key={at} aria-current={i === now ? 'step' : undefined} className={`flex gap-3 rounded-lg p-2 ${i === now ? 'bg-hot/20' : 'text-white/70'}`}>
-              <span className="shrink-0 font-mono tabular-nums">
-                {formatClock(SCENARIO.start_clock + at)}
-                <span className="block text-xs text-white/50">{Math.round(at / (SIM_MIN_PER_SEC * speed))} s</span>
-              </span>
-              <span>{text}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-sm">
+            <thead className="text-left text-xs text-white/50">
+              <tr>
+                <th className="p-2">Time</th>
+                <th className="p-2">Actions</th>
+                <th className="p-2">Impact</th>
+                <th className="p-2">Expected decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SCRIPT.map((step, i) => (
+                <tr key={step.at} aria-current={i === now ? 'step' : undefined} className={`border-t border-edge align-top ${i === now ? 'bg-hot/20' : 'text-white/70'}`}>
+                  <td className="p-2 font-mono tabular-nums">
+                    {formatClock(SCENARIO.start_clock + step.at)}
+                    <span className="block text-xs text-white/50">{Math.round(step.at / (SIM_MIN_PER_SEC * speed))} s</span>
+                  </td>
+                  <td className="p-2">{step.actions}</td>
+                  <td className="p-2">{step.impact}</td>
+                  <td className="p-2">{step.decision}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className="mt-2 text-xs text-white/60">
-          All run long: each promoted campaign gets one demo fan tap a second. About half accept, walk over and tap the stand. Waits
-          are before quests.
+          A crowd tap stands for 5 people; two batches go out every real second. About half the demo fans offered something accept and tap
+          the stand. Queue figures are before quests. Fan tap counts are for 1×.
         </p>
       </section>
 

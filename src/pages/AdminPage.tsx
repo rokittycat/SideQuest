@@ -59,7 +59,7 @@ function Simulation() {
   }, [tabId])
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-4 p-6 text-center">
       <p className="font-display text-2xl">QUESTLINE · Admin</p>
       <p className="font-mono text-5xl font-bold tabular-nums">{formatClock(clock)}</p>
       <Timelapse clock={clock} speed={speed} />
