@@ -5,7 +5,8 @@ import { WALK, idx, type WalkGrid } from '@map/core/walkgrid.js'
 import type { Field } from '@map/core/heat.js'
 import { loadEditionFromDisk } from './testData'
 import { destinationOf } from './crowd'
-import { createRouter } from './routing'
+import { createRouter, walkMinutes } from './routing'
+import { blockedBy, footprintsAt, footprintsOf } from './footprints'
 
 const ed = loadEditionFromDisk('nibiru')
 const router = createRouter(ed)
@@ -62,5 +63,94 @@ describe('routeTo around a crowd', () => {
     const plain = open.routeTo(a, b)!
     const crowded = open.routeTo(a, b, f)!
     expect(meanDensity(crowded.path)).toBeLessThan(meanDensity(plain.path))
+  })
+})
+
+// Sample every segment every 0.25 m: each sample must be on a walkable cell, and inside an enclosure
+// only if the route starts or ends in that enclosure.
+function offGround(g: WalkGrid, path: [number, number][]): string | null {
+  const encOf = (p: [number, number]) => g.enclosure?.[idx(g, p[0], p[1])] ?? 0
+  const ok = new Set([0, encOf(path[0]), encOf(path[path.length - 1])])
+  for (let k = 1; k < path.length; k++) {
+    const [ax, ay] = path[k - 1], [bx, by] = path[k]
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.25))
+    for (let s = 0; s <= n; s++) {
+      const x = ax + ((bx - ax) * s) / n, y = ay + ((by - ay) * s) / n, i = idx(g, x, y)
+      if (i < 0 || g.cells[i] !== WALK) return `blocked at ${x.toFixed(1)},${y.toFixed(1)}`
+      if (!ok.has(g.enclosure?.[i] ?? 0)) return `through an enclosure at ${x.toFixed(1)},${y.toFixed(1)}`
+    }
+  }
+  return null
+}
+
+describe('route geometry, both editions', () => {
+  for (const name of ['nibiru', 'beach-please'] as const) {
+    const e = loadEditionFromDisk(name), rt = createRouter(e)
+    const ps = e.places.filter((_, k) => k % 12 === 0)
+    const routes = ps.flatMap((a) => ps.filter((b) => b !== a).map((b) => rt.routeTo(destinationOf(a), destinationOf(b))!)).filter(Boolean)
+
+    it(`${name}: every drawn segment stays on walkable ground and out of other enclosures`, () => {
+      expect(routes.length).toBeGreaterThan(100)
+      for (const r of routes) expect(offGround(rt.grid, r.path)).toBeNull()
+    })
+
+    it(`${name}: no leg crosses a closed stand, stage, bar or fence (exact footprints, gates allowed)`, () => {
+      const fp = footprintsOf(e)
+      expect(fp.polys.length).toBeGreaterThan(150)
+      const hits: string[] = []
+      for (const r of routes) {
+        const a = r.path[0], b = r.path[r.path.length - 1]
+        const own = new Set([...footprintsAt(fp, a), ...footprintsAt(fp, b)])
+        for (let k = 1; k < r.path.length; k++) { const h = blockedBy(fp, r.path[k - 1], r.path[k], own); if (h) hits.push(h) }
+      }
+      expect(hits).toEqual([])
+    })
+
+    it(`${name}: no grid staircase (at most 6 bends per 100 m)`, () => {
+      const bends = routes.reduce((s, r) => s + r.path.length - 2, 0), metres = routes.reduce((s, r) => s + r.metres, 0)
+      expect((100 * bends) / metres).toBeLessThanOrEqual(6)
+    })
+  }
+})
+
+describe('routeTo on open ground', () => {
+  const g: WalkGrid = { w: 60, h: 40, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(60 * 40).fill(WALK) }
+  const open = createRouter(ed, g)
+
+  it('is one straight line, from the exact start to the exact end', () => {
+    const r = open.routeTo([3.3, 3.1], [101.2, 41.7])!
+    expect(r.path).toEqual([[3.3, 3.1], [101.2, 41.7]])
+    expect(r.metres).toBeCloseTo(Math.hypot(97.9, 38.6), 5)
+  })
+
+  it('bends once around a wall, and never through it', () => {
+    const w: WalkGrid = { ...g, cells: g.cells.slice() }
+    for (let r = 0; r < 30; r++) w.cells[r * 60 + 30] = 2 // a wall at x = 60..62 m from y = 0 to 60 m
+    const r = createRouter(ed, w).routeTo([20, 20], [100, 20])!
+    expect(offGround(w, r.path)).toBeNull()
+    expect(r.path.length).toBeLessThanOrEqual(4)
+  })
+
+  it('does not cut back into a crowd the A* walked around', () => {
+    const f: Field = { w: 30, h: 20, cell: 4, x0: 0, y0: 0, mask: new Uint8Array(600).fill(1), values: new Float32Array(600) }
+    for (let r = 4; r <= 15; r++) for (let c = 13; c <= 16; c++) f.values[r * 30 + c] = 4
+    const a: [number, number] = [20, 40], b: [number, number] = [100, 40]
+    const r = open.routeTo(a, b, f)!
+    const dense = r.path.some(([x, y], k) => {
+      if (!k) return false
+      const [px, py] = r.path[k - 1]
+      for (let s = 0; s <= 40; s++) { const xx = px + ((x - px) * s) / 40, yy = py + ((y - py) * s) / 40; if (f.values[Math.floor(yy / 4) * 30 + Math.floor(xx / 4)] > 0) return true }
+      return false
+    })
+    expect(dense).toBe(false)
+  })
+})
+
+describe('walkMinutes', () => {
+  it('rounds to the nearest minute, at least 1', () => {
+    expect(walkMinutes(10)).toBe(1)
+    expect(walkMinutes(89)).toBe(1)
+    expect(walkMinutes(198)).toBe(3)
+    expect(walkMinutes(210)).toBe(4)
   })
 })

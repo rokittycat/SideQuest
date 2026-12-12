@@ -22,7 +22,7 @@ declare module '@map/core/data.js' {
   export function loadEdition(name: string): Promise<Edition>
 }
 declare module '@map/core/walkgrid.js' {
-  export interface WalkGrid { w: number; h: number; cell: number; x0: number; y0: number; cells: Uint8Array }
+  export interface WalkGrid { w: number; h: number; cell: number; x0: number; y0: number; cells: Uint8Array; enclosure?: Uint8Array }
   export const UNKNOWN: 0, WALK: 1, BLOCK: 2
   export function buildWalkGrid(ed: unknown, cell?: number): WalkGrid
   export function idx(g: WalkGrid, x: number, y: number): number

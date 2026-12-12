@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { useMapHandle } from './useMapHandle'
 import { position, usePosition } from './usePosition'
+import { walkMinutes } from './routing'
 
 export function MeDot() {
   const map = useMapHandle()
@@ -40,7 +41,7 @@ export function MeDot() {
 export function WalkCapsule() {
   const { walking, route, done } = usePosition()
   if (!walking || !route) return null
-  const min = Math.max(1, Math.ceil((route.metres - done) / 60))
+  const min = walkMinutes(route.metres - done)
   return (
     <div className="walk-capsule glass" role="status">
       <span>Walking · {min} min</span>

@@ -19,7 +19,7 @@ import { useCrowd, type Crowd } from '../map/useCrowd'
 import { Legend } from '../map/Legend'
 import { createRouter, type Route } from '../map/routing'
 import { destinationOf } from '../map/crowd'
-import { showRiver } from '../map/river'
+import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
 import { position, usePosition } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
@@ -177,11 +177,11 @@ function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => 
     if (!map) return
     showRiver(map, route)
     if (route) {
-      // Frame the route in the top half of the screen: the place sheet covers the bottom half.
+      // Frame the route between the legend (top) and the half-height place sheet (bottom half).
       const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
-      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
-      const side = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 40
-      map.fit([cx - side / 2, cy + side / 2 - 2 * side, cx + side / 2, cy + side / 2 + 20], 24)
+      const W = window.innerWidth, H = window.innerHeight
+      map.fit(routeFrame([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+        { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }
   }, [map, route])
   useEffect(() => { if (arrived && route) onArrive() }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps

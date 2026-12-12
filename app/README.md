@@ -51,7 +51,7 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
 
 - `src/app/`: shell, demo panel, emergency screen, edition loading.
 - `src/live/`: Live/Local mode, the festival clock.
-- `src/map/`: map view, crowd heat and statuses, routing and the river, your dot.
+- `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
 - `src/quests/`: the quest flow, card, capsule, hold-to-tap, Quests tab.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README). Do not edit; re-copy.
