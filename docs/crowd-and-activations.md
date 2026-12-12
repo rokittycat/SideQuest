@@ -35,21 +35,22 @@ Two kinds of quest carry this idea today.
 
 ### 4.1 Lifecycle
 
-The partner submits a brief. It is **pending** until ops approves it, then **live**.
+The partner submits a brief. It is **pending** until ops approves it, then **live**. The screens call a live campaign **active**. An active campaign that crowd control has switched on is **promoted (active)**.
 
 | Status | Meaning | Can it come back? |
 | --- | --- | --- |
 | Pending | Waiting for ops | |
-| Live | Enabled: launches when conditions are right | |
+| Active (`live`) | Approved and enabled | |
+| Promoted (active) | Active, and crowd control is using it now (4.2) | Yes, as crowding changes |
 | Paused | Switched off by the partner | Yes, the partner switches it on |
 | Closed | Limit reached, or ended by ops | No |
 | Rejected | Refused by ops | No |
 
 The limit is the campaign's cap, **50 to 1000 completed visits**. Accepting does not use it up; arriving does.
 
-### 4.2 When a live campaign is on screen
+### 4.2 When an active campaign is promoted
 
-A live campaign sends fans from a crowded place only while every condition holds:
+An active campaign is promoted, sending fans from a crowded place, only while every condition holds:
 
 | Condition | To switch on | To stay on |
 | --- | --- | --- |
@@ -61,7 +62,7 @@ A live campaign sends fans from a crowded place only while every condition holds
 | Walk from source to stand | 5 min or less | 5 min or less |
 | Emergency | none | none |
 
-When a condition fails, the quest is switched off and unanswered cards expire. The campaign stays live and switches on again by itself. The lower "stay on" thresholds stop it flickering.
+When a condition fails, the quest is switched off and unanswered cards expire. The campaign stays active and is promoted again by itself. The lower "stay on" thresholds stop it flickering.
 
 ### 4.3 Who is offered it
 
@@ -88,7 +89,7 @@ When a condition fails, the quest is switched off and unanswered cards expire. T
 - **Partner quests do not change the simulated crowd.** Queue relief and "minutes saved" come from crowd quests only.
 - **Only the hot bar reacts** to crowd quests in the simulation.
 - **Crowd numbers are scripted.** Taps are counted but do not change waits or fill.
-- **Demo campaigns start already live.**
+- **Demo campaigns start already active.**
 
 ## 7. Code
 

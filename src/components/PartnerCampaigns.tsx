@@ -4,14 +4,17 @@ import { partner, usePolled } from '../lib/partnerApi'
 import { DEMO_LABEL, INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { entityName } from '../lib/entities'
 
-// Ops side of partner quests: each one is approved once, then launches by itself when conditions are right.
+// Ops side of partner quests: each one is approved once, then is promoted by itself during crowd control.
 export default function PartnerCampaigns() {
   const [campaigns, refresh, failed] = usePolled(() => partner.opsCampaigns(), 2000)
   const [note, setNote] = useState('')
   const running = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live' || c.status === 'paused') ?? []
-  // Dozens can be switched on: list what needs a click or is on screen now, the rest on request.
+  const active = running.filter((c) => c.status === 'live')
+  const promoted = active.filter((c) => c.launched)
+  // Dozens can be active: list what needs a click or is promoted now, the rest on request.
   const [all, setAll] = useState(false)
-  const open = all ? running : running.filter((c) => c.status === 'pending' || c.launched)
+  const rank = (c: OpsCampaignView) => (c.status === 'pending' ? 0 : c.launched ? 1 : c.status === 'live' ? 2 : 3)
+  const open = (all ? [...running] : running.filter((c) => c.status === 'pending' || c.launched)).sort((a, b) => rank(a) - rank(b))
 
   const decide = async (c: OpsCampaignView, action: 'approve' | 'reject' | 'end') => {
     try {
@@ -25,14 +28,15 @@ export default function PartnerCampaigns() {
 
   return (
     <section aria-label="Partner quests" className="rounded-2xl border border-edge bg-panel p-4">
-      <h2 className="mb-3 font-semibold">Partner quests</h2>
+      <h2 className="font-semibold">Partner Quests</h2>
+      <p className="mb-3 text-xs text-white/60">{active.length} active · {promoted.length} promoted</p>
       {failed && <p className="text-sm text-warn">Partner service not reachable.</p>}
       {note && <p role="status" className="mb-2 text-sm text-warn">{note}</p>}
-      {open.length === 0 && <p className="text-sm text-white/50">None waiting or launched.</p>}
+      {open.length === 0 && <p className="text-sm text-white/50">None waiting or promoted.</p>}
       {running.some((c) => c.demo) && <p className="mb-2 text-xs text-warn">{DEMO_LABEL}</p>}
       {running.length > 0 && (
         <button onClick={() => setAll((v) => !v)} className="mb-2 min-h-11 text-sm text-sea underline">
-          {all ? 'Show launched only' : `Show all ${running.length}`}
+          {all ? 'Show promoted only' : `Show all ${running.length}`}
         </button>
       )}
       <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
