@@ -22,7 +22,7 @@ Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (ma
    - The simulator works on cohorts with walk times from the matrix (O(1) lookups), and the exit-flow map traces its routes by descent.
 5. **Cache.** Each edition's results carry a `key` (sha1 of `gridCheck` + code version + the points used). `walkgraph.py` recomputes an edition only when the key changes; a cache hit takes 0.05 s.
 6. **Outputs** (`algorithms/data/`):
-   - `zone-walk.json`: planner zones per edition, read by `sim/` and `engine/planner.ts`.
+   - `entity-walk.json`: planner entities per edition, read by `sim/` and `engine/planner.ts`.
    - `walk-matrix.json`: stages, gates, bars, toilets, first aid and the planner zones, per edition. `map/web/test/index.html` checks the JS A* against it.
    - `fields/<edition>.json + .bin.gz`: distance fields for the app (below).
 7. **Checks** (`prototypes/test_walk.py`, 6 tests, all pass):
