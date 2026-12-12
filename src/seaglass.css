@@ -35,4 +35,4 @@
   --map-square: #424553; --map-concrete: #33363f; --map-rail: #2e3038; --map-roof: #5b5e6b; --map-edge: #8a8ea0;
 }
 /* Free, Busy, Packed */
-.sea-light .sitemap, .sea-dark .sitemap { --color-ok: var(--st-free); --color-warn: var(--st-busy); --color-bad: var(--st-packed); }
+.sitemap.sea-light, .sea-dark .sitemap { --color-ok: var(--st-free); --color-warn: var(--st-busy); --color-bad: var(--st-packed); }

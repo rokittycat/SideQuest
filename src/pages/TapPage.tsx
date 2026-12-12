@@ -216,11 +216,11 @@ function TapGame() {
 
   return (
     // One screen, no scrolling: the map takes whatever height the other rows leave.
-    <main className="sea-light mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      <header className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-full bg-panel px-4 py-1">
+    <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
         <Link to="/profile" className="flex min-h-11 flex-col justify-center">
           <span className="font-display text-lg leading-none">QUESTLINE</span>
-          <span className="whitespace-nowrap font-mono text-[11px] text-white/60">
+          <span className="font-mono text-xs text-white/60">
             band {band_id.slice(0, 8)} · <span className="text-sea underline">profile</span>
           </span>
         </Link>
@@ -235,7 +235,7 @@ function TapGame() {
           />
         </label>
         <div className="text-right">
-          <HypeStars level={band?.hype_level ?? 0} className="text-xs" />
+          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
         </div>
       </header>
 
@@ -254,9 +254,9 @@ function TapGame() {
           onEntityTap={onEntityTap}
           rotate={TAP_ROTATION}
           labels={TAP_LABELS}
-          className="absolute inset-0 h-full w-full"
+          className="sea-light absolute inset-0 h-full w-full"
         />
-        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-white/70 ${SAFE_X}`}>
+        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-[#1c1824] ${SAFE_X}`}>
           {online ? (
             <>
               Tap an entity like you'd
@@ -264,14 +264,14 @@ function TapGame() {
               tap your wristband.
             </>
           ) : (
-            <span className="text-warn">
+            <span className="text-[#b45309]">
               Offline: taps saved
               <br />
               on this phone.
             </span>
           )}
         </p>
-        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-white/60">
+        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-[#6c6677]">
           <span className="text-lg leading-none" style={{ transform: `rotate(${TAP_ROTATION}deg)` }}>
             ↑
           </span>
