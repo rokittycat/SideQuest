@@ -56,7 +56,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   const [error, setError] = useState<string | null>(null)
   const [mission, setMission] = useState(false)
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // StrictMode mounts twice
 
   useEffect(() => { if (shouldAutoOpen()) setOnboardingOpen(true) }, [])
 
@@ -135,7 +135,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                 <motion.div key="link" className="onb-step" {...FADE}>
                   <BandArt state={step === 'linking' ? 'linking' : 'idle'} />
                   <h2 id="onb-title">Link your wristband</h2>
-                  <p className="onb-lead">Hold your NIBIRU wristband to the back of your phone. Your missions, perks and wristband credit follow it.</p>
+                  <p className="onb-lead">Hold your NIBIRU wristband to the back of your phone. Your missions and perks follow it.</p>
                   <div className="onb-actions">
                     <button className="btn primary block" onClick={tapBand} disabled={step === 'linking'}>
                       {step === 'linking' ? 'Hold still…' : 'Tap wristband'}
