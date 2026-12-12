@@ -7,7 +7,7 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
 1. **Result (simulated, held-out seeds, `11-simulation-results.md`).**
    - Tuned V2 cuts Beach, Please! bar queue time by **9.1%** on a nominal night, against the current rule's 8.3%.
    - It pays **30% less** in rewards (1,701 vs 2,431 lei) and makes **~5× fewer flag flips**; it has **zero density breaches** on every held-out night.
-   - Caveats. The edge over the current rule is modest on the real map, since two bars sit 0.1–0.3 min from the Main Stage crowd. The current rule wins when sensors are noisy (by flipping flags constantly). And most of the exit flow (68%) leaves by one gate (doc 03).
+   - Caveats. The edge over the current rule is modest on the real map, since two bars sit 0.1–0.3 min from the Main Stage crowd. The current rule wins when sensors are noisy (by flipping flags constantly). And the exit bottleneck is one gate (67% through Faleza) unless the unverified camping connector or Lidl gap is real (doc 03).
 2. **Peak wait does not drop.** It stays ~15 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
 3. **Physics first, ML later.** There's no historical tap data, so V2 uses a schedule-driven fluid queue with walk times from the real map, corrected online from taps (`pos` = service rate, queue-entrance reader = join rate).
 4. **Quest size is computed, not fixed.** Equalisation sizing plus an in-flight ledger. Two quest kinds:
@@ -46,7 +46,7 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
 ```bash
 python -I -X utf8 algorithms/prototypes/walkgraph.py       # matrices + app fields: 63 s, cached on gridCheck (0.3 s)
 python -I -X utf8 algorithms/prototypes/test_walk.py       # 6 checks, 49 s
-python -I -X utf8 algorithms/prototypes/flowmap.py         # exit flow (3 variants), 47 s
+python -I -X utf8 algorithms/prototypes/flowmap.py         # exit flow (4 variants), 55 s
 python -I -X utf8 algorithms/sim/tune.py 80 8              # random search, 6 scenarios, ~35 min
 python -I -X utf8 algorithms/sim/export_fixtures.py        # engine/tuned.ts + parity fixtures, 1 s
 python -I -X utf8 algorithms/sim/holdout.py 12             # held-out table, 57 s

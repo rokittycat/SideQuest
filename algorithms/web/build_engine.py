@@ -22,7 +22,7 @@ R, TUNED, SEEDS = H["results"], H["tuned"], H["seeds"]
 BP, NB = "beach-please", "nibiru"
 cur, v2 = R["current rule"], R["v2 tuned"]
 FLOW = json.loads((ALG / "data" / "flow-beach-please.json").read_text(encoding="utf8"))
-FLOW_UNV = json.loads((ALG / "data" / "flow-beach-please-unverified-open.json").read_text(encoding="utf8"))
+FLOW_UNV = json.loads((ALG / "data" / "flow-beach-please-lidl-gap-open.json").read_text(encoding="utf8"))
 
 
 def pct(x):
