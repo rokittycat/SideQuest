@@ -2,7 +2,7 @@
 
 ## Why
 
-The current `map/` (Gemini/Antigravity) looks vibe-coded, and its docs mix real data with invented facts (for example "true north-up" for a poster rotated about 25°, a "0.77 m RMS" fit, and stage dimensions with no source). The map has to be **accurate first**, because the crowd heatmaps and the walking navigation in `algorithms/` and `app/` run on the same coordinates. It also has to look good enough to present.
+The current `map/` (Gemini/Antigravity) looks vibe-coded, and its docs mix real data with unsourced or invented figures (a "0.77 m RMS" fit, stage dimensions and visitor numbers with no source). Note: the Beach, Please! poster *is* roughly north-up (its railway sits within a few degrees of the real one, which runs about 24° off vertical); the NIBIRU poster is the one rotated so the railway runs vertically. The map has to be **accurate first**, because the crowd heatmaps and the walking navigation in `algorithms/` and `app/` run on the same coordinates. It also has to look good enough to present.
 
 ## Goals
 
@@ -39,7 +39,7 @@ The current `map/` (Gemini/Antigravity) looks vibe-coded, and its docs mix real 
 ## Design
 
 - `map/data/src/`: inputs (official geometry, OSM extract, landmark pairs, the Beach, Please! overlay traced in poster pixels).
-- `map/tools/` (Python, standard library): builds `map/data/dist/<edition>.json`. That file holds the features in local metres plus WGS84, with places, categories, walkable and blocked areas, gates, and an `accuracy` block with residuals. Projection origin `43.964672 N, 28.643956 E`, the same as `algorithms/prototypes/walkgraph.py`.
+- `map/tools/` (Python, standard library): builds `map/data/built/<edition>.json`. That file holds the features in local metres plus WGS84, with places, categories, walkable and blocked areas, gates, and an `accuracy` block with residuals. Projection origin `43.964672 N, 28.643956 E`, the same as `algorithms/prototypes/walkgraph.py`.
 - `map/web/`: zero-build ES modules. `core/` (projection, data loading, walk grid and A*, heat), `render2d/`, `render3d/` (Three.js, pinned CDN version), and `editions/` (palette and type per edition). There is one page per edition, plus an inspector mode that lays the official poster under the vector data to check alignment by eye.
 - `map/docs/`: sources and accuracy (what was verified, how, residuals) and the data format. The old Gemini docs and code are deleted from the repo. A backup lives outside git at `../_backups/map-antigravity-2026-12-12/`.
 - `algorithms/prototypes/walkgraph.py` currently reads `map/data/nibiru-official-geojson.json`. That file is identical to `nibiru-data/venue-geometry.geojson`, so the reader is repointed to the new data layer and the duplicate removed.
