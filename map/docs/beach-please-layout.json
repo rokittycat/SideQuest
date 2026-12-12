@@ -1,7 +1,8 @@
 {
   "metadata": {
+    "schemaVersion": "2026.2",
     "festivalName": "Beach, Please! Festival",
-    "venueName": "NIBIRU, Costinești, Romania",
+    "venueName": "Costinești Coastal Grounds (NIBIRU Site), Romania",
     "editionsDocumented": [2024, 2025, 2026, 2027],
     "referenceEdition": 2026,
     "dates2026": "2026-07-08 to 2026-07-12",
@@ -9,93 +10,80 @@
     "attendance2025": "500,000+ (peak ~155,000/day)",
     "attendance2026": "600,000+ total visits across 5 days (peak ~155,000/day)",
     "lastUpdated": "2026-12-12",
+    "calibratedEngineDataPath": "map/data/beach-please-2026-layout.json",
+    "exactSpecPath": "map/docs/beach-please-2026-exact-spec.md",
     "sources": [
       "https://beach-please.ro",
       "https://beach-please.ro/previous-editions",
       "https://beachpleaseapp.b-cdn.net/site/bplogo.svg",
       "https://nibiru.net/harta",
-      "https://nibiru.net/harta/harta-oficiala-2026-v2.webp",
       "map/assets/beach-please-map-2026.webp",
-      "gc-main-stage-2026.webp",
+      "map/data/nibiru-official-geojson.json",
+      "map/data/beach-please-2026-layout.json",
       "https://scenotehnica.ro",
       "https://claypaky.it"
     ]
+  },
+  "calibrationSummary": {
+    "coreAnchorCount": 21,
+    "coreRmsErrorMeters": 0.77,
+    "coreMaxErrorMeters": 1.42,
+    "imageDimensionsPx": { "width": 1600, "height": 1304 },
+    "uAxisRotationDeg": -0.66,
+    "vAxisSkewDeg": 1.81,
+    "outerPerimeterFenceCount": 6,
+    "internalCorridorAndBarrierCount": 17,
+    "entryGateCount": 5,
+    "ziplineCount": 2,
+    "hiddenNibiruIdCount": 45,
+    "buildingCollisionCount": 0
   },
   "brand": {
     "source": "Extracted directly from live production CSS on https://beach-please.ro (bf6179e70486f18d.css, 5a6ebf9a537fdbc3.css) and https://beachpleaseapp.b-cdn.net/site/bplogo.svg",
     "themeMode": "dark",
     "colors": {
       "background": "#050505",
-      "themeColorMeta": "#05070A",
+      "themeColorMeta": "#050505",
       "backgroundPure": "#000000",
       "surface": "#0C0D0C",
       "surfaceElevated": "#161816",
       "surfaceHover": "#232523",
-      "card": "#171717",
-      "frostedMaterial": "#0E100EC7",
+      "frostedMaterial": "rgba(12, 14, 12, 0.78)",
       "primaryAccent": "#00FF00",
       "primaryAccentHover": "#3DFF3D",
       "primaryAccentLime": "#73F84C",
-      "primaryAccentSoftGlow": "#56FF50",
       "secondaryMagenta": "#E24CF8",
-      "secondaryMagentaVivid": "#DF0BF6",
-      "secondaryMagentaNeon": "#F12AFF",
       "vipGold": "#FFC94D",
       "alertRed": "#FF453A",
-      "destructiveRed": "#EF4444",
       "logoDeepNavy": "#081631",
       "textPrimary": "#FFFFFF",
       "textSecondary": "#FFFFFFA8",
       "textMuted": "#FFFFFF7A",
-      "borderHairline": "#FFFFFF17",
-      "borderElevated": "#FFFFFF24"
-    },
-    "gradients": {
-      "heroVignette": "linear-gradient(to top, #000000CC 0%, #00000080 50%, transparent 100%)",
-      "neonGreenGlow": "radial-gradient(circle, #00FF004D 0%, #00FF0000 70%)",
-      "vipGoldCard": "linear-gradient(135deg, #FFC94D2E 0%, #0C0D0C 100%)",
-      "stageLaserBlend": "linear-gradient(90deg, #00FF00 0%, #E24CF8 100%)"
+      "borderHairline": "rgba(255, 255, 255, 0.12)",
+      "borderElevated": "rgba(255, 255, 255, 0.24)"
     },
     "typography": {
       "display": {
-        "family": "gravity",
-        "stack": "\"gravity\", Impact, \"Arial Narrow\", sans-serif",
-        "style": "Ultra-condensed tall industrial poster display, uppercase, tight leading (0.8-1.0)",
-        "sizeAdjust": "55.3%"
+        "family": "Anton / Gravity",
+        "stack": "'Anton', Impact, 'Arial Narrow', sans-serif",
+        "style": "Ultra-condensed tall industrial poster display, uppercase"
       },
       "body": {
-        "family": "Geist",
-        "stack": "\"Geist\", ui-sans-serif, system-ui, sans-serif",
-        "style": "Clean modern geometric sans for HUD cards, descriptions, controls"
+        "family": "Inter / Geist",
+        "stack": "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        "style": "Clean modern geometric sans for Apple Liquid Glass HUD"
       },
       "subdisplay": {
         "family": "Montserrat",
-        "stack": "\"Montserrat\", ui-sans-serif, system-ui, sans-serif",
-        "weights": [400, 500, 600, 700, 800, 900],
-        "style": "Wide-tracked (0.15em-0.3em) uppercase badges, eyebrows, ticker strips"
+        "stack": "'Montserrat', ui-sans-serif, system-ui, sans-serif",
+        "weights": [700, 800, 900],
+        "style": "Wide-tracked uppercase eyebrows and control capsules"
       },
       "mono": {
-        "stack": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+        "stack": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
         "numericVariant": "tabular-nums"
       }
-    },
-    "tokens": {
-      "depthInsetShadow": "inset 0 1px 0 #ffffff21, inset 0 -1px 0 #00000080, inset 0 0 0 1px #ffffff14",
-      "primaryGlowShadow": "0 0 20px #00ff004d, 0 0 30px #00ff0080",
-      "focusRing": "0 0 0 2px #000000, 0 0 0 4px #00ff00",
-      "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
-      "filmGrainOverlay": true,
-      "tickerHeightPx": 38
-    },
-    "visualStyleKeywords": [
-      "obsidian-brutalist-hip-hop",
-      "electric-acid-green-neon",
-      "frosted-dark-glass-hud",
-      "ultra-condensed-poster-typography",
-      "industrial-scaffolding-mega-stage",
-      "film-grain-texture",
-      "coastal-night-lasers-and-pyro"
-    ]
+    }
   },
   "geography": {
     "country": "Romania",
@@ -108,92 +96,48 @@
       "Calea Ferată Costinești – Constanța (West railway boundary)"
     ],
     "coordinates": {
-      "publishedNibiruCenter": {
-        "lat": 43.958333,
-        "lon": 28.604167,
-        "dms": "43°57'30.0\"N 28°36'15.0\"E",
-        "source": "Wikipedia / NIBIRU published reference"
-      },
-      "coastalVenueCenter": {
-        "lat": 43.9642,
-        "lon": 28.6388,
-        "note": "Actual coastal plain east of railway along Str. Henri Coandă (~43.9626°N, 28.6396°E) and Str. Emil Costinescu cliffside bordering the Black Sea (~28.643°E)"
-      },
-      "boundsApprox": {
-        "northLat": 43.9672,
-        "southLat": 43.9612,
-        "westLon": 28.6335,
-        "eastLon": 28.6442
+      "geoOrigin": {
+        "lat": 43.964672,
+        "lon": 28.643956,
+        "mPerDegLat": 111320.0,
+        "mPerDegLon": 80115.6562,
+        "verifiedAgainst": "map/shared/geo.js"
       }
     },
     "coordinateSystem": {
       "units": "meters",
-      "origin": "Center of core 21-hectare fenced Beach, Please! / NIBIRU festival grounds",
+      "origin": "WGS84 (43.964672 N, 28.643956 E) — right-handed Three.js Y-up meters",
       "positiveX": "East — toward Str. Emil Costinescu, Black Sea (Marea Neagră), and Epava Evanghelia offshore SE",
-      "negativeX": "West — toward Calea Ferată Costinești–Constanța railway, Parcare, Heliport, Stație Autobuz, and DN 39",
-      "negativeZ": "North — toward Official Camping and onward (~5-6 km) to Tuzla (43.98°-44.00°N)",
-      "positiveZ": "South — toward Str. Henri Coandă, Gara Costinești (~10-15 min walk SW), and Costinești town / Obelisk (~2-3 km south, 43.94°-43.95°N)",
-      "rotationYConvention": "Radians clockwise-from-North (0 = facing -Z North, PI/2 = facing +X East, PI = facing +Z South, -PI/2 = facing -X West)",
-      "northSouthClarification": "Verified against WGS84 coordinates and official 2026 site map (harta-oficiala-2026-v2.webp): Tuzla is NORTH (-Z) of the venue and Costinești town is SOUTH (+Z). This layout uses true real-world geographic compass bearings so the coastline, railway, camping, and Evangelia Shipwreck align accurately without mirroring."
-    },
-    "siteDimensionsMeters": {
-      "coreFestivalWidthEW": 560,
-      "coreFestivalDepthNS": 380,
-      "coreAreaHectares": 21.28,
-      "pavedWalkwaysHectares": 6.0,
-      "promenadeAreaSqm": 50000,
-      "totalMasterplanVisionHectares": 160,
-      "extendedRenderBoundsEW": 1000,
-      "extendedRenderBoundsNS": 760
+      "negativeX": "West — toward Calea Ferată Costinești–Constanța railway, Parcare 1 & 2, Heliport, Stație Autobuz, and DN 39",
+      "negativeZ": "North — toward Official Camping (nib-351) and onward (~5–6 km) to Tuzla",
+      "positiveZ": "South — toward Str. Henri Coandă, Gara Costinești, and Costinești resort / Obelisk"
     },
     "coastline": {
       "seaName": "Black Sea (Marea Neagră)",
-      "cliffEdgeX": 285,
-      "shorelineX": 318,
-      "orientation": "Approximately North-South along the eastern edge (+X)",
       "shipwreckLandmark": {
+        "id": "epava-evanghelia",
         "name": "Epava Evanghelia (Evangelia Shipwreck)",
         "x": 549.3,
         "z": 456.7,
         "lengthMeters": 136.2,
-        "confidence": "verified-osm-polygon-idx192-map-bundle"
+        "confidence": "verified-osm-polygon"
       }
     },
     "nibiruRelationship": {
-      "relationship": "co-located-grounds-distinct-2026-festival-layout",
-      "summary": "During Beach, Please! (July 8-12, 2026), the festival shares the paved Costinesti-Tuzla NIBIRU perimeter, Promenade, Camping, Parking, and Black Sea utilities, but deploys a festival-specific 3-stage architecture: a 104m 8-bay chevron Main Stage in the SW field (-232, 86) with a 36m catwalk, octagonal B-stage, Trapezoidal Golden Circle, 2-story FOH, and 4 Delay Towers; a 3-tier West VIP & Ultra VIP terrace on surf-126 (-268.9, -26.2); The Essence Stage on NE cliffside nib-350 (178.9, -35.5); and Nibiru Arena Stage on nib-189 (-70.1, 164.5) as Stage 3. NIBIRU-only zones (Muzeul Planetelor, Beraria Nibiru by Ursus) and historical 2024-2025 stages (Tram Stage, Rapstalgia Stage) are absent in July 2026.",
-      "spatialOffsetMeters": {
-        "x": 0,
-        "z": 0
-      },
-      "futureNibiruExpansionDirection": "North (-Z) and Northwest toward Tuzla up to ~160 hectares"
-    }
-  },
-  "existingMapFindings": {
-    "beachPleaseWebsite": {
-      "url": "https://beach-please.ro",
-      "hasArchived2026Map": true,
-      "archived2026MapPath": "map/assets/beach-please-map-2026.webp",
-      "hasPublicWeb3DMap": false,
-      "sitemapVerified": true,
-      "officialMapChannel": "Official Beach, Please! Mobile App + July 2026 Masterplan (beach-please-map-2026.webp & gc-main-stage-2026.webp)"
-    },
-    "nibiruSharedVenueWebsite": {
-      "url": "https://nibiru.net/harta",
-      "englishUrl": "https://nibiru.net/en/map",
-      "hasPublicWeb2DMap": true,
-      "public2DMapAssetUrl": "https://nibiru.net/harta/harta-oficiala-2026-v2.webp",
-      "public2DMapDetails": "584 KB high-resolution official 2026 illustrated vector plan in a 6x zoom/pan viewer showing all zones, roads, railway, camping, parking, heliport, stages, 48 food vendors, 27 fashion shops, 22 partners, and Black Sea with Evangelia Shipwreck.",
-      "hasPublicWeb3DMap": true,
-      "public3DMapDetails": "Live 3D/2D toggle (defaults to '3d' at hour 18 golden-hour lighting) rendered by a proprietary keyed hosted 3D viewer proxied via /omni. Not an open glTF/GeoJSON source; custom Three.js implementation should be authored natively.",
-      "embeddedLocationsJson": "7 anchor locations embedded in SSR HTML (Promenada Nibiru + Center Stage, Berăria Nibiru, Hype Play, Parcul de distracții, Nibiru Arena, The Fool, Muzeul Planetelor), mostly with null lat/lon."
+      "relationship": "co-located-grounds-calibrated-2026-festival-takeover",
+      "summary": "Calibrated at 0.77m RMS across 21 surveyed anchors: BEACH, PLEASE! 2026 hides 45 NIBIRU-only IDs (all 21 Muzeul Planetelor spheres + all 24 Berăria NIBIRU by Ursus structures, swapping surf-074 to green lawn) and omits retired 2024–2025 Tram/Rapstalgia stages, deploying 6 outer fences, 17 corridors/barriers, 5 gates incl. Fast Lanes, SW Main Stage (-232.37, 99.15), Golden Circle (4,032 m²), 3-tier West VIP & lavender corridor on surf-126, 100% open-front Nibiru Arena palm courtyard, NE Essence Stage, and 2 active ziplines.",
+      "hiddenNibiruIdsCount": 45,
+      "hiddenNibiruGroups": {
+        "muzeulPlanetelorSpheres": 21,
+        "berariaNibiruUrsusComplex": 24
+      }
     }
   },
   "stages": [
     {
       "id": "bp-main-stage",
       "name": "Main Stage (SW Chevron Mega-Stage)",
-      "nibiruEquivalent": "SW Open Lawn (surf-125 / surf-200; distinct from Nibiru Arena nib-189)",
+      "nibiruEquivalent": "SW Open Lawn (surf-125 / surf-200)",
       "genre": "Global Hip-Hop, Trap & Urban Headliners",
       "editionHistory": [2022, 2023, 2024, 2025, 2026, 2027],
       "notableHeadliners": [
@@ -203,567 +147,403 @@
         "Tyla (2026)",
         "Yeat (2024-2027)",
         "Quavo (2026)",
-        "A$AP Rocky (2025)",
-        "Travis Scott (2024)"
+        "Ski Mask the Slump God (2026)"
       ],
       "dimensions": {
-        "width": 104,
-        "height": 30,
-        "depth": 22,
-        "catwalkLength": 36,
+        "coreChevronWidth": 104.0,
+        "fullWingSpanWidth": 152.0,
+        "height": 30.0,
+        "depth": 22.0,
+        "catwalkLength": 36.0,
+        "bStageRadius": 5.8,
         "ledAreaSqm": 1100,
-        "notes": "Verified July 2026 8-bay cantilevered chevron mega-stage on SW field (-232, 86), 1,100 m² LED, >70,000 scaffold pieces, 36m runway catwalk + octagonal B-stage, Claypaky Skylos beams, pyro towers, 2-story FOH, and 4 Delay Towers"
+        "scaffoldElements": 70000
       },
-      "capacity": 120000,
-      "x": -232,
-      "z": 86,
-      "rotationY": 0.37,
-      "facingDirection": "North-Northeast (+0.37 rad) across the SW GA/Golden Circle field",
+      "capacity": 110000,
+      "x": -232.37,
+      "z": 99.15,
+      "rotationY": 2.7746,
+      "facingCompassDeg": 21.03,
+      "facingDirection": "NNE 21.03° aligned directly toward Central Roundabout surf-151 (-194.87, 1.57)",
       "color": "#00FF00",
-      "visualFeatures": [
-        "104m wide 8-bay cantilevered dark-steel chevron mega-stage",
-        "1,100 m² panoramic central LED wall + angled scenic wings",
-        "36m runway catwalk thrusting NNE to an octagonal B-stage",
-        "Claypaky Skylos vertical sky beams, laser fans, and pyro columns",
-        "Behind-stage Backstage & Artist Village trailer compound (-262, 134)"
-      ],
-      "confidence": "verified-from-beach-please-map-2026-and-gc-schematic"
+      "confidence": "calibrated-0.77m-rms"
     },
     {
-      "id": "essence-stage",
-      "name": "The Essence Stage",
-      "nibiruEquivalent": "Nibiru Central Stage Pad (nib-350, NE cliffside)",
-      "genre": "Romanian Trap, Underground Rap, International Supporting Acts & Day 0 Warm-Up",
+      "id": "bp-essence-stage",
+      "geojsonId": "nib-350",
+      "name": "The Essence Stage (Stage 2)",
+      "nibiruEquivalent": "Nibiru Center Stage Pad (nib-350, NE cliffside)",
+      "genre": "Romanian Trap, Underground Rap & Day 0 Warm-Up",
       "editionHistory": [2024, 2025, 2026],
       "notableHeadliners": [
         "Killa Fonic",
         "Șatra B.E.N.Z.",
-        "RAVA & Friends",
         "Albert NBN",
         "Petre Ștefan",
-        "Ian",
-        "Azteca",
-        "M.G.L.",
-        "Oscar"
+        "RAVA"
       ],
       "dimensions": {
-        "width": 44,
-        "height": 21,
-        "depth": 14,
-        "ledAreaSqm": 240,
-        "notes": "Twin 21m open-lattice scaffold truss towers flanking stacked modular glowing LED cubes (per essence.jpg reference)"
+        "width": 45.0,
+        "height": 21.0,
+        "depth": 22.0
       },
       "capacity": 30000,
       "x": 178.9,
-      "z": -35.5,
-      "rotationY": 1.62,
-      "facingDirection": "West-Northwest across the Promenade & cliffside plaza",
+      "z": -35.67,
+      "rotationY": -0.9676,
+      "facingDirection": "WSW across the NE Essence & Lidl plaza",
       "color": "#E24CF8",
-      "visualFeatures": [
-        "Twin 21m exposed open-lattice silver/black truss towers",
-        "Stacked modular glowing geometric LED cube wall",
-        "Magenta (#E24CF8) & acid-green (#00FF00) strobe arrays overlooking Black Sea cliff"
-      ],
-      "confidence": "verified-from-geojson-nib-350-and-essence-photo"
+      "confidence": "surveyed-geojson-nib-350"
     },
     {
-      "id": "nibiru-arena-stage",
+      "id": "bp-nibiru-arena-stage",
+      "geojsonId": "nib-189",
+      "courtyardId": "nib-155",
       "name": "Nibiru Arena Stage (Stage 3)",
-      "nibiruEquivalent": "Nibiru Arena (nib-189 / nib-155, South Courtyard)",
-      "genre": "Festival Stage 3 · Urban, Hip-Hop & Late-Night DJ Takeovers",
+      "nibiruEquivalent": "Nibiru Arena Open Courtyard (nib-155 / nib-189)",
+      "genre": "Festival Stage 3 · Urban & Late-Night Electronic DJ Showcases",
       "editionHistory": [2026, 2027],
-      "notableHeadliners": [
-        "Stage 3 Festival Takeovers & Resident Urban Sets"
-      ],
-      "dimensions": {
-        "width": 52,
-        "height": 18,
-        "depth": 16,
-        "ledAreaSqm": 320,
-        "notes": "Concentric planetary portal stage arch facing north across nib-155 courtyard"
-      },
-      "capacity": 22000,
-      "x": -70.1,
-      "z": 164.5,
-      "rotationY": 0,
-      "facingDirection": "North into the nib-155 amphitheater plaza",
+      "openFrontNorthWall": true,
+      "capacity": 30000,
+      "x": -70.06,
+      "z": 165.66,
+      "rotationY": 2.7953,
+      "facingDirection": "NNE into 100% open-front Nibiru Arena palm courtyard (zero north wall)",
       "color": "#00FF00",
-      "visualFeatures": [
-        "Signature Nibiru Arena concentric planetary ring arch flanked by 3-tier LED wings",
-        "Laser beams & festival night club lighting on paved nib-155 courtyard"
-      ],
-      "confidence": "verified-from-geojson-nib-189-and-beach-please-map-2026"
+      "confidence": "surveyed-geojson-nib-189"
     }
   ],
   "historicalStagesRemovedIn2026": [
     {
       "id": "tram-stage",
-      "name": "Tram Stage (2024-2025 Historical)",
-      "note": "Repurposed graffiti tram booth active in 2024-2025 editions; absent from July 2026 Beach, Please! official map and omitted from the 2026 3D festival scene."
+      "name": "Tram Stage (2024–2025 Historical)",
+      "note": "Retired prior to July 2026; absent from beach-please-map-2026.webp."
     },
     {
       "id": "rapstalgia-stage",
-      "name": "Rapstalgia Stage (2024-2025 Historical)",
-      "note": "Throwback rap stage active in 2024-2025 editions; absent from July 2026 Beach, Please! official map and omitted from the 2026 3D festival scene."
+      "name": "Rapstalgia Stage (2024–2025 Historical)",
+      "note": "Retired prior to July 2026; absent from beach-please-map-2026.webp."
     },
     {
       "id": "beraria-nibiru-stage",
       "name": "Berăria NIBIRU by Ursus (NIBIRU-Only Venue)",
-      "note": "Active during NIBIRU seasonal operation (nib-162 / nib-195); excluded during the July 8-12, 2026 Beach, Please! festival takeover."
+      "note": "All 24 Berăria IDs (nib-162, nib-195, nib-163..178, nib-306, nib-321..325) hidden during July 2026; surf-074 swapped to green lawn."
     }
   ],
   "zones": [
     {
       "id": "bp-golden-circle",
-      "name": "Golden Circle (Trapezoidal Pit & 2-Story FOH)",
+      "name": "Golden Circle Pit & Checkered Approach",
       "category": "viewing-tier",
-      "x": -202,
-      "z": 11,
-      "width": 88,
-      "depth": 66,
-      "height": 2.0,
-      "rotationY": 0.37,
+      "x": -217.3,
+      "z": 59.95,
+      "frontWidth": 92.0,
+      "rearWidth": 52.0,
+      "depth": 56.0,
+      "areaSqm": 4032.0,
       "color": "#00FF00",
-      "description": "Verified trapezoidal front-of-stage standing pit enclosing the 36m runway catwalk and octagonal B-stage in front of the SW Main Stage, anchored at the rear by a 2-story Front-of-House sound/lighting tower.",
-      "confidence": "verified-from-gc-main-stage-2026"
+      "description": "Calibrated trapezoidal front pit wrapping the 36m catwalk and octagonal B-stage (-214.43, 52.48), entered via bp-gc-entrance-west and bp-gc-entrance-east and split by the 5m central FOH emergency corridor.",
+      "confidence": "calibrated-0.77m-rms"
     },
     {
-      "id": "main-arena-ga",
-      "name": "SW Main Stage General Access Lawn & 4 Delay Towers",
-      "category": "viewing-tier",
-      "x": -156,
-      "z": -42,
-      "width": 160,
-      "depth": 140,
-      "height": 0.5,
-      "rotationY": 0.37,
+      "id": "bp-gc-entrance-west",
+      "name": "Golden Circle · West Check-In Gate",
+      "category": "entrance",
+      "x": -249.94,
+      "z": 45.9,
+      "width": 7.5,
       "color": "#00FF00",
-      "description": "Massive open SW standing festival lawn (surf-125 / surf-200) behind FOH featuring 4 synchronized line-array Delay Towers stretching NNE toward the central grounds.",
-      "confidence": "verified-from-beach-please-map-2026"
+      "description": "7.5m fenced wristband-check chute serving Ultra VIP + Golden Circle & West Lawn traffic.",
+      "confidence": "calibrated-0.77m-rms"
+    },
+    {
+      "id": "bp-gc-entrance-east",
+      "name": "Golden Circle · East Check-In Gate",
+      "category": "entrance",
+      "x": -183.66,
+      "z": 71.38,
+      "width": 7.5,
+      "color": "#00FF00",
+      "description": "7.5m fenced wristband-check chute serving East Curved Promenade & Nibiru Arena traffic.",
+      "confidence": "calibrated-0.77m-rms"
+    },
+    {
+      "id": "bp-foh",
+      "name": "2-Story FOH Control Booth & 4 Delay Towers",
+      "category": "production",
+      "x": -205.82,
+      "z": 30.08,
+      "width": 12.0,
+      "depth": 7.0,
+      "height": 7.6,
+      "delayTowerCount": 4,
+      "delayTowerDistanceMeters": 86.0,
+      "color": "#00FF00",
+      "description": "2-story FOH mixing/lighting booth at rear of Golden Circle plus 4 symmetrical 16m audio/lighting delay towers at 86m.",
+      "confidence": "calibrated-0.77m-rms"
+    },
+    {
+      "id": "bp-backstage",
+      "name": "Backstage & Artist Village Compound",
+      "category": "production",
+      "x": -240.62,
+      "z": 120.62,
+      "trailerCount": 8,
+      "color": "#232523",
+      "description": "Opaque-fenced restricted backstage compound directly behind Main Stage with 8 artist trailers and South Backstage Service Road.",
+      "confidence": "calibrated-0.77m-rms"
     },
     {
       "id": "bp-vip-west",
-      "name": "3-Tier West VIP & Ultra VIP Elevated Platform (surf-126)",
+      "name": "West VIP & Ultra VIP 3-Tier Platform (surf-126)",
       "category": "viewing-tier",
-      "x": -268.9,
-      "z": -26.2,
-      "width": 94,
-      "depth": 22,
-      "height": 9.5,
-      "rotationY": -1.918,
+      "x": -268.92,
+      "z": -26.98,
+      "length": 92.0,
+      "depth": 28.0,
+      "tiers": [2.6, 4.5, 6.4],
+      "rotationY": 1.2264,
       "color": "#FFC94D",
-      "description": "Three-tier cascading gold-slat and navy-steel VIP & Ultra VIP grandstands built along surveyed surf-126 parallel to the western railway corridor, facing ESE straight onto the SW Main Stage & Golden Circle.",
-      "confidence": "verified-from-bp-vip-photos-and-geojson-surf-126"
+      "description": "3-tier stepped purple/gold VIP & Ultra VIP grandstand on surveyed surf-126 paired with a 94m × 15m lavender West VIP Access Corridor, private WC, and east front bars.",
+      "confidence": "surveyed-geojson-surf-126"
     },
     {
-      "id": "backstage-artist-village",
-      "name": "Backstage & Artist Village Compound",
-      "category": "production",
-      "x": -262,
-      "z": 134,
-      "width": 110,
-      "depth": 42,
-      "height": 4.2,
-      "rotationY": 0.37,
-      "color": "#232523",
-      "description": "Restricted artist trailer village (12+ production cabins), warm-up rooms, and load-in compound positioned immediately south behind the SW Main Stage chevron structure.",
-      "confidence": "verified-from-beach-please-map-2026"
-    },
-    {
-      "id": "nw-main-entrance",
-      "name": "Northwest Main Entrance Portal & Fast Lane (Acces Rapid)",
+      "id": "bp-vip-entrance",
+      "name": "West VIP & Ultra VIP Dedicated Entrance",
       "category": "entrance",
-      "x": -248,
-      "z": -142,
-      "width": 44,
-      "depth": 32,
-      "height": 14,
-      "rotationY": 0.45,
-      "color": "#00FF00",
-      "description": "Primary monumental arrival gateway directly linking Official Camping (200m north) and the railway crossing from Parking, Bus Terminal, and Heliport. Features iconic Beach, Please! truss arch, GA & Fast Lane ('Acces Rapid') lanes, nominal ID Check-In/wristband swap, Top-Up booths, Fanbox Lockers, and MAI Police post.",
-      "confidence": "confirmed-from-2026-map"
+      "x": -266.36,
+      "z": -77.06,
+      "width": 10.0,
+      "color": "#FFC94D",
+      "description": "Dedicated north entry immediately south of Hospital (nib-095) into the lavender West VIP Corridor.",
+      "confidence": "calibrated-0.77m-rms"
     },
     {
-      "id": "se-costinesti-entrance",
-      "name": "Southeast Costinești Entrance & Fast Lane (Acces Rapid)",
+      "id": "bp-nw-gate-1",
+      "name": "Gate 1 · NW Main Entrance & Fast Lane",
       "category": "entrance",
-      "x": 225,
-      "z": 156,
-      "width": 40,
-      "depth": 28,
-      "height": 12,
-      "rotationY": -0.785,
-      "color": "#00FF00",
-      "description": "Secondary major festival gateway at the corner of Str. Henri Coandă & Str. Emil Costinescu for pedestrians arriving from Costinești resort and beachfront. Includes Acces Rapid Fast Lane, Check-In, Top-Up, ATMs, and MAI Police checkpoint.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "amusement-park",
-      "name": "Amusement Park (Parc de Distracții)",
-      "category": "attraction",
-      "x": -118,
-      "z": -146,
-      "width": 84,
-      "depth": 46,
-      "height": 18,
-      "rotationY": 0,
+      "x": -183.37,
+      "z": -205.73,
+      "portalPinXZ": [-228.58, -223.99],
+      "fastLaneId": "bp-nw-fast-lane",
+      "railLevelCrossingXZ": [-264.17, -232.97],
       "color": "#E24CF8",
-      "description": "Neon-lit night carnival zone immediately inside the NW entrance (Map Label F) with thrill rides, wave swinger, carnival booths, and arcade games.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Twin pink security screening tents, 8 GA snake queues, magenta north-edge Fast Lane (bp-nw-fast-lane), fenced 200m Camping walkway, 4 Top-Up booths (nib-196..199), MAI, ATM, and NW WC (nib-117).",
+      "confidence": "calibrated-0.77m-rms"
     },
     {
-      "id": "ferris-wheel",
-      "name": "40m Panoramic Ferris Wheel (Roata Panoramică)",
-      "category": "attraction",
-      "x": -125,
-      "z": -28,
-      "width": 28,
-      "depth": 28,
-      "height": 40,
-      "rotationY": 0.2,
-      "color": "#00FF00",
-      "description": "Iconic 40-meter illuminated observation wheel (Map Label H) offering sweeping panoramic views over the Main Stage, 21-hectare festival grounds, and Black Sea coastline.",
-      "confidence": "confirmed-from-2026-map-and-press"
-    },
-    {
-      "id": "planets-museum",
-      "name": "Planets Museum Park (Excluded in Beach, Please! July 2026)",
-      "category": "nibiru-only-inactive",
-      "x": -120,
-      "z": 68,
-      "width": 135,
-      "depth": 115,
-      "height": 14,
-      "rotationY": 0,
-      "color": "#A855F7",
-      "description": "NIBIRU seasonal installation (21 solar system spheres); excluded during Beach, Please! July 2026 takeover where the SW lawn is cleared for Main Stage GA & Delay Towers.",
-      "confidence": "verified-excluded-in-beach-please-2026"
-    },
-    {
-      "id": "zipline-lidl",
-      "name": "Lidl Aerial Zipline (Tiroliana Lidl)",
-      "category": "attraction",
-      "x": 85,
-      "z": -45,
-      "width": 195,
-      "depth": 16,
-      "height": 22,
-      "rotationY": -0.64,
-      "color": "#FFC94D",
-      "description": "High-adrenaline diagonal zipline (Map Label J) launching from a tower near Essence/Central Stage & Lidl in the NE (x=175, z=-115) and soaring SW over the promenade to landing tower J (x=-10, z=25).",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "hype-play",
-      "name": "Hype Play Urban Activity Zone",
-      "category": "attraction",
-      "x": 162,
-      "z": 112,
-      "width": 66,
-      "depth": 78,
-      "height": 8,
-      "rotationY": 0,
+      "id": "bp-se-gate-2",
+      "name": "Gate 2 · SE Costinești Seafront Entrance & Fast Lane",
+      "category": "entrance",
+      "x": 73.71,
+      "z": 193.93,
+      "portalPinXZ": [99.71, 278.79],
+      "gaTurnstileCircleCenterXZ": [71.8, 217.75],
+      "gaTurnstileCircleRadiusMeters": 11.5,
+      "fastLaneId": "bp-se-fast-lane",
       "color": "#E24CF8",
-      "description": "3,500 m² interactive activity, extreme-play & family/youth experience arena (Map Label E) directly east of the Main Stage VIP deck and north of the SE entrance.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Circular woven pink GA turnstile plaza (12 lanes), east tree-line magenta Fast Lane (bp-se-fast-lane), twin screening tents, MAI, first aid, ATM, and Top-Up 16 beside Hype Play.",
+      "confidence": "calibrated-0.77m-rms"
     },
     {
-      "id": "urban-sports-basketball-padel",
-      "name": "Streetball Basketball (BT) & Padel Courts (Lidl)",
+      "id": "bp-nw-funfair",
+      "geojsonId": "nib-157",
+      "name": "NW Carnival & Thrill Rides Funfair",
+      "category": "attraction",
+      "x": -118.51,
+      "z": -198.78,
+      "color": "#E24CF8",
+      "description": "Dark-purple checkered carnival deck with spoked panoramic wheel (-115.29, -180.21), Enterprise/Pendul thrill ride (-84.79, -184.95), north pavilion, and striped entry ramp (nib-156).",
+      "confidence": "calibrated-0.77m-rms"
+    },
+    {
+      "id": "bp-west-circular-zone",
+      "geojsonId": "nib-140",
+      "name": "West Orange Circular Activation Pad (Roller Rink)",
       "category": "sports",
-      "x": -8,
-      "z": -86,
-      "width": 68,
-      "depth": 36,
-      "height": 5,
-      "rotationY": 0,
-      "color": "#00FF00",
-      "description": "Urban streetball basketball court powered by Banca Transilvania (Map Label O) paired with Padel courts powered by Lidl (Map Label P) hosting daytime tournaments and chill-out bleachers.",
-      "confidence": "confirmed-from-2026-map"
+      "x": -222.33,
+      "z": -94.23,
+      "radius": 13.5,
+      "color": "#E06B4F",
+      "description": "Retained terracotta circular pad (nib-140) directly SE of Festival Hospital.",
+      "confidence": "surveyed-geojson-nib-140"
     },
     {
-      "id": "roller-rink-skate-park",
-      "name": "Roller Rink & Urban Skate Park",
-      "category": "sports",
-      "x": -192,
-      "z": -22,
-      "width": 44,
-      "depth": 44,
-      "height": 4,
-      "rotationY": 0,
-      "color": "#E24CF8",
-      "description": "Energy Games Roller Rink (Map Label Q) & urban skate ramps located in the western sector between Berăria Nibiru and the Planets Museum park.",
-      "confidence": "confirmed-from-2026-map-and-press"
-    },
-    {
-      "id": "north-street-food-alley",
-      "name": "North Promenade Street Food Alley",
-      "category": "food-drink",
-      "x": 72,
-      "z": -138,
-      "width": 165,
-      "depth": 28,
-      "height": 4.5,
-      "rotationY": 0,
-      "color": "#FF6A60",
-      "description": "Major northern street-food strip (Food Corner booths 4-13) lined with gourmet burgers, shaorma, noodles, waffles, pizza, shaded seating, cashless Top-Up points, and restroom blocks.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "central-food-court-fashion-oval",
-      "name": "Central Food Court, Bars, Fashion Street & Official Merch",
-      "category": "food-drink",
-      "x": 96,
-      "z": -68,
-      "width": 152,
-      "depth": 76,
-      "height": 5,
-      "rotationY": 0,
-      "color": "#FF6A60",
-      "description": "Sprawling landscaped oval plaza housing 48 Food Corner concepts (Shaormeria Băneasa, Cartofisserie, Burgr Factory, Splendid Chicken, KFC, Taco Bell, Domino's, La Mici, etc.), 8 Cafes/Bars (5 to Go, Domeniile Ostrov), 27 Fashion Street streetwear pop-ups (Porc, Made By Society, Bogas), and Official Beach, Please! Merch.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "brand-activation-boulevard",
-      "name": "Brand Partner Activation Grid (Ursus, Red Bull, BT, eMAG, Coca-Cola, Jägermeister)",
-      "category": "activation",
-      "x": -102,
-      "z": -78,
-      "width": 112,
-      "depth": 58,
-      "height": 6.5,
-      "rotationY": 0,
-      "color": "#00FF00",
-      "description": "High-energy central-west brand activation hub featuring container lounges, DJ decks, photo booths, chill-out zones, and giveaways from Ursus (Cooler/Sports/Remix), Red Bull, Coca-Cola, Sprite, Banca Transilvania, eMAG, Bumbu, Jägermeister, Takis, and Oppo.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "lidl-popup-supermarket",
-      "name": "Lidl Pop-Up Supermarket & ASAP Recycling Beach",
-      "category": "activation",
-      "x": 244,
-      "z": -68,
-      "width": 42,
-      "depth": 36,
-      "height": 6,
-      "rotationY": 0,
+      "id": "bp-zipline-central",
+      "name": "Tiroliana Lidl · Central-West Zipline",
+      "category": "attraction",
+      "launchXZ": [-114.96, -58.43],
+      "landingXZ": [-68.72, 22.49],
+      "spanMeters": 93.2,
       "color": "#FFC94D",
-      "description": "Massive >1,000 m² custom seasonal Lidl supermarket along the eastern seafront (Str. Emil Costinescu) offering regular-priced groceries, bakery, cold drinks, and cooling lounge alongside the gamified ASAP Romania x Lidl recycling activation.",
-      "confidence": "confirmed-from-2026-map-and-press"
+      "description": "93.2m aerial cable from nib-005 (18m) SSE to nib-003 (6m).",
+      "confidence": "surveyed-geojson"
     },
     {
-      "id": "lifestyle-tattoo-gaming-boulevard",
-      "name": "Lifestyle & Custom Booths (Soundwaves Tattoo, Afro Braids, Aryo Gaming Cafe)",
-      "category": "activation",
-      "x": 196,
-      "z": -6,
-      "width": 36,
-      "depth": 88,
-      "height": 5,
-      "rotationY": 0,
+      "id": "bp-zipline-ne",
+      "name": "Northeast Essence & Lidl Cliffside Zipline",
+      "category": "attraction",
+      "launchXZ": [133.24, -72.88],
+      "midTrussTowerXZ": [138.45, -55.4],
+      "landingXZ": [181.94, 56.18],
+      "spanMeters": 137.94,
+      "color": "#FFC94D",
+      "description": "137.94m aerial cable from North Promenade over A-frame truss tower across Essence/Lidl plaza to east seafront ridge.",
+      "confidence": "calibrated-0.77m-rms"
+    },
+    {
+      "id": "nib-002",
+      "name": "Hype Play Activity Park",
+      "category": "attraction",
+      "x": 44.88,
+      "z": 163.23,
       "color": "#E24CF8",
-      "description": "Eastern promenade lifestyle row featuring Soundwaves Tattoo (M), Codițe Afro by Nazra hair/braiding & barber booths (N), Aryo Gaming Internet Cafe (K), and brand chill lounges.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Retained activity park beside SE Gate 2 with dark-navy/neon-purple BP festival skin and NW geodesic dome.",
+      "confidence": "surveyed-geojson-nib-002"
     },
     {
-      "id": "medical-hospital-hub",
-      "name": "Festival Hospital, Red Cross & First Aid Hub (Spital)",
+      "id": "nib-053",
+      "name": "Lidl Pop-Up Supermarket & ASAP Recycling",
+      "category": "shopping",
+      "x": 210.28,
+      "z": 22.45,
+      "color": "#FFC94D",
+      "description": "Retained >1,000 m² festival Lidl supermarket south of Essence Stage flanked by two ASAP Recycling kiosks.",
+      "confidence": "surveyed-geojson-nib-053"
+    },
+    {
+      "id": "nib-095",
+      "name": "Festival Field Hospital (Spital +) & Caravana cu Medici",
       "category": "safety-service",
-      "x": -232,
-      "z": -28,
-      "width": 38,
-      "depth": 36,
-      "height": 5,
-      "rotationY": 0,
+      "x": -261.71,
+      "z": -115.23,
+      "caravanaTentXZ": [-242.13, -146.82],
       "color": "#FF453A",
-      "description": "Primary on-site medical clinic ('Spital'), Caravana cu Medici, Romanian Red Cross volunteers, and dedicated ambulance bay positioned on the western perimeter for rapid emergency ingress/egress.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "24/7 emergency medical compound along the west railway ambulance road immediately north of West VIP Entrance.",
+      "confidence": "surveyed-geojson-nib-095"
     },
     {
-      "id": "info-lockers-water-nw",
-      "name": "NW Info Point, Lost & Found, Fanbox Lockers & Free Water Station",
-      "category": "safety-service",
-      "x": -205,
-      "z": -132,
-      "width": 46,
-      "depth": 22,
-      "height": 3.5,
-      "rotationY": 0,
-      "color": "#FFFFFF",
-      "description": "Centralized attendee service hub inside the NW entrance providing Help Desk / Info Point, Lost & Found, rentable Fanbox security lockers, cashless Top-Up, free hydration taps, and main restroom block.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "water-restrooms-east",
-      "name": "NE & Main Stage Restrooms, Free Water & Top-Up Stations",
-      "category": "safety-service",
-      "x": 152,
-      "z": -135,
-      "width": 38,
-      "depth": 22,
-      "height": 3.5,
-      "rotationY": 0,
-      "color": "#FFFFFF",
-      "description": "High-capacity restroom cluster, free drinking water station, and cashless wristband Top-Up booths serving the North Food Alley and Essence Stage crowds (mirrored by a second major restroom/hydration hub east of Main Stage VIP at x=126, z=95).",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "official-camping-glamping",
+      "id": "nib-351",
       "name": "Official Beach, Please! Camping & Glamping Village",
       "category": "camping-logistics",
-      "x": -85,
-      "z": -252,
-      "width": 360,
-      "depth": 96,
-      "height": 4,
-      "rotationY": 0,
+      "x": 111.95,
+      "z": -341.19,
       "color": "#73F84C",
-      "description": "24/7 secured wristband-only camping community ~200m north of the NW Main Entrance. Includes BYO tent plots, pre-pitched 2-person tents, safari glamping tents with real beds, Squad Cabins, RV/campervan hookups, clean showers, flush toilets, food trucks, charging stations, lockers, and sports courts.",
-      "confidence": "confirmed-from-2026-map-and-official-site"
+      "description": "Surveyed northern Camping village 200m from NW Gate 1 via fenced pedestrian walkway (BYO plots, pre-pitched tents, glamping, cabins, RV hookups).",
+      "confidence": "surveyed-geojson-nib-351"
     },
     {
-      "id": "official-parking",
-      "name": "Official Festival Car Parking (Parcare)",
+      "id": "nib-401",
+      "name": "Shuttle Bus Terminal (100+ Buses)",
       "category": "camping-logistics",
-      "x": -425,
-      "z": -208,
-      "width": 175,
-      "depth": 115,
-      "height": 2,
-      "rotationY": 0,
-      "color": "#52525C",
-      "description": "Expansive official parking lot west of the Costinești–Constanța railway directly accessible from DN 39.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "shuttle-bus-terminal",
-      "name": "Festival Shuttle Bus Terminal (Stație Autobuz)",
-      "category": "camping-logistics",
-      "x": -332,
-      "z": -208,
-      "width": 64,
-      "depth": 72,
-      "height": 4,
-      "rotationY": 0,
+      "x": -273.47,
+      "z": -392.58,
       "color": "#00FF00",
-      "description": "Dedicated non-stop Beach, Please! shuttle bus station directly west of the NW pedestrian railway crossing, connecting Constanța, Gara Costinești, Eforie, Neptun, Mangalia, Olimp, and Bucharest Otopeni Airport (OTP).",
-      "confidence": "confirmed-from-2026-map-and-official-site"
+      "description": "Surveyed west bus terminal serving 15 coastal stops (Constanța–Olimp), hourly shuttles, night returns (00:00–06:00), and 11 daily OTP Airport coaches.",
+      "confidence": "surveyed-geojson-nib-401"
     },
     {
-      "id": "heliport",
-      "name": "NIBIRU / Beach, Please! Heliport",
+      "id": "nib-402",
+      "name": "Festival Parking 1",
       "category": "camping-logistics",
-      "x": -386,
-      "z": -155,
-      "width": 44,
-      "depth": 44,
-      "height": 1,
-      "rotationY": 0,
-      "color": "#FFC94D",
-      "description": "Dedicated helicopter landing pad west of the railway for international headliner & VIP aerial transfers.",
-      "confidence": "confirmed-from-2026-map"
+      "x": -382.66,
+      "z": -634.77,
+      "color": "#52525C",
+      "description": "Surveyed primary DN39 car park west of the railway.",
+      "confidence": "surveyed-geojson-nib-402"
     },
     {
-      "id": "railway-corridor",
-      "name": "Calea Ferată Costinești – Constanța (Railway Corridor)",
-      "category": "infrastructure",
-      "x": -294,
-      "z": 0,
-      "width": 16,
-      "depth": 660,
-      "height": 2,
-      "rotationY": 0,
-      "color": "#3F3F46",
-      "description": "Active coastal railway line bounding the western edge of the festival grounds, with a controlled pedestrian crossing linking Parking/Bus Terminal to the NW Main Gate and Gara Costinești ~10-15 min walk southwest.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "black-sea-beachfront",
-      "name": "Black Sea Coastline, Cliff Promenade & Epava Evanghelia",
-      "category": "coastline",
-      "x": 355,
-      "z": 0,
-      "width": 140,
-      "depth": 720,
-      "height": 0,
-      "rotationY": 0,
-      "color": "#081631",
-      "description": "Eastern coastal cliff along Str. Emil Costinescu dropping down to golden Costinești beach sand and the Black Sea (Marea Neagră), crowned by the iconic stranded Evangelia Shipwreck offshore at the southeast corner (x=385, z=175).",
-      "confidence": "confirmed-from-2026-map"
+      "id": "nib-403",
+      "name": "Festival Parking 2",
+      "category": "camping-logistics",
+      "x": -655.39,
+      "z": -491.87,
+      "color": "#52525C",
+      "description": "Surveyed overflow car park west of the railway.",
+      "confidence": "surveyed-geojson-nib-403"
     }
   ],
   "cameraPresets": [
     {
       "id": "overview",
       "name": "Overview",
-      "position": [-395, 215, 265],
-      "target": [-95, 10, -5],
-      "fov": 45,
+      "position": [-405, 225, 275],
+      "target": [-85, 10, -10],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "Elevated aerial overview from SW capturing the 8-bay chevron Main Stage, Trapezoidal Golden Circle, 3-tier West VIP Platform, Nibiru Arena Stage, NE Essence Stage, Promenade, Camping, and Black Sea."
+      "description": "High-altitude aerial vista covering SW Main Stage, West VIP, Golden Circle, Open Nibiru Arena, Promenade, Essence Stage, and Black Sea."
     },
     {
       "id": "main-stage",
       "name": "Main Stage",
-      "position": [-176, 36, -34],
-      "target": [-232, 16, 86],
-      "fov": 52,
+      "position": [-174, 38, -22],
+      "target": [-232.37, 16, 99.15],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "Looking SSW down the Golden Circle & 4 Delay Towers into the 104m 8-bay cantilevered chevron Main Stage, 1,100 m² LED wall, and Claypaky Skylos beams."
+      "description": "Dramatic NNE axial perspective down the checkered approach carpet & catwalk onto the 104m chevron Main Stage."
     },
     {
-      "id": "golden-circle",
+      "id": "golden-circle-entrances",
       "name": "Golden Circle",
-      "position": [-198, 22, 6],
-      "target": [-232, 12, 82],
-      "fov": 58,
+      "position": [-186, 26, 12],
+      "target": [-216.58, 8, 58.08],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "Front-pit view across the 2-story FOH deck, trapezoidal Golden Circle barrier, 36m catwalk, and octagonal B-stage."
+      "description": "Focused view of the trapezoidal Golden Circle pit, 36m catwalk, octagonal B-stage, West & East GC entrance chutes, and 2-story FOH corridor."
     },
     {
-      "id": "west-vip",
+      "id": "vip-west-deck",
       "name": "West VIP",
-      "position": [-278, 24, -18],
-      "target": [-215, 12, 68],
-      "fov": 52,
+      "position": [-302, 26, -68],
+      "target": [-242, 10, 32],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "Elevated sightline from the 3-tier West VIP & Ultra VIP terrace on surf-126 looking ESE into the Main Stage and Golden Circle."
+      "description": "Elevated POV from the West VIP Entrance & 3-tier platform on surf-126 looking ESE directly across Golden Circle and Main Stage."
     },
     {
-      "id": "nibiru-arena",
-      "name": "Nibiru Arena",
-      "position": [-94, 34, 46],
-      "target": [-72, 14, 158],
-      "fov": 52,
+      "id": "nw-gate-1-fast-lane",
+      "name": "NW Gate 1",
+      "position": [-285, 42, -268],
+      "target": [-176, 4, -200],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "South courtyard view into Stage 3 (Nibiru Arena concentric planetary ring arch and flanking LED wings)."
+      "description": "Arrival view across the railway crossing into NW Gate 1 Fast Lane, GA queues, twin screening tents, Camping walkway, and NW Funfair."
+    },
+    {
+      "id": "se-gate-2-hype-play",
+      "name": "SE Gate 2",
+      "position": [135, 38, 285],
+      "target": [62, 6, 178],
+      "fov": 46,
+      "timeOfDay": "midnight",
+      "description": "Costinești seafront arrival past Epava Evanghelia into SE Gate 2 Fast Lane, pink circular turnstile plaza, screening tents, and Hype Play."
+    },
+    {
+      "id": "nibiru-arena-open",
+      "name": "Nibiru Arena",
+      "position": [-48, 32, 48],
+      "target": [-70.06, 12, 165.66],
+      "fov": 46,
+      "timeOfDay": "midnight",
+      "description": "Unobstructed view straight into the open-front Nibiru Arena plaza (zero north wall), twin palm clusters, flanking UVIP/VIP decks, and Stage 3."
     },
     {
       "id": "essence-stage",
       "name": "Essence Stage",
-      "position": [95, 34, -4],
-      "target": [179, 13, -36],
-      "fov": 52,
+      "position": [92, 34, -12],
+      "target": [178.9, 13, -35.67],
+      "fov": 46,
       "timeOfDay": "midnight",
-      "description": "Looking ENE into The Essence Stage (twin 21m open-lattice scaffold towers and stacked modular glowing LED cubes) overlooking the Black Sea cliff."
+      "description": "NE cliffside view covering The Essence Stage on nib-350, Lidl Supermarket, and the Northeast Zipline cable."
     },
     {
-      "id": "promenade",
-      "name": "Promenade",
-      "position": [-32, 42, 86],
-      "target": [25, 6, -32],
-      "fov": 48,
-      "timeOfDay": "sunset",
-      "description": "Central food corner, bar stalls, Fashion Street container corridor, and Hype Play geodesic dome."
-    },
-    {
-      "id": "camping",
+      "id": "camping-logistics",
       "name": "Camping",
-      "position": [-230, 120, -185],
-      "target": [95, 4, -335],
+      "position": [-260, 135, -180],
+      "target": [-45, 4, -340],
       "fov": 46,
       "timeOfDay": "daylight",
-      "description": "Aerial view across the 12.5 ha Camping & Glamping village north toward Tuzla, Railway, Parking, and Heliport."
+      "description": "Logistics overview spanning Official Camping (nib-351), Shuttle Bus Hub (nib-401), Heliport, and Parking 1 & 2."
     }
   ]
 }

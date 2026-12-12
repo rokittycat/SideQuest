@@ -88,6 +88,10 @@
   letter-spacing: 0.04em;
 }
 
+.edition-beach-please .hud-cam-btn {
+  padding: 0 10.5px;
+}
+
 .edition-beach-please .hud-pin.selected .hud-pin-label {
   font-weight: 700;
 }
