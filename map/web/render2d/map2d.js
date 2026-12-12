@@ -4,6 +4,7 @@
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas } from '../core/heat.js'
 import { centroid } from '../core/project.js'
+import { stageFront, frontEdges } from '../core/stage.js'
 
 const NS = 'http://www.w3.org/2000/svg'
 const el = (tag, attrs = {}, parent) => {
@@ -117,6 +118,7 @@ export function createMap2D(container, ed, theme) {
   const ro = new ResizeObserver(() => apply())
   ro.observe(container)
   requestAnimationFrame(() => fit())
+  if (/[?&]shot=1/.test(location.search)) setTimeout(() => fit(), 0)  // headless screenshots: no rAF
 
   return {
     kind: '2d',
@@ -160,71 +162,82 @@ export function createMap2D(container, ed, theme) {
 
 function drawBase(svg, ed, t) {
   const ctx = ed.context
+  const dark = t.mode === 'dark'
   const g = (cls) => el('g', { class: cls }, svg)
-  // Surroundings (OpenStreetMap)
+  const NS_STROKE = { 'vector-effect': 'non-scaling-stroke' }
+  // Surroundings (OpenStreetMap): quiet, so the venue carries the colour.
   const L = g('ctx')
   el('rect', { x: -6000, y: -6000, width: 12000, height: 12000, fill: t.land }, L)
   el('path', { d: d(ctx.sea), fill: t.sea }, L)
-  for (const p of ctx.beach) el('path', { d: d(p), fill: t.beach }, L)
-  for (const p of ctx.green) el('path', { d: d(p), fill: t.green }, L)
-  for (const p of ctx.parking) el('path', { d: d(p.poly), fill: t.roadCase, 'fill-opacity': 0.55 }, L)
-  for (const p of ctx.camping) el('path', { d: d(p.poly), fill: t.green, stroke: t.venueEdge, 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke' }, L)
-  const town = el('path', { d: ctx.buildings.map((p) => d(p)).join(''), fill: t.town, stroke: t.townRoof, 'stroke-width': 0.6 }, L)
-  town.setAttribute('vector-effect', 'non-scaling-stroke')
-  for (const p of ctx.breakwaters) el('path', { d: d(p), fill: t.roadCase }, L)
+  el('path', { d: ctx.beach.map((p) => d(p)).join(''), fill: t.beach }, L)
+  el('path', { d: ctx.green.map((p) => d(p)).join(''), fill: t.green }, L)
+  el('path', { d: ctx.parking.map((p) => d(p.poly)).join(''), fill: t.parking }, L)
+  el('path', { d: ctx.camping.map((p) => d(p.poly)).join(''), fill: t.green }, L)
+  el('path', { d: ctx.buildings.map((p) => d(p)).join(''), fill: t.town, stroke: t.townEdge, 'stroke-width': 0.75, ...NS_STROKE }, L)
+  el('path', { d: ctx.breakwaters.map((p) => d(p)).join(''), fill: t.roadCase }, L)
   const roads = ctx.roads.filter((r) => !r.area)
   const W = { major: 9, minor: 6, track: 3.5, path: 2.2 }
   for (const pass of ['case', 'fill']) {
     for (const cls of ['path', 'track', 'minor', 'major']) {
       const segs = roads.filter((r) => r.cls === cls).map((r) => d(r.line, false)).join('')
       if (!segs) continue
+      if (pass === 'case' && (cls === 'path' || cls === 'track')) continue
       el('path', { d: segs, fill: 'none', stroke: pass === 'case' ? t.roadCase : cls === 'path' || cls === 'track' ? t.path : t.road,
-        'stroke-width': W[cls] + (pass === 'case' ? 1.6 : 0), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, L)
+        'stroke-width': W[cls] + (pass === 'case' ? 1.4 : 0), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, L)
     }
   }
-  for (const r of ctx.rail) {
-    el('path', { d: d(r, false), fill: 'none', stroke: t.rail, 'stroke-width': 2.4 }, L)
-    el('path', { d: d(r, false), fill: 'none', stroke: t.land, 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }, L)
-  }
-  for (const p of ctx.platforms) el('path', { d: d(p), fill: t.roadCase }, L)
+  const railD = ctx.rail.map((r) => d(r, false)).join('')
+  el('path', { d: railD, fill: 'none', stroke: t.rail, 'stroke-width': 2.6 }, L)
+  el('path', { d: railD, fill: 'none', stroke: t.land, 'stroke-width': 1.1, 'stroke-dasharray': '4 4' }, L)
+  el('path', { d: ctx.platforms.map((p) => d(p)).join(''), fill: t.roadCase }, L)
 
   // Venue ground (NIBIRU geometry)
   const V = g('venue')
-  el('path', { d: d(ctx.venue), fill: t.ground['iarbă'], 'fill-opacity': 0.45, stroke: t.venueEdge, 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, V)
-  const order = ['iarbă', 'nisip', 'beton', 'terasă', 'alee', 'piațetă', 'sine']
-  for (const type of order) {
+  el('path', { d: d(ctx.venue), fill: t.venue, stroke: t.venueEdge, 'stroke-width': 1.5, ...NS_STROKE }, V)
+  for (const type of ['iarbă', 'nisip', 'beton', 'terasă', 'alee', 'piațetă', 'sine']) {
     const polys = ed.ground.filter((s) => s.type === type)
-    if (!polys.length) continue
-    el('path', { d: polys.map((s) => d(s.poly)).join(''), fill: t.ground[type], 'fill-rule': 'nonzero' }, V)
+    if (polys.length) el('path', { d: polys.map((s) => d(s.poly)).join(''), fill: t.ground[type] }, V)
   }
-  // Zones
+  // Festival zones: soft tint, solid hairline. Audience areas get only the tint.
   const Z = g('zones')
   for (const z of ed.zones || []) {
     const c = t.zone[z.kind] || t.accent
-    el('path', { d: d(z.poly), fill: c, 'fill-opacity': z.kind === 'audience' ? 0.16 : 0.32, stroke: c, 'stroke-width': 1.4, 'stroke-dasharray': z.src === 'poster-fit' ? '5 4' : '', 'vector-effect': 'non-scaling-stroke' }, Z)
+    const audience = z.kind === 'audience'
+    el('path', { d: d(z.poly), fill: c, 'fill-opacity': audience ? (dark ? 0.07 : 0.08) : (dark ? 0.2 : 0.22),
+      stroke: audience ? 'none' : c, 'stroke-opacity': 0.8, 'stroke-width': 1.2, ...NS_STROKE }, Z)
   }
-  // Buildings: tinted by what they hold.
-  const catOf = new Map(ed.places.filter((p) => p.building).map((p) => [p.building, p.cat]))
+  // Buildings: one neutral roof colour with a soft drop shadow; open floors lighter. Never tinted by
+  // what they sell (that is what pins are for), and staff buildings look like any other building.
   const B = g('buildings')
-  const shadow = el('g', { class: 'bshadow' }, B)
+  const shadow = el('path', { fill: t.building.shadow, 'fill-opacity': dark ? 0.55 : 0.14 }, B)
+  const sh = [], roofs = [], open = [], tiers = []
   for (const b of ed.buildings) {
-    const cat = catOf.get(b.id)
-    const stage = b.model === 'stage'
-    let fill = b.open ? t.building.open : b.staff ? t.building.staff : t.building.roof
-    if (stage) fill = t.stageMesh
-    else if (cat && t.catTint[cat] && !b.open) fill = mix(t.building.roof, t.catTint[cat], t.mode === 'dark' ? 0.32 : 0.3)
-    if (!b.open && !stage) el('path', { d: d(b.poly.map(([x, y]) => [x + 0.5, y - 0.7])), fill: t.mode === 'dark' ? '#000' : '#6a5f78', 'fill-opacity': t.mode === 'dark' ? 0.5 : 0.18 }, shadow)
-    el('path', { d: d(b.poly), fill, 'fill-opacity': b.open ? 0.6 : 1, stroke: stage ? t.stageMesh : t.building.edge, 'stroke-width': 0.8, 'vector-effect': 'non-scaling-stroke', 'data-id': b.id }, B)
-    for (const tier of b.tiers || []) el('path', { d: d(tier.poly), fill: mix(fill, t.mode === 'dark' ? '#ffffff' : '#000000', 0.06), stroke: t.building.edge, 'stroke-width': 0.8, 'vector-effect': 'non-scaling-stroke' }, B)
+    if (b.model === 'stage') continue
+    if (b.open) { open.push(d(b.poly)); continue }
+    sh.push(d(b.poly.map(([x, y]) => [x + 0.6, y - 0.9])))
+    roofs.push(d(b.poly))
+    for (const tier of b.tiers || []) tiers.push(d(tier.poly))
   }
-  // Props: trees as soft dots
+  shadow.setAttribute('d', sh.join(''))
+  el('path', { d: open.join(''), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
+  el('path', { d: roofs.join(''), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
+  if (tiers.length) el('path', { d: tiers.join(''), fill: 'none', stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
+  // Stages: dark deck, the accent along the side that faces the crowd.
+  for (const b of ed.buildings.filter((b) => b.model === 'stage')) {
+    el('path', { d: d(b.poly.map(([x, y]) => [x + 0.8, y - 1.2])), fill: t.building.shadow, 'fill-opacity': dark ? 0.6 : 0.18 }, B)
+    el('path', { d: d(b.poly), fill: t.stage.structure, stroke: t.stage.trim, 'stroke-width': 1, ...NS_STROKE, 'data-id': b.id }, B)
+    const front = stageFront(ed, b)
+    if (front) el('path', { d: frontEdges(b.poly, front).map(([a, c]) => d([a, c], false)).join(''), fill: 'none', stroke: t.stage.trim, 'stroke-width': 3.5, 'stroke-linecap': 'round', ...NS_STROKE }, B)
+  }
+  // Trees, and the planet sculptures as quiet landmarks (one muted tone, not a box of coloured balls).
   const P = g('props')
   const trees = ed.props.filter((p) => p.kind === 'tree' || p.kind === 'tree2')
-  el('path', { d: trees.map((p) => `M${p.x - 1.6} ${-p.y}a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0`).join(''), fill: t.mode === 'dark' ? '#1f3a27' : '#9fd08a', 'fill-opacity': 0.9 }, P)
-  for (const p of ed.props.filter((p) => p.kind === 'sphere' || p.kind === 'dome')) {
-    el('circle', { cx: p.x, cy: -p.y, r: p.kind === 'dome' ? 4 : (p.h || 3) * 0.6, fill: p.color || t.accent, 'fill-opacity': 0.85 }, P)
-  }
+  el('path', { d: trees.map((p) => circ(p.x, p.y, 1.7)).join(''), fill: t.tree }, P)
+  const planets = ed.props.filter((p) => p.kind === 'sphere' || p.kind === 'dome')
+  if (planets.length) el('path', { d: planets.map((p) => circ(p.x, p.y, p.kind === 'dome' ? 3.2 : Math.max(1.2, (p.h || 3) * 0.45))).join(''),
+    fill: t.planet, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, P)
 }
+const circ = (x, y, r) => `M${(x - r).toFixed(1)} ${(-y).toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
 
 function drawAccuracy(g, ed, t) {
   g.style.display = 'none'
@@ -236,9 +249,3 @@ function drawAccuracy(g, ed, t) {
     if (z.err_m) { const [cx, cy] = centroid(z.poly); el('circle', { cx, cy: -cy, r: z.err_m, class: 'err-ring' }, g) }
   }
 }
-
-function mix(a, b, k) {
-  const pa = hex(a), pb = hex(b)
-  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * k).toString(16).padStart(2, '0')).join('')
-}
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))

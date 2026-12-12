@@ -121,6 +121,27 @@ await test('nibiru: setPlaceStates marks pins with data-status', async () => {
   map.destroy(); host.remove()
 })
 
+// Fan-facing rules: no staff pins, no duplicate gates, no CMS or source notes in text.
+for (const edName of ['nibiru', 'beach-please']) {
+  await test(`${edName}: pins show no staff places and one pin per gate`, async () => {
+    const { createMap2D } = await import('../render2d/map2d.js')
+    const { THEMES } = await import('../editions/themes.js')
+    const ed = await loadEdition(edName)
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:600px;visibility:hidden'
+    document.body.appendChild(host)
+    const map = createMap2D(host, ed, THEMES[edName])
+    const ids = new Set([...host.querySelectorAll('.pin')].map((e) => e.dataset.id))
+    for (const p of ed.places.filter((p) => p.cat === 'staff')) assert(!ids.has(p.id), `staff pin ${p.id}`)
+    assert(!ids.has('gate-general-access-parcare') && !ids.has('gate-general-access-faleza'), 'OSM gate duplicates shown')
+    map.destroy(); host.remove()
+  })
+  await test(`${edName}: fan text drops CMS notes`, async () => {
+    const { fanText } = await import('../editions/themes.js')
+    const ed = await loadEdition(edName)
+    for (const p of ed.places) assert(!/Entitate de confirmat|ent-[a-z]/.test(fanText(p).desc), `${p.id}: ${fanText(p).desc.slice(-60)}`)
+  })
+}
+
 function inside(x, y, pts) {
   let s = false
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

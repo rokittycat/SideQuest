@@ -1,6 +1,6 @@
 // Map page: edition + view from the URL (?edition=nibiru|beach-please&view=2d|3d), shared UI around a renderer.
 import { loadEdition, EDITIONS } from './core/data.js'
-import { THEMES, CATEGORIES, applyTheme, pinColor } from './editions/themes.js'
+import { THEMES, CATEGORIES, applyTheme, pinColor, pinInk, fanText, accuracyLine } from './editions/themes.js'
 import { iconSvg } from './ui/icons.js'
 import { escapeHtml, shortName } from './ui/overlay.js'
 import { buildWalkGrid } from './core/walkgrid.js'
@@ -79,27 +79,19 @@ function select(id) {
   if (!id) { card.hidden = true; if (state.route) drawRoute(); return }
   const p = ed.placeById.get(id)
   const meta = CATEGORIES[p.cat] || CATEGORIES.service
-  const acc = p.src === 'nibiru-geojson' ? ['NIBIRU map geometry', '≈ 3 m', 'acc-good']
-    : p.src === 'nibiru-entity' ? ['NIBIRU listing pin', `± ${p.err_m} m`, 'acc-mid']
-    : p.src === 'osm' ? ['OpenStreetMap footprint', '≈ 5 m', 'acc-good']
-    : p.src === 'nibiru-sketch' ? ['Hand-drawn on the official map', `± ${p.err_m} m`, 'acc-bad']
-    : p.src === 'inferred' ? ['Inferred from the 2025 official map', `± ${p.err_m} m`, 'acc-bad']
-    : ['Read off the official poster', `± ${p.err_m} m`, 'acc-mid']
+  const { desc } = fanText(p)
+  const acc = accuracyLine(p)
   card.style.setProperty('--pin', pinColor(theme, p.cat))
+  card.style.setProperty('--pin-ink', pinInk(theme, p.cat))
   card.innerHTML = `
     <div class="head">
       <div class="badge">${iconSvg(meta.icon, 20)}</div>
-      <div><h2>${escapeHtml(shortName(p))}</h2><div class="meta">${escapeHtml(meta.label)}${p.legend ? ` · map key ${escapeHtml(p.legend.key)}` : ''}${p.inferred ? ' · location inferred' : ''}</div></div>
-      <button class="close" aria-label="Close">✕</button>
+      <div class="title"><h2>${escapeHtml(shortName(p))}</h2><div class="meta">${escapeHtml(meta.label)}${p.legend ? ` · ${escapeHtml(p.legend.key)} on the official map` : ''}</div></div>
+      <button class="close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    ${p.aka?.length ? `<p class="meta">Also listed as ${p.aka.map(escapeHtml).join(', ')}</p>` : ''}
-    ${p.desc ? `<p>${escapeHtml(p.desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())}</p>` : ''}
-    ${p.note && p.inferred ? `<p class="meta">${escapeHtml(p.note)}</p>` : ''}
-    <dl class="facts">
-      <dt>Position</dt><dd>${acc[0]}, <span class="${acc[2]}">${acc[1]}</span></dd>
-      <dt>Coordinates</dt><dd>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</dd>
-    </dl>
-    <div class="actions"><button class="btn primary" id="card-route">Walk here</button><button class="btn" id="card-zoom">Zoom to</button></div>`
+    ${desc ? `<p class="desc">${escapeHtml(desc)}</p>` : ''}
+    ${acc ? `<p class="acc">${escapeHtml(acc)}</p>` : ''}
+    <div class="actions"><button class="btn primary" id="card-route">Walk here</button><button class="btn" id="card-zoom">Show on map</button></div>`
   card.hidden = false
   card.querySelector('.close').onclick = () => select(null)
   $('card-zoom').onclick = () => map.flyTo(p.x, p.y, 0.18)
@@ -161,14 +153,14 @@ function buildChips() {
     box.appendChild(b)
   }
 }
+// Legend: what the pin colours mean, in the groups a fan looks for. Only groups present in the edition.
+const LEGEND = [['Stages', 'stage'], ['Entrances', 'gate'], ['First aid', 'medical'], ['Toilets', 'toilet'], ['Food', 'food'], ['Drinks', 'bar'], ['Top-up', 'topup'], ['Shops', 'shop'], ['Fun', 'ride']]
 function buildLegend() {
-  const t = theme
-  const items = [['Path / plaza', t.ground.alee], ['Lawn', t.ground['iarbă']], ['Venue building', t.building.roof], ['Open floor', t.building.open]]
-  if (ed.zones.some((z) => z.kind === 'vip')) items.push(['VIP area', t.zone.vip])
-  if (ed.buildings.some((b) => b.model === 'stage' && b.id.startsWith('bp-'))) items.push(['Main Stage', t.stageMesh])
+  const present = new Set(ed.places.map((p) => (CATEGORIES[p.cat] || {}).group))
+  const items = LEGEND.filter(([g]) => present.has(g) || (g === 'Top-up' && present.has('Money')))
   const grad = `linear-gradient(90deg, ${RAMP.slice(1).map(([, c]) => `rgba(${c[0]},${c[1]},${c[2]},1)`).join(',')})`
-  $('legend').innerHTML = items.map(([n, c]) => `<div class="li"><span class="sw" style="background:${c};border:1px solid var(--hairline)"></span>${n}</div>`).join('') +
-    `<div class="heatbar"><b style="background:${grad}"></b><span><em>quiet</em><em>busy</em><em>packed (demo)</em></span></div>`
+  $('legend').innerHTML = items.map(([n, cat]) => `<div class="li"><span class="sw" style="--pin:${pinColor(theme, cat)};--pin-ink:${pinInk(theme, cat)}">${iconSvg(CATEGORIES[cat].icon, 11)}</span>${n}</div>`).join('') +
+    `<div class="heatbar"><b style="background:${grad}"></b><span><em>quiet</em><em>busy</em><em>packed</em></span></div>`
   $('legend').classList.toggle('heat', state.heat)
 }
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

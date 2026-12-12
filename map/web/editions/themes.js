@@ -1,107 +1,131 @@
-// Visual themes. Brand values from each festival's 2026 identity; the heat ramp (core/heat.js)
-// deliberately avoids both brands' accent hues (no pink/magenta, no green).
+// Visual themes, one per edition.
+//   NIBIRU: a day map after the official 2026 poster (fresh lawn, cream promenade, white pavilions, one pink).
+//   Beach, Please!: a night map in the festival's black and lime, lifted to blue-ink so the site stays legible.
+// Rule for both: the accent marks stages and the selection only. Buildings are neutral, never tinted by
+// what they sell: colour on the map is the pins' job. The heat ramp (core/heat.js) avoids both accents.
 
 export const THEMES = {
   nibiru: {
     id: 'nibiru',
     name: 'NIBIRU',
-    tagline: 'Costinești · season 2026',
+    tagline: 'Promenada · Costinești',
     mode: 'light',
     font: '"Space Grotesk", "Inter", system-ui, sans-serif',
-    accent: '#ff3db8',
+    accent: '#ff2fa8',
     accentInk: '#ffffff',
-    ink: '#1d1726',
-    inkSoft: '#6b6478',
-    panel: 'rgba(255,255,255,0.82)',
+    ink: '#1c1824',
+    inkSoft: '#6c6677',
+    panel: 'rgba(255,255,255,0.86)',
     panelSolid: '#ffffff',
-    hairline: 'rgba(29,23,38,0.10)',
-    land: '#eef0ea',
-    town: '#dcdfd8',
-    townRoof: '#e6e8e2',
-    sea: '#a7d5ee',
-    seaDeep: '#86c2e3',
-    beach: '#f3e6c4',
-    green: '#d4ebc6',
+    hairline: 'rgba(28,24,36,0.09)',
+    halo: 'rgba(255,255,255,0.92)',
+    // surroundings
+    land: '#f1efe8',
+    town: '#e4e0d6',
+    townEdge: '#d7d2c6',
+    sea: '#9dd4ea',
+    beach: '#f4e7c5',
+    green: '#d3eac2',
     road: '#ffffff',
-    roadCase: '#cfd3cb',
-    path: '#e6e1d6',
-    rail: '#9c978e',
-    venueEdge: '#c9c3d4',
-    ground: { 'iarbă': '#c4e5b0', alee: '#f6efe2', 'piațetă': '#f0e4cf', 'terasă': '#eadcc5', beton: '#e1ddd6', nisip: '#f1e2ba', sine: '#cfcac1' },
-    building: { roof: '#ffffff', wall: '#e9e1ee', edge: '#cdbfd8', open: '#f3e9f6', staff: '#e4e2e6' },
-    catTint: { stage: '#ff3db8', food: '#ffb27a', coffee: '#c99a6b', bar: '#ff6fae', shop: '#b79cff', activity: '#6cc7ff', ride: '#6cc7ff', vip: '#c1a5fc' },
-    zone: { vip: '#c1a5fc', audience: '#ffd1ea', 'golden-circle': '#f2b400' },
-    stageMesh: '#ff3db8',
-    sky: ['#fde7f3', '#eaf4ff'],
+    roadCase: '#dcd7cb',
+    path: '#ebe6da',
+    rail: '#a29d93',
+    parking: '#e6e3dc',
+    // venue
+    venue: '#cdebb6',
+    venueEdge: '#9fcf86',
+    ground: { 'iarbă': '#b4e39a', alee: '#faf4e6', 'piațetă': '#f6ecd6', 'terasă': '#f1e5cc', beton: '#ece7dd', nisip: '#f5e6bd', sine: '#d3cec4' },
+    building: { roof: '#ffffff', wall: '#e8e2ec', edge: '#ddd3e3', open: '#f6f1f8', shadow: '#7a6c86' },
+    tree: '#8fcf78', treeDark: '#6fb35c', trunk: '#9b7d5c',
+    planet: '#e9e3ef',
+    stage: { deck: '#5a5166', structure: '#3a3245', canopy: '#ffffff', roof: '#3a3245', trim: '#ff2fa8' },
+    zone: { vip: '#c9a227', audience: '#ff2fa8', 'golden-circle': '#e0a100' },
+    sun: { color: '#fff4e6', intensity: 2.1, sky: '#ffffff', ground: '#d9d4c8', hemi: 1.55 },
   },
   'beach-please': {
     id: 'beach-please',
     name: 'BEACH, PLEASE!',
-    tagline: 'Costinești · 8–12 July 2026',
+    tagline: '8–12 July 2026 · Costinești',
     mode: 'dark',
     font: '"Inter", system-ui, sans-serif',
     display: '"Anton", "Inter", system-ui, sans-serif',
     accent: '#c6ff00',
     accentInk: '#0b0d0b',
-    ink: '#f2f5ef',
-    inkSoft: '#9aa39a',
-    panel: 'rgba(16,19,17,0.82)',
-    panelSolid: '#121513',
-    hairline: 'rgba(242,245,239,0.10)',
-    land: '#0d100e',
-    town: '#1b201d',
-    townRoof: '#222823',
-    sea: '#0e2633',
-    seaDeep: '#0a1d28',
-    beach: '#2a2a22',
-    green: '#14221a',
-    road: '#2b302d',
-    roadCase: '#1a1e1b',
-    path: '#262b28',
-    rail: '#4a4f4b',
-    venueEdge: '#3a4a2a',
-    ground: { 'iarbă': '#17301f', alee: '#2b302c', 'piațetă': '#323630', 'terasă': '#2e3129', beton: '#262a27', nisip: '#35332a', sine: '#3a3d39' },
-    building: { roof: '#3a403b', wall: '#272c28', edge: '#4c544d', open: '#20251f', staff: '#1f2320' },
-    catTint: { stage: '#c6ff00', food: '#ff9a52', coffee: '#c99a6b', bar: '#e24cf8', shop: '#8f7cff', activity: '#3ccfff', ride: '#3ccfff', vip: '#ffc94d' },
-    zone: { vip: '#ffc94d', audience: '#c6ff00', 'golden-circle': '#ff8a00' },
-    stageMesh: '#c6ff00',
-    sky: ['#0b1210', '#050706'],
+    ink: '#eef1f6',
+    inkSoft: '#97a0b3',
+    panel: 'rgba(20,24,33,0.86)',
+    panelSolid: '#161a24',
+    hairline: 'rgba(238,241,246,0.10)',
+    halo: 'rgba(14,17,25,0.9)',
+    // surroundings
+    land: '#121620',
+    town: '#1b2030',
+    townEdge: '#232a3c',
+    sea: '#0c2433',
+    beach: '#2b2a26',
+    green: '#152119',
+    road: '#262d3d',
+    roadCase: '#1a1f2c',
+    path: '#20263a',
+    rail: '#3a4152',
+    parking: '#181d2a',
+    // venue
+    venue: '#18241f',
+    venueEdge: '#2c4034',
+    ground: { 'iarbă': '#1b2d22', alee: '#2a3142', 'piațetă': '#2f3648', 'terasă': '#2c3242', beton: '#262c3b', nisip: '#35322a', sine: '#353b4b' },
+    building: { roof: '#3a4256', wall: '#272d3c', edge: '#4a5368', open: '#222838', shadow: '#000000' },
+    tree: '#26402f', treeDark: '#1d3325', trunk: '#3a3128',
+    planet: '#3d4559',
+    stage: { deck: '#2c3243', structure: '#1d2230', canopy: '#d8dde8', roof: '#232938', trim: '#c6ff00' },
+    zone: { vip: '#e6b422', audience: '#c6ff00', 'golden-circle': '#ffb020' },
+    sun: { color: '#c9d6ff', intensity: 1.3, sky: '#9aaad0', ground: '#1a1f2c', hemi: 2.0 },
   },
 }
 
-// Category metadata shared by both renderers: label, legend group, pin colour role, icon key.
+// Category metadata shared by both renderers and the fan app: label, filter group, icon key.
+//   tier: when the pin appears. 1 always (stages, entrances, first aid), 2 when the site fills the
+//   screen (toilets, top-up, info), 3 when zoomed into an area (food, bars, shops, fun), 0 never.
+//   always: kept for the fan app (major pin). generic: names like "Bar" or "Toilets" get no label.
 export const CATEGORIES = {
-  stage: { label: 'Stage', group: 'Stages', icon: 'stage', always: true },
-  gate: { label: 'Entrance', group: 'Access', icon: 'gate', always: true },
-  bar: { label: 'Bar', group: 'Drinks', icon: 'bar' },
-  food: { label: 'Food', group: 'Food', icon: 'food' },
-  coffee: { label: 'Coffee', group: 'Food', icon: 'coffee' },
-  toilet: { label: 'Toilets', group: 'Services', icon: 'toilet' },
-  medical: { label: 'First aid', group: 'Services', icon: 'medical', always: true },
-  topup: { label: 'Top-up', group: 'Services', icon: 'topup' },
-  atm: { label: 'ATM', group: 'Services', icon: 'atm' },
-  police: { label: 'Police (MAI)', group: 'Services', icon: 'police' },
-  info: { label: 'Info', group: 'Services', icon: 'info' },
-  checkin: { label: 'Check-in', group: 'Services', icon: 'checkin' },
-  locker: { label: 'Lockers', group: 'Services', icon: 'locker' },
-  tickets: { label: 'Tickets', group: 'Services', icon: 'tickets' },
-  cupreturn: { label: 'Cup return', group: 'Services', icon: 'cup' },
-  ride: { label: 'Ride', group: 'Fun', icon: 'ride' },
-  activity: { label: 'Activity', group: 'Fun', icon: 'activity' },
-  shop: { label: 'Shop', group: 'Shops', icon: 'shop' },
-  vip: { label: 'VIP', group: 'Access', icon: 'vip', always: true },
-  camping: { label: 'Camping', group: 'Access', icon: 'camping', always: true },
-  transport: { label: 'Transport', group: 'Access', icon: 'bus' },
-  parking: { label: 'Parking', group: 'Access', icon: 'parking' },
-  service: { label: 'Service', group: 'Services', icon: 'info' },
-  staff: { label: 'Staff only', group: 'Staff', icon: 'staff' },
+  stage: { label: 'Stage', group: 'Stages', icon: 'stage', always: true, tier: 1 },
+  gate: { label: 'Entrance', group: 'Entrances', icon: 'gate', always: true, tier: 1 },
+  medical: { label: 'First aid', group: 'First aid', icon: 'medical', always: true, tier: 1 },
+  vip: { label: 'VIP', group: 'Entrances', icon: 'vip', always: true, tier: 2 },
+  camping: { label: 'Camping', group: 'Entrances', icon: 'camping', always: true, tier: 2 },
+  toilet: { label: 'Toilets', group: 'Toilets', icon: 'toilet', tier: 2 },
+  topup: { label: 'Top-up', group: 'Money', icon: 'topup', tier: 2 },
+  atm: { label: 'ATM', group: 'Money', icon: 'atm', tier: 2 },
+  info: { label: 'Info point', group: 'Services', icon: 'info', tier: 2 },
+  police: { label: 'Police', group: 'Services', icon: 'police', tier: 2 },
+  transport: { label: 'Transport', group: 'Entrances', icon: 'bus', tier: 2 },
+  parking: { label: 'Parking', group: 'Entrances', icon: 'parking', tier: 2 },
+  bar: { label: 'Bar', group: 'Drinks', icon: 'bar', tier: 3 },
+  food: { label: 'Food', group: 'Food', icon: 'food', tier: 3 },
+  coffee: { label: 'Coffee', group: 'Food', icon: 'coffee', tier: 3 },
+  ride: { label: 'Ride', group: 'Fun', icon: 'ride', tier: 3 },
+  activity: { label: 'Activity', group: 'Fun', icon: 'activity', tier: 3 },
+  shop: { label: 'Shop', group: 'Shops', icon: 'shop', tier: 3 },
+  checkin: { label: 'Check-in', group: 'Services', icon: 'checkin', tier: 3 },
+  locker: { label: 'Lockers', group: 'Services', icon: 'locker', tier: 3 },
+  tickets: { label: 'Tickets', group: 'Services', icon: 'tickets', tier: 3 },
+  cupreturn: { label: 'Cup return', group: 'Services', icon: 'cup', tier: 3 },
+  service: { label: 'Service', group: 'Services', icon: 'info', tier: 3 },
+  staff: { label: 'Staff only', group: 'Staff', icon: 'staff', tier: 0 },
 }
 
+// Pin colours: a few families a fan can learn at a glance. 'accent' = the edition's accent.
 export const PIN_COLORS = {
-  stage: 'accent', gate: '#1d1726', bar: '#d6249f', food: '#f07a2b', coffee: '#9a6b3f', toilet: '#2f6fd6',
-  medical: '#e0263b', topup: '#1f9d6b', atm: '#1f9d6b', police: '#2741a8', info: '#5b6170', checkin: '#5b6170',
-  locker: '#5b6170', tickets: '#5b6170', cupreturn: '#5b6170', ride: '#0d9bd8', activity: '#0d9bd8', shop: '#7b5cf0',
-  vip: '#b8860b', camping: '#3d8b3d', transport: '#5b6170', parking: '#2f6fd6', service: '#5b6170', staff: '#8a8494',
+  stage: 'accent',
+  gate: 'ink', vip: '#b8890f', camping: '#3c8a4a', transport: '#4b5a78', parking: '#4b5a78',
+  medical: '#e5263f',
+  toilet: '#2f6fe0',
+  topup: '#13976b', atm: '#13976b',
+  food: '#f06a1d', coffee: '#f06a1d',
+  bar: '#8a4dff',
+  shop: '#0f9aa8',
+  ride: '#2b95e8', activity: '#2b95e8',
+  info: '#5e6678', police: '#5e6678', checkin: '#5e6678', locker: '#5e6678', tickets: '#5e6678', cupreturn: '#5e6678', service: '#5e6678',
+  staff: '#8a8494',
 }
 
 export function applyTheme(theme, el = document.documentElement) {
@@ -113,6 +137,7 @@ export function applyTheme(theme, el = document.documentElement) {
   s.setProperty('--panel', theme.panel)
   s.setProperty('--panel-solid', theme.panelSolid)
   s.setProperty('--hairline', theme.hairline)
+  s.setProperty('--halo', theme.halo || theme.panelSolid)
   s.setProperty('--land', theme.land)
   s.setProperty('--font', theme.font)
   s.setProperty('--display', theme.display || theme.font)
@@ -121,6 +146,26 @@ export function applyTheme(theme, el = document.documentElement) {
 }
 
 export const pinColor = (theme, cat) => {
-  const c = PIN_COLORS[cat] || '#5b6170'
-  return c === 'accent' ? theme.accent : c
+  const c = PIN_COLORS[cat] || '#5e6678'
+  return c === 'accent' ? theme.accent : c === 'ink' ? (theme.mode === 'dark' ? '#eef1f6' : theme.ink) : c
+}
+// The glyph colour on a pin: dark on light pins (the lime accent, the white BP entrance), white otherwise.
+export const pinInk = (theme, cat) => {
+  const c = PIN_COLORS[cat]
+  return (c === 'accent' && theme.accentInk) || (c === 'ink' && theme.mode === 'dark' ? '#121620' : '#ffffff')
+}
+
+// What a fan sees about a place, cleaned of source notes. Shared by the map page and the fan app.
+export function fanText(p) {
+  const desc = (p.desc || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s*Entitate de confirmat[^.]*(\.[^.]*)?$/i, '')
+    .replace(/\s+/g, ' ').trim()
+  return { desc }
+}
+// Accuracy in one short line, or null when the position is as good as the venue's own model.
+export function accuracyLine(p) {
+  if (!p.err_m || p.err_m < 6) return null
+  const how = p.src === 'inferred' || p.inferred ? 'Approximate location' : 'Location'
+  return `${how}, within about ${Math.round(p.err_m / 5) * 5 || 5} m`
 }

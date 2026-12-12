@@ -6,18 +6,25 @@
 :root[data-mode="dark"] .map2d-heat { mix-blend-mode: screen; }
 .map2d-top { pointer-events: none; }
 
-/* Pins */
+/* Pins: a coloured disc with a white glyph, a thin ring in the panel colour, and a text label with a halo
+   (no label pills). Sizes come from the overlay (--size) by tier. */
 .pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-.pin { position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; display: flex; align-items: center; will-change: transform; }
+.pin { position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; display: flex; align-items: center; will-change: transform; font: inherit; }
 .pin[hidden] { display: none; }
-.pin-dot { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--pin); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--panel-solid), 0 2px 6px rgba(0,0,0,.25); transition: transform .12s; }
-.pin-major .pin-dot { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
-.pin-label { display: none; margin: -10px 0 0 6px; padding: 2px 7px; border-radius: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--ink); background: var(--panel-solid); box-shadow: 0 1px 4px rgba(0,0,0,.14); max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-.pin-major .pin-label { margin-top: -14px; font-size: 12.5px; }
+.pin-dot { position: relative; flex: none; width: var(--size, 20px); height: var(--size, 20px); margin: calc(var(--size, 20px) / -2) 0 0 calc(var(--size, 20px) / -2);
+  border-radius: 50%; background: var(--pin); color: var(--pin-ink, #fff); display: grid; place-items: center;
+  box-shadow: 0 0 0 1.5px var(--panel-solid), 0 1px 3px rgba(0,0,0,.28); transition: transform .12s ease; }
+.pin.tier-3 .pin-dot { box-shadow: 0 0 0 1.25px var(--panel-solid), 0 1px 2px rgba(0,0,0,.22); }
+.pin.cat-stage .pin-dot { border-radius: 9px; box-shadow: 0 0 0 2px var(--panel-solid), 0 2px 8px rgba(0,0,0,.3); }
+.pin-label { display: none; margin: calc(var(--size, 20px) / -2) 0 0 5px; padding: 0 2px; font-size: 12px; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; color: var(--ink);
+  max-width: 180px; overflow: hidden; text-overflow: ellipsis; line-height: var(--size, 20px);
+  text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo); }
+.pin.cat-stage .pin-label { font-size: 13px; font-weight: 700; letter-spacing: .01em; }
 .pin.labelled .pin-label { display: block; }
-.pin:hover .pin-dot, .pin.selected .pin-dot { transform: scale(1.22); }
-.pin.selected .pin-label { display: block; background: var(--accent); color: var(--accent-ink); }
-.pin.cat-stage .pin-dot { color: var(--accent-ink); }
+.pin:hover .pin-dot { transform: scale(1.12); }
+.pin.selected { z-index: 3; }
+.pin.selected .pin-dot { transform: scale(1.3); box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4.5px var(--accent), 0 3px 10px rgba(0,0,0,.3); }
+.pin.selected .pin-label { display: block; font-weight: 700; }
 
 /* 2D vector styling */
 .route-halo { fill: none; stroke: var(--panel-solid); stroke-width: 9px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
@@ -31,12 +38,11 @@
 
 
 /* Place states (fan app): ring in the status colour, plus a shape so colour is never the only signal */
-.pin[data-status] .pin-dot { box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 5px var(--st), 0 2px 6px rgba(0,0,0,.25); }
+.pin[data-status] .pin-dot { box-shadow: 0 0 0 1.5px var(--panel-solid), 0 0 0 4px var(--st), 0 2px 6px rgba(0,0,0,.25); }
 .pin[data-status="free"] { --st: #38bdf8; }
 .pin[data-status="busy"] { --st: #f59e0b; }
 .pin[data-status="packed"] { --st: #dc2626; }
 .pin[data-status="unknown"] { --st: #9ca3af; }
 .pin[data-status="busy"] .pin-dot::after, .pin[data-status="packed"] .pin-dot::after {
-  content: ''; position: absolute; width: 8px; height: 8px; margin: -16px 0 0 16px; border-radius: 50%; background: var(--st); border: 2px solid var(--panel-solid); }
+  content: ''; position: absolute; width: 8px; height: 8px; top: -3px; right: -3px; border-radius: 50%; background: var(--st); border: 2px solid var(--panel-solid); }
 .pin[data-status="packed"] .pin-dot::after { border-radius: 2px; width: 10px; height: 6px; }
-.pin-dot { position: relative; }

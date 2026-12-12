@@ -16,8 +16,15 @@ export async function loadEdition(name) {
   const out = { ...ed, context }
   out.buildings = ed.buildings.filter((b) => !b.sketch)
   out.placeById = new Map(ed.places.map((p) => [p.id, p]))
-  // Focus box: the venue itself, not the 1.6 km rail strip.
+  // Focus box: where the stages, stands and paths are. Not the 1.6 km rail strip, the empty lots in the
+  // south of the fence, or the camping field, which would shrink the site to a blob on a phone.
+  const outside = new Set(ed.places.filter((p) => ['camping', 'parking', 'transport'].includes(p.cat)).map((p) => p.building))
+  const pts = out.buildings.filter((b) => !outside.has(b.id)).flatMap((b) => b.poly)
   const vx = context.venue.map((p) => p[0]), vy = context.venue.map((p) => p[1])
-  out.focus = [Math.min(...vx), Math.min(...vy), Math.max(...vx), Math.max(...vy)]
+  const pad = 12
+  out.focus = [
+    Math.max(Math.min(...vx), Math.min(...pts.map((p) => p[0])) - pad), Math.max(Math.min(...vy), Math.min(...pts.map((p) => p[1])) - pad),
+    Math.min(Math.max(...vx), Math.max(...pts.map((p) => p[0])) + pad), Math.min(Math.max(...vy), Math.max(...pts.map((p) => p[1])) + pad),
+  ]
   return out
 }
