@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const PAN_LIMITS = {
-  minX: -800,
-  maxX: 500,
-  minZ: -750,
-  maxZ: 450,
+  minX: -850,
+  maxX: 650,
+  minZ: -800,
+  maxZ: 560,
 };
 
 function easeInOutCubic(t) {

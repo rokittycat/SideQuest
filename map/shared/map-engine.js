@@ -5,20 +5,43 @@ import { buildTerrain } from './terrain-builder.js';
 import { buildStructures } from './structures-builder.js';
 import { CameraController } from './camera-controller.js';
 
-const CATEGORY_ICONS = {
-  events: '★',
-  nightlife: '♪',
-  entertainment: '🎡',
-  activities: '⚡',
-  food: '🍴',
-  coffee: '☕',
-  shopping: '🛍',
-  beauty: '✦',
-  entries: '↦',
-  toilets: 'WC',
-  medical: '+',
-  government: 'i',
-  landmark: '⚓',
+const BP_EXCLUDED_POIS = new Set([
+  'nib-planet', 'nib-162', 'nib-195', 'nib-163', 'nib-164', 'nib-165', 'nib-166', 'nib-167',
+  'nib-168', 'nib-169', 'nib-170', 'nib-171', 'nib-172', 'nib-173', 'nib-174', 'nib-175',
+  'nib-176', 'nib-177', 'nib-178', 'nib-306', 'nib-321', 'nib-322', 'nib-323', 'nib-324',
+  'nib-325',
+]);
+
+const ICONS = {
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
+  sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+  sunset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V4m0 0-3 3m3-3 3 3"/><path d="M3 17h18"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M5 21h14"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  minus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12h14"/></svg>`,
+  pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+  map: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+};
+
+const CAT_SVGS = {
+  events: `<svg viewBox="0 0 24 24"><polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9 12 3"/></svg>`,
+  nightlife: `<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  entertainment: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v16M4 12h16"/></svg>`,
+  activities: `<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  food: `<svg viewBox="0 0 24 24"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3v18M14 3v6a3 3 0 0 0 3 3"/></svg>`,
+  coffee: `<svg viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>`,
+  shopping: `<svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>`,
+  beauty: `<svg viewBox="0 0 24 24"><path d="m12 3 2.2 6.2L20 11l-5.8 1.8L12 19l-2.2-6.2L4 11l5.8-1.8z"/></svg>`,
+  entries: `<svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>`,
+  toilets: `<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="2"/><path d="M7 10h4v5l-1 6H8l-1-6z"/><circle cx="16" cy="6" r="2"/><path d="M14 10h4l1 5h-2l-1 6h-1v-6h-1z"/></svg>`,
+  medical: `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`,
+  government: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+  landmark: `<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 12H2a10 10 0 0 0 20 0h-3"/></svg>`,
 };
 
 const BUILTIN_POIS = {
@@ -28,17 +51,17 @@ const BUILTIN_POIS = {
     badge: 'BLACK SEA ICON',
     subtitle: 'Costinești Coastal Shipwreck · Offshore SE',
     description:
-      'Iconic 1968 Greek cargo shipwreck resting offshore in the Black Sea just southeast of the resort — the unmistakable silhouette of Costinești.',
-    highlights: ['Black Sea Horizon', 'Sunrise & Sunset Viewpoint', '140m Offshore'],
+      'Iconic 1968 131m Greek cargo shipwreck resting offshore in the Black Sea southeast of the NIBIRU coastline.',
+    highlights: ['131m Hull', 'Black Sea Horizon', 'Official OSM Footprint'],
   },
   heliport: {
-    name: 'Heliport VIP',
+    name: 'Heliport',
     category: 'entries',
     badge: 'AIR ACCESS',
-    subtitle: 'Private Helicopter Landing Pad · West Corridor',
+    subtitle: 'Private Helicopter Pad · West Corridor',
     description:
-      'Dedicated concrete helipad west of the railway line between Parking 1 and Bus Stop, equipped with perimeter amber navigation beacons.',
-    highlights: ['VIP Air Transfers', 'Artist & Emergency Pad', 'West of Railway'],
+      'Concrete helipad west of the Costinești railway line between Parking 1 and Bus Stop.',
+    highlights: ['VIP Air Transfers', 'Emergency Pad', 'West Corridor'],
   },
   'nib-407': {
     name: 'Trenuleț',
@@ -46,8 +69,8 @@ const BUILTIN_POIS = {
     badge: 'INTERNAL SHUTTLE',
     subtitle: 'Resort Mini-Train Loop',
     description:
-      'Open-air resort road train circulating along the internal promenade connecting southern gates, arena, and central attractions.',
-    highlights: ['Hop-on Loop', 'Family Friendly'],
+      'Open-air resort road train circulating along the internal promenade connecting southern gates and central attractions.',
+    highlights: ['Hop-on Loop', 'Promenade Route'],
   },
   'nib-planet': {
     name: 'Muzeul Planetelor',
@@ -55,8 +78,8 @@ const BUILTIN_POIS = {
     badge: 'OUTDOOR GALLERY',
     subtitle: '21 Illuminated Planetary Spheres',
     description:
-      'Open-air astronomical sculpture park featuring 21 scaled glowing planetary spheres and a monumental ringed Nibiru centerpiece.',
-    highlights: ['21 Illuminated Spheres', 'Night Bioluminescence', 'Photo Landmark'],
+      'Open-air astronomical sculpture park featuring 21 scaled planetary spheres and the central ringed Nibiru monument.',
+    highlights: ['21 Spheres', 'Ringed Centerpiece', 'SW Lawn'],
   },
 };
 
@@ -68,110 +91,152 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+async function fetchOptionalJson(url) {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Bootstrap a complete themed Three.js 3D Map application using real official GeoJSON & catalog data.
+ * Bootstrap a complete themed Three.js 3D Map application using official 2026 datasets.
  *
  * @param {object} config
  */
 export async function createMapApp(config = {}) {
   const edition = config.edition || 'nibiru';
-  const title = config.title || (edition === 'beach-please' ? 'BEACH, PLEASE! 3D' : 'NIBIRU 3D MAP');
-  const subtitle = config.subtitle || 'COSTINEȘTI · BLACK SEA 2026';
+  const title = config.title || (edition === 'beach-please' ? 'BEACH, PLEASE!' : 'NIBIRU');
+  const subtitle = config.subtitle || 'COSTINEȘTI · 2026';
   const homeUrl = config.homeUrl || '../index.html';
-  const map2dUrl = config.map2dUrl || '../assets/nibiru-harta-oficiala-2026.webp';
+  const map2dUrl =
+    config.map2dUrl ||
+    (edition === 'beach-please'
+      ? '../assets/beach-please-map-2026.webp'
+      : '../assets/nibiru-harta-oficiala-2026.webp');
   const geojsonUrl = config.geojsonUrl || '../data/nibiru-official-geojson.json';
   const catalogUrl = config.catalogUrl || '../data/nibiru-official-catalog.json';
+  const surroundingsUrl = config.surroundingsUrl !== undefined ? config.surroundingsUrl : '../data/nibiru-surroundings.json';
+  const orientationsUrl = config.orientationsUrl !== undefined ? config.orientationsUrl : '../data/nibiru-orientations.json';
 
   const host =
     typeof config.container === 'string'
       ? document.querySelector(config.container)
       : config.container || document.body;
 
-  // Build root DOM shell
+  const isBP = edition === 'beach-please';
+  const nibiruUrl = isBP ? config.switchEdition?.url || '../nibiru/index.html' : './index.html';
+  const bpUrl = isBP ? './index.html' : config.switchEdition?.url || '../beach-please/index.html';
+
   const root = document.createElement('div');
-  root.className = `map-app-root edition-${edition}${config.tickerItems?.length ? ' has-ticker' : ''}`;
+  root.className = `map-app-root edition-${edition}`;
   root.innerHTML = `
     <div class="map-canvas-host"></div>
 
     <div class="map-2d-overlay" aria-hidden="true">
       <div class="map-2d-stage">
-        <img src="${escapeHtml(map2dUrl)}" alt="Official 2026 Resort 2D Map" draggable="false" />
+        <img src="${escapeHtml(map2dUrl)}" alt="Official 2026 2D Map" draggable="false" />
       </div>
-      <div class="map-2d-controls">
-        <button type="button" data-2d="zoom-out">− Zoom</button>
-        <button type="button" data-2d="reset">Reset View</button>
-        <button type="button" data-2d="zoom-in">+ Zoom</button>
-        <button type="button" data-2d="back-3d">Back to 3D</button>
+      <div class="map-2d-controls glass-panel">
+        <button type="button" data-2d="zoom-out">Zoom Out</button>
+        <button type="button" data-2d="reset">Reset</button>
+        <button type="button" data-2d="zoom-in">Zoom In</button>
+        <button type="button" data-2d="back-3d">Return to 3D</button>
       </div>
     </div>
 
     <div class="hud-pins-layer"></div>
 
-    <header class="hud-topbar">
-      <div class="hud-brand">
-        ${
-          config.logoHtml
-            ? config.logoHtml
-            : `<div>
-                 <div class="hud-brand-title">${escapeHtml(title)}</div>
-                 <div class="hud-brand-sub">${escapeHtml(subtitle)}</div>
-               </div>`
-        }
-      </div>
-      <div class="hud-controls-row">
-        <div class="hud-seg" role="group" aria-label="Map Dimension">
-          <button type="button" class="hud-btn active" data-view="3d">3D World</button>
-          <button type="button" class="hud-btn" data-view="2d">2D Map</button>
-        </div>
-
-        <div class="hud-seg" role="group" aria-label="Atmosphere">
-          <button type="button" class="hud-btn" data-atmo="day">☀ Day</button>
-          <button type="button" class="hud-btn" data-atmo="golden">🌅 Sunset</button>
-          <button type="button" class="hud-btn" data-atmo="night">✦ Night</button>
-        </div>
-
-        <button type="button" class="hud-btn outline" data-action="tour">▶ Tour</button>
-        <button type="button" class="hud-btn outline active" data-action="pins">📍 Pins</button>
-
-        ${
-          config.switchEdition
-            ? `<a class="hud-btn switch-edition" data-action="switch-edition" href="${escapeHtml(config.switchEdition.url)}">⇄ ${escapeHtml(config.switchEdition.label)}</a>`
-            : ''
-        }
-
-        <a class="hud-btn outline" href="${escapeHtml(homeUrl)}">⌂ Portal</a>
-      </div>
-    </header>
-
-    ${
-      config.tickerItems?.length
-        ? `<div class="hud-ticker">
-             <div class="hud-ticker-track">
-               ${config.tickerItems.map((t) => `<span>● ${escapeHtml(t)}</span>`).join('')}
-             </div>
-           </div>`
-        : ''
-    }
-
-    <aside class="hud-drawer-wrap">
-      <div class="hud-drawer">
-        <div class="hud-drawer-head">
-          <div class="hud-search-row">
-            <span>⌕</span>
-            <input class="hud-search-input" type="search" placeholder="Search 180+ stages, food, bars, shops..." autocomplete="off" />
-            <span class="hud-count-badge">0</span>
+    <!-- Top-Left Floating Apple Maps Search & Explorer Pill/Card -->
+    <aside class="hud-explorer glass-panel" aria-label="Search and explore venues">
+      <div class="hud-explorer-head">
+        <div class="hud-brand-row">
+          <div class="hud-brand-main">
+            ${
+              config.logoHtml
+                ? config.logoHtml
+                : `<div>
+                     <div class="hud-brand-title">${escapeHtml(title)}</div>
+                     <div class="hud-brand-sub">${escapeHtml(subtitle)}</div>
+                   </div>`
+            }
           </div>
-          <div class="hud-cat-strip"></div>
+          <div class="hud-head-actions">
+            <button type="button" class="hud-icon-btn" data-action="toggle-list" title="Toggle Venues List" aria-label="Toggle Venues List">
+              ${ICONS.list}
+            </button>
+          </div>
         </div>
-        <div class="hud-poi-list"></div>
+
+        <div class="hud-search-box">
+          <span class="hud-search-icon" aria-hidden="true">${ICONS.search}</span>
+          <input class="hud-search-input" type="search" placeholder="Search venues, food, gates..." autocomplete="off" />
+          <span class="hud-count-pill">0</span>
+        </div>
+
+        <div class="hud-cat-strip"></div>
       </div>
-      <button type="button" class="hud-drawer-toggle" title="Toggle Explorer">☰</button>
+      <div class="hud-poi-list"></div>
     </aside>
 
-    <section class="hud-detail-card" aria-live="polite">
+    <!-- Top-Right Floating Control Pills -->
+    <div class="hud-top-controls">
+      <div class="hud-seg glass-panel" role="group" aria-label="Map Edition">
+        <a class="hud-seg-btn ${!isBP ? 'active' : ''}" ${!isBP ? 'aria-current="page"' : 'data-action="switch-edition"'} href="${escapeHtml(nibiruUrl)}">NIBIRU</a>
+        <a class="hud-seg-btn ${isBP ? 'active' : ''}" ${isBP ? 'aria-current="page"' : 'data-action="switch-edition"'} href="${escapeHtml(bpUrl)}">BEACH, PLEASE!</a>
+      </div>
+
+      ${config.topSlotHtml ? config.topSlotHtml : ''}
+
+      <div class="hud-seg glass-panel" role="group" aria-label="Map Dimension">
+        <button type="button" class="hud-seg-btn active" data-view="3d">3D</button>
+        <button type="button" class="hud-seg-btn" data-view="2d">2D</button>
+      </div>
+
+      <div class="hud-seg glass-panel" role="group" aria-label="Lighting">
+        <button type="button" class="hud-seg-btn icon-only" data-atmo="day" title="Daylight" aria-label="Daylight">${ICONS.sun}</button>
+        <button type="button" class="hud-seg-btn icon-only" data-atmo="golden" title="Golden Hour" aria-label="Golden Hour">${ICONS.sunset}</button>
+        <button type="button" class="hud-seg-btn icon-only" data-atmo="night" title="Night" aria-label="Night">${ICONS.moon}</button>
+      </div>
+
+      <a class="hud-portal-btn glass-panel" href="${escapeHtml(homeUrl)}" title="Portal Hub" aria-label="Portal Hub">
+        ${ICONS.home}
+      </a>
+    </div>
+
+    <!-- Right-Edge Vertical Apple Maps Control Rail -->
+    <div class="hud-rail">
+      <button type="button" class="hud-compass glass-panel" title="Reset North Overview (R)" aria-label="Reset Compass">
+        <div class="hud-compass-dial">
+          <span class="hud-compass-n">N</span>
+          <span class="hud-compass-needle"></span>
+        </div>
+      </button>
+
+      <div class="hud-rail-stack glass-panel">
+        <button type="button" class="hud-rail-btn" data-action="zoom-in" title="Zoom In" aria-label="Zoom In">${ICONS.plus}</button>
+        <button type="button" class="hud-rail-btn" data-action="zoom-out" title="Zoom Out" aria-label="Zoom Out">${ICONS.minus}</button>
+      </div>
+
+      <div class="hud-rail-stack glass-panel">
+        <button type="button" class="hud-rail-btn active" data-action="pins" title="Toggle Map Pins" aria-label="Toggle Map Pins">${ICONS.pin}</button>
+        <button type="button" class="hud-rail-btn" data-action="tour" title="Cinematic Tour" aria-label="Cinematic Tour">${ICONS.play}</button>
+        <button type="button" class="hud-rail-btn" data-action="minimap" title="Toggle Overview Radar" aria-label="Toggle Overview Radar">${ICONS.map}</button>
+      </div>
+    </div>
+
+    <div class="hud-minimap-pop glass-panel" aria-hidden="true">
+      <canvas width="336" height="276"></canvas>
+    </div>
+
+    <!-- Floating Apple Maps Place Inspector Sheet -->
+    <section class="hud-detail-card glass-panel" aria-live="polite">
       <div class="hud-detail-top">
-        <div class="hud-detail-badges"></div>
-        <button type="button" class="hud-close-btn" title="Close">×</button>
+        <div class="hud-detail-eyebrow"></div>
+        <button type="button" class="hud-detail-close" title="Close" aria-label="Close">${ICONS.close}</button>
       </div>
       <h2 class="hud-detail-title"></h2>
       <div class="hud-detail-sub"></div>
@@ -179,49 +244,23 @@ export async function createMapApp(config = {}) {
       <div class="hud-detail-tags"></div>
       <div class="hud-detail-gps"></div>
       <div class="hud-detail-actions">
-        <button type="button" class="hud-btn active" data-detail="street">Street-Level POV</button>
-        <button type="button" class="hud-btn outline" data-detail="aerial">Aerial Focus</button>
+        <button type="button" class="hud-action-btn primary" data-detail="street">Street View</button>
+        <button type="button" class="hud-action-btn" data-detail="aerial">Aerial View</button>
       </div>
     </section>
 
-    <nav class="hud-camera-dock" aria-label="Camera Presets"></nav>
-
-    <div class="hud-radar-widget">
-      <button type="button" class="hud-compass" title="Reset North Overview (R)">
-        <div class="hud-compass-dial">
-          <span class="hud-compass-n">N</span>
-          <span class="hud-compass-needle"></span>
-        </div>
-      </button>
-      <div class="hud-minimap-box" title="Click radar to fly camera">
-        <canvas width="352" height="304"></canvas>
-        <span class="hud-minimap-label">RADAR · CLICK TO FLY</span>
-      </div>
-    </div>
+    <!-- Bottom-Center Viewpoints Pill Dock -->
+    <nav class="hud-camera-dock glass-panel" aria-label="Viewpoints"></nav>
 
     <div class="hud-loader">
       <div class="hud-loader-title">${escapeHtml(title)}</div>
       <div class="hud-loader-bar-wrap"><div class="hud-loader-bar"></div></div>
-      <div class="hud-loader-status">Loading official 2026 Costinești GPS dataset...</div>
+      <div class="hud-loader-status">Loading 2026 coastal dataset...</div>
     </div>
   `;
 
   host.innerHTML = '';
   host.appendChild(root);
-
-  const topbarEl = root.querySelector('.hud-topbar');
-  const syncTopbarHeight = () => {
-    if (!topbarEl) return;
-    const h = Math.ceil(topbarEl.getBoundingClientRect().height);
-    if (h > 0) root.style.setProperty('--topbar-h', `${h}px`);
-  };
-  syncTopbarHeight();
-  requestAnimationFrame(syncTopbarHeight);
-  let topbarObserver = null;
-  if (typeof ResizeObserver !== 'undefined' && topbarEl) {
-    topbarObserver = new ResizeObserver(syncTopbarHeight);
-    topbarObserver.observe(topbarEl);
-  }
 
   const canvasHost = root.querySelector('.map-canvas-host');
   const pinsLayer = root.querySelector('.hud-pins-layer');
@@ -234,9 +273,8 @@ export async function createMapApp(config = {}) {
     loaderStatus.textContent = text;
   };
 
-  // Fetch official GeoJSON + Catalog in parallel
-  setProgress(22, 'Fetching 749-feature GeoJSON & 182-stand catalog...');
-  const [geojson, catalog] = await Promise.all([
+  setProgress(24, 'Loading GeoJSON, catalog & coastal surroundings...');
+  const [geojson, catalog, surroundings, orientations] = await Promise.all([
     fetch(geojsonUrl).then((r) => {
       if (!r.ok) throw new Error(`Failed to load ${geojsonUrl}: ${r.status}`);
       return r.json();
@@ -245,11 +283,12 @@ export async function createMapApp(config = {}) {
       if (!r.ok) throw new Error(`Failed to load ${catalogUrl}: ${r.status}`);
       return r.json();
     }),
+    fetchOptionalJson(surroundingsUrl),
+    fetchOptionalJson(orientationsUrl),
   ]);
 
-  setProgress(48, 'Initializing WebGL renderer & coastal atmosphere...');
+  setProgress(52, 'Initializing WebGL renderer...');
 
-  // Setup Three.js Renderer, Scene & Camera
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -259,15 +298,16 @@ export async function createMapApp(config = {}) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.04;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(
-    48,
+    46,
     (canvasHost.clientWidth || window.innerWidth) / Math.max(1, canvasHost.clientHeight || window.innerHeight),
     1.5,
-    4500
+    5200
   );
 
   const atmosphere = new AtmosphereController(scene, renderer, config);
@@ -278,66 +318,61 @@ export async function createMapApp(config = {}) {
     defaultTarget: defaultPreset?.target || [-35, 10, -5],
   });
 
-  // Build coastal terrain + all 159 official surfaces
-  setProgress(68, 'Building Black Sea coastline, terrain & grounds...');
-  const terrain = buildTerrain(geojson, config);
+  setProgress(72, 'Building Black Sea coastline & 159 ground surfaces...');
+  const terrain = buildTerrain(geojson, config, surroundings);
   scene.add(terrain.group);
 
-  // Build all 221 buildings, 369 3D props, hero stages, rides, polylines, special objects
-  setProgress(86, 'Constructing 3D stages, Ferris wheel, rides & 180+ venues...');
-  const structures = buildStructures(geojson, catalog, config);
+  setProgress(88, 'Constructing 2026 stages, venues & props...');
+  const structures = buildStructures(geojson, catalog, config, orientations);
   scene.add(structures.group);
 
-  // Register night emissive materials & volumetric beams with AtmosphereController
   for (const item of [...(terrain.nightMaterials || []), ...(structures.nightMaterials || [])]) {
     atmosphere.registerNightEmissive(item.mat, item.baseIntensity);
   }
   for (const bg of structures.beamGroups || []) {
     atmosphere.registerBeamGroup(bg);
   }
-  // Re-apply initial atmosphere mode so registered emissives/beams immediately sync!
-  atmosphere.setMode(config.defaultAtmosphere || 'golden');
 
-  // Merge feature centers & pickable meshes
+  // Respect optional ?atmo= or ?view= query params from portal quick jumps
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialAtmo = urlParams.get('atmo') || config.defaultAtmosphere || 'golden';
+  atmosphere.setMode(['day', 'golden', 'night'].includes(initialAtmo) ? initialAtmo : 'golden');
+
   const featureCenters = { ...(terrain.featureCenters || {}), ...(structures.featureCenters || {}) };
   const pickableMeshes = [...(terrain.pickableMeshes || []), ...(structures.pickableMeshes || [])];
 
-  // Pulsing 3D ground selection beacon ring
   const selRingMat = new THREE.MeshBasicMaterial({
-    color: config.palette?.accent || (edition === 'beach-please' ? '#00FF00' : '#ffa0d1'),
+    color: config.palette?.accent || (isBP ? '#00FF00' : '#ffa0d1'),
     transparent: true,
     opacity: 0.85,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const selRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.0, 36), selRingMat);
+  const selRing = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 40), selRingMat);
   selRing.rotation.x = -Math.PI / 2;
-  selRing.position.y = 0.45;
+  selRing.position.y = 0.48;
   selRing.visible = false;
   scene.add(selRing);
 
-  // Build category map
   const categoryMeta = {};
   for (const c of catalog.categories || []) {
     categoryMeta[c.key] = {
       key: c.key,
       label: c.label,
       color: config.palette?.categories?.[c.key] || c.color,
-      icon: CATEGORY_ICONS[c.key] || '●',
+      svg: CAT_SVGS[c.key] || CAT_SVGS.government,
     };
   }
   categoryMeta.landmark = {
     key: 'landmark',
     label: 'Landmarks',
     color: config.palette?.categories?.landmark || '#38bdf8',
-    icon: '⚓',
+    svg: CAT_SVGS.landmark,
   };
 
-  // Build unified POI dictionary
   const poisById = {};
-
-  // 1. Catalog stands
   for (const [fid, stand] of Object.entries(catalog.stands || {})) {
+    if (isBP && BP_EXCLUDED_POIS.has(fid)) continue;
     poisById[fid] = {
       id: fid,
       name: stand.name || fid,
@@ -348,47 +383,47 @@ export async function createMapApp(config = {}) {
     };
   }
 
-  // 2. Catalog facilities
   for (const [fid, fac] of Object.entries(catalog.facilities || {})) {
+    if (isBP && BP_EXCLUDED_POIS.has(fid)) continue;
     poisById[fid] = {
       id: fid,
       name: fac.name || fid,
       category: catalog.categoryById?.[fid] || 'government',
       description:
         fid === 'nib-095'
-          ? 'On-site medical assistance compound with emergency response team and first-aid station.'
+          ? 'On-site medical compound with emergency response team and first-aid station.'
           : fid === 'nib-156' || fid === 'nib-008'
-          ? 'Main festival access gate with fast-lane wristband check-in and security screening.'
-          : 'Dedicated sanitary facility block with high-capacity restroom stations.',
+          ? 'Access gate with wristband check-in and Fast Lane security lanes.'
+          : 'Dedicated restroom and sanitation facility block.',
       highlights: [fac.name || fid],
     };
   }
 
-  // 3. Any GeoJSON building that has a featureCenter but wasn't in catalog.stands/facilities
   for (const f of geojson.features || []) {
     const p = f.properties || {};
     if (p.kind !== 'building') continue;
     const fid = p.id;
+    if (isBP && BP_EXCLUDED_POIS.has(fid)) continue;
     if (!poisById[fid] && featureCenters[fid]) {
       poisById[fid] = {
         id: fid,
         name: p.name || fid,
         category: catalog.categoryById?.[fid] || 'events',
-        description: `${p.name || fid} inside the Costinești coastal venue.`,
+        description: `${p.name || fid} inside the Costinești venue grounds.`,
         highlights: p.class ? [`Structure ${p.class}`] : [],
       };
     }
   }
 
-  // 4. Built-in coastal/special POIs
   for (const [fid, info] of Object.entries(BUILTIN_POIS)) {
+    if (isBP && BP_EXCLUDED_POIS.has(fid)) continue;
     if (featureCenters[fid]) {
       poisById[fid] = { id: fid, ...info };
     }
   }
 
-  // 5. Edition-specific extraLandmarks
   for (const lm of config.extraLandmarks || []) {
+    if (!featureCenters[lm.id] && lm.x === undefined) continue;
     poisById[lm.id] = {
       id: lm.id,
       name: lm.name || lm.id,
@@ -401,8 +436,8 @@ export async function createMapApp(config = {}) {
     };
   }
 
-  // 6. Apply config.poiOverrides (allows Beach, Please! / Nibiru rebranding & rich metadata)
   for (const [fid, ov] of Object.entries(config.poiOverrides || {})) {
+    if (isBP && BP_EXCLUDED_POIS.has(fid)) continue;
     const prev = poisById[fid] || { id: fid, name: fid, category: 'events', description: '', highlights: [] };
     poisById[fid] = {
       ...prev,
@@ -412,7 +447,6 @@ export async function createMapApp(config = {}) {
     };
   }
 
-  // Keep only POIs that have valid 3D world centers
   const allPois = Object.values(poisById)
     .filter((p) => Boolean(featureCenters[p.id]))
     .sort((a, b) => a.name.localeCompare(b.name, 'ro'));
@@ -423,7 +457,6 @@ export async function createMapApp(config = {}) {
       'nib-350',
       'nib-006',
       'nib-009',
-      'nib-162',
       'nib-002',
       'nib-156',
       'nib-008',
@@ -433,7 +466,6 @@ export async function createMapApp(config = {}) {
     ]
   );
 
-  // State
   let selectedPoiId = null;
   let activeCategory = 'all';
   let searchQuery = '';
@@ -442,18 +474,24 @@ export async function createMapApp(config = {}) {
   let tourActive = false;
   let tourIndex = 0;
   let tourTimer = 0;
+  let minimapOpen = false;
   let activePresetId = defaultPreset?.id || null;
 
   // ==================== Explorer Drawer ====================
-  const drawerEl = root.querySelector('.hud-drawer');
-  const drawerToggle = root.querySelector('.hud-drawer-toggle');
+  const explorerEl = root.querySelector('.hud-explorer');
+  const toggleListBtn = root.querySelector('[data-action="toggle-list"]');
   const searchInput = root.querySelector('.hud-search-input');
-  const countBadge = root.querySelector('.hud-count-badge');
+  const countPill = root.querySelector('.hud-count-pill');
   const catStrip = root.querySelector('.hud-cat-strip');
   const poiListEl = root.querySelector('.hud-poi-list');
 
-  drawerToggle.addEventListener('click', () => {
-    drawerEl.classList.toggle('collapsed');
+  function setExplorerExpanded(open) {
+    explorerEl.classList.toggle('expanded', open);
+    toggleListBtn.classList.toggle('active', open);
+  }
+
+  toggleListBtn.addEventListener('click', () => {
+    setExplorerExpanded(!explorerEl.classList.contains('expanded'));
   });
 
   const orderedCats = config.categoryOrder?.length
@@ -488,7 +526,7 @@ export async function createMapApp(config = {}) {
         const meta = categoryMeta[key];
         return `<button type="button" class="hud-cat-chip ${activeCategory === key ? 'active' : ''}" data-cat="${escapeHtml(key)}">
           <span class="hud-cat-dot" style="background:${escapeHtml(meta.color)}"></span>
-          ${escapeHtml(meta.label)}
+          <span>${escapeHtml(meta.label)}</span>
         </button>`;
       })
       .join('');
@@ -506,7 +544,7 @@ export async function createMapApp(config = {}) {
 
   function renderPoiList() {
     const list = getFilteredPois();
-    countBadge.textContent = String(list.length);
+    countPill.textContent = String(list.length);
     poiListEl.innerHTML = list
       .map((p) => {
         const meta = categoryMeta[p.category] || { color: '#94a3b8', label: p.category };
@@ -528,6 +566,7 @@ export async function createMapApp(config = {}) {
     renderCategoryChips();
     renderPoiList();
     rebuildPinElements();
+    if (activeCategory !== 'all') setExplorerExpanded(true);
   });
 
   const bindHorizontalWheel = (el) => {
@@ -546,8 +585,12 @@ export async function createMapApp(config = {}) {
   };
   bindHorizontalWheel(catStrip);
 
+  searchInput.addEventListener('focus', () => {
+    setExplorerExpanded(true);
+  });
   searchInput.addEventListener('input', (e) => {
     searchQuery = e.target.value;
+    setExplorerExpanded(true);
     renderPoiList();
     rebuildPinElements();
   });
@@ -556,12 +599,13 @@ export async function createMapApp(config = {}) {
     const item = e.target.closest('.hud-poi-item');
     if (!item) return;
     selectPoi(item.dataset.poi, { fly: true });
+    if (window.innerHeight < 780) setExplorerExpanded(false);
   });
 
   renderCategoryChips();
   renderPoiList();
 
-  // ==================== Floating 3D Category Pins ====================
+  // ==================== Floating 3D Apple Maps Pins ====================
   let activePinNodes = [];
 
   function rebuildPinElements() {
@@ -573,7 +617,7 @@ export async function createMapApp(config = {}) {
     if (activeCategory === 'all' && !searchQuery.trim()) {
       candidates = allPois.filter((p) => featuredSet.has(p.id) || p.id === selectedPoiId);
     } else {
-      candidates = getFilteredPois().slice(0, 36);
+      candidates = getFilteredPois().slice(0, 34);
       if (selectedPoiId && poisById[selectedPoiId] && !candidates.some((c) => c.id === selectedPoiId)) {
         candidates.unshift(poisById[selectedPoiId]);
       }
@@ -582,12 +626,12 @@ export async function createMapApp(config = {}) {
     for (const p of candidates) {
       const center = featureCenters[p.id];
       if (!center) continue;
-      const meta = categoryMeta[p.category] || { color: '#ffffff', icon: '●' };
+      const meta = categoryMeta[p.category] || { color: '#64748b', svg: CAT_SVGS.government };
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `hud-pin${p.id === selectedPoiId ? ' selected' : ''}`;
       el.dataset.poi = p.id;
-      el.innerHTML = `<span class="hud-pin-dot" style="background:${escapeHtml(meta.color)}">${escapeHtml(meta.icon)}</span><span>${escapeHtml(p.name)}</span>`;
+      el.innerHTML = `<span class="hud-pin-badge" style="background:${escapeHtml(meta.color)}">${meta.svg}</span><span class="hud-pin-label">${escapeHtml(p.name)}</span>`;
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         selectPoi(p.id, { fly: true });
@@ -596,7 +640,7 @@ export async function createMapApp(config = {}) {
       activePinNodes.push({
         id: p.id,
         el,
-        worldPos: new THREE.Vector3(center.x, Math.max(6, center.y + 3.5), center.z),
+        worldPos: new THREE.Vector3(center.x, Math.max(6, center.y + 4), center.z),
       });
     }
   }
@@ -617,12 +661,16 @@ export async function createMapApp(config = {}) {
       }
       const sx = (_projVec.x * 0.5 + 0.5) * w;
       const sy = (-_projVec.y * 0.5 + 0.5) * h;
-      if (sx < -120 || sx > w + 120 || sy < -60 || sy > h + 60) {
+      const isSelected = pin.id === selectedPoiId;
+      if (!isSelected && (sx < 74 || (sx < 368 && sy < 176) || sx > w - 104 || sy < 76 || sy > h - 80)) {
+        pin.el.style.display = 'none';
+        continue;
+      }
+      if (sx < -100 || sx > w + 100 || sy < -60 || sy > h + 60) {
         pin.el.style.display = 'none';
         continue;
       }
       const dist = camPos.distanceTo(pin.worldPos);
-      const isSelected = pin.id === selectedPoiId;
       visiblePins.push({ pin, sx, sy, dist, isSelected });
     }
 
@@ -635,12 +683,12 @@ export async function createMapApp(config = {}) {
     for (const entry of visiblePins) {
       if (
         !entry.isSelected &&
-        placed.some((p) => Math.abs(entry.sx - p.sx) < 118 && Math.abs(entry.sy - p.sy) < 28)
+        placed.some((p) => Math.abs(entry.sx - p.sx) < 156 && Math.abs(entry.sy - p.sy) < 48)
       ) {
         entry.pin.el.style.display = 'none';
         continue;
       }
-      const opacity = entry.isSelected ? 1 : THREE.MathUtils.clamp(1.25 - entry.dist / 850, 0.22, 1);
+      const opacity = entry.isSelected ? 1 : THREE.MathUtils.clamp(1.22 - entry.dist / 900, 0.3, 1);
       entry.pin.el.style.display = 'inline-flex';
       entry.pin.el.style.transform = `translate(${entry.sx.toFixed(1)}px, ${entry.sy.toFixed(1)}px) translate(-50%, -100%)`;
       entry.pin.el.style.opacity = opacity.toFixed(2);
@@ -648,9 +696,9 @@ export async function createMapApp(config = {}) {
     }
   }
 
-  // ==================== Detail Card ====================
+  // ==================== Place Detail Sheet ====================
   const detailCard = root.querySelector('.hud-detail-card');
-  const detailBadges = root.querySelector('.hud-detail-badges');
+  const detailEyebrow = root.querySelector('.hud-detail-eyebrow');
   const detailTitle = root.querySelector('.hud-detail-title');
   const detailSub = root.querySelector('.hud-detail-sub');
   const detailDesc = root.querySelector('.hud-detail-desc');
@@ -665,18 +713,18 @@ export async function createMapApp(config = {}) {
     rebuildPinElements();
   }
 
-  root.querySelector('.hud-close-btn').addEventListener('click', closeDetailCard);
+  root.querySelector('.hud-detail-close').addEventListener('click', closeDetailCard);
 
   root.querySelector('[data-detail="street"]').addEventListener('click', () => {
     if (!selectedPoiId || !featureCenters[selectedPoiId]) return;
     const c = featureCenters[selectedPoiId];
-    cameraController.focusPoint(c.x, c.y * 0.4, c.z, Math.max(26, (c.radius || 16) * 1.35), 11, 0.95);
+    cameraController.focusPoint(c.x, c.y * 0.4, c.z, Math.max(28, (c.radius || 16) * 1.35), 11, 0.95);
   });
 
   root.querySelector('[data-detail="aerial"]').addEventListener('click', () => {
     if (!selectedPoiId || !featureCenters[selectedPoiId]) return;
     const c = featureCenters[selectedPoiId];
-    cameraController.focusPoint(c.x, c.y, c.z, Math.max(70, (c.radius || 20) * 2.6), 55, 1.0);
+    cameraController.focusPoint(c.x, c.y, c.z, Math.max(72, (c.radius || 20) * 2.5), 54, 1.0);
   });
 
   function selectPoi(fid, { fly = true } = {}) {
@@ -688,29 +736,29 @@ export async function createMapApp(config = {}) {
     selectedPoiId = fid;
 
     const meta = categoryMeta[poi.category] || { color: '#94a3b8', label: poi.category };
-    const badges = [
-      `<span class="hud-pill"><span class="hud-cat-dot" style="background:${escapeHtml(meta.color)}"></span>${escapeHtml(meta.label)}</span>`,
+    const eyeParts = [
+      `<span class="hud-cat-dot" style="background:${escapeHtml(meta.color)}"></span>`,
+      `<span>${escapeHtml(poi.badge || meta.label)}</span>`,
     ];
-    if (poi.badge) badges.push(`<span class="hud-pill accent">${escapeHtml(poi.badge)}</span>`);
-    if (poi.capacity) badges.push(`<span class="hud-pill gold">${escapeHtml(poi.capacity)}</span>`);
-    detailBadges.innerHTML = badges.join('');
+    if (poi.capacity) eyeParts.push(`<span>· ${escapeHtml(poi.capacity)}</span>`);
+    detailEyebrow.innerHTML = eyeParts.join('');
 
     detailTitle.textContent = poi.name;
     detailSub.textContent = poi.subtitle || '';
     detailSub.style.display = poi.subtitle ? 'block' : 'none';
-    detailDesc.textContent = poi.description || 'Official 2026 Costinești coastal venue landmark.';
+    detailDesc.textContent = poi.description || 'Official 2026 Costinești venue landmark.';
 
-    const tags = (poi.highlights || []).filter(Boolean);
+    const tags = (poi.highlights || []).filter(Boolean).slice(0, 4);
     detailTags.innerHTML = tags.map((t) => `<span class="hud-detail-tag">${escapeHtml(t)}</span>`).join('');
     detailTags.style.display = tags.length ? 'flex' : 'none';
 
     const gps = xzToLonLat(center.x, center.z);
-    detailGps.textContent = `GPS: ${gps.lat.toFixed(6)}° N, ${gps.lon.toFixed(6)}° E  ·  ID: ${fid}`;
+    detailGps.textContent = `${gps.lat.toFixed(5)}° N, ${gps.lon.toFixed(5)}° E · ${fid}`;
 
+    setExplorerExpanded(false);
     detailCard.classList.add('visible');
 
-    // Update 3D ground selection ring
-    const ringRadius = Math.max(8, Math.min(52, (center.radius || 14) * 1.05));
+    const ringRadius = Math.max(8, Math.min(54, (center.radius || 14) * 1.05));
     selRing.position.set(center.x, 0.48, center.z);
     selRing.scale.setScalar(ringRadius);
     selRing.visible = true;
@@ -721,8 +769,8 @@ export async function createMapApp(config = {}) {
         center.x,
         center.y,
         center.z,
-        Math.max(58, Math.min(180, (center.radius || 18) * 2.5)),
-        Math.max(26, Math.min(82, (center.radius || 18) * 1.15)),
+        Math.max(58, Math.min(185, (center.radius || 18) * 2.4)),
+        Math.max(26, Math.min(84, (center.radius || 18) * 1.1)),
         1.05
       );
     }
@@ -731,24 +779,22 @@ export async function createMapApp(config = {}) {
     rebuildPinElements();
   }
 
-  // ==================== Bottom Camera Presets Dock ====================
+  // ==================== Bottom Viewpoints Dock ====================
   const cameraPresets = config.cameraPresets?.length
     ? config.cameraPresets
     : [
-        { id: 'overview', label: 'Coastal Overview', icon: '✦', pos: [210, 215, 315], target: [-35, 10, -5] },
-        { id: 'main-stage', label: 'Main Stage', icon: '★', pos: [-115, 38, 72], target: [-75, 16, 160] },
-        { id: 'ferris', label: 'Ferris Wheel', icon: '🎡', pos: [-95, 42, -55], target: [-154, 22, -99] },
-        { id: 'center-stage', label: 'Center Stage', icon: '♪', pos: [95, 45, -10], target: [178, 12, -40] },
+        { id: 'overview', label: 'Overview', pos: [210, 215, 315], target: [-35, 10, -5] },
+        { id: 'main-stage', label: 'Nibiru Arena', pos: [-115, 38, 72], target: [-75, 16, 160] },
+        { id: 'ferris', label: 'Ferris Wheel', pos: [-95, 42, -55], target: [-154, 22, -99] },
+        { id: 'center-stage', label: 'Center Stage', pos: [95, 45, -10], target: [178, 12, -40] },
       ];
 
   const dockEl = root.querySelector('.hud-camera-dock');
   function renderCameraDock() {
     dockEl.innerHTML = cameraPresets
       .map(
-        (p, idx) => `<button type="button" class="hud-cam-btn ${p.id === activePresetId ? 'active' : ''}" data-preset="${escapeHtml(p.id)}">
-          ${idx < 9 ? `<span class="hud-cam-key">${idx + 1}</span>` : ''}
-          <span>${escapeHtml(p.icon || '')} ${escapeHtml(p.shortLabel || p.label)}</span>
-        </button>`
+        (p) =>
+          `<button type="button" class="hud-cam-btn ${p.id === activePresetId ? 'active' : ''}" data-preset="${escapeHtml(p.id)}">${escapeHtml(p.shortLabel || p.label)}</button>`
       )
       .join('');
   }
@@ -762,8 +808,8 @@ export async function createMapApp(config = {}) {
     if (!fromTour) stopTour();
     if (viewMode !== '3d') setViewMode('3d');
     activePresetId = preset.id;
-    cameraController.flyTo(preset.pos, preset.target, 1.25);
-    if (preset.atmosphere && !fromTour) {
+    cameraController.flyTo(preset.pos, preset.target, 1.2);
+    if (preset.atmosphere && !fromTour && !urlParams.get('atmo')) {
       setAtmosphereMode(preset.atmosphere);
     }
     renderCameraDock();
@@ -777,7 +823,7 @@ export async function createMapApp(config = {}) {
   bindHorizontalWheel(dockEl);
   renderCameraDock();
 
-  // ==================== Topbar Controls (3D/2D, Atmosphere, Tour, Pins, Cross-Edition) ====================
+  // ==================== 2D Map Viewer, Atmosphere, Tour, Pins, Zoom, Edition Switch ====================
   const overlay2d = root.querySelector('.map-2d-overlay');
   const stage2d = root.querySelector('.map-2d-stage');
   let map2dScale = 1;
@@ -830,6 +876,8 @@ export async function createMapApp(config = {}) {
   });
   root.querySelector('[data-2d="back-3d"]').addEventListener('click', () => setViewMode('3d'));
 
+  const railEl = root.querySelector('.hud-rail');
+
   function setViewMode(mode) {
     viewMode = mode;
     overlay2d.classList.toggle('active', mode === '2d');
@@ -837,6 +885,18 @@ export async function createMapApp(config = {}) {
     root.querySelectorAll('[data-view]').forEach((b) => {
       b.classList.toggle('active', b.dataset.view === mode);
     });
+    dockEl.style.display = mode === '3d' ? '' : 'none';
+    if (railEl) railEl.style.display = mode === '3d' ? '' : 'none';
+    detailCard.style.display = mode === '3d' ? '' : 'none';
+    if (mode === '2d') {
+      setExplorerExpanded(false);
+      if (minimapOpen) {
+        minimapOpen = false;
+        minimapBtn.classList.remove('active');
+        minimapPop.classList.remove('open');
+        minimapPop.setAttribute('aria-hidden', 'true');
+      }
+    }
     pinsLayer.style.display = mode === '3d' && pinsVisible ? 'block' : 'none';
     if (mode === '3d') rebuildPinElements();
   }
@@ -844,6 +904,9 @@ export async function createMapApp(config = {}) {
   root.querySelectorAll('[data-view]').forEach((b) => {
     b.addEventListener('click', () => setViewMode(b.dataset.view));
   });
+  if (urlParams.get('view') === '2d') {
+    setViewMode('2d');
+  }
 
   function setAtmosphereMode(mode) {
     atmosphere.setMode(mode);
@@ -860,7 +923,7 @@ export async function createMapApp(config = {}) {
   function stopTour() {
     tourActive = false;
     tourBtn.classList.remove('active');
-    tourBtn.textContent = '▶ Tour';
+    tourBtn.innerHTML = ICONS.play;
   }
   tourBtn.addEventListener('click', () => {
     if (tourActive) {
@@ -868,7 +931,7 @@ export async function createMapApp(config = {}) {
     } else {
       tourActive = true;
       tourBtn.classList.add('active');
-      tourBtn.textContent = '❚❚ Tour';
+      tourBtn.innerHTML = ICONS.pause;
       tourIndex = 0;
       tourTimer = 0;
       flyToPreset(cameraPresets[0], true);
@@ -884,12 +947,24 @@ export async function createMapApp(config = {}) {
     rebuildPinElements();
   });
 
-  // Cross-edition switcher preserving exact #cam=... POV!
+  // Smooth zoom step buttons on right rail
+  const stepZoom = (factor) => {
+    stopTour();
+    const tgt = cameraController.controls.target;
+    const offset = new THREE.Vector3().subVectors(camera.position, tgt);
+    const nextDist = THREE.MathUtils.clamp(offset.length() * factor, 18, 900);
+    offset.setLength(nextDist);
+    cameraController.flyTo(tgt.clone().add(offset), tgt.clone(), 0.45);
+  };
+  root.querySelector('[data-action="zoom-in"]').addEventListener('click', () => stepZoom(0.68));
+  root.querySelector('[data-action="zoom-out"]').addEventListener('click', () => stepZoom(1.42));
+
+  // Cross-edition switcher preserving exact #cam=... POV
   const switchLink = root.querySelector('[data-action="switch-edition"]');
-  if (switchLink && config.switchEdition) {
+  if (switchLink) {
     switchLink.addEventListener('click', (e) => {
       e.preventDefault();
-      const baseUrl = config.switchEdition.url.split('#')[0];
+      const baseUrl = switchLink.getAttribute('href').split('#')[0];
       window.location.href = `${baseUrl}${cameraController.serializeHash()}`;
     });
   }
@@ -922,12 +997,16 @@ export async function createMapApp(config = {}) {
     }
   });
 
-  // Hotkeys 1-9 for Camera Presets & Escape for Detail Card
   const onGlobalKeyDown = (e) => {
     const tag = e.target?.tagName?.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
     if (e.key === 'Escape') {
       closeDetailCard();
+      setExplorerExpanded(false);
+    } else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      setViewMode(viewMode === '3d' ? '2d' : '3d');
+    } else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && cameraPresets[0]) {
+      flyToPreset(cameraPresets[0]);
     } else if (e.key >= '1' && e.key <= '9') {
       const idx = Number(e.key) - 1;
       if (cameraPresets[idx]) flyToPreset(cameraPresets[idx]);
@@ -935,16 +1014,25 @@ export async function createMapApp(config = {}) {
   };
   window.addEventListener('keydown', onGlobalKeyDown);
 
-  // ==================== Compass & Interactive 2D Minimap Radar ====================
+  // ==================== Compass & Pop-Out Overview Radar ====================
   const compassBtn = root.querySelector('.hud-compass');
   const compassDial = root.querySelector('.hud-compass-dial');
   compassBtn.addEventListener('click', () => {
     flyToPreset(cameraPresets[0]);
   });
 
-  const minimapCanvas = root.querySelector('.hud-minimap-box canvas');
+  const minimapBtn = root.querySelector('[data-action="minimap"]');
+  const minimapPop = root.querySelector('.hud-minimap-pop');
+  const minimapCanvas = minimapPop.querySelector('canvas');
   const minimapCtx = minimapCanvas.getContext('2d');
-  const mmBounds = { minX: -720, maxX: 480, minZ: -740, maxZ: 340 };
+  const mmBounds = { minX: -720, maxX: 620, minZ: -740, maxZ: 520 };
+
+  minimapBtn.addEventListener('click', () => {
+    minimapOpen = !minimapOpen;
+    minimapBtn.classList.toggle('active', minimapOpen);
+    minimapPop.classList.toggle('open', minimapOpen);
+    minimapPop.setAttribute('aria-hidden', minimapOpen ? 'false' : 'true');
+  });
 
   function worldToMini(x, z) {
     const u = (x - mmBounds.minX) / (mmBounds.maxX - mmBounds.minX);
@@ -961,30 +1049,34 @@ export async function createMapApp(config = {}) {
     };
   }
 
-  // Pre-render static minimap base layer once for crisp 60fps radar
   const staticMini = document.createElement('canvas');
   staticMini.width = minimapCanvas.width;
   staticMini.height = minimapCanvas.height;
   const smCtx = staticMini.getContext('2d');
-  smCtx.fillStyle = edition === 'beach-please' ? '#0b0e10' : '#10101e';
+  smCtx.fillStyle = isBP ? '#111417' : '#12151d';
   smCtx.fillRect(0, 0, staticMini.width, staticMini.height);
 
-  // Draw Black Sea east of diagonal coastline
-  smCtx.fillStyle = edition === 'beach-please' ? '#092b40' : '#0f3d63';
+  // Draw Black Sea from official coastline (approximate from real surroundings bounds)
+  smCtx.fillStyle = '#0d3654';
   smCtx.beginPath();
-  const cTop = worldToMini(295 - 0.42 * mmBounds.minZ, mmBounds.minZ);
-  const cBot = worldToMini(295 - 0.42 * mmBounds.maxZ, mmBounds.maxZ);
-  smCtx.moveTo(cTop.mx, 0);
-  smCtx.lineTo(staticMini.width, 0);
+  const coastPts = [
+    [873, -740], [873, -290], [720, -143], [561, 6], [448, 118],
+    [354, 269], [289, 387], [158, 479], [56, 562],
+  ];
+  coastPts.forEach(([cx, cz], idx) => {
+    const { mx, my } = worldToMini(cx, cz);
+    if (idx === 0) smCtx.moveTo(mx, my);
+    else smCtx.lineTo(mx, my);
+  });
   smCtx.lineTo(staticMini.width, staticMini.height);
-  smCtx.lineTo(cBot.mx, staticMini.height);
+  smCtx.lineTo(staticMini.width, 0);
   smCtx.closePath();
   smCtx.fill();
 
-  // Draw official GeoJSON surfaces & building footprints
   for (const f of geojson.features || []) {
     const k = f.properties?.kind;
     if (k !== 'surface' && k !== 'building') continue;
+    if (isBP && k === 'building' && BP_EXCLUDED_POIS.has(f.properties.id)) continue;
     const rings = extractRings(f.geometry);
     if (!rings.length) continue;
     const ring = rings[0][0];
@@ -997,10 +1089,26 @@ export async function createMapApp(config = {}) {
     smCtx.closePath();
     if (k === 'surface') {
       const t = f.properties.type;
-      smCtx.fillStyle = t === 'iarbă' ? 'rgba(46, 110, 62, 0.55)' : t === 'nisip' ? 'rgba(220, 190, 130, 0.55)' : 'rgba(130, 140, 165, 0.35)';
+      smCtx.fillStyle =
+        t === 'iarbă'
+          ? 'rgba(62, 115, 68, 0.55)'
+          : t === 'nisip'
+          ? 'rgba(220, 195, 138, 0.5)'
+          : 'rgba(155, 152, 145, 0.36)';
       smCtx.fill();
     } else {
-      smCtx.fillStyle = edition === 'beach-please' ? 'rgba(0, 255, 0, 0.48)' : 'rgba(255, 160, 209, 0.52)';
+      smCtx.fillStyle = isBP ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 160, 209, 0.52)';
+      smCtx.fill();
+    }
+  }
+
+  if (isBP) {
+    // Highlight Beach, Please! SW Main Stage & West VIP Platform on minimap
+    smCtx.fillStyle = '#00ff00';
+    for (const [wx, wz, r] of [[-232, 86, 6], [-268, -26, 4.5]]) {
+      const { mx, my } = worldToMini(wx, wz);
+      smCtx.beginPath();
+      smCtx.arc(mx, my, r, 0, Math.PI * 2);
       smCtx.fill();
     }
   }
@@ -1015,19 +1123,18 @@ export async function createMapApp(config = {}) {
   });
 
   function drawMinimap() {
+    if (!minimapOpen) return;
     minimapCtx.drawImage(staticMini, 0, 0);
 
-    // Selected POI beacon on radar
     if (selectedPoiId && featureCenters[selectedPoiId]) {
       const c = featureCenters[selectedPoiId];
       const { mx, my } = worldToMini(c.x, c.z);
       minimapCtx.fillStyle = '#ffc94d';
       minimapCtx.beginPath();
-      minimapCtx.arc(mx, my, 5.5, 0, Math.PI * 2);
+      minimapCtx.arc(mx, my, 5, 0, Math.PI * 2);
       minimapCtx.fill();
     }
 
-    // Camera position & frustum cone
     const camMini = worldToMini(camera.position.x, camera.position.z);
     const tgtMini = worldToMini(cameraController.controls.target.x, cameraController.controls.target.z);
     const angle = Math.atan2(tgtMini.my - camMini.my, tgtMini.mx - camMini.mx);
@@ -1035,23 +1142,22 @@ export async function createMapApp(config = {}) {
     minimapCtx.save();
     minimapCtx.translate(camMini.mx, camMini.my);
     minimapCtx.rotate(angle);
-    minimapCtx.fillStyle = edition === 'beach-please' ? 'rgba(0, 255, 0, 0.28)' : 'rgba(188, 231, 255, 0.3)';
+    minimapCtx.fillStyle = isBP ? 'rgba(0, 255, 0, 0.25)' : 'rgba(255, 160, 209, 0.28)';
     minimapCtx.beginPath();
     minimapCtx.moveTo(0, 0);
-    minimapCtx.arc(0, 0, 40, -0.45, 0.45);
+    minimapCtx.arc(0, 0, 36, -0.45, 0.45);
     minimapCtx.closePath();
     minimapCtx.fill();
     minimapCtx.restore();
 
     minimapCtx.fillStyle = '#ffffff';
     minimapCtx.beginPath();
-    minimapCtx.arc(camMini.mx, camMini.my, 4.2, 0, Math.PI * 2);
+    minimapCtx.arc(camMini.mx, camMini.my, 4, 0, Math.PI * 2);
     minimapCtx.fill();
   }
 
   // ==================== Resize & Animation Loop ====================
   const onResize = () => {
-    syncTopbarHeight();
     const w = canvasHost.clientWidth || window.innerWidth;
     const h = Math.max(1, canvasHost.clientHeight || window.innerHeight);
     camera.aspect = w / h;
@@ -1061,7 +1167,7 @@ export async function createMapApp(config = {}) {
   window.addEventListener('resize', onResize);
 
   rebuildPinElements();
-  setProgress(100, 'Ready — welcome to Costinești 2026');
+  setProgress(100, 'Ready');
   requestAnimationFrame(() => {
     loaderEl.classList.add('hidden');
   });
@@ -1083,8 +1189,8 @@ export async function createMapApp(config = {}) {
     structures.update(dt, elapsed);
 
     if (selRing.visible) {
-      const pulse = 1 + 0.08 * Math.sin(elapsed * 4.5);
-      const baseR = Math.max(8, Math.min(52, (featureCenters[selectedPoiId]?.radius || 14) * 1.05));
+      const pulse = 1 + 0.06 * Math.sin(elapsed * 4.0);
+      const baseR = Math.max(8, Math.min(54, (featureCenters[selectedPoiId]?.radius || 14) * 1.05));
       selRing.scale.setScalar(baseR * pulse);
     }
 
@@ -1102,7 +1208,6 @@ export async function createMapApp(config = {}) {
       updatePinsProjection();
     }
 
-    // Update live compass rose & radar minimap
     const heading = cameraController.getHeadingDeg();
     compassDial.style.transform = `rotate(${(-heading).toFixed(1)}deg)`;
     drawMinimap();
@@ -1127,10 +1232,10 @@ export async function createMapApp(config = {}) {
     destroy() {
       disposed = true;
       cancelAnimationFrame(rafId);
-      if (topbarObserver) topbarObserver.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onGlobalKeyDown);
       cameraController.dispose();
+      atmosphere.dispose();
       renderer.dispose();
     },
   };

@@ -15,6 +15,8 @@
       "https://beachpleaseapp.b-cdn.net/site/bplogo.svg",
       "https://nibiru.net/harta",
       "https://nibiru.net/harta/harta-oficiala-2026-v2.webp",
+      "map/assets/beach-please-map-2026.webp",
+      "gc-main-stage-2026.webp",
       "https://scenotehnica.ro",
       "https://claypaky.it"
     ]
@@ -151,16 +153,15 @@
       "orientation": "Approximately North-South along the eastern edge (+X)",
       "shipwreckLandmark": {
         "name": "Epava Evanghelia (Evangelia Shipwreck)",
-        "x": 385,
-        "z": 175,
-        "rotationY": -0.68,
-        "distanceFromShoreMeters": 65,
-        "confidence": "confirmed-from-2026-map"
+        "x": 549.3,
+        "z": 456.7,
+        "lengthMeters": 136.2,
+        "confidence": "verified-osm-polygon-idx192-map-bundle"
       }
     },
     "nibiruRelationship": {
-      "relationship": "co-located-same-grounds",
-      "summary": "Starting with the 2026 edition (8-12 July 2026) and continuing in 2027 (7-11 July 2027), Beach, Please! is hosted inside the permanent 21-hectare Phase 1 footprint of NIBIRU Resort—built by the same founders (Andrei Șelaru / Selly & partners) on the upgraded Costinești-Tuzla coastal site. Nibiru Arena functions as the Beach, Please! Main Stage, Nibiru Central Stage aligns with the Essence Stage pad, and the Promenade, Amusement Park, Ferris Wheel, Lidl supermarket, Camping, Parking, and Bus Terminal form the shared permanent infrastructure.",
+      "relationship": "co-located-grounds-distinct-2026-festival-layout",
+      "summary": "During Beach, Please! (July 8-12, 2026), the festival shares the paved Costinesti-Tuzla NIBIRU perimeter, Promenade, Camping, Parking, and Black Sea utilities, but deploys a festival-specific 3-stage architecture: a 104m 8-bay chevron Main Stage in the SW field (-232, 86) with a 36m catwalk, octagonal B-stage, Trapezoidal Golden Circle, 2-story FOH, and 4 Delay Towers; a 3-tier West VIP & Ultra VIP terrace on surf-126 (-268.9, -26.2); The Essence Stage on NE cliffside nib-350 (178.9, -35.5); and Nibiru Arena Stage on nib-189 (-70.1, 164.5) as Stage 3. NIBIRU-only zones (Muzeul Planetelor, Beraria Nibiru by Ursus) and historical 2024-2025 stages (Tram Stage, Rapstalgia Stage) are absent in July 2026.",
       "spatialOffsetMeters": {
         "x": 0,
         "z": 0
@@ -171,11 +172,11 @@
   "existingMapFindings": {
     "beachPleaseWebsite": {
       "url": "https://beach-please.ro",
-      "hasPublicWeb2DMap": false,
+      "hasArchived2026Map": true,
+      "archived2026MapPath": "map/assets/beach-please-map-2026.webp",
       "hasPublicWeb3DMap": false,
-      "hasPublicGeoJsonApi": false,
       "sitemapVerified": true,
-      "officialMapChannel": "Official Beach, Please! Mobile App (iOS & Android, https://beach-please.ro/get-the-app) with interactive GPS pins during festival week."
+      "officialMapChannel": "Official Beach, Please! Mobile App + July 2026 Masterplan (beach-please-map-2026.webp & gc-main-stage-2026.webp)"
     },
     "nibiruSharedVenueWebsite": {
       "url": "https://nibiru.net/harta",
@@ -190,51 +191,48 @@
   },
   "stages": [
     {
-      "id": "main-stage",
-      "name": "Main Stage",
-      "nibiruEquivalent": "Nibiru Arena (Map Label A)",
+      "id": "bp-main-stage",
+      "name": "Main Stage (SW Chevron Mega-Stage)",
+      "nibiruEquivalent": "SW Open Lawn (surf-125 / surf-200; distinct from Nibiru Arena nib-189)",
       "genre": "Global Hip-Hop, Trap & Urban Headliners",
       "editionHistory": [2022, 2023, 2024, 2025, 2026, 2027],
       "notableHeadliners": [
-        "Travis Scott (2024)",
-        "Wiz Khalifa (2024)",
-        "A$AP Rocky (2025)",
-        "21 Savage (2025)",
-        "Young Thug (2025)",
         "Playboi Carti (2026)",
         "Future (2026)",
         "Don Toliver (2024, 2026)",
-        "Yeat (2024-2027)",
         "Tyla (2026)",
-        "Quavo (2026)"
+        "Yeat (2024-2027)",
+        "Quavo (2026)",
+        "A$AP Rocky (2025)",
+        "Travis Scott (2024)"
       ],
       "dimensions": {
-        "width": 130,
+        "width": 104,
         "height": 30,
-        "depth": 18,
+        "depth": 22,
+        "catwalkLength": 36,
         "ledAreaSqm": 1100,
-        "notes": "2024: 82m x 26m x 16m (~1,000 m² LED); 2025: >130m x ~30m (~2,500 m² decor); 2026: ~1,100 m² LED, >70,000 scaffolding pieces"
+        "notes": "Verified July 2026 8-bay cantilevered chevron mega-stage on SW field (-232, 86), 1,100 m² LED, >70,000 scaffold pieces, 36m runway catwalk + octagonal B-stage, Claypaky Skylos beams, pyro towers, 2-story FOH, and 4 Delay Towers"
       },
-      "capacity": 110000,
-      "x": 45,
-      "z": 135,
-      "rotationY": 0,
-      "facingDirection": "North (-Z) into the Main Arena crowd lawn",
+      "capacity": 120000,
+      "x": -232,
+      "z": 86,
+      "rotationY": 0.37,
+      "facingDirection": "North-Northeast (+0.37 rad) across the SW GA/Golden Circle field",
       "color": "#00FF00",
       "visualFeatures": [
-        "Colossal 130m-wide brutalist industrial dark-steel scaffolding mega-structure",
-        "1,100 m² panoramic UHD central LED wall flanked by giant IMAG side screens",
-        "Claypaky Skylos high-power sky-piercing vertical beam arrays",
-        "Synchronized laser fans, cryo CO2 jets, and stage-lip flame/pyro columns",
-        "Giant illuminated BEACH, PLEASE! 3D rooftop monument signage",
-        "Flanked West by Ultra VIP + Glo deck and East by VIP deck"
+        "104m wide 8-bay cantilevered dark-steel chevron mega-stage",
+        "1,100 m² panoramic central LED wall + angled scenic wings",
+        "36m runway catwalk thrusting NNE to an octagonal B-stage",
+        "Claypaky Skylos vertical sky beams, laser fans, and pyro columns",
+        "Behind-stage Backstage & Artist Village trailer compound (-262, 134)"
       ],
-      "confidence": "confirmed-from-2026-map-and-press"
+      "confidence": "verified-from-beach-please-map-2026-and-gc-schematic"
     },
     {
       "id": "essence-stage",
-      "name": "Essence Stage",
-      "nibiruEquivalent": "Nibiru Central Stage (Map Label B)",
+      "name": "The Essence Stage",
+      "nibiruEquivalent": "Nibiru Central Stage Pad (nib-350, NE cliffside)",
       "genre": "Romanian Trap, Underground Rap, International Supporting Acts & Day 0 Warm-Up",
       "editionHistory": [2024, 2025, 2026],
       "notableHeadliners": [
@@ -249,243 +247,127 @@
         "Oscar"
       ],
       "dimensions": {
-        "width": 48,
-        "height": 18,
+        "width": 44,
+        "height": 21,
         "depth": 14,
-        "ledAreaSqm": 280,
-        "notes": "Second-largest festival stage; positioned on the NE seafront stage pad"
+        "ledAreaSqm": 240,
+        "notes": "Twin 21m open-lattice scaffold truss towers flanking stacked modular glowing LED cubes (per essence.jpg reference)"
       },
       "capacity": 30000,
-      "x": 215,
-      "z": -115,
-      "rotationY": -2.356,
-      "facingDirection": "Southwest (facing inward into the NE crowd plaza away from the sea)",
+      "x": 178.9,
+      "z": -35.5,
+      "rotationY": 1.62,
+      "facingDirection": "West-Northwest across the Promenade & cliffside plaza",
       "color": "#E24CF8",
       "visualFeatures": [
-        "Heavy-duty black truss urban hip-hop stage angled toward the central promenade",
-        "Panoramic center LED screen with twin vertical side wings",
-        "Aggressive electric magenta (#E24CF8) and acid green (#00FF00) strobe trusses",
-        "Black Sea cliff horizon directly behind the stage structure",
-        "Zipline launch tower visible immediately to the west"
+        "Twin 21m exposed open-lattice silver/black truss towers",
+        "Stacked modular glowing geometric LED cube wall",
+        "Magenta (#E24CF8) & acid-green (#00FF00) strobe arrays overlooking Black Sea cliff"
       ],
-      "confidence": "confirmed-stage-name-mapped-to-2026-NE-stage-pad"
+      "confidence": "verified-from-geojson-nib-350-and-essence-photo"
     },
     {
-      "id": "tram-stage",
-      "name": "Tram Stage",
-      "nibiruEquivalent": "The Bus / Central Music Spot (Map Label T)",
-      "genre": "Electronic, House, Techno, Bass & Club Remixes",
-      "editionHistory": [2024, 2025, 2026],
+      "id": "nibiru-arena-stage",
+      "name": "Nibiru Arena Stage (Stage 3)",
+      "nibiruEquivalent": "Nibiru Arena (nib-189 / nib-155, South Courtyard)",
+      "genre": "Festival Stage 3 · Urban, Hip-Hop & Late-Night DJ Takeovers",
+      "editionHistory": [2026, 2027],
       "notableHeadliners": [
-        "Resident & guest electronic/house/techno DJs"
+        "Stage 3 Festival Takeovers & Resident Urban Sets"
       ],
       "dimensions": {
-        "width": 22,
-        "height": 6,
-        "depth": 8,
-        "ledAreaSqm": 24,
-        "notes": "Repurposed retrofitted vintage urban tram carriage acting as a DJ stage"
+        "width": 52,
+        "height": 18,
+        "depth": 16,
+        "ledAreaSqm": 320,
+        "notes": "Concentric planetary portal stage arch facing north across nib-155 courtyard"
       },
-      "capacity": 6500,
-      "x": -85,
-      "z": -15,
-      "rotationY": 0.52,
-      "facingDirection": "Northeast/East into the central park & promenade",
-      "color": "#3DFF3D",
+      "capacity": 22000,
+      "x": -70.1,
+      "z": 164.5,
+      "rotationY": 0,
+      "facingDirection": "North into the nib-155 amphitheater plaza",
+      "color": "#00FF00",
       "visualFeatures": [
-        "Iconic repurposed vintage urban tram carriage covered in vibrant neon graffiti",
-        "Elevated DJ booth cut into the tram side/roof with glowing neon signage",
-        "Compact line-array speaker towers and 360-degree dancefloor perimeter",
-        "Overhead festival string lights and strobe bars amidst park trees"
+        "Signature Nibiru Arena concentric planetary ring arch flanked by 3-tier LED wings",
+        "Laser beams & festival night club lighting on paved nib-155 courtyard"
       ],
-      "confidence": "confirmed-stage-name-mapped-to-2026-central-music-spot-T"
+      "confidence": "verified-from-geojson-nib-189-and-beach-please-map-2026"
+    }
+  ],
+  "historicalStagesRemovedIn2026": [
+    {
+      "id": "tram-stage",
+      "name": "Tram Stage (2024-2025 Historical)",
+      "note": "Repurposed graffiti tram booth active in 2024-2025 editions; absent from July 2026 Beach, Please! official map and omitted from the 2026 3D festival scene."
     },
     {
       "id": "rapstalgia-stage",
-      "name": "Rapstalgia Stage",
-      "nibiruEquivalent": "Piațeta Nibiru / Eclipse Music Spot (Map Labels V / R)",
-      "genre": "2000s Hip-Hop Throwbacks & Golden-Era Rap Classics",
-      "editionHistory": [2024, 2025, 2026],
-      "notableHeadliners": [
-        "Throwback hip-hop DJs & nostalgic rap collectives"
-      ],
-      "dimensions": {
-        "width": 28,
-        "height": 12,
-        "depth": 10,
-        "ledAreaSqm": 85,
-        "notes": "Prominent in 2024; mapped to the East-Central circular plaza (Piațeta Nibiru) acoustically buffered from Main & Essence"
-      },
-      "capacity": 10000,
-      "x": 105,
-      "z": -10,
-      "rotationY": -1.57,
-      "facingDirection": "West into the circular plaza",
-      "color": "#FFC94D",
-      "visualFeatures": [
-        "Retro 2000s boombox & graffiti-inspired urban stage facade",
-        "Warm gold (#FFC94D) and street-amber neon signage with central LED backdrop",
-        "Circular paved plaza dancefloor surrounded by palm trees and food stalls"
-      ],
-      "confidence": "confirmed-stage-name-estimated-2026-plaza-placement"
+      "name": "Rapstalgia Stage (2024-2025 Historical)",
+      "note": "Throwback rap stage active in 2024-2025 editions; absent from July 2026 Beach, Please! official map and omitted from the 2026 3D festival scene."
     },
     {
       "id": "beraria-nibiru-stage",
-      "name": "Berăria Nibiru Live Stage",
-      "nibiruEquivalent": "Berăria Nibiru by URSUS (Map Label C)",
-      "genre": "Live Romanian Bands, Pop/Rock, Social Beer-Garden Sets",
-      "editionHistory": [2026, 2027],
-      "notableHeadliners": [
-        "Holograf, Connect-R & NIBIRU summer resident bands"
-      ],
-      "dimensions": {
-        "width": 32,
-        "height": 10,
-        "depth": 18,
-        "ledAreaSqm": 60,
-        "notes": "1,000-seat open-air beer hall & stage right inside the NW entrance"
-      },
-      "capacity": 2500,
-      "x": -205,
-      "z": -85,
-      "rotationY": 1.57,
-      "facingDirection": "East across the 1,000-seat beer garden",
-      "color": "#FFC94D",
-      "visualFeatures": [
-        "Open-air wooden and steel beer-garden canopy with warm festoon lighting",
-        "Powered by URSUS bar pavilions and long communal picnic tables",
-        "Covered concert bandstand facing east"
-      ],
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "nibiru-space-theatre",
-      "name": "Nibiru Space Theatre",
-      "nibiruEquivalent": "Nibiru Space Theatre / MINA Dome (Map Label I)",
-      "genre": "360° Immersive Visual Projections & Ambient Electronic Showcases",
-      "editionHistory": [2026, 2027],
-      "notableHeadliners": [
-        "MINA Immersive Projections & AV Artists"
-      ],
-      "dimensions": {
-        "width": 32,
-        "height": 14,
-        "depth": 32,
-        "ledAreaSqm": 0,
-        "notes": "Circular architectural projection dome in East-Central NIBIRU"
-      },
-      "capacity": 2000,
-      "x": 122,
-      "z": -24,
-      "rotationY": 0,
-      "facingDirection": "360-degree circular dome",
-      "color": "#A855F7",
-      "visualFeatures": [
-        "Futuristic circular white/silver geodesic projection dome",
-        "Exterior neon ring accent glowing violet/magenta at night",
-        "Adjacent to Piațeta Nibiru and The Fool amphitheater"
-      ],
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "the-fool-stage",
-      "name": "The Fool Comedy & Talk Stage",
-      "nibiruEquivalent": "The Fool Stand-Up Comedy (Map Label D)",
-      "genre": "Stand-Up Comedy, Creator Panels & Live Shows",
-      "editionHistory": [2026, 2027],
-      "notableHeadliners": [
-        "Micutzu, Bordea, Drăcea & Romanian comedy roster"
-      ],
-      "dimensions": {
-        "width": 26,
-        "height": 9,
-        "depth": 22,
-        "ledAreaSqm": 30,
-        "notes": "Sand-floor open-air comedy amphitheater south of Space Theatre"
-      },
-      "capacity": 1200,
-      "x": 130,
-      "z": 35,
-      "rotationY": -0.785,
-      "facingDirection": "Northwest",
-      "color": "#FF453A",
-      "visualFeatures": [
-        "Open-air curved seating amphitheater with natural beach sand floor",
-        "Red-accented marquee stage backdrop and intimate spotlight rig"
-      ],
-      "confidence": "confirmed-from-2026-map"
+      "name": "Berăria NIBIRU by Ursus (NIBIRU-Only Venue)",
+      "note": "Active during NIBIRU seasonal operation (nib-162 / nib-195); excluded during the July 8-12, 2026 Beach, Please! festival takeover."
     }
   ],
   "zones": [
     {
-      "id": "golden-circle",
-      "name": "Golden Circle (Front Stage Pit)",
+      "id": "bp-golden-circle",
+      "name": "Golden Circle (Trapezoidal Pit & 2-Story FOH)",
       "category": "viewing-tier",
-      "x": 45,
-      "z": 95,
-      "width": 100,
-      "depth": 42,
-      "height": 1.5,
-      "rotationY": 0,
-      "color": "#FFC94D",
-      "description": "High-energy front-of-stage standing pit directly in front of the Main Stage. Requires Golden Circle or Ultra VIP + Golden Circle pass; includes Fast Lane gate access.",
-      "confidence": "confirmed-from-official-ticketing-and-map"
+      "x": -202,
+      "z": 11,
+      "width": 88,
+      "depth": 66,
+      "height": 2.0,
+      "rotationY": 0.37,
+      "color": "#00FF00",
+      "description": "Verified trapezoidal front-of-stage standing pit enclosing the 36m runway catwalk and octagonal B-stage in front of the SW Main Stage, anchored at the rear by a 2-story Front-of-House sound/lighting tower.",
+      "confidence": "verified-from-gc-main-stage-2026"
     },
     {
       "id": "main-arena-ga",
-      "name": "Main Stage General Access (GA) Arena",
+      "name": "SW Main Stage General Access Lawn & 4 Delay Towers",
       "category": "viewing-tier",
-      "x": 45,
-      "z": 42,
-      "width": 136,
-      "depth": 68,
+      "x": -156,
+      "z": -42,
+      "width": 160,
+      "depth": 140,
       "height": 0.5,
-      "rotationY": 0,
+      "rotationY": 0.37,
       "color": "#00FF00",
-      "description": "Massive standing arena lawn behind Golden Circle with central FOH (Front of House) sound/lighting control tower and delay speaker arrays for 80,000+ fans.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Massive open SW standing festival lawn (surf-125 / surf-200) behind FOH featuring 4 synchronized line-array Delay Towers stretching NNE toward the central grounds.",
+      "confidence": "verified-from-beach-please-map-2026"
     },
     {
-      "id": "ultra-vip-platform",
-      "name": "Ultra VIP Elevated Platform (UVIP) & Glo BELLEVIEW Deck",
+      "id": "bp-vip-west",
+      "name": "3-Tier West VIP & Ultra VIP Elevated Platform (surf-126)",
       "category": "viewing-tier",
-      "x": -28,
-      "z": 92,
-      "width": 36,
-      "depth": 66,
-      "height": 8.5,
-      "rotationY": 0,
+      "x": -268.9,
+      "z": -26.2,
+      "width": 94,
+      "depth": 22,
+      "height": 9.5,
+      "rotationY": -1.918,
       "color": "#FFC94D",
-      "description": "Multi-tier elevated scaffolding viewing deck flanking the West side of Main Stage (labeled UVIP & Glo Hilo 'G' on official 2026 map). Features reserved VIP tables, luxury lounge, private bars, and dedicated restrooms.",
-      "confidence": "confirmed-from-2026-map"
-    },
-    {
-      "id": "vip-platform",
-      "name": "VIP / Premium VIP Elevated Platform",
-      "category": "viewing-tier",
-      "x": 112,
-      "z": 96,
-      "width": 32,
-      "depth": 56,
-      "height": 7.0,
-      "rotationY": 0,
-      "color": "#FFC94D",
-      "description": "Elevated scaffolding viewing platform flanking the East side of Main Stage (labeled VIP on official 2026 map), with private bars, elevated Main Stage views, and adjacent dedicated VIP restrooms.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Three-tier cascading gold-slat and navy-steel VIP & Ultra VIP grandstands built along surveyed surf-126 parallel to the western railway corridor, facing ESE straight onto the SW Main Stage & Golden Circle.",
+      "confidence": "verified-from-bp-vip-photos-and-geojson-surf-126"
     },
     {
       "id": "backstage-artist-village",
-      "name": "Backstage & Artist Village",
+      "name": "Backstage & Artist Village Compound",
       "category": "production",
-      "x": 45,
-      "z": 172,
-      "width": 124,
-      "depth": 28,
-      "height": 4.5,
-      "rotationY": 0,
+      "x": -262,
+      "z": 134,
+      "width": 110,
+      "depth": 42,
+      "height": 4.2,
+      "rotationY": 0.37,
       "color": "#232523",
-      "description": "Restricted artist compound, backstage lounge tables, dressing trailers, and heavy production load-in zone directly south of the Main Stage off Str. Henri Coandă.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "Restricted artist trailer village (12+ production cabins), warm-up rooms, and load-in compound positioned immediately south behind the SW Main Stage chevron structure.",
+      "confidence": "verified-from-beach-please-map-2026"
     },
     {
       "id": "nw-main-entrance",
@@ -545,8 +427,8 @@
     },
     {
       "id": "planets-museum",
-      "name": "Planets Museum Park (Muzeul Planetelor)",
-      "category": "attraction",
+      "name": "Planets Museum Park (Excluded in Beach, Please! July 2026)",
+      "category": "nibiru-only-inactive",
       "x": -120,
       "z": 68,
       "width": 135,
@@ -554,8 +436,8 @@
       "height": 14,
       "rotationY": 0,
       "color": "#A855F7",
-      "description": "Landscaped SW green chill-out park (Map Label G) featuring giant glowing 3D illuminated spheres of Saturn, Jupiter, Mars, Earth, and Moon along winding night-lit walkways.",
-      "confidence": "confirmed-from-2026-map"
+      "description": "NIBIRU seasonal installation (21 solar system spheres); excluded during Beach, Please! July 2026 takeover where the SW lawn is cleared for Main Stage GA & Delay Towers.",
+      "confidence": "verified-excluded-in-beach-please-2026"
     },
     {
       "id": "zipline-lidl",
@@ -812,76 +694,76 @@
   ],
   "cameraPresets": [
     {
-      "id": "aerial-drone-overview",
-      "name": "Aerial Drone Overview",
-      "position": [-260, 235, 310],
-      "target": [30, 0, -10],
+      "id": "overview",
+      "name": "Overview",
+      "position": [-395, 215, 265],
+      "target": [-95, 10, -5],
       "fov": 45,
-      "timeOfDay": "sunset-18:00",
-      "description": "Sweeping elevated drone shot from the southwest overlooking the entire 21-hectare festival city, Main Stage, Planets Museum, 40m Ferris Wheel, Central Promenade, Essence Stage, and Black Sea horizon."
+      "timeOfDay": "midnight",
+      "description": "Elevated aerial overview from SW capturing the 8-bay chevron Main Stage, Trapezoidal Golden Circle, 3-tier West VIP Platform, Nibiru Arena Stage, NE Essence Stage, Promenade, Camping, and Black Sea."
     },
     {
-      "id": "main-stage-golden-circle",
-      "name": "Main Stage Golden Circle POV",
-      "position": [45, 2.4, 82],
-      "target": [45, 16, 138],
-      "fov": 62,
-      "timeOfDay": "midnight-00:30",
-      "description": "Crowd-level front-pit perspective staring straight up at the colossal 130m × 30m Main Stage steel truss cliff, 1,100 m² LED wall, Claypaky Skylos sky-beams, lasers, and pyro flames."
-    },
-    {
-      "id": "vip-elevated-deck",
-      "name": "Ultra VIP Elevated Deck View",
-      "position": [-26, 9.5, 86],
-      "target": [52, 12, 132],
+      "id": "main-stage",
+      "name": "Main Stage",
+      "position": [-176, 36, -34],
+      "target": [-232, 16, 86],
       "fov": 52,
-      "timeOfDay": "midnight-00:30",
-      "description": "Oblique luxury overlook from the West Ultra VIP / Glo BELLEVIEW scaffolding deck sweeping across the Golden Circle crowd pit into the Main Stage LED wall."
+      "timeOfDay": "midnight",
+      "description": "Looking SSW down the Golden Circle & 4 Delay Towers into the 104m 8-bay cantilevered chevron Main Stage, 1,100 m² LED wall, and Claypaky Skylos beams."
     },
     {
-      "id": "nw-entrance-portal",
-      "name": "Main Entrance Portal Arrival",
-      "position": [-285, 8, -172],
-      "target": [-185, 7, -110],
-      "fov": 55,
-      "timeOfDay": "dusk-20:30",
-      "description": "Arrival perspective crossing from the Shuttle Bus Terminal & Camping toward the glowing neon-green Beach, Please! Entrance Portal, Fast Lane lanes, Amusement Park, and Berăria Nibiru."
+      "id": "golden-circle",
+      "name": "Golden Circle",
+      "position": [-198, 22, 6],
+      "target": [-232, 12, 82],
+      "fov": 58,
+      "timeOfDay": "midnight",
+      "description": "Front-pit view across the 2-story FOH deck, trapezoidal Golden Circle barrier, 36m catwalk, and octagonal B-stage."
     },
     {
-      "id": "essence-stage-coastal",
-      "name": "Essence Stage Seafront Trap View",
-      "position": [160, 6, -62],
-      "target": [215, 10, -115],
-      "fov": 56,
-      "timeOfDay": "midnight-00:30",
-      "description": "High-energy perspective looking Northeast toward the Essence Stage (Nibiru Central Stage) framed by magenta/acid-green lasers, the Lidl Zipline launch tower, and the Black Sea beyond."
+      "id": "west-vip",
+      "name": "West VIP",
+      "position": [-278, 24, -18],
+      "target": [-215, 12, 68],
+      "fov": 52,
+      "timeOfDay": "midnight",
+      "description": "Elevated sightline from the 3-tier West VIP & Ultra VIP terrace on surf-126 looking ESE into the Main Stage and Golden Circle."
     },
     {
-      "id": "tram-stage-park",
-      "name": "Tram Stage & Ferris Wheel Hub",
-      "position": [-48, 7, 18],
-      "target": [-102, 8, -22],
-      "fov": 54,
-      "timeOfDay": "dusk-21:00",
-      "description": "Street-level electronic hub view framing the graffiti-covered Tram Stage DJ booth with the glowing 40m Ferris Wheel towering behind it."
+      "id": "nibiru-arena",
+      "name": "Nibiru Arena",
+      "position": [-94, 34, 46],
+      "target": [-72, 14, 158],
+      "fov": 52,
+      "timeOfDay": "midnight",
+      "description": "South courtyard view into Stage 3 (Nibiru Arena concentric planetary ring arch and flanking LED wings)."
     },
     {
-      "id": "coastline-sunset-evanghelia",
-      "name": "Coastline Sunset & Evangelia Shipwreck",
-      "position": [430, 58, 255],
-      "target": [135, 12, 65],
+      "id": "essence-stage",
+      "name": "Essence Stage",
+      "position": [95, 34, -4],
+      "target": [179, 13, -36],
+      "fov": 52,
+      "timeOfDay": "midnight",
+      "description": "Looking ENE into The Essence Stage (twin 21m open-lattice scaffold towers and stacked modular glowing LED cubes) overlooking the Black Sea cliff."
+    },
+    {
+      "id": "promenade",
+      "name": "Promenade",
+      "position": [-32, 42, 86],
+      "target": [25, 6, -32],
       "fov": 48,
-      "timeOfDay": "sunset-18:00",
-      "description": "Dramatic offshore Black Sea perspective looking Northwest past the silhouetted Evangelia Shipwreck toward the glowing coastal cliffs, SE Entrance, Hype Play, Main Stage beams, and sun setting over Costinești."
+      "timeOfDay": "sunset",
+      "description": "Central food corner, bar stalls, Fashion Street container corridor, and Hype Play geodesic dome."
     },
     {
-      "id": "full-nibiru-festival-context",
-      "name": "Full Festival + NIBIRU + Camping & Rail Context",
-      "position": [-120, 420, 390],
-      "target": [-40, 0, -45],
-      "fov": 44,
-      "timeOfDay": "daylight-15:00",
-      "description": "Top-angled masterplan overview capturing the full spatial ecosystem: DN 39, Parking, Heliport, Bus Terminal, Railway, Official Camping to the North, the entire 21-ha NIBIRU / Beach, Please! grounds, Str. Henri Coandă to the South, and the Black Sea coast to the East."
+      "id": "camping",
+      "name": "Camping",
+      "position": [-230, 120, -185],
+      "target": [95, 4, -335],
+      "fov": 46,
+      "timeOfDay": "daylight",
+      "description": "Aerial view across the 12.5 ha Camping & Glamping village north toward Tuzla, Railway, Parking, and Heliport."
     }
   ]
 }

@@ -9,6 +9,48 @@ import {
 
 const SKIP_SOLID_BUILDING_IDS = new Set(['nib-351', 'nib-401', 'nib-402', 'nib-403']);
 
+// Buildings belonging to NIBIRU's NW Ursus Beer Garden complex that are absent on Beach, Please! 2026 grounds
+const BP_HIDDEN_IDS = new Set([
+  'nib-162', 'nib-195', 'nib-163', 'nib-164', 'nib-165', 'nib-166', 'nib-167', 'nib-168',
+  'nib-169', 'nib-170', 'nib-171', 'nib-172', 'nib-173', 'nib-174', 'nib-175', 'nib-176',
+  'nib-177', 'nib-178', 'nib-306', 'nib-321', 'nib-322', 'nib-323', 'nib-324', 'nib-325',
+]);
+
+function applyOfficialRotation(bounds, fid, orientations) {
+  const rotDeg = orientations?.rotDeg?.[fid];
+  if (typeof rotDeg !== 'number' || Number.isNaN(rotDeg)) return bounds;
+  const delta = (rotDeg * Math.PI) / 180;
+  return {
+    ...bounds,
+    rotationY: bounds.rotationY + delta,
+    angle: bounds.angle - delta,
+  };
+}
+
+/**
+ * Orient local +Z toward (targetX, targetZ) while staying aligned to the polygon's OBB axes.
+ */
+function stageFacingRotationY(bounds, targetX, targetZ) {
+  let rotY = bounds.rotationY;
+  const fwdX = Math.sin(rotY);
+  const fwdZ = Math.cos(rotY);
+  const toX = targetX - bounds.obbCenterX;
+  const toZ = targetZ - bounds.obbCenterZ;
+  if (fwdX * toX + fwdZ * toZ < 0) {
+    rotY += Math.PI;
+  }
+  return rotY;
+}
+
+function registerPickable(obj, featureId, pickableMeshes) {
+  obj.traverse((child) => {
+    if (child.isMesh) {
+      child.userData.featureId = featureId;
+      pickableMeshes.push(child);
+    }
+  });
+}
+
 function makeSignTexture(text, subtext, bg, fg, accent) {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -18,18 +60,18 @@ function makeSignTexture(text, subtext, bg, fg, accent) {
   ctx.fillRect(0, 0, 512, 128);
 
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 120);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, 500, 116);
 
   ctx.fillStyle = fg;
-  ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 50px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 256, subtext ? 48 : 64);
 
   if (subtext) {
     ctx.fillStyle = accent;
-    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
     ctx.fillText(subtext, 256, 94);
   }
 
@@ -38,7 +80,7 @@ function makeSignTexture(text, subtext, bg, fg, accent) {
   return tex;
 }
 
-function makeAnimatedLED(title, subtitle, isBP, width = 512, height = 192) {
+function makeAnimatedLED(title, subtitle, mode, width = 512, height = 192) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -47,79 +89,110 @@ function makeAnimatedLED(title, subtitle, isBP, width = 512, height = 192) {
   tex.colorSpace = THREE.SRGBColorSpace;
 
   function redraw(elapsed) {
-    ctx.fillStyle = isBP ? '#050505' : '#080418';
+    ctx.fillStyle = mode === 'bp' ? '#07080a' : '#0b0a18';
     ctx.fillRect(0, 0, width, height);
 
-    if (isBP) {
-      // Acid green & electric magenta pulsing audio spectrum bars
-      const bars = 28;
-      const bw = width / bars;
-      for (let i = 0; i < bars; i++) {
-        const wave =
-          0.35 +
-          0.35 * Math.sin(elapsed * 5.2 + i * 0.55) +
-          0.25 * Math.cos(elapsed * 3.1 - i * 0.9);
-        const bh = Math.max(12, wave * height * 0.85);
-        ctx.fillStyle = i % 3 === 0 ? '#E24CF8' : i % 5 === 0 ? '#FFC94D' : '#00FF00';
-        ctx.fillRect(i * bw + 2, height - bh, bw - 4, bh);
-      }
-      // Subtle scanlines
-      ctx.fillStyle = 'rgba(0,0,0,0.38)';
-      ctx.fillRect(0, height * 0.22, width, height * 0.52);
-
-      // Brutalist high-contrast typography
-      ctx.strokeStyle = '#00FF00';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(8, 8, width - 16, height - 16);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.round(height * 0.27)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(title, width / 2, height * 0.44);
-
-      ctx.fillStyle = '#00FF00';
-      ctx.font = `800 ${Math.round(height * 0.13)}px system-ui, sans-serif`;
-      ctx.fillText(subtitle, width / 2, height * 0.72);
-    } else {
-      // Cosmic Nibiru aurora gradient + rotating orbital rings
-      const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, '#12052b');
-      grad.addColorStop(0.5, '#2b0f4e');
-      grad.addColorStop(1, '#081b38');
+    if (mode === 'bp-bars') {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#07090e');
+      grad.addColorStop(0.55, '#120c22');
+      grad.addColorStop(1, '#06140c');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Pulsing cosmic rings
-      for (let r = 0; r < 3; r++) {
-        ctx.save();
-        ctx.translate(width / 2, height / 2);
-        ctx.rotate(elapsed * (0.35 + r * 0.18) * (r % 2 === 0 ? 1 : -1));
-        ctx.strokeStyle = r === 0 ? 'rgba(255,160,209,0.55)' : r === 1 ? 'rgba(193,165,252,0.5)' : 'rgba(188,231,255,0.45)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, width * (0.28 + r * 0.1), height * (0.22 + r * 0.08), 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+      const cols = 10;
+      const cw = width / cols;
+      for (let i = 0; i < cols; i++) {
+        const lvl = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(elapsed * 3.1 + i * 0.7));
+        const bh = Math.round(lvl * height * 0.82);
+        ctx.fillStyle =
+          i % 3 === 0 ? 'rgba(0, 255, 0, 0.52)' : i % 3 === 1 ? 'rgba(226, 76, 248, 0.48)' : 'rgba(92, 165, 255, 0.42)';
+        ctx.fillRect(i * cw + 3, height - bh, cw - 6, bh);
       }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      for (let y = 16; y < height; y += 22) {
+        ctx.fillRect(0, y, width, 2);
+      }
+    } else if (mode === 'bp-main' || mode === 'bp-essence') {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      if (mode === 'bp-essence') {
+        grad.addColorStop(0, '#100a24');
+        grad.addColorStop(0.5, '#2b1046');
+        grad.addColorStop(1, '#08182e');
+      } else {
+        grad.addColorStop(0, '#07120c');
+        grad.addColorStop(0.5, '#121826');
+        grad.addColorStop(1, '#1a0b24');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
 
-      // Luminous star accents
-      for (let s = 0; s < 14; s++) {
-        const sx = ((s * 97 + elapsed * 18) % width);
-        const sy = ((s * 53) % height);
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.fillRect(sx, sy, 3, 3);
+      // Subtle architectural wave bars
+      const bars = 24;
+      const bw = width / bars;
+      for (let i = 0; i < bars; i++) {
+        const wave = 0.25 + 0.35 * Math.abs(Math.sin(elapsed * 2.6 + i * 0.45));
+        const bh = Math.max(8, wave * height * 0.65);
+        ctx.fillStyle =
+          mode === 'bp-essence'
+            ? i % 2 === 0
+              ? 'rgba(226, 76, 248, 0.38)'
+              : 'rgba(130, 180, 255, 0.32)'
+            : i % 3 === 0
+            ? 'rgba(0, 255, 0, 0.28)'
+            : 'rgba(226, 76, 248, 0.28)';
+        ctx.fillRect(i * bw + 3, height - bh, bw - 6, bh);
       }
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.round(height * 0.25)}px system-ui, sans-serif`;
+      ctx.font = `900 ${Math.round(height * 0.25)}px Impact, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(title, width / 2, height * 0.44);
 
-      ctx.fillStyle = '#ffa0d1';
-      ctx.font = `700 ${Math.round(height * 0.125)}px system-ui, sans-serif`;
-      ctx.fillText(subtitle, width / 2, height * 0.72);
+      if (subtitle) {
+        ctx.fillStyle = mode === 'bp-essence' ? '#e2a8ff' : '#96ff96';
+        ctx.font = `700 ${Math.round(height * 0.12)}px system-ui, sans-serif`;
+        ctx.fillText(subtitle, width / 2, height * 0.72);
+      }
+    } else {
+      // NIBIRU warm cosmic gradient (matching real arena ring & center stage)
+      const grad = ctx.createRadialGradient(
+        width * (0.5 + 0.08 * Math.sin(elapsed * 0.6)),
+        height * 0.5,
+        8,
+        width * 0.5,
+        height * 0.5,
+        width * 0.6
+      );
+      grad.addColorStop(0, '#ffd4e6');
+      grad.addColorStop(0.28, '#9d4edd');
+      grad.addColorStop(0.65, '#1d1145');
+      grad.addColorStop(1, '#080b1c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(255, 224, 178, 0.38)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height / 2, width * 0.32, height * 0.26, elapsed * 0.15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const isSquare = width === height;
+      const titlePx = Math.round(height * (isSquare ? 0.145 : 0.22));
+      const subPx = Math.round(height * (isSquare ? 0.068 : 0.11));
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${titlePx}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, width / 2, height * 0.44, width * 0.78);
+
+      if (subtitle) {
+        ctx.fillStyle = '#f8cfe4';
+        ctx.font = `600 ${subPx}px system-ui, sans-serif`;
+        ctx.fillText(subtitle, width / 2, height * (isSquare ? 0.61 : 0.72), width * 0.72);
+      }
     }
 
     tex.needsUpdate = true;
@@ -129,6 +202,31 @@ function makeAnimatedLED(title, subtitle, isBP, width = 512, height = 192) {
   return { tex, redraw };
 }
 
+function makePalmGoldFasciaTex() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 256, 0);
+  g.addColorStop(0, '#8a6a30');
+  g.addColorStop(0.5, '#e8c878');
+  g.addColorStop(1, '#7a5a28');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#d8b860';
+  ctx.fillRect(0, 26, 256, 4);
+  ctx.fillRect(0, 40, 256, 2);
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = i % 2 ? '#2e5a30' : '#4a8a3c';
+    ctx.beginPath();
+    ctx.ellipse(((37 * i + 11) % 246) + 5, ((23 * i) % 44) + 10, 11, 5, (i % 5) * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeCourtTexture(kind, isBP) {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -136,47 +234,33 @@ function makeCourtTexture(kind, isBP) {
   const ctx = c.getContext('2d');
 
   if (kind === 'basketball') {
-    ctx.fillStyle = '#1b4f9c';
+    ctx.fillStyle = '#1d4d8f';
     ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = '#2563eb';
+    ctx.fillStyle = '#2560ad';
     ctx.fillRect(20, 18, 472, 220);
-
-    ctx.strokeStyle = '#fbbf24';
+    ctx.strokeStyle = '#f5c451';
     ctx.lineWidth = 5;
     ctx.strokeRect(20, 18, 472, 220);
-
-    // Center line & circle
     ctx.beginPath();
     ctx.moveTo(256, 18);
     ctx.lineTo(256, 238);
     ctx.stroke();
-
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#d98a26';
     ctx.beginPath();
     ctx.arc(256, 128, 32, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // Paint keys & 3pt arcs
-    ctx.fillStyle = '#eab308';
     ctx.fillRect(20, 82, 86, 92);
     ctx.fillRect(406, 82, 86, 92);
     ctx.strokeRect(20, 82, 86, 92);
     ctx.strokeRect(406, 82, 86, 92);
-
-    ctx.beginPath();
-    ctx.arc(46, 128, 86, -Math.PI / 2, Math.PI / 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(466, 128, 86, Math.PI / 2, (3 * Math.PI) / 2);
-    ctx.stroke();
   } else if (kind === 'padel') {
-    ctx.fillStyle = '#0e7490';
+    ctx.fillStyle = '#0f6a84';
     ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = '#0284c7';
+    ctx.fillStyle = '#157d9e';
     ctx.fillRect(16, 16, 480, 224);
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     ctx.strokeRect(16, 16, 480, 224);
     ctx.beginPath();
     ctx.moveTo(256, 16);
@@ -189,26 +273,20 @@ function makeCourtTexture(kind, isBP) {
     ctx.lineTo(396, 128);
     ctx.stroke();
   } else {
-    // Energy Games Roller Rink neon oval
-    ctx.fillStyle = isBP ? '#111118' : '#18102e';
+    ctx.fillStyle = isBP ? '#1c2026' : '#232836';
     ctx.fillRect(0, 0, 512, 256);
-    const outerCol = isBP ? '#00FF00' : '#ffa0d1';
-    const innerCol = isBP ? '#E24CF8' : '#bce7ff';
-
-    ctx.strokeStyle = outerCol;
-    ctx.lineWidth = 10;
+    ctx.strokeStyle = isBP ? '#d1d5db' : '#f1d4e6';
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.roundRect(22, 22, 468, 212, 100);
+    ctx.roundRect(24, 24, 464, 208, 96);
     ctx.stroke();
-
-    ctx.strokeStyle = innerCol;
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(78, 66, 356, 124, 62);
+    ctx.roundRect(82, 68, 348, 120, 58);
     ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 28px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('ROLLER RINK', 256, 128);
@@ -229,65 +307,53 @@ function makePlanetTexture(hexColor) {
   ctx.fillStyle = `#${base.getHexString()}`;
   ctx.fillRect(0, 0, 256, 128);
 
-  // Atmospheric latitude bands
-  for (let i = 0; i < 9; i++) {
-    const y = (i / 9) * 128;
-    const h = 6 + (i % 3) * 6;
-    const bright = i % 2 === 0 ? 1.25 : 0.72;
+  for (let i = 0; i < 8; i++) {
+    const y = (i / 8) * 128;
+    const h = 7 + (i % 3) * 5;
+    const bright = i % 2 === 0 ? 1.18 : 0.78;
     const col = base.clone().multiplyScalar(bright);
     ctx.fillStyle = `rgba(${Math.min(255, Math.round(col.r * 255))},${Math.min(255, Math.round(col.g * 255))},${Math.min(255, Math.round(col.b * 255))},0.55)`;
     ctx.fillRect(0, y, 256, h);
   }
-
-  // Subtle storm oval
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.beginPath();
-  ctx.ellipse(145, 76, 22, 10, 0.1, 0, Math.PI * 2);
-  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/**
- * Compute Y rotation so local +Z faces toward (targetX, targetZ) while staying aligned
- * perpendicular to the polygon's longest edge.
- */
-function stageFacingRotationY(bounds, targetX, targetZ) {
-  let rotY = bounds.rotationY;
-  // In Three.js, rotating local +Z (0, 0, 1) by rotY gives world (sin(rotY), 0, cos(rotY))
-  const fwdX = Math.sin(rotY);
-  const fwdZ = Math.cos(rotY);
-  const toX = targetX - bounds.obbCenterX;
-  const toZ = targetZ - bounds.obbCenterZ;
-  if (fwdX * toX + fwdZ * toZ < 0) {
-    rotY += Math.PI;
-  }
-  return rotY;
+function makeBeamAlphaTex() {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0.0, '#000000');
+  g.addColorStop(0.28, '#2b2b2b');
+  g.addColorStop(0.74, '#9a9a9a');
+  g.addColorStop(0.95, '#ffffff');
+  g.addColorStop(1.0, '#000000');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 128);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
 }
 
-function registerPickable(obj, featureId, pickableMeshes) {
-  obj.traverse((child) => {
-    if (child.isMesh) {
-      child.userData.featureId = featureId;
-      pickableMeshes.push(child);
-    }
-  });
-}
+let sharedBeamAlphaTex = null;
 
-function createBeamCones(count, spanWidth, height, colors, isBP) {
+function createBeamCones(count, spanWidth, height, colors) {
   const beamGroup = new THREE.Group();
   const beams = [];
-  const coneGeo = new THREE.ConeGeometry(isBP ? 8.5 : 7.0, 95, 16, 1, true);
-  coneGeo.translate(0, -47.5, 0);
+  if (!sharedBeamAlphaTex) sharedBeamAlphaTex = makeBeamAlphaTex();
+  const coneGeo = new THREE.CylinderGeometry(2.8, 0.42, 78, 16, 1, true);
+  coneGeo.translate(0, -39, 0);
 
   for (let i = 0; i < count; i++) {
     const t = count > 1 ? i / (count - 1) - 0.5 : 0;
     const mat = new THREE.MeshBasicMaterial({
       color: colors[i % colors.length],
+      alphaMap: sharedBeamAlphaTex,
       transparent: true,
-      opacity: isBP ? 0.24 : 0.19,
+      opacity: 0.16,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -295,8 +361,7 @@ function createBeamCones(count, spanWidth, height, colors, isBP) {
     const pivot = new THREE.Group();
     pivot.position.set(t * spanWidth, height, 0);
     const cone = new THREE.Mesh(coneGeo, mat);
-    // Point upward and slightly forward into the sky & crowd
-    cone.rotation.x = Math.PI - 0.42;
+    cone.rotation.x = Math.PI - 0.34;
     pivot.add(cone);
     beamGroup.add(pivot);
     beams.push({ pivot, phase: i * 1.15, dir: i % 2 === 0 ? 1 : -1 });
@@ -306,204 +371,619 @@ function createBeamCones(count, spanWidth, height, colors, isBP) {
 }
 
 /**
- * Build Main Stage (nib-189) — 30m brutalist steel scaffolding mega-stage with
- * panoramic animated LED wall, dual IMAG screens, 3D marquee, Skylos beams & pyro glow!
+ * 1. NIBIRU ARENA STAGE (nib-189) — Faithful 2026 architecture (nibiru-arena-real-2026.webp + map-bundle.js):
+ * Monumental concentric ivory & champagne-gold circular portal ring + circular LED disc +
+ * 3-tier stepped flanking LED wings + twin lattice speaker towers + gold/palm stage apron.
  */
-function buildMainStage(bounds, isBP, ctx) {
+function buildNibiruArenaStage(bounds, isBP, ctx) {
   const g = new THREE.Group();
   g.position.set(bounds.obbCenterX, 0, bounds.obbCenterZ);
-  // Face toward Nibiru Arena crowd center (-87.7, 118.3)
-  g.rotation.y = stageFacingRotationY(bounds, -87.7, 118.3);
+  // Face NNW toward Nibiru Arena courtyard (-85.5, 125.5)
+  g.rotation.y = stageFacingRotationY(bounds, -85.5, 125.5);
 
-  const stageW = Math.max(54, bounds.length * 0.96);
-  const stageD = Math.max(18, bounds.width * 0.92);
-  const stageH = 29;
+  const halfL = Math.max(26, bounds.length * 0.5);
+  const halfS = Math.max(12, bounds.width * 0.5);
+  const rearZ = -(halfS - 6.2); // backdrop plane inside stage bounds
 
-  const darkSteel = new THREE.MeshStandardMaterial({ color: '#171920', roughness: 0.42, metalness: 0.82 });
-  const trussSteel = new THREE.MeshStandardMaterial({ color: '#2b303c', roughness: 0.35, metalness: 0.85 });
-  const accentCol = isBP ? '#00FF00' : '#ffa0d1';
-  const accent2Col = isBP ? '#E24CF8' : '#c1a5fc';
-  const neonMat = new THREE.MeshStandardMaterial({
-    color: accentCol,
-    emissive: accentCol,
-    emissiveIntensity: 1.5,
-    roughness: 0.2,
-  });
-  const neon2Mat = new THREE.MeshStandardMaterial({
-    color: accent2Col,
-    emissive: accent2Col,
-    emissiveIntensity: 1.4,
-    roughness: 0.2,
-  });
-  ctx.nightMaterials.push({ mat: neonMat, baseIntensity: 1.9 }, { mat: neon2Mat, baseIntensity: 1.7 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#14151a', roughness: 0.65, metalness: 0.25 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#17181f', roughness: 0.5, metalness: 0.6 });
+  const trussMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.35, metalness: 0.78 });
+  const fasciaTex = makePalmGoldFasciaTex();
+  const fasciaMat = new THREE.MeshStandardMaterial({ map: fasciaTex, roughness: 0.45, metalness: 0.25 });
 
-  // Raised concrete/steel stage deck + thrust catwalk
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(stageW, 3.0, stageD), darkSteel);
-  deck.position.set(0, 1.5, 0);
+  // Main raised stage deck
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(halfL * 2 - 2, 2.2, halfS * 2 - 4), deckMat);
+  deck.position.set(0, 1.1, 0.5);
   deck.castShadow = true;
   deck.receiveShadow = true;
   g.add(deck);
 
-  const catwalk = new THREE.Mesh(new THREE.BoxGeometry(8, 2.4, 16), darkSteel);
-  catwalk.position.set(0, 1.2, stageD * 0.5 + 8);
-  catwalk.castShadow = true;
-  g.add(catwalk);
+  // Palm & gold decorative stage apron fascia
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(halfL * 2 - 1.6, 3.4, 0.35), fasciaMat);
+  fascia.position.set(0, 1.7, halfS - 2.6);
+  g.add(fascia);
 
-  const catwalkTrim = new THREE.Mesh(new THREE.BoxGeometry(8.3, 0.28, 16.2), neonMat);
-  catwalkTrim.position.set(0, 2.45, stageD * 0.5 + 8);
-  g.add(catwalkTrim);
-
-  // Rear brutalist steel tower scaffolding framing the outer edges of the panoramic LED wall
-  const towerZ = -stageD * 0.28;
-  const towerXs = [-stageW * 0.475, -stageW * 0.295, stageW * 0.295, stageW * 0.475];
-  for (const tx of towerXs) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, stageH, 3.0), trussSteel);
-    col.position.set(tx, stageH * 0.5, towerZ);
-    col.castShadow = true;
-    g.add(col);
-
-    // Vertical neon accent strip on front of each framing truss tower (clear of LED wall)
-    const strip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, stageH - 4, 0.42),
-      Math.abs(tx) > stageW * 0.35 ? neon2Mat : neonMat
-    );
-    strip.position.set(tx, stageH * 0.5, towerZ + 1.6);
-    g.add(strip);
+  // 9 subwoofer cabinets + 13 crowd barricade segments along front lip
+  const subMat = new THREE.MeshStandardMaterial({ color: '#121318', roughness: 0.7 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.6, roughness: 0.35 });
+  for (let i = 0; i < 9; i++) {
+    const x = -halfL + 4.5 + (i * (halfL * 2 - 9)) / 8;
+    const sub = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.1), subMat);
+    sub.position.set(x, 0.58, halfS - 1.7);
+    g.add(sub);
+  }
+  for (let i = 0; i < 13; i++) {
+    const x = -halfL + 3.5 + (i * (halfL * 2 - 7)) / 12;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.15, 0.14), railMat);
+    bar.position.set(x, 0.6, halfS - 0.35);
+    g.add(bar);
   }
 
-  // Overhead mega-truss roof & cantilevered lighting grid
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(stageW * 0.96, 2.4, stageD * 0.85), darkSteel);
-  roof.position.set(0, stageH - 1.2, 0.5);
-  roof.castShadow = true;
-  g.add(roof);
-
-  // Diagonal cross-bracing trusses across upper portal
-  for (let i = -2; i <= 2; i++) {
-    const brace = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.45, 0.45), trussSteel);
-    brace.position.set(i * 9.5, stageH - 3.6, stageD * 0.34);
-    brace.rotation.z = i % 2 === 0 ? 0.38 : -0.38;
-    g.add(brace);
-  }
-
-  // Panoramic Animated LED Wall
-  const ledMain = makeAnimatedLED(
-    isBP ? 'BEACH, PLEASE!' : 'NIBIRU ARENA',
-    isBP ? 'MAIN STAGE · COSTINEȘTI 2026' : 'COSMIC RESORT · BLACK SEA',
-    isBP,
+  // Iconic monumental concentric circular portal ring centered at (0, 11.6, rearZ)
+  const ringY = 11.6;
+  const centerLED = makeAnimatedLED(
+    isBP ? 'NIBIRU ARENA' : 'NIBIRU',
+    isBP ? 'ELECTRONIC · AFTERHOURS' : 'ARENA · COSTINEȘTI',
+    'nibiru',
     512,
-    192
+    512
   );
-  ctx.animatedTextures.push(ledMain);
-
-  const ledMat = new THREE.MeshStandardMaterial({
-    map: ledMain.tex,
+  ctx.animatedTextures.push(centerLED);
+  const discMat = new THREE.MeshStandardMaterial({
+    map: centerLED.tex,
     emissive: '#ffffff',
-    emissiveMap: ledMain.tex,
-    emissiveIntensity: 1.25,
+    emissiveMap: centerLED.tex,
+    emissiveIntensity: 0.95,
     roughness: 0.25,
   });
-  ctx.nightMaterials.push({ mat: ledMat, baseIntensity: 1.55 });
+  ctx.nightMaterials.push({ mat: discMat, baseIntensity: 1.35 });
 
-  const mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(stageW * 0.52, 16.5), ledMat);
-  mainScreen.position.set(0, 14.5, -stageD * 0.11);
-  g.add(mainScreen);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(7.85, 7.85, 0.5, 40), darkMat);
+  drum.rotation.x = Math.PI / 2;
+  drum.position.set(0, ringY, rearZ);
+  g.add(drum);
 
-  // Flanking IMAG wing screens (cleanly outside inner framing towers)
-  for (const side of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.PlaneGeometry(stageW * 0.175, 13.5), ledMat);
-    wing.position.set(side * stageW * 0.39, 14.0, -stageD * 0.05);
-    wing.rotation.y = -side * 0.22;
-    g.add(wing);
+  const discFront = new THREE.Mesh(new THREE.CircleGeometry(7.78, 48), discMat);
+  discFront.position.set(0, ringY, rearZ + 0.27);
+  g.add(discFront);
 
-    // Hanging speaker line arrays aligned with the framing towers (unobstructed center LED)
-    const array = new THREE.Mesh(new THREE.BoxGeometry(1.8, 7.5, 1.8), darkSteel);
-    array.position.set(side * stageW * 0.295, 18.5, stageD * 0.24);
-    g.add(array);
+  const discBack = new THREE.Mesh(new THREE.CircleGeometry(7.78, 48), discMat);
+  discBack.rotation.y = Math.PI;
+  discBack.position.set(0, ringY, rearZ - 0.27);
+  g.add(discBack);
+
+  // 4 concentric sculpted champagne-gold & warm-ivory portal rings
+  const ringSpecs = [
+    [8.26, 0.5, '#d6d0c2', 0.45, 0.25],
+    [8.84, 0.42, '#b08a3e', 0.35, 0.72],
+    [9.5, 0.55, '#d8d2c4', 0.45, 0.22],
+    [10.18, 0.38, '#8a5a28', 0.4, 0.65],
+  ];
+  for (const [rad, tube, col, rough, metal] of ringSpecs) {
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(rad, tube, 12, 48),
+      new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: metal })
+    );
+    torus.position.set(0, ringY, rearZ);
+    torus.castShadow = true;
+    g.add(torus);
   }
 
-  // Illuminated 3D rooftop monument marquee
-  const signTex = makeSignTexture(
-    isBP ? 'BEACH, PLEASE!' : 'NIBIRU ARENA',
-    isBP ? 'MAIN STAGE · 100,000+ CAPACITY' : 'MAIN STAGE · 50,000+ CAPACITY',
-    isBP ? '#050505' : '#0a041a',
-    '#ffffff',
-    accentCol
-  );
-  const marquee = new THREE.Mesh(
-    new THREE.BoxGeometry(stageW * 0.62, 5.2, 1.4),
-    new THREE.MeshStandardMaterial({
-      map: signTex,
-      emissive: '#ffffff',
-      emissiveMap: signTex,
-      emissiveIntensity: 1.3,
-    })
-  );
-  ctx.nightMaterials.push({ mat: marquee.material, baseIntensity: 1.65 });
-  marquee.position.set(0, stageH + 2.6, stageD * 0.28);
-  g.add(marquee);
+  // 8 radial architectural keystone blocks around the ring
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#e4e0d6', roughness: 0.45 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const key = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.8, 0.55), stoneMat);
+    key.position.set(9.6 * Math.cos(a) * 1.05, ringY + 9.6 * Math.sin(a) * 1.05, rearZ);
+    key.rotation.z = a - Math.PI / 2;
+    g.add(key);
+  }
 
-  // Stage-lip animated flame / pyro jets (low & forward along lip so center LED stays clear)
-  const pyroMat = new THREE.MeshBasicMaterial({
-    color: isBP ? '#ff5511' : '#ff88cc',
-    transparent: true,
-    opacity: 0.58,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
+  // 15 moving-head fixture pods crowning the upper arc
+  const headBulbMat = new THREE.MeshStandardMaterial({
+    color: '#ffe8b8',
+    emissive: '#ffd280',
+    emissiveIntensity: 0.85,
   });
-  const pyros = [];
-  for (let i = -3; i <= 3; i++) {
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.8, 8), pyroMat);
-    flame.position.set(i * 6.8, 4.2, stageD * 0.5 + 0.9);
-    g.add(flame);
-    pyros.push({ mesh: flame, phase: i * 0.8 });
+  ctx.nightMaterials.push({ mat: headBulbMat, baseIntensity: 1.5 });
+  for (let i = 0; i < 15; i++) {
+    const a = Math.PI * (0.08 + (0.84 * i) / 14);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.48, 0.36), headBulbMat);
+    pod.position.set(9.6 * Math.cos(a) * 1.13, ringY + 9.6 * Math.sin(a) * 1.13, rearZ + 0.15);
+    g.add(pod);
   }
-  ctx.updaters.push((dt, elapsed) => {
-    for (const p of pyros) {
-      const burst = Math.max(0.05, Math.sin(elapsed * 2.4 + p.phase) * 0.5 + 0.5);
-      const sharp = Math.pow(burst, isBP ? 3.2 : 4.5);
-      p.mesh.scale.set(0.65 + sharp * 0.45, 0.14 + sharp * 0.95, 0.65 + sharp * 0.45);
-      p.mesh.position.y = 2.6 + sharp * 2.2;
+
+  // DJ Booth riser + silver curved arch in front of portal
+  const djBooth = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.0, 2.0), darkMat);
+  djBooth.position.set(0, 2.8, rearZ + 2.2);
+  g.add(djBooth);
+  const djArch = new THREE.Mesh(
+    new THREE.TorusGeometry(3.4, 0.14, 8, 20, Math.PI),
+    new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 0.7, roughness: 0.3 })
+  );
+  djArch.position.set(0, 3.3, rearZ + 2.5);
+  g.add(djArch);
+
+  // 3-Tier stepped horizontal LED wings flanking the portal (per nibiru-arena-real-2026.webp & map-bundle.js)
+  const wingLED = makeAnimatedLED(
+    isBP ? 'NIBIRU ARENA' : 'NIBIRU',
+    isBP ? 'LIVE DJ SETS' : 'MAIN ARENA',
+    'nibiru',
+    512,
+    128
+  );
+  ctx.animatedTextures.push(wingLED);
+  const wingLedMat = new THREE.MeshStandardMaterial({
+    map: wingLED.tex,
+    emissive: '#ffffff',
+    emissiveMap: wingLED.tex,
+    emissiveIntensity: 0.85,
+    roughness: 0.3,
+  });
+  ctx.nightMaterials.push({ mat: wingLedMat, baseIntensity: 1.25 });
+
+  const buildSteppedWing = (side, w1, w2, w3) => {
+    const startX = 14.02 * side;
+    const tiers = [
+      [w1, 3.6, 4.0, 6.1, 0.8],
+      [w2, 3.2, 8.2, 10.2, 0.75],
+      [w3, 3.0, 12.1, null, 0],
+    ];
+    for (const [w, h, yCenter, divY, divH] of tiers) {
+      if (w < 3) continue;
+      const cxWing = startX + (side * w) / 2;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3.8), wingLedMat);
+      panel.position.set(cxWing, yCenter, rearZ);
+      panel.castShadow = true;
+      g.add(panel);
+      if (divY) {
+        const div = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, divH, 3.9), fasciaMat);
+        div.position.set(cxWing, divY, rearZ);
+        g.add(div);
+      }
     }
-  });
+  };
+  buildSteppedWing(1, Math.min(16.5, halfL - 14.5), Math.min(13.5, halfL - 17.5), Math.min(9.0, halfL - 21.5));
+  buildSteppedWing(-1, Math.min(14.0, halfL - 14.5), Math.min(11.5, halfL - 17.5), Math.min(8.0, halfL - 21.5));
 
-  // Sweeping Claypaky Skylos volumetric light cones
-  const beamColors = isBP
-    ? ['#00FF00', '#E24CF8', '#FFC94D', '#00FF00', '#E24CF8', '#00F0FF']
-    : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#ffa0d1', '#c1a5fc', '#bce7ff'];
-  const { beamGroup, beams } = createBeamCones(6, stageW * 0.85, stageH, beamColors, isBP);
+  // Twin flanking open-lattice lighting towers + curved line-array hangs
+  for (const side of [-1, 1]) {
+    const tx = 12.42 * side;
+    for (const [lx, lz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 15.6, 0.16), trussMat);
+      leg.position.set(tx + lx, 7.8, rearZ + lz);
+      g.add(leg);
+    }
+    for (const fy of [4, 8, 12, 15.4]) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.9), darkMat);
+      brace.position.set(tx, fy, rearZ);
+      g.add(brace);
+    }
+    for (let k = 0; k < 8; k++) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 0.85), subMat);
+      box.position.set(tx + side * (0.2 + Math.pow(k / 8, 2) * 0.9), 13.2 - k * 0.68, rearZ + 1.5);
+      box.rotation.x = -k * 0.045;
+      g.add(box);
+    }
+  }
+
+  // Subtle stage beams (active only at Sunset & Night)
+  const { beamGroup, beams } = createBeamCones(
+    4,
+    28,
+    16,
+    isBP ? ['#ffffff', '#00FF00', '#E24CF8', '#ffffff'] : ['#ffe2f0', '#bce7ff', '#ffd699', '#c1a5fc']
+  );
+  beamGroup.position.z = rearZ + 1.2;
   g.add(beamGroup);
   ctx.beamGroups.push(beamGroup);
   ctx.updaters.push((dt, elapsed) => {
     for (const b of beams) {
-      b.pivot.rotation.z = Math.sin(elapsed * 0.95 + b.phase) * 0.45 * b.dir;
-      b.pivot.rotation.x = Math.cos(elapsed * 0.65 + b.phase) * 0.22;
+      b.pivot.rotation.z = Math.sin(elapsed * 0.85 + b.phase) * 0.34 * b.dir;
     }
   });
 
   registerPickable(g, 'nib-189', ctx.pickableMeshes);
-  ctx.featureCenters['nib-189'] = { x: bounds.obbCenterX, y: 18, z: bounds.obbCenterZ, radius: 42 };
+  ctx.featureCenters['nib-189'] = { x: bounds.obbCenterX, y: 15, z: bounds.obbCenterZ, radius: 36 };
   ctx.group.add(g);
 }
 
 /**
- * Build Arena Perimeter (nib-155) + Golden Circle barricade & ground zone
+ * 2. BEACH, PLEASE! 2026 COLOSSAL SW MAIN STAGE (bp-main-stage)
+ * Verified from bp-gc-main-stage-2026.webp, bp-main-stage-day.jpg & bp-home-stage.webp:
+ * ~106m wide 8-bay cantilevered chevron steel truss & 1,100 sqm LED wall + 36m catwalk + octagonal B-stage + backstage!
+ */
+function buildBeachPlease2026MainStage(ctx) {
+  const originX = -232;
+  const originZ = 86;
+  const g = new THREE.Group();
+  g.position.set(originX, 0, originZ);
+  // Face NNE directly across SW festival field surf-125 toward Ferris Wheel (-192, -16)
+  const targetX = -192;
+  const targetZ = -16;
+  const rotY = Math.atan2(targetX - originX, targetZ - originZ); // +2.768 rad -> local +Z faces NNE!
+  g.rotation.y = rotY;
+
+  const steelDark = new THREE.MeshStandardMaterial({ color: '#14161a', roughness: 0.48, metalness: 0.72 });
+  const trussGrey = new THREE.MeshStandardMaterial({ color: '#454b57', roughness: 0.42, metalness: 0.78 });
+  const stageDeckMat = new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.65, metalness: 0.25 });
+  const goldAccent = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: 0.32, metalness: 0.7 });
+
+  const mainLED = makeAnimatedLED('BEACH, PLEASE!', 'MAIN STAGE · COSTINEȘTI 2026', 'bp-main', 512, 256);
+  ctx.animatedTextures.push(mainLED);
+  const ledMat = new THREE.MeshStandardMaterial({
+    map: mainLED.tex,
+    emissive: '#ffffff',
+    emissiveMap: mainLED.tex,
+    emissiveIntensity: 0.9,
+    roughness: 0.25,
+  });
+  ctx.nightMaterials.push({ mat: ledMat, baseIntensity: 1.35 });
+
+  const wingBayLED = makeAnimatedLED('', '', 'bp-bars', 256, 512);
+  ctx.animatedTextures.push(wingBayLED);
+  const wingBayLedMat = new THREE.MeshStandardMaterial({
+    map: wingBayLED.tex,
+    emissive: '#ffffff',
+    emissiveMap: wingBayLED.tex,
+    emissiveIntensity: 0.88,
+    roughness: 0.25,
+  });
+  ctx.nightMaterials.push({ mat: wingBayLedMat, baseIntensity: 1.32 });
+
+  // Main wide performance deck (104m x 22m)
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(104, 2.5, 22), stageDeckMat);
+  deck.position.set(0, 1.25, 0);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  g.add(deck);
+
+  // Central stage house + roof canopy + iconic inverted-triangle crest
+  const centerHouse = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 16), steelDark);
+  centerHouse.position.set(0, 13.5, -2.5);
+  centerHouse.castShadow = true;
+  g.add(centerHouse);
+
+  const centerScreen = new THREE.Mesh(new THREE.PlaneGeometry(24, 15.5), ledMat);
+  centerScreen.position.set(0, 12.5, 5.65);
+  g.add(centerScreen);
+
+  // Layered inverted triangle truss crest at top center (per bp-main-stage-day.jpg)
+  const crestMat = new THREE.MeshStandardMaterial({
+    color: '#00FF00',
+    emissive: '#00FF00',
+    emissiveIntensity: 0.72,
+    roughness: 0.28,
+  });
+  ctx.nightMaterials.push({ mat: crestMat, baseIntensity: 1.25 });
+  const crestFrame = new THREE.Mesh(new THREE.ConeGeometry(4.8, 5.6, 3), steelDark);
+  crestFrame.rotation.x = Math.PI;
+  crestFrame.rotation.y = Math.PI;
+  crestFrame.position.set(0, 24.6, 6.0);
+  g.add(crestFrame);
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(3.3, 3.8, 3), crestMat);
+  crest.rotation.x = Math.PI;
+  crest.rotation.y = Math.PI;
+  crest.position.set(0, 24.7, 6.32);
+  g.add(crest);
+
+  // 8 Cantilevered V-chevron architectural bays (4 West, 4 East — matching gc-main-stage-2026.webp footprint!)
+  const baySpecs = [
+    { x: 18, yH: 25, w: 13, d: 13, zOff: 2.2, ang: -0.28 },
+    { x: 30, yH: 22.5, w: 12, d: 12, zOff: 0.5, ang: 0.28 },
+    { x: 41, yH: 19.5, w: 11, d: 11, zOff: -1.2, ang: -0.26 },
+    { x: 50, yH: 16.5, w: 9.5, d: 10, zOff: -3.0, ang: 0.26 },
+  ];
+  for (const side of [-1, 1]) {
+    for (const bay of baySpecs) {
+      const bx = side * bay.x;
+      // Vertical truss tower pylon
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(bay.w * 0.72, bay.yH, bay.d * 0.68), steelDark);
+      pylon.position.set(bx, bay.yH * 0.5 + 2.4, bay.zOff - 1.5);
+      pylon.rotation.y = side * bay.ang;
+      pylon.castShadow = true;
+      g.add(pylon);
+
+      // Cantilevered upper chevron LED wing hood
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(bay.w, 3.2, bay.d), trussGrey);
+      hood.position.set(bx, bay.yH + 1.8, bay.zOff + 1.2);
+      hood.rotation.y = side * bay.ang;
+      hood.castShadow = true;
+      g.add(hood);
+
+      // Portrait animated equalizer LED face on bay
+      const bayLed = new THREE.Mesh(new THREE.PlaneGeometry(bay.w * 0.72, bay.yH * 0.58), wingBayLedMat);
+      bayLed.position.set(bx, bay.yH * 0.48 + 2.4, bay.zOff + bay.d * 0.36);
+      bayLed.rotation.y = side * bay.ang;
+      g.add(bayLed);
+
+      // Top spire pinnacle
+      const spire = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.2, 2.2), trussGrey);
+      spire.position.set(bx, bay.yH + 5.2, bay.zOff);
+      g.add(spire);
+    }
+  }
+
+  // 36m Center Catwalk + Octagonal B-Stage Thrust projecting NNE straight into Golden Circle
+  const catwalk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.9, 34), stageDeckMat);
+  catwalk.position.set(0, 0.95, 25);
+  catwalk.castShadow = true;
+  catwalk.receiveShadow = true;
+  g.add(catwalk);
+
+  const bStage = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 2.0, 8), stageDeckMat);
+  bStage.position.set(0, 1.0, 42);
+  bStage.castShadow = true;
+  bStage.receiveShadow = true;
+  g.add(bStage);
+
+  const catEdge = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.16, 34), goldAccent);
+  catEdge.position.set(0, 1.88, 25);
+  g.add(catEdge);
+
+  // Backstage production trailers & artist compound directly behind Main Stage (south edge)
+  const trailerMat = new THREE.MeshStandardMaterial({ color: '#dfe3ea', roughness: 0.42 });
+  const tentMat = new THREE.MeshStandardMaterial({ color: '#262a33', roughness: 0.75 });
+  for (let i = -3; i <= 3; i++) {
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(9.5, 3.2, 4.2), i % 2 === 0 ? trailerMat : tentMat);
+    tr.position.set(i * 12.5, 1.6, -16.5);
+    tr.castShadow = true;
+    g.add(tr);
+  }
+
+  // Stage roof sky-beams (active only in Sunset / Night)
+  const { beamGroup, beams } = createBeamCones(6, 78, 26, ['#ffffff', '#94f794', '#e896ff', '#ffffff']);
+  beamGroup.position.z = 2;
+  g.add(beamGroup);
+  ctx.beamGroups.push(beamGroup);
+  ctx.updaters.push((dt, elapsed) => {
+    for (const b of beams) {
+      b.pivot.rotation.z = Math.sin(elapsed * 0.95 + b.phase) * 0.38 * b.dir;
+    }
+  });
+
+  registerPickable(g, 'bp-main-stage', ctx.pickableMeshes);
+  ctx.featureCenters['bp-main-stage'] = { x: originX, y: 20, z: originZ, radius: 58 };
+  ctx.group.add(g);
+
+  // 2B. TRAPEZOIDAL GOLDEN CIRCLE PIT + 2-STORY FOH + 4 DELAY TOWERS
+  const gcGroup = new THREE.Group();
+  gcGroup.position.set(originX, 0, originZ);
+  gcGroup.rotation.y = rotY;
+
+  // Trapezoidal floor demarcation (front near stage w=84, tapering at d=64 to w=42)
+  const gcShape = new THREE.Shape();
+  gcShape.moveTo(-42, -11);
+  gcShape.lineTo(42, -11);
+  gcShape.lineTo(22, -64);
+  gcShape.lineTo(-22, -64);
+  gcShape.closePath();
+  const gcGeo = new THREE.ShapeGeometry(gcShape);
+  gcGeo.rotateX(-Math.PI / 2);
+  const gcMat = new THREE.MeshStandardMaterial({
+    color: '#00ff00',
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.85,
+    depthWrite: false,
+  });
+  const gcMesh = new THREE.Mesh(gcGeo, gcMat);
+  gcMesh.position.y = 0.27;
+  gcGroup.add(gcMesh);
+
+  // Clean steel crowd-barrier perimeter outlining Golden Circle
+  const barMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: 0.4, metalness: 0.55 });
+  const segs = [
+    [[-42, 11], [-22, 64]],
+    [[42, 11], [22, 64]],
+    [[-22, 64], [22, 64]],
+  ];
+  for (const [p, q] of segs) {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.25, len), barMat);
+    bar.position.set((p[0] + q[0]) * 0.5, 0.65, (p[1] + q[1]) * 0.5);
+    bar.rotation.y = Math.atan2(q[0] - p[0], q[1] - p[1]);
+    gcGroup.add(bar);
+  }
+
+  // 2-story dark steel FOH Mix Tower at d=66
+  const foh = new THREE.Mesh(new THREE.BoxGeometry(11, 7.2, 6.5), steelDark);
+  foh.position.set(0, 3.6, 66);
+  foh.castShadow = true;
+  gcGroup.add(foh);
+  const fohRoof = new THREE.Mesh(new THREE.BoxGeometry(12, 0.5, 7.5), trussGrey);
+  fohRoof.position.set(0, 7.4, 66);
+  gcGroup.add(fohRoof);
+
+  // 4 Symmetrical Audio/Lighting Delay Towers across the mid-field at d=78
+  for (const dx of [-36, -12, 12, 36]) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(2.4, 15.5, 2.4), trussGrey);
+    tower.position.set(dx, 7.75, 78);
+    tower.castShadow = true;
+    gcGroup.add(tower);
+    const spk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.6, 1.4), steelDark);
+    spk.position.set(dx, 13.5, 79.4);
+    gcGroup.add(spk);
+  }
+
+  registerPickable(gcGroup, 'bp-golden-circle', ctx.pickableMeshes);
+  const fwdX = Math.sin(rotY);
+  const fwdZ = Math.cos(rotY);
+  ctx.featureCenters['bp-golden-circle'] = {
+    x: originX + fwdX * 36,
+    y: 4,
+    z: originZ + fwdZ * 36,
+    radius: 36,
+  };
+  ctx.group.add(gcGroup);
+}
+
+/**
+ * 3. BEACH, PLEASE! 2026 3-TIER WEST VIP & ULTRA VIP PLATFORM (bp-vip-west)
+ * Built directly on surveyed surf-126 footprint parallel to CFR railway, facing ESE onto Main Stage & Golden Circle.
+ * Modeled from bp-vip-2.webp, bp-vip-night.webp & bp-gc-main-stage-2026.webp.
+ */
+function buildBeachPlease2026WestVIP(surf126, ctx) {
+  let b;
+  if (surf126) {
+    const rings = extractRings(surf126.geometry);
+    b = rings.length ? polygonBoundsXZ(rings[0][0]) : null;
+  }
+  if (!b) {
+    b = { obbCenterX: -268.9, obbCenterZ: -26.2, length: 98, width: 42, rotationY: -1.917 };
+  }
+
+  const g = new THREE.Group();
+  g.position.set(b.obbCenterX, 0, b.obbCenterZ);
+  // Orient front (+Z) toward ESE Main Stage & Golden Circle (-205, +35)
+  g.rotation.y = stageFacingRotationY(b, -205, 35);
+
+  const w = Math.min(92, Math.max(72, b.length * 0.9));
+  const d = Math.min(28, Math.max(22, b.width * 0.64));
+
+  const navyMat = new THREE.MeshStandardMaterial({ color: '#141926', roughness: 0.55, metalness: 0.25 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#1d2028', roughness: 0.68, metalness: 0.15 });
+  const goldSlatMat = new THREE.MeshStandardMaterial({ color: '#b5893e', roughness: 0.38, metalness: 0.58 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.35, metalness: 0.72 });
+  const warmBarMat = new THREE.MeshStandardMaterial({
+    color: '#ffe8ba',
+    emissive: '#f5b85c',
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+  });
+  ctx.nightMaterials.push({ mat: warmBarMat, baseIntensity: 1.15 });
+
+  // Warm gold-slat & navy architectural substructure wall facing the crowd (per VIP 2.webp)
+  const baseWall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.5, d), goldSlatMat);
+  baseWall.position.set(0, 1.25, 0);
+  baseWall.castShadow = true;
+  baseWall.receiveShadow = true;
+  g.add(baseWall);
+
+  // 3 Stepped stadium hospitality decks stepping up toward the west/railway side (-Z)
+  for (let t = 0; t < 3; t++) {
+    const tierH = 2.6 + t * 1.9;
+    const td = d * (1 - t * 0.28);
+    const zPos = -t * (d * 0.14);
+
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w - t * 1.2, 1.9, td), navyMat);
+    slab.position.set(0, tierH - 0.95, zPos);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    g.add(slab);
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w - t * 1.4, 0.12, td - 0.4), deckMat);
+    floor.position.set(0, tierH + 0.04, zPos);
+    floor.receiveShadow = true;
+    g.add(floor);
+
+    // Warm amber step riser accent & balustrade railing
+    const stepTrim = new THREE.Mesh(new THREE.BoxGeometry(w - t * 1.35, 0.16, 0.18), warmBarMat);
+    stepTrim.position.set(0, tierH + 0.08, zPos + td * 0.5 - 0.02);
+    g.add(stepTrim);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w - t * 1.4, 0.95, 0.14), railMat);
+    rail.position.set(0, tierH + 0.52, zPos + td * 0.5 - 0.12);
+    g.add(rail);
+  }
+
+  // Backlit VIP cocktail bars & lounge table rows on upper decks
+  for (const bx of [-w * 0.28, 0, w * 0.28]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.25, 2.2), warmBarMat);
+    bar.position.set(bx, 7.0, -d * 0.28);
+    g.add(bar);
+  }
+
+  // Rear VIP festoon light poles + warm tungsten bulbs (per VIP 1.webp & gc-main-stage-2026.webp)
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#272b33', metalness: 0.7 });
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: '#ffefc2',
+    emissive: '#ffb84d',
+    emissiveIntensity: 0.9,
+  });
+  ctx.nightMaterials.push({ mat: bulbMat, baseIntensity: 1.4 });
+
+  for (const px of [-w * 0.44, -w * 0.15, w * 0.15, w * 0.44]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 6.2, 6), poleMat);
+    pole.position.set(px, 9.5, -d * 0.42);
+    g.add(pole);
+    const frontPole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 6.2, 6), poleMat);
+    frontPole.position.set(px, 5.7, d * 0.44);
+    g.add(frontPole);
+
+    // Overhead catenary string wire with bulbs
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(px, 12.4, -d * 0.42),
+      new THREE.Vector3(px, 9.8, 0),
+      new THREE.Vector3(px, 8.7, d * 0.44)
+    );
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.04, 4, false), poleMat);
+    g.add(wire);
+    for (let k = 1; k <= 5; k++) {
+      const pt = curve.getPoint(k / 6);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), bulbMat);
+      bulb.position.copy(pt);
+      g.add(bulb);
+    }
+  }
+
+  registerPickable(g, 'bp-vip-west', ctx.pickableMeshes);
+  ctx.featureCenters['bp-vip-west'] = { x: b.obbCenterX, y: 9, z: b.obbCenterZ, radius: 46 };
+  ctx.group.add(g);
+}
+
+/**
+ * 4. NIBIRU ARENA FLANKING VIP DECKS (nib-009 Ultra VIP, nib-010 VIP)
+ */
+function buildArenaVIPDeck(fid, bounds, isBP, ctx) {
+  const g = new THREE.Group();
+  g.position.set(bounds.obbCenterX, 0, bounds.obbCenterZ);
+  g.rotation.y = stageFacingRotationY(bounds, -75, 160);
+
+  const w = Math.max(16, bounds.length * 0.92);
+  const d = Math.max(12, bounds.width * 0.9);
+  const deckMat = new THREE.MeshStandardMaterial({ color: isBP ? '#151820' : '#211c2e', roughness: 0.52, metalness: 0.35 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#c89b44', roughness: 0.32, metalness: 0.65 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#dbeafe',
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.15,
+    metalness: 0.2,
+  });
+
+  for (let tier = 0; tier < 3; tier++) {
+    const th = 2.4 + tier * 2.2;
+    const td = d * (1 - tier * 0.24);
+    const zOff = -tier * (d * 0.12);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 2.2, td), deckMat);
+    slab.position.set(0, th - 1.1, zOff);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    g.add(slab);
+
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.24, 0.28), goldMat);
+    trim.position.set(0, th, zOff + td * 0.5);
+    g.add(trim);
+
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, 0.12), glassMat);
+    glass.position.set(0, th + 0.5, zOff + td * 0.5);
+    g.add(glass);
+  }
+
+  registerPickable(g, fid, ctx.pickableMeshes);
+  ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 9, z: bounds.obbCenterZ, radius: 22 };
+  ctx.group.add(g);
+}
+
+/**
+ * 5. NIBIRU ARENA PERIMETER (nib-155)
  */
 function buildArenaPerimeter(ring, bounds, isBP, ctx) {
   const g = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({
-    color: isBP ? '#14161a' : '#221c35',
-    roughness: 0.75,
-    metalness: 0.3,
-  });
-  const trimCol = isBP ? '#00FF00' : '#c1a5fc';
-  const trimMat = new THREE.MeshStandardMaterial({
-    color: trimCol,
-    emissive: trimCol,
-    emissiveIntensity: 1.2,
-  });
-  ctx.nightMaterials.push({ mat: trimMat, baseIntensity: 1.5 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.72, metalness: 0.2 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: isBP ? '#4b5563' : '#9ca3af', roughness: 0.45, metalness: 0.5 });
 
-  // Perimeter fence/wall segments along real GeoJSON polygon edges
   for (let i = 0; i < ring.length - 1; i++) {
     const a = ring[i];
     const b = ring[i + 1];
@@ -512,53 +992,35 @@ function buildArenaPerimeter(ring, bounds, isBP, ctx) {
     const len = Math.hypot(dx, dz);
     if (len < 1) continue;
 
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, 3.2, 1.1), wallMat);
-    wall.position.set((a.x + b.x) * 0.5, 1.6, (a.z + b.z) * 0.5);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, 3.0, 0.9), wallMat);
+    wall.position.set((a.x + b.x) * 0.5, 1.5, (a.z + b.z) * 0.5);
     wall.rotation.y = -Math.atan2(dz, dx);
     wall.castShadow = true;
     g.add(wall);
 
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.25, 1.25), trimMat);
-    rail.position.set((a.x + b.x) * 0.5, 3.3, (a.z + b.z) * 0.5);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.2, 1.05), trimMat);
+    rail.position.set((a.x + b.x) * 0.5, 3.05, (a.z + b.z) * 0.5);
     rail.rotation.y = -Math.atan2(dz, dx);
     g.add(rail);
   }
 
-  // Golden Circle pit zone directly in front of Main Stage (-75.4, 161.6) facing NNW
-  const gcGroup = new THREE.Group();
-  gcGroup.position.set(-84.5, 0.29, 134);
-  gcGroup.rotation.y = -0.35;
-
-  const gcColor = isBP ? '#FFC94D' : '#ffa0d1';
-  const gcFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(58, 28),
-    new THREE.MeshStandardMaterial({
-      color: isBP ? '#29220e' : '#261436',
-      emissive: gcColor,
-      emissiveIntensity: isBP ? 0.35 : 0.16,
-      roughness: 0.7,
-    })
+  // North Nibiru Arena portal arch entrance (visible in nibiru-arena-drone-2026.webp)
+  const portalTex = makeSignTexture('NIBIRU ARENA', isBP ? 'ARENA STAGE' : 'OPEN-AIR CLUB', '#14151c', '#ffffff', isBP ? '#00FF00' : '#ffa0d1');
+  const portal = new THREE.Mesh(
+    new THREE.BoxGeometry(18, 4.2, 1.6),
+    new THREE.MeshStandardMaterial({ map: portalTex, emissive: '#ffffff', emissiveMap: portalTex, emissiveIntensity: 0.75 })
   );
-  gcFloor.rotation.x = -Math.PI / 2;
-  ctx.nightMaterials.push({ mat: gcFloor.material, baseIntensity: isBP ? 0.55 : 0.28 });
-  gcGroup.add(gcFloor);
+  ctx.nightMaterials.push({ mat: portal.material, baseIntensity: 1.25 });
+  portal.position.set(-100, 7.2, 65);
+  portal.rotation.y = -0.36;
+  g.add(portal);
 
-  // Barricade border frame
-  const barMat = new THREE.MeshStandardMaterial({
-    color: gcColor,
-    emissive: gcColor,
-    emissiveIntensity: 1.0,
-    metalness: 0.5,
-  });
-  ctx.nightMaterials.push({ mat: barMat, baseIntensity: 1.35 });
-  const barFront = new THREE.Mesh(new THREE.BoxGeometry(58, 1.3, 0.5), barMat);
-  barFront.position.set(0, 0.65, -14);
-  const barL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 28), barMat);
-  barL.position.set(-29, 0.65, 0);
-  const barR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 28), barMat);
-  barR.position.set(29, 0.65, 0);
-  gcGroup.add(barFront, barL, barR);
-  g.add(gcGroup);
+  // Central arena FOH sound tower
+  const foh = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.2, 5.5), wallMat);
+  foh.position.set(-85, 2.1, 118);
+  foh.rotation.y = -0.36;
+  foh.castShadow = true;
+  g.add(foh);
 
   registerPickable(g, 'nib-155', ctx.pickableMeshes);
   ctx.featureCenters['nib-155'] = { x: bounds.cx, y: 8, z: bounds.cz, radius: 75 };
@@ -566,185 +1028,178 @@ function buildArenaPerimeter(ring, bounds, isBP, ctx) {
 }
 
 /**
- * Multi-tiered VIP Viewing Decks (nib-009 Ultra VIP, nib-010 VIP / BAR 16)
+ * 6. CENTER STAGE (NIBIRU) vs THE ESSENCE STAGE (BEACH, PLEASE! 2026) on nib-350
+ * - NIBIRU: Sculptural silver twin towers + 9-segment curved crown arch + 16m central LED backdrop (map-bundle.js)
+ * - BEACH, PLEASE!: Tall twin open-lattice truss towers flanking stacked modular LED cubes (bp-essence.jpg)
  */
-function buildVIPDeck(fid, bounds, isBP, ctx) {
+function buildCenterOrEssenceStage(bounds, isBP, ctx) {
   const g = new THREE.Group();
   g.position.set(bounds.obbCenterX, 0, bounds.obbCenterZ);
-  g.rotation.y = stageFacingRotationY(bounds, -75.4, 161.6);
+  // Face WNW toward central resort promenade (60, -35)
+  g.rotation.y = stageFacingRotationY(bounds, 60, -35);
 
-  const w = Math.max(16, bounds.length * 0.92);
-  const d = Math.max(14, bounds.width * 0.9);
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: '#FFC94D',
-    emissive: '#ffb703',
-    emissiveIntensity: 1.1,
-    metalness: 0.75,
-    roughness: 0.25,
-  });
-  ctx.nightMaterials.push({ mat: goldMat, baseIntensity: 1.5 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#1a1b20', roughness: 0.65, metalness: 0.35 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: '#cfd3db', roughness: 0.32, metalness: 0.7 });
+  const darkTruss = new THREE.MeshStandardMaterial({ color: '#3b414d', roughness: 0.4, metalness: 0.8 });
 
-  const deckMat = new THREE.MeshStandardMaterial({
-    color: isBP ? '#16161c' : '#241a38',
-    roughness: 0.5,
-    metalness: 0.4,
-  });
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: '#bce7ff',
-    transparent: true,
-    opacity: 0.35,
-    roughness: 0.15,
-    metalness: 0.2,
-  });
+  if (isBP) {
+    // BEACH, PLEASE! 2026 — THE ESSENCE STAGE (verified from bp-essence.jpg)
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(34, 2.2, 14), deckMat);
+    deck.position.set(0, 1.1, 0);
+    deck.castShadow = true;
+    g.add(deck);
 
-  // 3 stepped viewing tiers
-  for (let tier = 0; tier < 3; tier++) {
-    const th = 2.6 + tier * 2.6;
-    const td = d * (1 - tier * 0.24);
-    const zOff = -tier * (d * 0.12);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, td), deckMat);
-    slab.position.set(0, th - 1.2, zOff);
-    slab.castShadow = true;
-    slab.receiveShadow = true;
-    g.add(slab);
+    const led = makeAnimatedLED('ESSENCE', 'STAGE · BEACH, PLEASE! 2026', 'bp-essence', 512, 256);
+    ctx.animatedTextures.push(led);
+    const ledMat = new THREE.MeshStandardMaterial({
+      map: led.tex,
+      emissive: '#ffffff',
+      emissiveMap: led.tex,
+      emissiveIntensity: 0.95,
+    });
+    ctx.nightMaterials.push({ mat: ledMat, baseIntensity: 1.45 });
 
-    // Gold glowing front fascia strip
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.32, 0.35), goldMat);
-    trim.position.set(0, th, zOff + td * 0.5);
-    g.add(trim);
-
-    // Glass balcony railing
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, 0.16), glassMat);
-    glass.position.set(0, th + 0.55, zOff + td * 0.5);
-    g.add(glass);
-  }
-
-  // Rooftop VIP lounge canopy
-  const canopy = new THREE.Mesh(
-    new THREE.BoxGeometry(w * 0.92, 0.4, d * 0.55),
-    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 })
-  );
-  canopy.position.set(0, 11.4, -d * 0.15);
-  canopy.castShadow = true;
-  g.add(canopy);
-
-  for (const sx of [-w * 0.42, w * 0.42]) {
-    for (const sz of [-d * 0.36, d * 0.08]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.6, 8), goldMat);
-      post.position.set(sx, 9.6, sz);
-      g.add(post);
+    // Stacked modular offset glowing LED cube blocks (characteristic Essence Stage aesthetic)
+    const cubes = [
+      [-6.5, 4.8, -2.2, 6.2, 4.4, 3.6],
+      [0, 5.2, -2.8, 6.8, 5.0, 4.0],
+      [6.5, 4.8, -2.2, 6.2, 4.4, 3.6],
+      [-4.2, 9.8, -2.0, 5.8, 4.6, 3.8],
+      [3.8, 10.2, -2.4, 6.4, 5.2, 4.0],
+      [-0.5, 14.5, -2.2, 7.0, 4.2, 3.6],
+    ];
+    for (const [cx, cy, cz, cw, ch, cd] of cubes) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), deckMat);
+      box.position.set(cx, cy, cz);
+      box.castShadow = true;
+      g.add(box);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.92, ch * 0.86), ledMat);
+      face.position.set(cx, cy, cz + cd * 0.5 + 0.08);
+      g.add(face);
     }
-  }
 
-  // Side access staircase
-  const stairs = new THREE.Mesh(new THREE.BoxGeometry(2.6, 6.2, 8.5), deckMat);
-  stairs.position.set(w * 0.5 + 1.3, 3.1, -1);
-  stairs.rotation.x = 0.52;
-  g.add(stairs);
-
-  registerPickable(g, fid, ctx.pickableMeshes);
-  ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 10, z: bounds.obbCenterZ, radius: 22 };
-  ctx.group.add(g);
-}
-
-/**
- * Center Stage / Essence Stage (nib-350)
- */
-function buildCenterStage(bounds, isBP, ctx) {
-  const g = new THREE.Group();
-  g.position.set(bounds.obbCenterX, 0, bounds.obbCenterZ);
-  // Face WNW toward central resort promenade (40, -20)
-  g.rotation.y = stageFacingRotationY(bounds, 40, -20);
-
-  const w = Math.max(36, bounds.length * 0.92);
-  const d = Math.max(16, bounds.width * 0.82);
-  const h = 21;
-
-  const darkSteel = new THREE.MeshStandardMaterial({ color: '#181a24', roughness: 0.4, metalness: 0.8 });
-  const accent = isBP ? '#E24CF8' : '#bce7ff';
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: accent,
-    emissive: accent,
-    emissiveIntensity: 1.45,
-  });
-  ctx.nightMaterials.push({ mat: accentMat, baseIntensity: 1.75 });
-
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, d), darkSteel);
-  deck.position.y = 1.2;
-  deck.castShadow = true;
-  g.add(deck);
-
-  // Curved steel truss arch roof ribs
-  for (let i = -2; i <= 2; i++) {
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(w * 0.46, 0.55, 8, 24, Math.PI), darkSteel);
-    arch.position.set(0, 2.4, i * (d * 0.2));
-    arch.scale.set(1, 0.92, 1);
-    g.add(arch);
-  }
-  const frontNeonArch = new THREE.Mesh(new THREE.TorusGeometry(w * 0.46, 0.32, 8, 24, Math.PI), accentMat);
-  frontNeonArch.position.set(0, 2.4, d * 0.42);
-  frontNeonArch.scale.set(1, 0.92, 1);
-  g.add(frontNeonArch);
-
-  // Curved roof canopy shell
-  const shell = new THREE.Mesh(
-    new THREE.CylinderGeometry(w * 0.46, w * 0.46, d * 0.88, 20, 1, true, 0, Math.PI),
-    new THREE.MeshStandardMaterial({ color: isBP ? '#111118' : '#1b1434', side: THREE.DoubleSide, roughness: 0.55 })
-  );
-  shell.rotation.z = Math.PI / 2;
-  shell.rotation.y = Math.PI / 2;
-  shell.position.set(0, 2.4, 0);
-  g.add(shell);
-
-  // Animated LED backdrop
-  const led = makeAnimatedLED(
-    isBP ? 'ESSENCE STAGE' : 'NIBIRU CENTRAL',
-    isBP ? 'TRAP · HIP-HOP · ELECTRONIC' : 'OPEN-AIR CONCERT ARENA',
-    isBP,
-    512,
-    192
-  );
-  ctx.animatedTextures.push(led);
-  const ledMat = new THREE.MeshStandardMaterial({
-    map: led.tex,
-    emissive: '#ffffff',
-    emissiveMap: led.tex,
-    emissiveIntensity: 1.2,
-  });
-  ctx.nightMaterials.push({ mat: ledMat, baseIntensity: 1.55 });
-
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.65, 11.5), ledMat);
-  screen.position.set(0, 9.6, -d * 0.25);
-  g.add(screen);
-
-  // Flanking speaker towers
-  for (const side of [-1, 1]) {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(3.2, 16, 3.2), darkSteel);
-    tower.position.set(side * (w * 0.5 + 2.5), 8, d * 0.2);
-    tower.castShadow = true;
-    g.add(tower);
-  }
-
-  // Sweeping beams
-  const beamCols = isBP ? ['#E24CF8', '#00FF00', '#FFC94D', '#E24CF8'] : ['#bce7ff', '#c1a5fc', '#ffa0d1', '#bce7ff'];
-  const { beamGroup, beams } = createBeamCones(4, w * 0.75, h - 1, beamCols, isBP);
-  g.add(beamGroup);
-  ctx.beamGroups.push(beamGroup);
-  ctx.updaters.push((dt, elapsed) => {
-    for (const b of beams) {
-      b.pivot.rotation.z = Math.sin(elapsed * 1.1 + b.phase) * 0.42 * b.dir;
+    // Twin tall open-lattice steel lighting towers (21m) flanking the cubes
+    for (const side of [-1, 1]) {
+      const tx = side * 14.5;
+      for (const [lx, lz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 21, 0.2), darkTruss);
+        leg.position.set(tx + lx, 10.5, lz);
+        g.add(leg);
+      }
+      for (const fy of [5, 10, 15, 20.5]) {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.22, 2.5), darkTruss);
+        ring.position.set(tx, fy, 0);
+        g.add(ring);
+      }
+      const spk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.5, 1.1), deckMat);
+      spk.position.set(tx - side * 1.4, 15.5, 1.2);
+      g.add(spk);
     }
-  });
+
+    const { beamGroup, beams } = createBeamCones(4, 24, 19.5, ['#ffffff', '#e24cf8', '#a5d8ff', '#ffffff']);
+    g.add(beamGroup);
+    ctx.beamGroups.push(beamGroup);
+    ctx.updaters.push((dt, elapsed) => {
+      for (const b of beams) {
+        b.pivot.rotation.z = Math.sin(elapsed * 1.1 + b.phase) * 0.4 * b.dir;
+      }
+    });
+  } else {
+    // NIBIRU 2026 — NIBIRU CENTER STAGE (exact geometry from map-bundle.js nib-350)
+    const rearZ = -4.5;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(30, 1.6, 12), deckMat);
+    deck.position.set(0, 0.8, 0);
+    deck.castShadow = true;
+    g.add(deck);
+
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(36, 12, 1.2), new THREE.MeshStandardMaterial({ color: '#241c38', roughness: 0.5 }));
+    wall.position.set(0, 6, rearZ);
+    wall.castShadow = true;
+    g.add(wall);
+
+    const led = makeAnimatedLED('CENTER STAGE', 'NIBIRU PROMENADE', 'nibiru', 512, 192);
+    ctx.animatedTextures.push(led);
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: led.tex,
+      emissive: '#ffffff',
+      emissiveMap: led.tex,
+      emissiveIntensity: 0.9,
+    });
+    ctx.nightMaterials.push({ mat: screenMat, baseIntensity: 1.3 });
+
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), screenMat);
+    screen.position.set(0, 6.2, rearZ + 0.72);
+    g.add(screen);
+
+    // Twin 20m sculptural silver towers + purple/pink vertical LED accents
+    const magAccent = new THREE.MeshStandardMaterial({
+      color: '#d24ae0',
+      emissive: '#c440d4',
+      emissiveIntensity: 0.75,
+    });
+    ctx.nightMaterials.push({ mat: magAccent, baseIntensity: 1.2 });
+
+    for (const side of [-1, 1]) {
+      const tx = 13.5 * side;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(4.6, 20, 6.0), silverMat);
+      tower.position.set(tx, 10, 1.2);
+      tower.castShadow = true;
+      g.add(tower);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.2, 6.2), new THREE.MeshStandardMaterial({ color: '#aab0ba', roughness: 0.35 }));
+      cap.position.set(tx, 20.6, 1.2);
+      g.add(cap);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.75, 15.5, 0.3), magAccent);
+      strip.position.set(tx - 1, 8.5, 4.3);
+      const strip2 = strip.clone();
+      strip2.position.x = tx + 1;
+      g.add(strip, strip2);
+    }
+
+    // 9-segment curved silver crown arch spanning the top (y = 7.5 .. 18.3)
+    for (let i = 0; i < 9; i++) {
+      const a = ((i + 0.5) * Math.PI) / 9;
+      const segW = 21.6 * Math.sin(Math.PI / 18) + 0.3;
+      const seg = new THREE.Mesh(
+        new THREE.BoxGeometry(segW, 2.2, 2.6),
+        i % 2 ? silverMat : new THREE.MeshStandardMaterial({ color: '#e8e9ec', roughness: 0.3 })
+      );
+      seg.position.set(10.8 * Math.cos(a), 7.5 + 10.8 * Math.sin(a), rearZ + 4.0);
+      seg.rotation.z = a - Math.PI / 2;
+      g.add(seg);
+    }
+
+    // Outer flanking PA wing towers
+    for (const side of [-1, 1]) {
+      const wx = 18.6 * side;
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(6.4, 12.5, 5.4), new THREE.MeshStandardMaterial({ color: '#aab0ba', roughness: 0.4 }));
+      wing.position.set(wx, 6.25, -0.8);
+      wing.castShadow = true;
+      g.add(wing);
+    }
+
+    const { beamGroup, beams } = createBeamCones(4, 24, 16.5, ['#bce7ff', '#c1a5fc', '#ffa0d1', '#bce7ff']);
+    g.add(beamGroup);
+    ctx.beamGroups.push(beamGroup);
+    ctx.updaters.push((dt, elapsed) => {
+      for (const b of beams) {
+        b.pivot.rotation.z = Math.sin(elapsed * 0.9 + b.phase) * 0.35 * b.dir;
+      }
+    });
+  }
 
   registerPickable(g, 'nib-350', ctx.pickableMeshes);
-  ctx.featureCenters['nib-350'] = { x: bounds.obbCenterX, y: 14, z: bounds.obbCenterZ, radius: 34 };
+  ctx.featureCenters['nib-350'] = { x: bounds.obbCenterX, y: 14, z: bounds.obbCenterZ, radius: 32 };
   ctx.group.add(g);
 }
 
 /**
- * Beer Garden (nib-162) & Scena 01 (nib-195)
+ * 7. BERARIA NIBIRU by URSUS (nib-162 + nib-195 Scena 01) — NIBIRU Edition only!
+ * Modeled from real nibiru-beer-garden-2026.webp: charcoal corrugated Ursus walls, pitched-roof open-truss
+ * live-band stage with vertical side LED totems, rows of wooden picnic tables & crisscrossing warm string lights.
  */
-function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
+function buildBeerGardenAndStage(f162, f195, ctx) {
   if (f162) {
     const rings = extractRings(f162.geometry);
     if (rings.length) {
@@ -752,37 +1207,37 @@ function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
       const b = polygonBoundsXZ(ring);
       const g = new THREE.Group();
 
-      const woodMat = new THREE.MeshStandardMaterial({ color: '#7c4a26', roughness: 0.85 });
-      const ursusRed = new THREE.MeshStandardMaterial({ color: '#c81d25', roughness: 0.4 });
-      const warmBulb = new THREE.MeshStandardMaterial({
-        color: '#ffe8a3',
-        emissive: '#ffaa33',
-        emissiveIntensity: 1.4,
+      const darkFenceMat = new THREE.MeshStandardMaterial({ color: '#1f1d1b', roughness: 0.78 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: '#a37548', roughness: 0.85 });
+      const ursusRed = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.45 });
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: '#ffefc2',
+        emissive: '#ffb84d',
+        emissiveIntensity: 0.95,
       });
-      ctx.nightMaterials.push({ mat: warmBulb, baseIntensity: 1.7 });
+      ctx.nightMaterials.push({ mat: bulbMat, baseIntensity: 1.4 });
 
-      // Timber perimeter fence & festoon poles
       for (let i = 0; i < ring.length - 1; i++) {
         const p = ring[i];
         const q = ring[i + 1];
         const len = Math.hypot(q.x - p.x, q.z - p.z);
         if (len < 1) continue;
-        const fence = new THREE.Mesh(new THREE.BoxGeometry(len, 1.5, 0.35), woodMat);
-        fence.position.set((p.x + q.x) * 0.5, 0.85, (p.z + q.z) * 0.5);
-        fence.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x);
-        g.add(fence);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(len, 2.8, 0.35), darkFenceMat);
+        wall.position.set((p.x + q.x) * 0.5, 1.4, (p.z + q.z) * 0.5);
+        wall.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x);
+        g.add(wall);
 
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.4, 6), woodMat);
-        pole.position.set(p.x, 2.7, p.z);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 5.6, 6), darkFenceMat);
+        pole.position.set(p.x, 2.8, p.z);
         g.add(pole);
 
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), warmBulb);
-        bulb.position.set(p.x, 5.5, p.z);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), bulbMat);
+        bulb.position.set(p.x, 5.7, p.z);
         g.add(bulb);
       }
 
-      // Rows of communal beer tables
-      const tableGeo = new THREE.BoxGeometry(4.2, 0.85, 1.7);
+      // Rows of wooden beer garden picnic tables
+      const tableGeo = new THREE.BoxGeometry(4.0, 0.82, 1.6);
       const tables = new THREE.InstancedMesh(tableGeo, woodMat, 24);
       const dummy = new THREE.Object3D();
       const cosA = Math.cos(b.angle);
@@ -791,8 +1246,8 @@ function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
       for (let r = -2; r <= 2; r++) {
         for (let c = -2; c <= 2; c++) {
           if (idx >= 24) break;
-          const u = r * 9.5;
-          const v = c * 8.2;
+          const u = r * 9.2;
+          const v = c * 7.8;
           dummy.position.set(b.obbCenterX + u * cosA - v * sinA, 0.72, b.obbCenterZ + u * sinA + v * cosA);
           dummy.rotation.set(0, b.rotationY, 0);
           dummy.updateMatrix();
@@ -802,17 +1257,11 @@ function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
       tables.instanceMatrix.needsUpdate = true;
       g.add(tables);
 
-      // Red Ursus central bar pavilion
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(16, 3.6, 5.5), ursusRed);
-      bar.position.set(b.obbCenterX + cosA * 18, 2.0, b.obbCenterZ + sinA * 18);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(15, 3.4, 5.0), ursusRed);
+      bar.position.set(b.obbCenterX + cosA * 18, 1.9, b.obbCenterZ + sinA * 18);
       bar.rotation.y = b.rotationY;
       bar.castShadow = true;
       g.add(bar);
-
-      const barRoof = new THREE.Mesh(new THREE.BoxGeometry(18, 0.5, 7.5), woodMat);
-      barRoof.position.set(b.obbCenterX + cosA * 18, 4.0, b.obbCenterZ + sinA * 18);
-      barRoof.rotation.y = b.rotationY;
-      g.add(barRoof);
 
       registerPickable(g, 'nib-162', ctx.pickableMeshes);
       ctx.featureCenters['nib-162'] = { x: b.cx, y: 6, z: b.cz, radius: 34 };
@@ -826,44 +1275,45 @@ function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
       const b = polygonBoundsXZ(rings[0][0]);
       const g = new THREE.Group();
       g.position.set(b.obbCenterX, 0, b.obbCenterZ);
-      g.rotation.y = stageFacingRotationY(b, -195.3, -155.0);
+      g.rotation.y = stageFacingRotationY(b, -182, -148);
 
-      const w = Math.max(12, b.length);
+      const w = Math.max(13, b.length);
       const d = Math.max(8, b.width);
-      const deck = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 1.5, d),
-        new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.75 })
-      );
-      deck.position.y = 0.75;
+      const trussMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.75, roughness: 0.35 });
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), new THREE.MeshStandardMaterial({ color: '#1c1d22', roughness: 0.7 }));
+      deck.position.y = 0.7;
       g.add(deck);
 
+      // Pitched tent roof (per beer-garden-real-2026.webp)
       const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 1, 0.6, d + 1),
-        new THREE.MeshStandardMaterial({ color: '#c81d25', roughness: 0.45 })
+        new THREE.ConeGeometry(w * 0.62, 2.8, 4),
+        new THREE.MeshStandardMaterial({ color: '#e2e5ea', roughness: 0.55 })
       );
-      roof.position.y = 7.4;
-      roof.castShadow = true;
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = 8.4;
       g.add(roof);
 
-      const neon = new THREE.MeshStandardMaterial({
-        color: isBP ? '#FFC94D' : '#ffa0d1',
-        emissive: isBP ? '#FFC94D' : '#ffa0d1',
-        emissiveIntensity: 1.4,
+      const led = makeAnimatedLED('BERĂRIA NIBIRU', 'LIVE STAGE · URSUS', 'nibiru', 256, 128);
+      ctx.animatedTextures.push(led);
+      const ledMat = new THREE.MeshStandardMaterial({
+        map: led.tex,
+        emissive: '#ffffff',
+        emissiveMap: led.tex,
+        emissiveIntensity: 0.85,
       });
-      ctx.nightMaterials.push({ mat: neon, baseIntensity: 1.7 });
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, 0.4), neon);
-      strip.position.set(0, 7.1, d * 0.5);
-      g.add(strip);
+      ctx.nightMaterials.push({ mat: ledMat, baseIntensity: 1.25 });
+      const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.68, 4.6), ledMat);
+      backdrop.position.set(0, 4.4, -d * 0.35);
+      g.add(backdrop);
 
-      for (const sx of [-w * 0.45, w * 0.45]) {
-        for (const sz of [-d * 0.42, d * 0.42]) {
-          const post = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.18, 6.2, 8),
-            new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.7 })
-          );
-          post.position.set(sx, 4.3, sz);
-          g.add(post);
-        }
+      for (const side of [-1, 1]) {
+        const totem = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.2, 0.8), ledMat);
+        totem.position.set(side * (w * 0.44), 4.1, d * 0.3);
+        g.add(totem);
+
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.6, 0.45), trussMat);
+        tower.position.set(side * (w * 0.48), 3.8, -d * 0.35);
+        g.add(tower);
       }
 
       registerPickable(g, 'nib-195', ctx.pickableMeshes);
@@ -874,7 +1324,7 @@ function buildBeerGardenAndStage(f162, f195, isBP, ctx) {
 }
 
 /**
- * Iconic ~40m Rotating Ferris Wheel (nib-006 Roata Panoramica)
+ * 8. ROATA PANORAMICĂ (nib-006) — Sleek white 40m Ferris Wheel (per bp-roata-noapte.jpg & map-bundle.js)
  */
 function buildFerrisWheel(bounds, isBP, ctx) {
   const g = new THREE.Group();
@@ -883,34 +1333,28 @@ function buildFerrisWheel(bounds, isBP, ctx) {
 
   const hubY = 21.5;
   const radius = 17.5;
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#dbe4f0', roughness: 0.3, metalness: 0.75 });
-  const rimCol = isBP ? '#00FF00' : '#ffa0d1';
-  const hubCol = isBP ? '#E24CF8' : '#bce7ff';
+  const whiteMat = new THREE.MeshStandardMaterial({ color: '#eef1f6', roughness: 0.32, metalness: 0.45 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#cfd6e0', roughness: 0.3, metalness: 0.72 });
+  const rimCol = isBP ? '#d4ffe0' : '#ffdce8';
   const rimGlow = new THREE.MeshStandardMaterial({
-    color: rimCol,
+    color: '#ffffff',
     emissive: rimCol,
-    emissiveIntensity: 1.35,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
   });
-  const hubGlow = new THREE.MeshStandardMaterial({
-    color: hubCol,
-    emissive: hubCol,
-    emissiveIntensity: 1.5,
-  });
-  ctx.nightMaterials.push({ mat: rimGlow, baseIntensity: 1.85 }, { mat: hubGlow, baseIntensity: 1.9 });
+  ctx.nightMaterials.push({ mat: rimGlow, baseIntensity: 1.35 });
 
-  // Base platform
   const base = new THREE.Mesh(
-    new THREE.BoxGeometry(22, 1.4, 14),
-    new THREE.MeshStandardMaterial({ color: '#2c3240', roughness: 0.8 })
+    new THREE.BoxGeometry(22, 1.3, 14),
+    new THREE.MeshStandardMaterial({ color: '#272c35', roughness: 0.82 })
   );
-  base.position.y = 0.7;
+  base.position.y = 0.65;
   g.add(base);
 
-  // Twin A-frame support legs (front & back of wheel plane Z = +-3.6)
   for (const sz of [-3.6, 3.6]) {
     for (const sx of [-1, 1]) {
       const legLen = Math.hypot(9.5, hubY);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, legLen, 8), steelMat);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, legLen, 8), whiteMat);
       leg.position.set(sx * 4.8, hubY * 0.5, sz);
       leg.rotation.z = sx * Math.atan2(9.5, hubY);
       leg.castShadow = true;
@@ -918,41 +1362,36 @@ function buildFerrisWheel(bounds, isBP, ctx) {
     }
   }
 
-  // Central axle
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 8.2, 16), hubGlow);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 8.2, 16), steelMat);
   axle.rotation.x = Math.PI / 2;
   axle.position.y = hubY;
   g.add(axle);
 
-  // Rotating wheel assembly
   const wheel = new THREE.Group();
   wheel.position.y = hubY;
 
-  // Dual rim rings
   for (const rz of [-1.7, 1.7]) {
-    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.36, 10, 48), rimGlow);
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.34, 10, 48), rimGlow);
     outerRim.position.z = rz;
     wheel.add(outerRim);
 
-    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.22, 8, 36), steelMat);
+    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.2, 8, 36), whiteMat);
     innerRim.position.z = rz;
     wheel.add(innerRim);
   }
 
-  // 20 radiating spokes + 20 articulated colored gondolas that remain upright!
-  const gondolaCount = 20;
-  const gondolaPalette = isBP
-    ? ['#00FF00', '#E24CF8', '#FFC94D', '#00F0FF', '#FF453A']
-    : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#fde047', '#f472b6'];
+  const gondolaCount = 18;
   const gondolaPivots = [];
-  const cabinGeo = new THREE.BoxGeometry(2.1, 2.2, 2.5);
-  const spokeGeo = new THREE.CylinderGeometry(0.11, 0.11, radius * 2, 6);
+  const cabinGeo = new THREE.BoxGeometry(2.0, 2.1, 2.4);
+  const spokeGeo = new THREE.CylinderGeometry(0.1, 0.1, radius * 2, 6);
+  const cabMatLight = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.35, metalness: 0.15 });
+  const cabMatTint = new THREE.MeshStandardMaterial({ color: '#dce2eb', roughness: 0.4, metalness: 0.2 });
 
   for (let i = 0; i < gondolaCount; i++) {
     const a = (i / gondolaCount) * Math.PI * 2;
     if (i < gondolaCount / 2) {
       for (const rz of [-1.65, 1.65]) {
-        const spoke = new THREE.Mesh(spokeGeo, steelMat);
+        const spoke = new THREE.Mesh(spokeGeo, whiteMat);
         spoke.rotation.z = a;
         spoke.position.z = rz;
         wheel.add(spoke);
@@ -962,20 +1401,11 @@ function buildFerrisWheel(bounds, isBP, ctx) {
     const pivot = new THREE.Group();
     pivot.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
 
-    const col = gondolaPalette[i % gondolaPalette.length];
-    const cabMat = new THREE.MeshStandardMaterial({
-      color: col,
-      emissive: col,
-      emissiveIntensity: 0.45,
-      roughness: 0.3,
-    });
-    ctx.nightMaterials.push({ mat: cabMat, baseIntensity: 0.9 });
-
-    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 6), steelMat);
+    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 6), steelMat);
     hanger.position.y = -0.65;
     pivot.add(hanger);
 
-    const cabin = new THREE.Mesh(cabinGeo, cabMat);
+    const cabin = new THREE.Mesh(cabinGeo, i % 2 === 0 ? cabMatLight : cabMatTint);
     cabin.position.y = -2.1;
     cabin.castShadow = true;
     pivot.add(cabin);
@@ -987,10 +1417,10 @@ function buildFerrisWheel(bounds, isBP, ctx) {
   g.add(wheel);
 
   ctx.updaters.push((dt, elapsed) => {
-    const rot = elapsed * 0.22;
+    const rot = elapsed * 0.18;
     wheel.rotation.z = rot;
     for (const p of gondolaPivots) {
-      p.rotation.z = -rot; // Keeps every gondola upright!
+      p.rotation.z = -rot;
     }
   });
 
@@ -1000,26 +1430,27 @@ function buildFerrisWheel(bounds, isBP, ctx) {
 }
 
 /**
- * Amusement Park Rides: Pendul (nib-318), Fly Tower (nib-319), Enterprise (nib-320), Track (nib-157)
+ * 9. Amusement Rides: Pendul (nib-318), Fly Tower (nib-319), Enterprise (nib-320), Track (nib-157)
  */
 function buildAmusementRide(fid, bounds, isBP, ctx) {
   const g = new THREE.Group();
   g.position.set(bounds.obbCenterX, 0, bounds.obbCenterZ);
   g.rotation.y = bounds.rotationY;
 
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.72, roughness: 0.35 });
-  const neonA = isBP ? '#00FF00' : '#ffa0d1';
-  const neonB = isBP ? '#E24CF8' : '#bce7ff';
-  const glowA = new THREE.MeshStandardMaterial({ color: neonA, emissive: neonA, emissiveIntensity: 1.4 });
-  const glowB = new THREE.MeshStandardMaterial({ color: neonB, emissive: neonB, emissiveIntensity: 1.4 });
-  ctx.nightMaterials.push({ mat: glowA, baseIntensity: 1.8 }, { mat: glowB, baseIntensity: 1.8 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#cfd6e0', metalness: 0.72, roughness: 0.34 });
+  const redSteel = new THREE.MeshStandardMaterial({ color: '#b83232', metalness: 0.45, roughness: 0.4 });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: isBP ? '#d0ffd6' : '#ffd8ea',
+    emissive: isBP ? '#4ade80' : '#f472b6',
+    emissiveIntensity: 0.55,
+  });
+  ctx.nightMaterials.push({ mat: accentMat, baseIntensity: 1.2 });
 
   if (fid === 'nib-318') {
-    // Pendul: tall A-frame gantry + swinging pendulum arm + glowing ring gondola
     const topY = 23;
     for (const sx of [-5.2, 5.2]) {
       for (const sz of [-4.2, 4.2]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, topY + 2, 8), steelMat);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, topY + 2, 8), steelMat);
         leg.position.set(sx * 0.5, topY * 0.5, sz * 0.5);
         leg.rotation.z = (sx > 0 ? 1 : -1) * 0.2;
         leg.rotation.x = (sz > 0 ? -1 : 1) * 0.16;
@@ -1028,73 +1459,66 @@ function buildAmusementRide(fid, bounds, isBP, ctx) {
     }
     const pivot = new THREE.Group();
     pivot.position.y = topY;
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 18, 8), glowA);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 18, 8), redSteel);
     arm.position.y = -9;
     pivot.add(arm);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.75, 10, 20), glowB);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.7, 10, 20), accentMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = -18.2;
     pivot.add(ring);
     g.add(pivot);
 
     ctx.updaters.push((dt, elapsed) => {
-      pivot.rotation.x = Math.sin(elapsed * 1.4) * 1.15;
-      ring.rotation.z = elapsed * 2.2;
+      pivot.rotation.x = Math.sin(elapsed * 1.25) * 1.05;
+      ring.rotation.z = elapsed * 1.8;
     });
     ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 15, z: bounds.obbCenterZ, radius: 16 };
   } else if (fid === 'nib-319') {
-    // Fly Tower: towering 36m drop-tower mast + rising & dropping passenger ring + blinking beacon
     const towerH = 36;
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.8, towerH, 8), steelMat);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.7, towerH, 8), steelMat);
     mast.position.y = towerH * 0.5;
     mast.castShadow = true;
     g.add(mast);
 
-    const beaconMat = new THREE.MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff3b30', emissiveIntensity: 2.0 });
-    ctx.nightMaterials.push({ mat: beaconMat, baseIntensity: 2.2 });
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), beaconMat);
-    beacon.position.y = towerH + 1.0;
+    const beaconMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.1 });
+    ctx.nightMaterials.push({ mat: beaconMat, baseIntensity: 1.8 });
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), beaconMat);
+    beacon.position.y = towerH + 0.9;
     g.add(beacon);
 
-    const carriage = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.9, 10, 20), glowA);
+    const carriage = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.85, 10, 20), accentMat);
     carriage.rotation.x = Math.PI / 2;
     carriage.position.y = 8;
     g.add(carriage);
 
     ctx.updaters.push((dt, elapsed) => {
-      const cycle = (elapsed * 0.22) % 1;
-      let yNorm;
-      if (cycle < 0.65) {
-        yNorm = cycle / 0.65; // slow dramatic ascent
-      } else if (cycle < 0.78) {
-        yNorm = 1.0; // suspense pause at top
-      } else {
-        const dropT = (cycle - 0.78) / 0.22;
-        yNorm = Math.max(0, 1 - dropT * dropT); // rapid free-fall drop!
-      }
+      const cycle = (elapsed * 0.2) % 1;
+      const yNorm = cycle < 0.65 ? cycle / 0.65 : cycle < 0.78 ? 1.0 : Math.max(0, 1 - Math.pow((cycle - 0.78) / 0.22, 2));
       carriage.position.y = 4 + yNorm * (towerH - 8);
-      carriage.rotation.z = elapsed * 1.2;
-      beaconMat.emissiveIntensity = Math.sin(elapsed * 6) > 0 ? 2.4 : 0.3;
+      carriage.rotation.z = elapsed * 1.1;
     });
     ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 20, z: bounds.obbCenterZ, radius: 16 };
   } else if (fid === 'nib-320') {
-    // Enterprise: angled rotating wheel with spinning passenger pods
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.0, 6.5, 10), steelMat);
-    ped.position.y = 3.25;
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.8, 6.2, 10), steelMat);
+    ped.position.y = 3.1;
     g.add(ped);
 
     const tiltGroup = new THREE.Group();
-    tiltGroup.position.y = 7.5;
-    tiltGroup.rotation.x = 0.68;
+    tiltGroup.position.y = 7.4;
+    tiltGroup.rotation.x = 0.62;
 
     const wheel = new THREE.Group();
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(8.0, 0.35, 8, 28), glowB);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(8.0, 0.32, 8, 28), accentMat);
     rim.rotation.x = Math.PI / 2;
     wheel.add(rim);
 
+    const podCols = ['#eab308', '#dc2626', '#2563eb', '#e5e7eb'];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 2.2), i % 2 === 0 ? glowA : steelMat);
+      const pod = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 1.2, 2.1),
+        new THREE.MeshStandardMaterial({ color: podCols[i % podCols.length], roughness: 0.4 })
+      );
       pod.position.set(Math.cos(a) * 8.0, 0, Math.sin(a) * 8.0);
       pod.rotation.y = -a;
       wheel.add(pod);
@@ -1103,32 +1527,37 @@ function buildAmusementRide(fid, bounds, isBP, ctx) {
     g.add(tiltGroup);
 
     ctx.updaters.push((dt, elapsed) => {
-      wheel.rotation.y = elapsed * 2.1;
-      tiltGroup.rotation.x = 0.45 + 0.38 * Math.sin(elapsed * 0.45);
+      wheel.rotation.y = elapsed * 1.8;
+      tiltGroup.rotation.x = 0.42 + 0.35 * Math.sin(elapsed * 0.42);
     });
     ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 10, z: bounds.obbCenterZ, radius: 16 };
   } else {
-    // nib-157: Amusement Park circuit track + carnival canopy tent
+    // nib-157: VMax karting / amusement pavilion (per map-bundle.js)
     const w = Math.max(22, bounds.length * 0.92);
     const d = Math.max(15, bounds.width * 0.9);
     const track = new THREE.Mesh(
       new THREE.BoxGeometry(w, 0.6, d),
-      new THREE.MeshStandardMaterial({ color: '#262936', roughness: 0.75 })
+      new THREE.MeshStandardMaterial({ color: '#262932', roughness: 0.75 })
     );
-    track.position.y = 0.45;
+    track.position.y = 0.4;
     g.add(track);
 
-    const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.35, d + 0.4), glowA);
-    border.position.y = 0.8;
-    g.add(border);
-
-    const tent = new THREE.Mesh(
-      new THREE.ConeGeometry(Math.min(w, d) * 0.44, 7.5, 10),
-      new THREE.MeshStandardMaterial({ color: isBP ? '#E24CF8' : '#ffa0d1', roughness: 0.45 })
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.9, 0.45, d * 0.9),
+      new THREE.MeshStandardMaterial({ color: '#272a36', roughness: 0.55 })
     );
-    tent.position.y = 5.4;
-    tent.castShadow = true;
-    g.add(tent);
+    canopy.position.y = 5.0;
+    canopy.castShadow = true;
+    g.add(canopy);
+
+    const signTex = makeSignTexture('VMax', 'AMUSEMENT & KARTING', '#12121c', '#f2c31d', '#2fd8c8');
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.65, 1.8, 0.3),
+      new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.6 })
+    );
+    ctx.nightMaterials.push({ mat: sign.material, baseIntensity: 1.1 });
+    sign.position.set(0, 6.2, d * 0.42);
+    g.add(sign);
 
     ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 8, z: bounds.obbCenterZ, radius: 20 };
   }
@@ -1138,19 +1567,13 @@ function buildAmusementRide(fid, bounds, isBP, ctx) {
 }
 
 /**
- * LIDL Zipline Towers #1 (nib-003) & #2 (nib-005) + Suspended Catenary Cables + Animated Rider Trolley
+ * 10. LIDL Zipline Towers #1 (nib-003) & #2 (nib-005)
  */
 function buildZiplineTowers(b1, b2, ctx) {
-  const lidlBlue = new THREE.MeshStandardMaterial({ color: '#0050AA', roughness: 0.35, metalness: 0.3 });
-  const lidlYellow = new THREE.MeshStandardMaterial({
-    color: '#FFF000',
-    emissive: '#ffd700',
-    emissiveIntensity: 0.9,
-    roughness: 0.3,
-  });
-  const lidlRed = new THREE.MeshStandardMaterial({ color: '#E60A14', roughness: 0.35 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.8, roughness: 0.3 });
-  ctx.nightMaterials.push({ mat: lidlYellow, baseIntensity: 1.35 });
+  const lidlBlue = new THREE.MeshStandardMaterial({ color: '#0050AA', roughness: 0.42, metalness: 0.25 });
+  const lidlYellow = new THREE.MeshStandardMaterial({ color: '#f5dc00', roughness: 0.38 });
+  const lidlRed = new THREE.MeshStandardMaterial({ color: '#d9161f', roughness: 0.4 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.78, roughness: 0.3 });
 
   function makeTower(fid, b, height) {
     const g = new THREE.Group();
@@ -1158,34 +1581,31 @@ function buildZiplineTowers(b1, b2, ctx) {
     g.rotation.y = b.rotationY;
 
     const foot = Math.min(8, Math.max(5.5, b.width * 0.55));
-    // 4 corner truss columns
     for (const sx of [-foot * 0.4, foot * 0.4]) {
       for (const sz of [-foot * 0.4, foot * 0.4]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, height, 6), steelMat);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, height, 6), steelMat);
         post.position.set(sx, height * 0.5, sz);
         post.castShadow = true;
         g.add(post);
       }
     }
-    // Launch deck platform
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(foot + 2, 1.1, foot + 2), lidlBlue);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(foot + 2, 1.0, foot + 2), lidlBlue);
     deck.position.y = height;
     deck.castShadow = true;
     g.add(deck);
 
-    // Yellow & red LIDL trim bands
-    const band = new THREE.Mesh(new THREE.BoxGeometry(foot + 2.3, 0.45, foot + 2.3), lidlYellow);
-    band.position.y = height + 0.7;
+    const band = new THREE.Mesh(new THREE.BoxGeometry(foot + 2.2, 0.4, foot + 2.2), lidlYellow);
+    band.position.y = height + 0.65;
     g.add(band);
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(foot + 1.5, 0.4, foot + 1.5), lidlRed);
-    roof.position.y = height + 3.8;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(foot + 1.4, 0.35, foot + 1.4), lidlRed);
+    roof.position.y = height + 3.6;
     g.add(roof);
 
     registerPickable(g, fid, ctx.pickableMeshes);
     ctx.featureCenters[fid] = { x: b.obbCenterX, y: height, z: b.obbCenterZ, radius: 14 };
     ctx.group.add(g);
-    return new THREE.Vector3(b.obbCenterX, height + 1.4, b.obbCenterZ);
+    return new THREE.Vector3(b.obbCenterX, height + 1.3, b.obbCenterZ);
   }
 
   const top1 = b1 ? makeTower('nib-003', b1, 18.5) : null;
@@ -1193,120 +1613,144 @@ function buildZiplineTowers(b1, b2, ctx) {
 
   if (top1 && top2) {
     const mid = top1.clone().lerp(top2, 0.5);
-    mid.y -= 3.2; // natural catenary sag
+    mid.y -= 3.0;
     const catenary = new THREE.QuadraticBezierCurve3(top1, mid, top2);
 
-    const cableMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.9, roughness: 0.25 });
-    const cable = new THREE.Mesh(new THREE.TubeGeometry(catenary, 32, 0.12, 6, false), cableMat);
+    const cableMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.88, roughness: 0.25 });
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(catenary, 32, 0.11, 6, false), cableMat);
     ctx.group.add(cable);
 
-    // Animated glowing zipline rider trolley gliding smoothly back and forth
-    const trolley = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), lidlYellow);
+    const trolley = new THREE.Group();
+    const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.75), steelMat);
+    trolley.add(carriage);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), steelMat);
+    stem.position.y = -0.55;
+    trolley.add(stem);
+    const seatBar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.22), lidlYellow);
+    seatBar.position.y = -1.1;
+    trolley.add(seatBar);
     ctx.group.add(trolley);
 
     ctx.updaters.push((dt, elapsed) => {
-      const t = 0.5 + 0.48 * Math.sin(elapsed * 0.55);
+      const t = 0.5 + 0.48 * Math.sin(elapsed * 0.5);
       const pos = catenary.getPoint(t);
-      trolley.position.set(pos.x, pos.y - 1.1, pos.z);
+      trolley.position.set(pos.x, pos.y - 0.18, pos.z);
     });
   }
 }
 
 /**
- * Hype Play (nib-002), Mina Square (nib-004), Nibiru Space Theater (nib-405)
+ * 11. HYPE PLAY (nib-002) — Faithful 2026 architecture (map-bundle.js + nibiru-hype-play-2026.webp):
+ * White flat-shaded geodesic igloo dome (r=9.7m) with glazed lower ring, arched entrance vestibule,
+ * "hyPe play" graphic banner, plus activity pavilion & climbing structure.
  */
 function buildSignaturePavilion(fid, ring, bounds, isBP, ctx) {
   const g = new THREE.Group();
 
   if (fid === 'nib-002') {
-    // Hype Play: colorful multi-zone adventure complex + climbing tower + ninja arch + HYPE sign
+    // Low architectural base platform
     const baseMesh = new THREE.Mesh(
-      createPolygonGeometry(ring, 4.8),
-      new THREE.MeshStandardMaterial({ color: '#272a3a', roughness: 0.65 })
+      createPolygonGeometry(ring, 3.6),
+      new THREE.MeshStandardMaterial({ color: '#282c36', roughness: 0.68 })
     );
     baseMesh.castShadow = true;
     baseMesh.receiveShadow = true;
     g.add(baseMesh);
 
-    const accent1 = new THREE.MeshStandardMaterial({
-      color: isBP ? '#00FF00' : '#ff6b9d',
-      emissive: isBP ? '#00FF00' : '#ff6b9d',
-      emissiveIntensity: 0.9,
-    });
-    const accent2 = new THREE.MeshStandardMaterial({
-      color: isBP ? '#E24CF8' : '#38bdf8',
-      emissive: isBP ? '#E24CF8' : '#38bdf8',
-      emissiveIntensity: 0.9,
-    });
-    ctx.nightMaterials.push({ mat: accent1, baseIntensity: 1.35 }, { mat: accent2, baseIntensity: 1.35 });
+    // Real white geodesic igloo dome (r=9.7m) at exact southern end of Hype Play complex
+    const domeCenter = new THREE.Group();
+    const domePos = new THREE.Vector3(bounds.cx - 8, 3.6, bounds.cz + 14);
+    domeCenter.position.copy(domePos);
 
-    // Terraced colorful adventure volumes
-    const vol1 = new THREE.Mesh(new THREE.BoxGeometry(24, 5.2, 28), accent1);
-    vol1.position.set(bounds.cx - 8, 7.2, bounds.cz - 18);
-    vol1.rotation.y = bounds.rotationY;
-    vol1.castShadow = true;
-    g.add(vol1);
-
-    const climbTower = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 15.5, 10),
-      new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.5 })
+    const iglooMat = new THREE.MeshStandardMaterial({
+      color: '#f2f3f5',
+      flatShading: true,
+      roughness: 0.35,
+      metalness: 0.08,
+    });
+    const domeShell = new THREE.Mesh(
+      new THREE.SphereGeometry(9.6, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      iglooMat
     );
-    climbTower.position.set(bounds.cx + 6, 7.75, bounds.cz + 14);
-    climbTower.castShadow = true;
-    g.add(climbTower);
+    domeShell.scale.set(1, 0.74, 1);
+    domeShell.position.y = 1.6;
+    domeShell.castShadow = true;
+    domeCenter.add(domeShell);
 
-    const ninjaArch = new THREE.Mesh(new THREE.TorusGeometry(9, 0.85, 8, 20, Math.PI), accent2);
-    ninjaArch.position.set(bounds.cx, 5.0, bounds.cz);
-    ninjaArch.rotation.y = bounds.rotationY;
-    g.add(ninjaArch);
+    const glassSkirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(9.55, 9.65, 2.2, 20, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: '#b8d8e8',
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.15,
+      })
+    );
+    glassSkirt.position.y = 1.1;
+    domeCenter.add(glassSkirt);
 
-    const signTex = makeSignTexture('HYPE PLAY', 'ADVENTURE PARK', '#111827', '#ffffff', isBP ? '#00FF00' : '#ffa0d1');
+    // Arched entrance vestibule
+    const arch = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.0, 2.0, 2.8, 12, 1, false, 0, Math.PI),
+      new THREE.MeshStandardMaterial({ color: '#d0d3d8', roughness: 0.45 })
+    );
+    arch.rotation.z = Math.PI / 2;
+    arch.position.set(0, 1.4, 9.4);
+    domeCenter.add(arch);
+
+    const signTex = makeSignTexture('hyPe play', 'GEODESIC ARENA · GAMES', '#181a22', '#ffffff', '#38bdf8');
     const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(18, 4.2, 0.8),
-      new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 1.1 })
+      new THREE.BoxGeometry(7.2, 1.8, 0.35),
+      new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.55 })
     );
-    ctx.nightMaterials.push({ mat: sign.material, baseIntensity: 1.5 });
-    sign.position.set(bounds.cx + 6, 17.5, bounds.cz + 14);
-    sign.rotation.y = bounds.rotationY;
-    g.add(sign);
+    ctx.nightMaterials.push({ mat: sign.material, baseIntensity: 1.1 });
+    sign.position.set(0, 5.4, 7.6);
+    sign.rotation.x = -0.35;
+    domeCenter.add(sign);
+    g.add(domeCenter);
 
-    ctx.featureCenters[fid] = { x: bounds.cx, y: 12, z: bounds.cz, radius: 48 };
+    // Adjacent climbing wall & glowing floor box
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 11.5, 4.5),
+      new THREE.MeshStandardMaterial({ color: '#3b245e', roughness: 0.65 })
+    );
+    wall.position.set(bounds.cx + 10, 9.2, bounds.cz - 14);
+    wall.rotation.y = bounds.rotationY;
+    wall.castShadow = true;
+    g.add(wall);
+
+    ctx.featureCenters[fid] = { x: bounds.cx, y: 12, z: bounds.cz, radius: 44 };
   } else if (fid === 'nib-004') {
-    // Mina Square: sleek contemporary museum gallery with illuminated architectural fins
     const body = new THREE.Mesh(
-      createPolygonGeometry(ring, 10.5),
-      new THREE.MeshStandardMaterial({ color: '#e6eaf2', roughness: 0.35, metalness: 0.15 })
+      createPolygonGeometry(ring, 10.0),
+      new THREE.MeshStandardMaterial({ color: '#e6e8ec', roughness: 0.42, metalness: 0.12 })
     );
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
 
-    const finGlow = new THREE.MeshStandardMaterial({
-      color: isBP ? '#00FF00' : '#c1a5fc',
-      emissive: isBP ? '#00FF00' : '#c1a5fc',
-      emissiveIntensity: 1.3,
-    });
-    ctx.nightMaterials.push({ mat: finGlow, baseIntensity: 1.7 });
-
-    const cap = new THREE.Mesh(createPolygonGeometry(ring, 0.6), finGlow);
-    cap.position.y = 10.6;
+    const cap = new THREE.Mesh(
+      createPolygonGeometry(ring, 0.45),
+      new THREE.MeshStandardMaterial({ color: '#2b2e38', roughness: 0.45 })
+    );
+    cap.position.y = 10.0;
     g.add(cap);
 
     ctx.featureCenters[fid] = { x: bounds.cx, y: 10, z: bounds.cz, radius: 24 };
   } else if (fid === 'nib-405') {
-    // Nibiru Space Theater: futuristic dark monolith with animated cosmic projection frieze
     const body = new THREE.Mesh(
-      createPolygonGeometry(ring, 9.2),
-      new THREE.MeshStandardMaterial({ color: '#101222', roughness: 0.3, metalness: 0.65 })
+      createPolygonGeometry(ring, 8.8),
+      new THREE.MeshStandardMaterial({ color: '#171923', roughness: 0.38, metalness: 0.45 })
     );
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
 
     const led = makeAnimatedLED(
-      isBP ? 'SPACE THEATER' : 'NIBIRU SPACE THEATER',
-      '360° IMMERSIVE PROJECTION DOME',
-      isBP,
+      'SPACE THEATER',
+      isBP ? 'IMMERSIVE DOME' : 'NIBIRU 360° PROJECTION',
+      'nibiru',
       512,
       128
     );
@@ -1315,12 +1759,15 @@ function buildSignaturePavilion(fid, ring, bounds, isBP, ctx) {
       map: led.tex,
       emissive: '#ffffff',
       emissiveMap: led.tex,
-      emissiveIntensity: 1.25,
+      emissiveIntensity: 0.75,
     });
-    ctx.nightMaterials.push({ mat: friezeMat, baseIntensity: 1.65 });
+    ctx.nightMaterials.push({ mat: friezeMat, baseIntensity: 1.2 });
 
-    const frieze = new THREE.Mesh(new THREE.BoxGeometry(bounds.length * 0.85, 5.2, bounds.width * 0.96 + 0.6), friezeMat);
-    frieze.position.set(bounds.obbCenterX, 5.2, bounds.obbCenterZ);
+    const frieze = new THREE.Mesh(
+      new THREE.BoxGeometry(bounds.length * 0.85, 4.6, bounds.width * 0.96 + 0.4),
+      friezeMat
+    );
+    frieze.position.set(bounds.obbCenterX, 4.8, bounds.obbCenterZ);
     frieze.rotation.y = bounds.rotationY;
     g.add(frieze);
 
@@ -1332,7 +1779,7 @@ function buildSignaturePavilion(fid, ring, bounds, isBP, ctx) {
 }
 
 /**
- * Sports & Skating Courts: Basketball (nib-145), Padel (nib-146/147), Roller Rink (nib-140)
+ * 12. Sports Courts: Basketball (nib-145), Padel (nib-146/147), Roller Rink (nib-140)
  */
 function buildSportCourt(fid, bounds, isBP, ctx) {
   const g = new THREE.Group();
@@ -1352,8 +1799,8 @@ function buildSportCourt(fid, bounds, isBP, ctx) {
     g.add(floor);
 
     const poleMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.7 });
-    const boardMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.5 });
+    const boardMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#ea580c', metalness: 0.5 });
 
     for (const sx of [-1, 1]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 8), poleMat);
@@ -1378,67 +1825,42 @@ function buildSportCourt(fid, bounds, isBP, ctx) {
     floor.receiveShadow = true;
     g.add(floor);
 
-    // Translucent blue glass enclosure walls + center net
     const glassMat = new THREE.MeshStandardMaterial({
-      color: '#38bdf8',
+      color: '#93c5fd',
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.28,
       roughness: 0.15,
     });
-    const wallLong = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, 0.15), glassMat);
+    const wallLong = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, 0.14), glassMat);
     wallLong.position.set(0, 1.7, d * 0.5);
     const wallLong2 = wallLong.clone();
     wallLong2.position.z = -d * 0.5;
-    const wallShort = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.2, d), glassMat);
+    const wallShort = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.2, d), glassMat);
     wallShort.position.set(w * 0.5, 1.7, 0);
     const wallShort2 = wallShort.clone();
     wallShort2.position.x = -w * 0.5;
     g.add(wallLong, wallLong2, wallShort, wallShort2);
 
     const net = new THREE.Mesh(
-      new THREE.BoxGeometry(0.1, 1.1, d * 0.95),
+      new THREE.BoxGeometry(0.1, 1.05, d * 0.94),
       new THREE.MeshStandardMaterial({ color: '#f8fafc', transparent: true, opacity: 0.7 })
     );
-    net.position.set(0, 0.7, 0);
+    net.position.set(0, 0.68, 0);
     g.add(net);
   } else {
-    // nib-140 Energy Games Roller Rink
     const tex = makeCourtTexture('roller', isBP);
     const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(w, 0.35, d),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })
+      new THREE.BoxGeometry(w, 0.34, d),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38 })
     );
     floor.receiveShadow = true;
     g.add(floor);
 
-    const railCol = isBP ? '#00FF00' : '#ffa0d1';
-    const railMat = new THREE.MeshStandardMaterial({ color: railCol, emissive: railCol, emissiveIntensity: 1.3 });
-    ctx.nightMaterials.push({ mat: railMat, baseIntensity: 1.7 });
-
+    const railMat = new THREE.MeshStandardMaterial({ color: '#d1d5db', roughness: 0.4, metalness: 0.5 });
     for (const sz of [-d * 0.5, d * 0.5]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, 0.28), railMat);
-      r.position.set(0, 0.75, sz);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, 0.22), railMat);
+      r.position.set(0, 0.7, sz);
       g.add(r);
-    }
-    // Corner disco light poles
-    const discoMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      emissive: isBP ? '#E24CF8' : '#bce7ff',
-      emissiveIntensity: 1.7,
-    });
-    ctx.nightMaterials.push({ mat: discoMat, baseIntensity: 2.0 });
-    for (const sx of [-w * 0.45, w * 0.45]) {
-      for (const sz of [-d * 0.45, d * 0.45]) {
-        const pole = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.16, 0.18, 7.5, 6),
-          new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7 })
-        );
-        pole.position.set(sx, 3.8, sz);
-        g.add(pole);
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8), discoMat);
-        orb.position.set(sx, 7.8, sz);
-        g.add(orb);
-      }
     }
   }
 
@@ -1448,7 +1870,7 @@ function buildSportCourt(fid, bounds, isBP, ctx) {
 }
 
 /**
- * Entry Gates (nib-156 Poarta Acces 1, nib-008 Poarta Acces 2)
+ * 13. Entry Gates (nib-156 Poarta Acces 1, nib-008 Poarta Acces 2)
  */
 function buildEntryGate(fid, bounds, isBP, ctx) {
   const g = new THREE.Group();
@@ -1456,128 +1878,116 @@ function buildEntryGate(fid, bounds, isBP, ctx) {
   g.rotation.y = bounds.rotationY;
 
   const span = Math.max(18, bounds.length * 0.95);
-  const gateH = 11.5;
-  const darkMat = new THREE.MeshStandardMaterial({ color: '#14161e', roughness: 0.45, metalness: 0.65 });
+  const gateH = 10.5;
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#181a22', roughness: 0.48, metalness: 0.55 });
   const accent = isBP ? '#00FF00' : '#ffa0d1';
-  const glowMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.5 });
-  ctx.nightMaterials.push({ mat: glowMat, baseIntensity: 1.9 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4 });
 
-  // Twin monumental pillars
   for (const sx of [-span * 0.46, span * 0.46]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.6, gateH, 3.4), darkMat);
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.4, gateH, 3.2), darkMat);
     pillar.position.set(sx, gateH * 0.5, 0);
     pillar.castShadow = true;
     g.add(pillar);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, gateH, 3.6), glowMat);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, gateH, 3.3), trimMat);
     stripe.position.set(sx, gateH * 0.5, 0);
     g.add(stripe);
   }
 
-  // Overhead marquee sign
   const gateLabel = fid === 'nib-156' ? 'POARTA ACCES 1 · NORD' : 'POARTA ACCES 2 · SUD';
   const signTex = makeSignTexture(
     isBP ? 'BEACH, PLEASE!' : 'NIBIRU',
-    `${gateLabel} · ACCES RAPID`,
-    isBP ? '#050505' : '#0b061d',
+    `${gateLabel} · FAST LANE`,
+    isBP ? '#090a09' : '#111118',
     '#ffffff',
     accent
   );
   const beam = new THREE.Mesh(
-    new THREE.BoxGeometry(span, 3.8, 2.4),
-    new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 1.3 })
+    new THREE.BoxGeometry(span, 3.4, 2.2),
+    new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.65 })
   );
-  ctx.nightMaterials.push({ mat: beam.material, baseIntensity: 1.7 });
-  beam.position.set(0, gateH + 1.4, 0);
+  ctx.nightMaterials.push({ mat: beam.material, baseIntensity: 1.25 });
+  beam.position.set(0, gateH + 1.2, 0);
   beam.castShadow = true;
   g.add(beam);
 
-  // Fast-lane dividers & check-in booths
   for (let i = -2; i <= 2; i++) {
-    const divider = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.2, 6.2), glowMat);
-    divider.position.set(i * (span * 0.16), 0.7, 0);
+    const divider = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 6.0), darkMat);
+    divider.position.set(i * (span * 0.16), 0.65, 0);
     g.add(divider);
   }
 
   registerPickable(g, fid, ctx.pickableMeshes);
-  ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 10, z: bounds.obbCenterZ, radius: 18 };
+  ctx.featureCenters[fid] = { x: bounds.obbCenterX, y: 9, z: bounds.obbCenterZ, radius: 18 };
   ctx.group.add(g);
 }
 
 /**
- * Utility Landmarks: LIDL Supermarket (nib-053), Cort Medical (nib-095), WC Blocks (nib-117, nib-129)
+ * 14. Utility Landmarks: LIDL Supermarket (nib-053), Cort Medical (nib-095), WC Blocks (nib-117, nib-129)
  */
 function buildUtilityBuilding(fid, ring, bounds, ctx) {
   const g = new THREE.Group();
 
   if (fid === 'nib-053') {
     const body = new THREE.Mesh(
-      createPolygonGeometry(ring, 6.8),
-      new THREE.MeshStandardMaterial({ color: '#0050AA', roughness: 0.45 })
+      createPolygonGeometry(ring, 6.6),
+      new THREE.MeshStandardMaterial({ color: '#0b4f9c', roughness: 0.48 })
     );
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
 
-    const yellowTrim = new THREE.MeshStandardMaterial({
-      color: '#FFF000',
-      emissive: '#ffd700',
-      emissiveIntensity: 0.9,
-    });
-    ctx.nightMaterials.push({ mat: yellowTrim, baseIntensity: 1.3 });
-    const trim = new THREE.Mesh(createPolygonGeometry(ring, 0.7), yellowTrim);
-    trim.position.y = 6.9;
+    const trim = new THREE.Mesh(
+      createPolygonGeometry(ring, 0.55),
+      new THREE.MeshStandardMaterial({ color: '#f5dc00', roughness: 0.42 })
+    );
+    trim.position.y = 6.65;
     g.add(trim);
 
-    const signTex = makeSignTexture('LIDL', 'FESTIVAL SUPERMARKET', '#0050AA', '#FFF000', '#E60A14');
+    const signTex = makeSignTexture('LIDL', 'SUPERMARKET', '#0b4f9c', '#f5dc00', '#d9161f');
     const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(14, 3.6, 0.8),
-      new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 1.1 })
+      new THREE.BoxGeometry(13, 3.2, 0.7),
+      new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.55 })
     );
-    ctx.nightMaterials.push({ mat: sign.material, baseIntensity: 1.5 });
-    sign.position.set(bounds.cx, 9.6, bounds.cz);
+    ctx.nightMaterials.push({ mat: sign.material, baseIntensity: 1.1 });
+    sign.position.set(bounds.cx, 9.0, bounds.cz);
     sign.rotation.y = bounds.rotationY;
     g.add(sign);
   } else if (fid === 'nib-095') {
     const body = new THREE.Mesh(
-      createPolygonGeometry(ring, 4.2),
-      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45 })
+      createPolygonGeometry(ring, 4.0),
+      new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.48 })
     );
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
 
-    // Bold glowing red medical cross on roof
-    const redCrossMat = new THREE.MeshStandardMaterial({
-      color: '#ef4444',
-      emissive: '#ff2d2d',
-      emissiveIntensity: 1.4,
+    const crossMat = new THREE.MeshStandardMaterial({
+      color: '#dc2626',
+      emissive: '#ef4444',
+      emissiveIntensity: 0.55,
     });
-    ctx.nightMaterials.push({ mat: redCrossMat, baseIntensity: 1.9 });
-    const crossA = new THREE.Mesh(new THREE.BoxGeometry(12, 0.6, 3.6), redCrossMat);
-    crossA.position.set(bounds.cx, 4.6, bounds.cz);
+    ctx.nightMaterials.push({ mat: crossMat, baseIntensity: 1.25 });
+    const crossA = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 3.4), crossMat);
+    crossA.position.set(bounds.cx, 4.35, bounds.cz);
     crossA.rotation.y = bounds.rotationY;
-    const crossB = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 12), redCrossMat);
-    crossB.position.set(bounds.cx, 4.6, bounds.cz);
+    const crossB = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 11), crossMat);
+    crossB.position.set(bounds.cx, 4.35, bounds.cz);
     crossB.rotation.y = bounds.rotationY;
     g.add(crossA, crossB);
   } else {
-    // nib-117 & nib-129 WC blocks
     const body = new THREE.Mesh(
-      createPolygonGeometry(ring, 3.5),
-      new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.55 })
+      createPolygonGeometry(ring, 3.4),
+      new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.58 })
     );
     body.castShadow = true;
     g.add(body);
 
-    const cyanTrim = new THREE.MeshStandardMaterial({
-      color: '#12b6c9',
-      emissive: '#06b6d4',
-      emissiveIntensity: 1.1,
-    });
-    ctx.nightMaterials.push({ mat: cyanTrim, baseIntensity: 1.5 });
-    const cap = new THREE.Mesh(createPolygonGeometry(ring, 0.45), cyanTrim);
-    cap.position.y = 3.55;
+    const cap = new THREE.Mesh(
+      createPolygonGeometry(ring, 0.35),
+      new THREE.MeshStandardMaterial({ color: '#0e7490', roughness: 0.48 })
+    );
+    cap.position.y = 3.45;
     g.add(cap);
   }
 
@@ -1587,187 +1997,69 @@ function buildUtilityBuilding(fid, ring, bounds, ctx) {
 }
 
 /**
- * Edition-specific extra landmarks (Tram Stage, Rapstalgia Stage, Backstage Artist Village, etc.)
+ * 15. Promenade Shipping-Container & Architectural Pavilions (all remaining ~180 nib-* venues)
+ * Modeled directly after promenada-nibiru.jpg: crisp architectural dark charcoal / warm limestone /
+ * coastal timber & muted category roof fascia — ZERO neon glow clutter!
  */
-function buildExtraLandmarks(extraLandmarks, isBP, ctx) {
-  for (const lm of extraLandmarks || []) {
-    const g = new THREE.Group();
-    g.position.set(lm.x || 0, 0, lm.z || 0);
-    if (lm.rotationY) g.rotation.y = lm.rotationY;
-
-    const w = lm.width || 16;
-    const d = lm.depth || 10;
-    const h = lm.height || 8;
-    const accent = lm.color || (isBP ? '#00FF00' : '#ffa0d1');
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: accent,
-      emissive: accent,
-      emissiveIntensity: 1.4,
-    });
-    ctx.nightMaterials.push({ mat: glowMat, baseIntensity: 1.8 });
-
-    if (lm.kind === 'tram-stage') {
-      // Vintage graffiti-painted tram car DJ booth + neon overhead catenary arch
-      const floor = new THREE.Mesh(
-        new THREE.CylinderGeometry(Math.max(w, d) * 0.65, Math.max(w, d) * 0.68, 0.4, 24),
-        new THREE.MeshStandardMaterial({ color: '#1b1d24', roughness: 0.7 })
-      );
-      floor.position.y = 0.22;
-      g.add(floor);
-
-      const tramBody = new THREE.Mesh(
-        new THREE.BoxGeometry(15.5, 3.8, 3.4),
-        new THREE.MeshStandardMaterial({ color: '#E24CF8', roughness: 0.4 })
-      );
-      tramBody.position.y = 2.5;
-      tramBody.castShadow = true;
-      g.add(tramBody);
-
-      const tramStripe = new THREE.Mesh(new THREE.BoxGeometry(15.65, 1.1, 3.5), glowMat);
-      tramStripe.position.y = 2.9;
-      g.add(tramStripe);
-
-      const pantograph = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.1, 2.8, 6),
-        new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.8 })
-      );
-      pantograph.position.y = 5.6;
-      pantograph.rotation.z = 0.35;
-      g.add(pantograph);
-
-      const signTex = makeSignTexture('TRAM STAGE', 'UNDERGROUND DJ BOOTH', '#050505', '#00FF00', '#E24CF8');
-      const arch = new THREE.Mesh(
-        new THREE.BoxGeometry(12, 2.4, 0.6),
-        new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 1.2 })
-      );
-      ctx.nightMaterials.push({ mat: arch.material, baseIntensity: 1.6 });
-      arch.position.set(0, 7.2, 0);
-      g.add(arch);
-    } else if (lm.kind === 'rapstalgia-stage') {
-      // Throwback boombox-inspired Rapstalgia hip-hop stage
-      const deck = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 1.8, d),
-        new THREE.MeshStandardMaterial({ color: '#18181f', roughness: 0.6 })
-      );
-      deck.position.y = 0.9;
-      g.add(deck);
-
-      const boombox = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.85, h * 0.72, 2.8),
-        new THREE.MeshStandardMaterial({ color: '#1f162b', roughness: 0.45 })
-      );
-      boombox.position.set(0, h * 0.42 + 1.2, -d * 0.3);
-      boombox.castShadow = true;
-      g.add(boombox);
-
-      // Dual oversized glowing speaker woofers
-      for (const sx of [-w * 0.28, w * 0.28]) {
-        const woofer = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.38, 10, 20), glowMat);
-        woofer.position.set(sx, h * 0.45 + 1.2, -d * 0.3 + 1.5);
-        g.add(woofer);
-      }
-
-      const signTex = makeSignTexture('RAPSTALGIA', 'CLASSIC HIP-HOP THROWBACK', '#0a0514', '#FFC94D', '#E24CF8');
-      const banner = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.72, 3.0, 0.7),
-        new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 1.2 })
-      );
-      ctx.nightMaterials.push({ mat: banner.material, baseIntensity: 1.6 });
-      banner.position.set(0, h + 1.4, -d * 0.25);
-      g.add(banner);
-    } else if (lm.kind === 'backstage-village') {
-      // Fenced Artist Village compound with luxury hospitality trailers & VIP lounge
-      const pad = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 0.3, d),
-        new THREE.MeshStandardMaterial({ color: '#1c1f28', roughness: 0.85 })
-      );
-      pad.position.y = 0.2;
-      g.add(pad);
-
-      const trailerMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.2 });
-      for (let i = -1; i <= 1; i++) {
-        const trailer = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.4, 3.6), trailerMat);
-        trailer.position.set(i * 13, 2.0, -d * 0.22);
-        trailer.castShadow = true;
-        g.add(trailer);
-      }
-      const lounge = new THREE.Mesh(new THREE.BoxGeometry(16, 4.2, 8), new THREE.MeshStandardMaterial({ color: '#14141c' }));
-      lounge.position.set(0, 2.3, d * 0.18);
-      g.add(lounge);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.35, 8.4), glowMat);
-      trim.position.set(0, 4.5, d * 0.18);
-      g.add(trim);
-    } else {
-      // Generic stage / pavilion / landmark fallback
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ color: '#1e2230', roughness: 0.5 })
-      );
-      box.position.y = h * 0.5;
-      box.castShadow = true;
-      g.add(box);
-
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5), glowMat);
-      cap.position.y = h + 0.25;
-      g.add(cap);
-    }
-
-    registerPickable(g, lm.id, ctx.pickableMeshes);
-    ctx.featureCenters[lm.id] = { x: lm.x || 0, y: h + 2, z: lm.z || 0, radius: Math.max(w, d) * 0.7 };
-    ctx.group.add(g);
-  }
-}
-
-/**
- * Build remaining 170+ resort stands & buildings with category-coordinated colors,
- * roof trims, and night shopfront illumination!
- */
-function buildGenericStand(f, ring, bounds, catalog, isBP, pal, ctx) {
+function buildGenericStand(f, ring, bounds, catalog, orientations, isBP, pal, ctx) {
   const fid = f.properties.id;
   const h = Math.max(2.6, Number(f.properties.height_m) || 3.6);
   const cat = catalog?.categoryById?.[fid] || 'government';
-  const style = catalog?.standStyleById?.[fid];
-  const facade = catalog?.facadeStyleById?.[fid]?.style;
 
-  const defaultCatColors = isBP
+  const containerPalette = isBP
     ? {
-        food: '#d97736',
-        coffee: '#8f5a38',
-        shopping: '#7c3aed',
-        nightlife: '#c026d3',
-        entertainment: '#0284c7',
-        activities: '#16a34a',
-        beauty: '#db2777',
-        events: '#eab308',
-        medical: '#ef4444',
-        toilets: '#0891b2',
-        entries: '#f59e0b',
-        government: '#475569',
+        food: '#2b2f36',
+        coffee: '#38302a',
+        shopping: '#2a2b35',
+        nightlife: '#24222c',
+        entertainment: '#252c36',
+        activities: '#28322c',
+        beauty: '#332830',
+        events: '#2e2d24',
+        medical: '#e5e7eb',
+        toilets: '#cbd5e1',
+        entries: '#272b33',
+        government: '#383d47',
       }
     : {
-        food: '#e88b5a',
-        coffee: '#a8703f',
-        shopping: '#9b7cf6',
-        nightlife: '#ec6eb4',
-        entertainment: '#5ea8f0',
-        activities: '#34c47c',
-        beauty: '#f090c8',
-        events: '#f6c53c',
-        medical: '#ef4646',
-        toilets: '#12b6c9',
-        entries: '#f2a133',
-        government: '#6b7a90',
+        food: '#4a4742',
+        coffee: '#5c4938',
+        shopping: '#e2ddd4',
+        nightlife: '#2c2938',
+        entertainment: '#374151',
+        activities: '#3f5246',
+        beauty: '#ddd4da',
+        events: '#312e3f',
+        medical: '#f1f5f9',
+        toilets: '#dbe2ea',
+        entries: '#2a2e38',
+        government: '#646c78',
       };
 
-  const accentHex = pal.categories?.[cat] || defaultCatColors[cat] || '#6b7a90';
-  const baseCol = new THREE.Color(isBP ? '#22242d' : '#d8d5e4').lerp(new THREE.Color(accentHex), isBP ? 0.34 : 0.28);
+  const fasciaColors = {
+    food: '#c46f45',
+    coffee: '#8f5f3b',
+    shopping: '#7866b8',
+    nightlife: '#b84b86',
+    entertainment: '#467eb8',
+    activities: '#388e5e',
+    beauty: '#b86292',
+    events: '#c29938',
+    medical: '#dc2626',
+    toilets: '#0891b2',
+    entries: '#d97706',
+    government: '#64748b',
+  };
+
+  const bodyHex = containerPalette[cat] || '#4a4e58';
+  const fasciaHex = pal.categories?.[cat] || fasciaColors[cat] || '#64748b';
 
   const g = new THREE.Group();
   const bodyGeom = createPolygonGeometry(ring, h);
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: baseCol,
-    roughness: facade === 'glass' ? 0.25 : 0.72,
-    metalness: facade === 'glass' ? 0.35 : 0.08,
+    color: bodyHex,
+    roughness: 0.78,
+    metalness: 0.08,
   });
   const body = new THREE.Mesh(bodyGeom, bodyMat);
   body.position.y = 0.22;
@@ -1775,41 +2067,75 @@ function buildGenericStand(f, ring, bounds, catalog, isBP, pal, ctx) {
   body.receiveShadow = true;
   g.add(body);
 
-  // Colored roof parapet / category accent band
-  const trimGeom = createPolygonGeometry(ring, 0.38);
+  // Subtle architectural cornice trim along roof (matte, zero neon emission)
+  const trimGeom = createPolygonGeometry(ring, 0.26);
   const trimMat = new THREE.MeshStandardMaterial({
-    color: accentHex,
-    emissive: accentHex,
-    emissiveIntensity: 0.75,
-    roughness: 0.4,
+    color: fasciaHex,
+    roughness: 0.55,
+    metalness: 0.15,
   });
-  ctx.nightMaterials.push({ mat: trimMat, baseIntensity: 1.15 });
   const trim = new THREE.Mesh(trimGeom, trimMat);
   trim.position.y = 0.22 + h;
   g.add(trim);
 
-  // Warm or neon glowing shopfront window strip for medium/large stands
-  if (bounds.length >= 5 && bounds.width >= 3) {
-    const glowHex =
-      cat === 'nightlife' || cat === 'entertainment'
-        ? isBP
-          ? '#E24CF8'
-          : '#ffa0d1'
-        : style === 'l'
-        ? '#bce7ff'
-        : '#ffe29a';
+  // 2-story container terrace pergola canopy (like Taco Bell / KFC / Porc in promenada-nibiru.jpg)
+  if (h >= 5.8 && bounds.length >= 5 && bounds.width >= 3) {
+    const pergola = new THREE.Mesh(
+      new THREE.BoxGeometry(bounds.length * 0.9, 0.18, bounds.width * 0.9),
+      new THREE.MeshStandardMaterial({ color: '#1f2329', roughness: 0.65 })
+    );
+    pergola.position.set(bounds.obbCenterX, 0.22 + h + 1.8, bounds.obbCenterZ);
+    pergola.rotation.y = bounds.rotationY;
+    g.add(pergola);
+  }
+
+  // Soft recessed glass storefront facing official `face` direction (warm interior glow ONLY at night)
+  if (bounds.length >= 4.2 && bounds.width >= 2.6) {
     const winMat = new THREE.MeshStandardMaterial({
-      color: glowHex,
-      emissive: glowHex,
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
+      color: '#232832',
+      emissive: '#ffdfaa',
+      emissiveIntensity: 0.0,
+      roughness: 0.18,
+      metalness: 0.45,
     });
-    ctx.nightMaterials.push({ mat: winMat, baseIntensity: 1.3 });
+    ctx.nightMaterials.push({ mat: winMat, baseIntensity: 0.48 });
+
+    // Determine side offset if face/facingVec is specified
+    const fVec = orientations?.facingVec?.[fid];
+    const fDir = orientations?.face?.[fid];
+    let offsetDist = 0;
+    if (fVec || fDir) {
+      let fx = 0;
+      let fz = 0;
+      if (fVec) {
+        fx = fVec[0];
+        fz = -fVec[1];
+      } else {
+        if (fDir === 'N') fz = -1;
+        else if (fDir === 'S') fz = 1;
+        else if (fDir === 'E') fx = 1;
+        else if (fDir === 'W') fx = -1;
+      }
+      // Local +Z world vector is (sin(ry), cos(ry))
+      const dotZ = fx * Math.sin(bounds.rotationY) + fz * Math.cos(bounds.rotationY);
+      offsetDist = dotZ >= 0 ? bounds.width * 0.49 : -bounds.width * 0.49;
+    }
+
     const win = new THREE.Mesh(
-      new THREE.BoxGeometry(bounds.length * 0.76, Math.min(1.6, h * 0.42), bounds.width * 0.96 + 0.28),
+      new THREE.BoxGeometry(
+        bounds.length * 0.72,
+        Math.min(1.65, h * 0.44),
+        offsetDist === 0 ? bounds.width * 0.98 + 0.12 : 0.16
+      ),
       winMat
     );
-    win.position.set(bounds.obbCenterX, 0.22 + h * 0.48, bounds.obbCenterZ);
+    const sinR = Math.sin(bounds.rotationY);
+    const cosR = Math.cos(bounds.rotationY);
+    win.position.set(
+      bounds.obbCenterX + sinR * offsetDist,
+      0.22 + Math.min(1.6, h * 0.36),
+      bounds.obbCenterZ + cosR * offsetDist
+    );
     win.rotation.y = bounds.rotationY;
     g.add(win);
   }
@@ -1825,7 +2151,9 @@ function buildGenericStand(f, ring, bounds, catalog, isBP, pal, ctx) {
 }
 
 /**
- * Build all 369 official 3D props: 346 Instanced Trees + 21 Planets Museum Spheres + 2 Geodesic Domes
+ * 16. Official 369 3D Props:
+ * - 346 Apple-Maps-style sculptural multi-crown foliage trees (skipping BP Main Stage & VIP footprint)
+ * - 21 Planets Museum spheres + 2 domes (NIBIRU edition ONLY!)
  */
 function buildProps3D(geojson, isBP, ctx) {
   const tree1Pts = [];
@@ -1837,24 +2165,30 @@ function buildProps3D(geojson, isBP, ctx) {
     const p = f.properties || {};
     if (p.kind !== 'prop3d' || f.geometry?.type !== 'Point') continue;
     const { x, z } = lonLatToXZ(f.geometry.coordinates[0], f.geometry.coordinates[1]);
+
+    // In Beach, Please! 2026, skip any prop inside the SW Main Stage / Golden Circle / West VIP footprint
+    if (isBP) {
+      if (p.type === 'sphere') continue;
+      if (x < -145 && z > -65 && z < 145) continue;
+    }
+
     if (p.type === 'tree') tree1Pts.push({ x, z, h: p.height_m || 6, rot: p.rotation || 0 });
     else if (p.type === 'tree2') tree2Pts.push({ x, z, h: p.height_m || 6.5, rot: p.rotation || 0 });
     else if (p.type === 'sphere') spheres.push({ id: p.id, x, z, d: p.height_m || 3, color: p.color || '#c1a5fc' });
-    else if (p.type === 'dome') domes.push({ id: p.id, x, z, h: p.height_m || 6, color: p.color || '#f353e6' });
+    else if (p.type === 'dome') domes.push({ id: p.id, x, z, h: p.height_m || 6, color: p.color || '#e5e7eb' });
   }
 
-  // Instanced Trees (trunk + layered stylized foliage)
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.92 });
-  const leafMat1 = new THREE.MeshStandardMaterial({ color: isBP ? '#1e522c' : '#2d7a42', roughness: 0.85 });
-  const leafMat2 = new THREE.MeshStandardMaterial({ color: isBP ? '#296b38' : '#3d9954', roughness: 0.82 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4f3d', roughness: 0.92 });
+  const leafMat1 = new THREE.MeshStandardMaterial({ color: isBP ? '#355c38' : '#3d6e43', roughness: 0.88 });
+  const leafMat2 = new THREE.MeshStandardMaterial({ color: isBP ? '#436e46' : '#4d8251', roughness: 0.86 });
   const dummy = new THREE.Object3D();
 
   const allTrees = [...tree1Pts, ...tree2Pts];
   if (allTrees.length) {
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 1, 6), trunkMat, allTrees.length);
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 1, 6), trunkMat, allTrees.length);
     trunks.castShadow = true;
     allTrees.forEach((t, i) => {
-      const th = t.h * 0.48;
+      const th = t.h * 0.44;
       dummy.position.set(t.x, th * 0.5, t.z);
       dummy.rotation.set(0, t.rot, 0);
       dummy.scale.set(1, th, 1);
@@ -1865,14 +2199,16 @@ function buildProps3D(geojson, isBP, ctx) {
     ctx.group.add(trunks);
   }
 
+  // Smooth Apple Maps-inspired organic crowns (clean Icosahedron spheres)
   if (tree1Pts.length) {
-    const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), leafMat1, tree1Pts.length);
+    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), leafMat1, tree1Pts.length);
     crowns.castShadow = true;
+    crowns.receiveShadow = true;
     tree1Pts.forEach((t, i) => {
-      const r = t.h * 0.36;
-      dummy.position.set(t.x, t.h * 0.68, t.z);
-      dummy.rotation.set(0, i * 0.7, 0);
-      dummy.scale.set(r, r * 1.15, r);
+      const r = t.h * 0.34;
+      dummy.position.set(t.x, t.h * 0.65, t.z);
+      dummy.rotation.set(0, i * 0.6, 0);
+      dummy.scale.set(r, r * 0.92, r);
       dummy.updateMatrix();
       crowns.setMatrixAt(i, dummy.matrix);
     });
@@ -1881,14 +2217,14 @@ function buildProps3D(geojson, isBP, ctx) {
   }
 
   if (tree2Pts.length) {
-    // Stylized coastal umbrella pine / palm canopy for tree2
-    const crowns2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1.35, 7), leafMat2, tree2Pts.length);
+    const crowns2 = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), leafMat2, tree2Pts.length);
     crowns2.castShadow = true;
+    crowns2.receiveShadow = true;
     tree2Pts.forEach((t, i) => {
-      const r = t.h * 0.42;
-      dummy.position.set(t.x, t.h * 0.74, t.z);
+      const r = t.h * 0.38;
+      dummy.position.set(t.x, t.h * 0.68, t.z);
       dummy.rotation.set(0, i * 1.1, 0);
-      dummy.scale.set(r, r * 0.85, r);
+      dummy.scale.set(r * 1.08, r * 0.78, r * 1.08);
       dummy.updateMatrix();
       crowns2.setMatrixAt(i, dummy.matrix);
     });
@@ -1896,83 +2232,83 @@ function buildProps3D(geojson, isBP, ctx) {
     ctx.group.add(crowns2);
   }
 
-  // 21 Planets Museum Spheres with banded canvas textures, tilted rings on largest, slow spin & night glow
+  // 21 Planets Museum spheres (NIBIRU resort only)
   const spinningPlanets = [];
-  for (const s of spheres) {
-    const r = Math.max(1.0, s.d * 0.5);
-    const planetGroup = new THREE.Group();
-    planetGroup.position.set(s.x, r + 1.2, s.z);
+  if (!isBP) {
+    for (const s of spheres) {
+      const r = Math.max(1.0, s.d * 0.5);
+      const planetGroup = new THREE.Group();
+      planetGroup.position.set(s.x, r + 1.1, s.z);
 
-    const pTex = makePlanetTexture(s.color);
-    const pMat = new THREE.MeshStandardMaterial({
-      map: pTex,
-      emissive: s.color,
-      emissiveIntensity: 0.48,
-      roughness: 0.4,
-      metalness: 0.15,
-    });
-    ctx.nightMaterials.push({ mat: pMat, baseIntensity: 1.05 });
-
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), pMat);
-    sphere.castShadow = true;
-    planetGroup.add(sphere);
-
-    // Pedestal stand
-    const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.22, r * 0.35, 1.4, 8),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.6 })
-    );
-    ped.position.y = -(r + 0.5);
-    planetGroup.add(ped);
-
-    // Tilted planetary rings on the largest planets
-    if (s.d >= 5.0) {
-      const ringMat = new THREE.MeshStandardMaterial({
-        color: isBP ? '#00FF00' : '#ffa0d1',
-        emissive: isBP ? '#00FF00' : '#c1a5fc',
-        emissiveIntensity: 0.9,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.75,
+      const pTex = makePlanetTexture(s.color);
+      const pMat = new THREE.MeshStandardMaterial({
+        map: pTex,
+        emissive: s.color,
+        emissiveIntensity: 0.28,
+        roughness: 0.42,
+        metalness: 0.12,
       });
-      ctx.nightMaterials.push({ mat: ringMat, baseIntensity: 1.4 });
-      const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.32, r * 1.9, 28), ringMat);
-      ring.rotation.x = Math.PI / 2 + 0.35;
-      ring.rotation.y = 0.25;
-      planetGroup.add(ring);
-    }
+      ctx.nightMaterials.push({ mat: pMat, baseIntensity: 0.85 });
 
-    registerPickable(planetGroup, 'nib-planet', ctx.pickableMeshes);
-    ctx.group.add(planetGroup);
-    spinningPlanets.push({ mesh: sphere, speed: 0.2 + (r % 3) * 0.08 });
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), pMat);
+      sphere.castShadow = true;
+      planetGroup.add(sphere);
+
+      const ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.2, r * 0.32, 1.3, 8),
+        new THREE.MeshStandardMaterial({ color: '#272b33', metalness: 0.5 })
+      );
+      ped.position.y = -(r + 0.45);
+      planetGroup.add(ped);
+
+      if (s.d >= 5.0) {
+        const ringMat = new THREE.MeshStandardMaterial({
+          color: '#e5d4eb',
+          emissive: '#ffa0d1',
+          emissiveIntensity: 0.35,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.72,
+        });
+        ctx.nightMaterials.push({ mat: ringMat, baseIntensity: 0.95 });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.32, r * 1.85, 28), ringMat);
+        ring.rotation.x = Math.PI / 2 + 0.35;
+        ring.rotation.y = 0.25;
+        planetGroup.add(ring);
+      }
+
+      registerPickable(planetGroup, 'nib-planet', ctx.pickableMeshes);
+      ctx.group.add(planetGroup);
+      spinningPlanets.push({ mesh: sphere, speed: 0.16 + (r % 3) * 0.06 });
+    }
   }
 
-  // 2 Geodesic Domes (p3-020, p3-021)
+  // 2 Geodesic Domes along Promenade (p3-020, p3-021)
   for (const d of domes) {
-    const r = Math.max(3.5, d.h * 0.95);
+    const r = Math.max(3.5, d.h * 0.92);
     const domeGroup = new THREE.Group();
     domeGroup.position.set(d.x, 0.25, d.z);
 
     const shellMat = new THREE.MeshStandardMaterial({
-      color: isBP ? '#E24CF8' : d.color,
-      emissive: isBP ? '#E24CF8' : d.color,
-      emissiveIntensity: 0.7,
+      color: isBP ? '#e2e8f0' : '#f3e8f5',
+      emissive: isBP ? '#93c5fd' : '#f472b6',
+      emissiveIntensity: 0.25,
       transparent: true,
-      opacity: 0.65,
-      roughness: 0.25,
+      opacity: 0.48,
+      roughness: 0.22,
     });
-    ctx.nightMaterials.push({ mat: shellMat, baseIntensity: 1.25 });
+    ctx.nightMaterials.push({ mat: shellMat, baseIntensity: 0.8 });
 
     const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), shellMat);
-    shell.scale.set(1, 0.75, 1);
+    shell.scale.set(1, 0.74, 1);
     shell.position.y = r * 0.22;
     domeGroup.add(shell);
 
     const wire = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(r * 1.02, 1),
-      new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: 0.45 })
+      new THREE.IcosahedronGeometry(r * 1.015, 1),
+      new THREE.MeshBasicMaterial({ color: '#475569', wireframe: true, transparent: true, opacity: 0.38 })
     );
-    wire.scale.set(1, 0.75, 1);
+    wire.scale.set(1, 0.74, 1);
     wire.position.y = r * 0.22;
     domeGroup.add(wire);
 
@@ -1987,63 +2323,98 @@ function buildProps3D(geojson, isBP, ctx) {
 }
 
 /**
- * Build festive overhead promenade garlands for all polylines (l5, l7, l8, sn)
+ * 17. Delicate Promenade Festoon String Lights (ghirlande along official promenade alee surfaces)
  */
-function buildPolylines(geojson, isBP, ctx) {
-  const polylines = geojson.polylines || {};
-  const colors = isBP ? ['#00FF00', '#E24CF8', '#FFC94D', '#00F0FF'] : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#ffd68a'];
-  let ci = 0;
+function buildPromenadeGhirlande(geojson, ctx) {
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#272b33', roughness: 0.7, metalness: 0.5 });
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: '#fff2cc',
+    emissive: '#ffbe55',
+    emissiveIntensity: 0.85,
+  });
+  ctx.nightMaterials.push({ mat: bulbMat, baseIntensity: 1.5 });
 
-  for (const [key, coords] of Object.entries(polylines)) {
-    if (!Array.isArray(coords) || coords.length < 2) continue;
-    const pts = coords.map((c) => {
-      const { x, z } = lonLatToXZ(c[0], c[1]);
-      return new THREE.Vector3(x, 5.2, z);
-    });
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const col = colors[ci++ % colors.length];
-    const mat = new THREE.MeshStandardMaterial({
-      color: col,
-      emissive: col,
-      emissiveIntensity: 1.3,
-    });
-    ctx.nightMaterials.push({ mat, baseIntensity: 1.7 });
+  const polePositions = [];
+  const bulbPositions = [];
 
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(60, pts.length * 2), 0.14, 5, false), mat);
-    tube.name = `Polyline_${key}`;
-    ctx.group.add(tube);
+  for (const f of geojson.features || []) {
+    if (f.properties?.kind !== 'surface' || f.properties?.type !== 'alee') continue;
+    const rings = extractRings(f.geometry);
+    if (!rings.length) continue;
+    const pts = rings[0][0];
+    for (let i = 0; i < pts.length - 1 && polePositions.length < 260; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dist = Math.hypot(b.x - a.x, b.z - a.z);
+      if (dist < 11) continue;
+      const segs = Math.min(4, Math.max(1, Math.round(dist / 16)));
+      for (let s = 0; s < segs && polePositions.length < 260; s++) {
+        const t0 = s / segs;
+        const t1 = (s + 1) / segs;
+        const ax = a.x + (b.x - a.x) * t0;
+        const az = a.z + (b.z - a.z) * t0;
+        const bx = a.x + (b.x - a.x) * t1;
+        const bz = a.z + (b.z - a.z) * t1;
+        polePositions.push({ x: ax, z: az });
+        for (let k = 1; k <= 4; k++) {
+          const u = k / 5;
+          const y = 3.9 - 0.5 * Math.sin(Math.PI * u);
+          bulbPositions.push({ x: ax + (bx - ax) * u, y, z: az + (bz - az) * u });
+        }
+      }
+    }
+  }
+
+  const dummy = new THREE.Object3D();
+  if (polePositions.length) {
+    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 4.0, 5), poleMat, polePositions.length);
+    polePositions.forEach((p, idx) => {
+      dummy.position.set(p.x, 2.0, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      poles.setMatrixAt(idx, dummy.matrix);
+    });
+    poles.instanceMatrix.needsUpdate = true;
+    ctx.group.add(poles);
+  }
+  if (bulbPositions.length) {
+    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 5), bulbMat, bulbPositions.length);
+    bulbPositions.forEach((p, idx) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(idx, dummy.matrix);
+    });
+    bulbs.instanceMatrix.needsUpdate = true;
+    ctx.group.add(bulbs);
   }
 }
 
 /**
- * Build specialObjects: nib-407 (Animated Trenolet / Festival Train) & nib-planet (Central Monument)
+ * 18. SpecialObjects: nib-407 (Trenolet Mini-Train) & nib-planet (Centerpiece Planet, NIBIRU only)
  */
 function buildSpecialObjects(geojson, isBP, ctx) {
   for (const obj of geojson.specialObjects || []) {
     const pos = omnisToThree(obj.position[0], obj.position[1], obj.position[2] || 0);
 
     if (obj.id === 'nib-407') {
-      // Miniature festival road-train locomotive + 2 open carriages gliding along a smooth local loop
       const trainRoot = new THREE.Group();
-      const accent = isBP ? '#00FF00' : '#ffa0d1';
-      const bodyMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.35 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.2 });
-      const carMat = new THREE.MeshStandardMaterial({ color: isBP ? '#E24CF8' : '#c1a5fc', roughness: 0.45 });
-      ctx.nightMaterials.push({ mat: trimMat, baseIntensity: 1.6 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.3 });
+      const carMat = new THREE.MeshStandardMaterial({ color: isBP ? '#334155' : '#9f87d9', roughness: 0.5 });
+      const headMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#fde047', emissiveIntensity: 0.9 });
+      ctx.nightMaterials.push({ mat: headMat, baseIntensity: 1.5 });
 
-      // Locomotive + 2 carriages
-      const loco = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 4.8), bodyMat);
-      loco.position.set(0, 1.5, 5.2);
+      const loco = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.4, 4.6), bodyMat);
+      loco.position.set(0, 1.45, 5.0);
       loco.castShadow = true;
       trainRoot.add(loco);
 
-      const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), trimMat);
-      headlight.position.set(0, 1.6, 7.6);
+      const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 6), headMat);
+      headlight.position.set(0, 1.5, 7.3);
       trainRoot.add(headlight);
 
-      for (const cz of [0, -5.2]) {
-        const car = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 4.2), carMat);
-        car.position.set(0, 1.35, cz);
+      for (const cz of [0, -5.0]) {
+        const car = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 4.0), carMat);
+        car.position.set(0, 1.3, cz);
         car.castShadow = true;
         trainRoot.add(car);
       }
@@ -2051,13 +2422,12 @@ function buildSpecialObjects(geojson, isBP, ctx) {
       registerPickable(trainRoot, 'nib-407', ctx.pickableMeshes);
       ctx.group.add(trainRoot);
 
-      // Smooth figure-oval loop around real OMNIS location
       const cx = pos.x;
       const cz = pos.z;
-      const rx = 22;
-      const rz = 12;
+      const rx = 20;
+      const rz = 11;
       ctx.updaters.push((dt, elapsed) => {
-        const a = elapsed * 0.28;
+        const a = elapsed * 0.24;
         const nx = cx + Math.cos(a) * rx;
         const nz = cz + Math.sin(a) * rz;
         const tx = -Math.sin(a) * rx;
@@ -2067,19 +2437,18 @@ function buildSpecialObjects(geojson, isBP, ctx) {
       });
 
       ctx.featureCenters['nib-407'] = { x: cx, y: 4, z: cz, radius: 18 };
-    } else if (obj.id === 'nib-planet') {
-      // Monumental central Planet Nibiru centerpiece sculpture
+    } else if (obj.id === 'nib-planet' && !isBP) {
       const mon = new THREE.Group();
       mon.position.set(pos.x, 0, pos.z);
 
-      const tex = makePlanetTexture(isBP ? '#E24CF8' : '#c1a5fc');
+      const tex = makePlanetTexture('#c1a5fc');
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        emissive: isBP ? '#00FF00' : '#ffa0d1',
-        emissiveIntensity: 0.7,
-        roughness: 0.3,
+        emissive: '#ffa0d1',
+        emissiveIntensity: 0.35,
+        roughness: 0.35,
       });
-      ctx.nightMaterials.push({ mat, baseIntensity: 1.35 });
+      ctx.nightMaterials.push({ mat, baseIntensity: 0.95 });
 
       const orb = new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 18), mat);
       orb.position.y = 7.2;
@@ -2087,22 +2456,22 @@ function buildSpecialObjects(geojson, isBP, ctx) {
       mon.add(orb);
 
       const ringMat = new THREE.MeshStandardMaterial({
-        color: isBP ? '#00FF00' : '#bce7ff',
-        emissive: isBP ? '#00FF00' : '#bce7ff',
-        emissiveIntensity: 1.3,
+        color: '#e0f2fe',
+        emissive: '#bce7ff',
+        emissiveIntensity: 0.55,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.78,
       });
-      ctx.nightMaterials.push({ mat: ringMat, baseIntensity: 1.8 });
+      ctx.nightMaterials.push({ mat: ringMat, baseIntensity: 1.15 });
       const ring = new THREE.Mesh(new THREE.RingGeometry(7.2, 10.6, 36), ringMat);
       ring.position.y = 7.2;
       ring.rotation.x = Math.PI / 2 + 0.32;
       mon.add(ring);
 
       ctx.updaters.push((dt) => {
-        orb.rotation.y += dt * 0.25;
-        ring.rotation.z -= dt * 0.12;
+        orb.rotation.y += dt * 0.22;
+        ring.rotation.z -= dt * 0.1;
       });
 
       registerPickable(mon, 'nib-planet', ctx.pickableMeshes);
@@ -2113,14 +2482,15 @@ function buildSpecialObjects(geojson, isBP, ctx) {
 }
 
 /**
- * Build ALL 221 official buildings, ALL 369 3D props, ALL polylines, ALL specialObjects,
- * and edition-specific extra landmarks!
+ * Build ALL official 2026 buildings, stages, rides, props, string lights, and
+ * edition-specific 2026 Beach, Please! festival layout when edition === 'beach-please'.
  *
  * @param {object} geojson
  * @param {object} catalog
  * @param {object} [themeConfig={}]
+ * @param {object} [orientations=null]
  */
-export function buildStructures(geojson, catalog, themeConfig = {}) {
+export function buildStructures(geojson, catalog, themeConfig = {}, orientations = null) {
   const group = new THREE.Group();
   group.name = 'StructuresGroup';
 
@@ -2143,7 +2513,6 @@ export function buildStructures(geojson, catalog, themeConfig = {}) {
     updaters,
   };
 
-  // Index building features for coordinated pairs (Zipline towers, Beer Garden + Stage)
   const byId = {};
   const buildings = [];
   for (const f of geojson.features || []) {
@@ -2153,31 +2522,47 @@ export function buildStructures(geojson, catalog, themeConfig = {}) {
     }
   }
 
-  // Paired custom landmarks
-  const bZip1 = byId['nib-003'] ? polygonBoundsXZ(extractRings(byId['nib-003'].geometry)[0]?.[0]) : null;
-  const bZip2 = byId['nib-005'] ? polygonBoundsXZ(extractRings(byId['nib-005'].geometry)[0]?.[0]) : null;
-  buildZiplineTowers(bZip1, bZip2, ctx);
-  buildBeerGardenAndStage(byId['nib-162'], byId['nib-195'], isBP, ctx);
+  const surfById = {};
+  for (const f of geojson.features || []) {
+    if (f.properties?.kind === 'surface') {
+      surfById[f.properties.id] = f;
+    }
+  }
+
+  // Zipline Towers (both editions)
+  const bZip1Raw = byId['nib-003'] ? polygonBoundsXZ(extractRings(byId['nib-003'].geometry)[0]?.[0]) : null;
+  const bZip2Raw = byId['nib-005'] ? polygonBoundsXZ(extractRings(byId['nib-005'].geometry)[0]?.[0]) : null;
+  buildZiplineTowers(
+    bZip1Raw ? applyOfficialRotation(bZip1Raw, 'nib-003', orientations) : null,
+    bZip2Raw ? applyOfficialRotation(bZip2Raw, 'nib-005', orientations) : null,
+    ctx
+  );
+
+  // NW Beer Garden & Stage (NIBIRU Resort ONLY — absent on Beach, Please! 2026 map)
+  if (!isBP) {
+    buildBeerGardenAndStage(byId['nib-162'], byId['nib-195'], ctx);
+  }
 
   const handledPaired = new Set(['nib-003', 'nib-005', 'nib-162', 'nib-195']);
 
   for (const f of buildings) {
     const fid = f.properties.id;
     if (SKIP_SOLID_BUILDING_IDS.has(fid) || handledPaired.has(fid)) continue;
+    if (isBP && BP_HIDDEN_IDS.has(fid)) continue;
 
     const rings = extractRings(f.geometry);
     if (!rings.length) continue;
     const ring = rings[0][0];
-    const bounds = polygonBoundsXZ(ring);
+    const bounds = applyOfficialRotation(polygonBoundsXZ(ring), fid, orientations);
 
     if (fid === 'nib-189') {
-      buildMainStage(bounds, isBP, ctx);
+      buildNibiruArenaStage(bounds, isBP, ctx);
     } else if (fid === 'nib-155') {
       buildArenaPerimeter(ring, bounds, isBP, ctx);
     } else if (fid === 'nib-009' || fid === 'nib-010') {
-      buildVIPDeck(fid, bounds, isBP, ctx);
+      buildArenaVIPDeck(fid, bounds, isBP, ctx);
     } else if (fid === 'nib-350') {
-      buildCenterStage(bounds, isBP, ctx);
+      buildCenterOrEssenceStage(bounds, isBP, ctx);
     } else if (fid === 'nib-006') {
       buildFerrisWheel(bounds, isBP, ctx);
     } else if (fid === 'nib-318' || fid === 'nib-319' || fid === 'nib-320' || fid === 'nib-157') {
@@ -2191,25 +2576,25 @@ export function buildStructures(geojson, catalog, themeConfig = {}) {
     } else if (fid === 'nib-053' || fid === 'nib-095' || fid === 'nib-117' || fid === 'nib-129') {
       buildUtilityBuilding(fid, ring, bounds, ctx);
     } else {
-      buildGenericStand(f, ring, bounds, catalog, isBP, pal, ctx);
+      buildGenericStand(f, ring, bounds, catalog, orientations, isBP, pal, ctx);
     }
   }
 
-  // Edition-specific extra landmarks (Tram Stage, Rapstalgia Stage, Backstage Artist Village, etc.)
-  buildExtraLandmarks(themeConfig.extraLandmarks, isBP, ctx);
+  // BEACH, PLEASE! 2026 EXCLUSIVE SW INFRASTRUCTURE:
+  // Colossal 8-Bay Chevron Main Stage + Trapezoidal Golden Circle + FOH + 4 Delay Towers + 3-Tier West VIP Platform
+  if (isBP) {
+    buildBeachPlease2026MainStage(ctx);
+    buildBeachPlease2026WestVIP(surfById['surf-126'], ctx);
+  }
 
-  // All 369 official 3D props (trees, planets museum spheres, geodesic domes)
   buildProps3D(geojson, isBP, ctx);
-
-  // Overhead festive polylines & special objects
-  buildPolylines(geojson, isBP, ctx);
+  buildPromenadeGhirlande(geojson, ctx);
   buildSpecialObjects(geojson, isBP, ctx);
 
   let ledAccum = 0;
   function update(dt, elapsed) {
-    // Redraw animated canvas LEDs at ~12 fps for crisp visuals & silky 60fps overall performance
     ledAccum += dt;
-    if (ledAccum >= 0.08) {
+    if (ledAccum >= 0.085) {
       ledAccum = 0;
       for (const led of animatedTextures) {
         led.redraw(elapsed);

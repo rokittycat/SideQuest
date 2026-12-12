@@ -2,75 +2,76 @@ import * as THREE from 'three';
 
 const DEFAULT_MODES = {
   day: {
-    skyTop: '#1f78c8',
-    skyMid: '#7bc6f6',
-    skyHorizon: '#e8f4fc',
-    fogColor: '#cfe8f8',
-    fogDensity: 0.00042,
-    sunColor: '#fff9eb',
-    sunIntensity: 2.35,
-    sunPos: [260, 420, 180],
-    hemiSky: '#a8dcff',
-    hemiGround: '#596b53',
-    hemiIntensity: 1.05,
-    fillColor: '#9ecbff',
-    fillIntensity: 0.45,
-    exposure: 1.08,
+    skyTop: '#2373c4',
+    skyMid: '#7bc3f2',
+    skyHorizon: '#e4f1fb',
+    fogColor: '#d6e9f7',
+    fogDensity: 0.00022,
+    sunColor: '#fff8ea',
+    sunIntensity: 2.45,
+    sunPos: [290, 440, 190],
+    hemiSky: '#c6e5ff',
+    hemiGround: '#6c7265',
+    hemiIntensity: 0.98,
+    fillColor: '#b7daff',
+    fillIntensity: 0.36,
+    exposure: 1.04,
     starOpacity: 0.0,
-    emissiveFactor: 0.14,
+    emissiveFactor: 0.03,
     beamOpacity: 0.0,
     fireworks: false,
-    celestialColor: '#fffbe6',
-    celestialGlow: 'rgba(255, 248, 210, 0.55)',
+    celestialColor: '#fffbe8',
+    envTint: '#9ac8ec',
   },
   golden: {
-    skyTop: '#2a225a',
-    skyMid: '#c65a6e',
-    skyHorizon: '#ffb870',
-    fogColor: '#d98a6c',
-    fogDensity: 0.00056,
-    sunColor: '#ffaa5c',
-    sunIntensity: 2.5,
-    sunPos: [-460, 115, 110],
-    hemiSky: '#ffba84',
-    hemiGround: '#3d3048',
-    hemiIntensity: 0.85,
-    fillColor: '#a995ff',
-    fillIntensity: 0.5,
-    exposure: 1.05,
-    starOpacity: 0.25,
-    emissiveFactor: 0.62,
-    beamOpacity: 0.42,
+    skyTop: '#242b54',
+    skyMid: '#b56a6c',
+    skyHorizon: '#f2b876',
+    fogColor: '#d49a74',
+    fogDensity: 0.00032,
+    sunColor: '#ffb76b',
+    sunIntensity: 2.35,
+    sunPos: [-480, 118, 120],
+    hemiSky: '#ffc492',
+    hemiGround: '#433749',
+    hemiIntensity: 0.86,
+    fillColor: '#8aa4d6',
+    fillIntensity: 0.42,
+    exposure: 1.02,
+    starOpacity: 0.16,
+    emissiveFactor: 0.46,
+    beamOpacity: 0.24,
     fireworks: false,
     celestialColor: '#ffd485',
-    celestialGlow: 'rgba(255, 165, 90, 0.72)',
+    envTint: '#c88e7a',
   },
   night: {
-    skyTop: '#040410',
-    skyMid: '#130b2e',
-    skyHorizon: '#2a1647',
-    fogColor: '#0e0a22',
-    fogDensity: 0.00068,
-    sunColor: '#9ab4ff',
-    sunIntensity: 0.95,
-    sunPos: [280, 260, -240],
-    hemiSky: '#504294',
-    hemiGround: '#12101e',
-    hemiIntensity: 0.72,
-    fillColor: '#ff7ec8',
-    fillIntensity: 0.45,
-    exposure: 1.15,
-    starOpacity: 1.0,
-    emissiveFactor: 1.0,
-    beamOpacity: 1.0,
+    skyTop: '#04060d',
+    skyMid: '#0a1022',
+    skyHorizon: '#161b33',
+    fogColor: '#090c17',
+    fogDensity: 0.00036,
+    sunColor: '#9fbaff',
+    sunIntensity: 0.88,
+    sunPos: [260, 290, -220],
+    hemiSky: '#3b4a7a',
+    hemiGround: '#101218',
+    hemiIntensity: 0.64,
+    fillColor: '#8ba4d0',
+    fillIntensity: 0.28,
+    exposure: 1.04,
+    starOpacity: 0.88,
+    emissiveFactor: 0.95,
+    beamOpacity: 0.62,
     fireworks: true,
-    celestialColor: '#dbe8ff',
-    celestialGlow: 'rgba(188, 231, 255, 0.48)',
+    celestialColor: '#dce8ff',
+    envTint: '#1a2340',
   },
 };
 
 export class AtmosphereController {
   /**
+   * Coastal lighting, sky dome, procedural PMREM environment reflections, stars & offshore fireworks.
    * @param {THREE.Scene} scene
    * @param {THREE.WebGLRenderer} renderer
    * @param {object} [themeConfig={}]
@@ -84,8 +85,13 @@ export class AtmosphereController {
     this.nightEmissives = [];
     this.beamGroups = [];
     this._fireworkBursts = [];
-    this._fireworkCooldown = 1.6;
+    this._fireworkCooldown = 2.1;
     this._skyTex = null;
+    this._envRT = null;
+    this._pmrem = renderer ? new THREE.PMREMGenerator(renderer) : null;
+    if (this._pmrem) {
+      this._pmrem.compileEquirectangularShader();
+    }
 
     this._modes = this._mergeModes(this.themeConfig.atmosphere);
 
@@ -106,7 +112,7 @@ export class AtmosphereController {
   }
 
   _initLights() {
-    this.hemiLight = new THREE.HemisphereLight('#a8dcff', '#3a3448', 0.9);
+    this.hemiLight = new THREE.HemisphereLight('#c6e5ff', '#5b6157', 0.9);
     this.scene.add(this.hemiLight);
 
     this.sunLight = new THREE.DirectionalLight('#fff5e0', 2.2);
@@ -114,23 +120,23 @@ export class AtmosphereController {
     this.sunLight.shadow.mapSize.width = 2048;
     this.sunLight.shadow.mapSize.height = 2048;
     this.sunLight.shadow.camera.near = 20;
-    this.sunLight.shadow.camera.far = 1400;
+    this.sunLight.shadow.camera.far = 1500;
     const d = 440;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.04;
-    this.sunLight.target.position.set(-20, 0, -10);
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.035;
+    this.sunLight.target.position.set(-40, 0, -20);
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    this.fillLight = new THREE.DirectionalLight('#b496ff', 0.45);
+    this.fillLight = new THREE.DirectionalLight('#8ea8d8', 0.35);
     this.fillLight.position.set(220, 180, -280);
     this.scene.add(this.fillLight);
 
-    this.fog = new THREE.FogExp2('#0e0a22', 0.0005);
+    this.fog = new THREE.FogExp2('#090c17', 0.0003);
     this.scene.fog = this.fog;
   }
 
@@ -140,8 +146,9 @@ export class AtmosphereController {
     this._skyCanvas.height = 256;
     this._skyTex = new THREE.CanvasTexture(this._skyCanvas);
     this._skyTex.colorSpace = THREE.SRGBColorSpace;
+    this._skyTex.mapping = THREE.EquirectangularReflectionMapping;
 
-    const skyGeo = new THREE.SphereGeometry(2600, 32, 20);
+    const skyGeo = new THREE.SphereGeometry(3600, 32, 20);
     const skyMat = new THREE.MeshBasicMaterial({
       map: this._skyTex,
       side: THREE.BackSide,
@@ -152,13 +159,12 @@ export class AtmosphereController {
     this.skyDome.renderOrder = -10;
     this.scene.add(this.skyDome);
 
-    // Sun / Moon billboard sphere
-    const discGeo = new THREE.SphereGeometry(26, 20, 16);
+    const discGeo = new THREE.SphereGeometry(28, 20, 16);
     const discMat = new THREE.MeshBasicMaterial({
       color: '#fff6d8',
       fog: false,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.94,
     });
     this.celestialDisc = new THREE.Mesh(discGeo, discMat);
     this.scene.add(this.celestialDisc);
@@ -174,30 +180,29 @@ export class AtmosphereController {
     grad.addColorStop(0.0, cfg.skyTop);
     grad.addColorStop(0.36, cfg.skyMid);
     grad.addColorStop(0.52, cfg.skyHorizon);
-    grad.addColorStop(0.62, cfg.fogColor);
+    grad.addColorStop(0.64, cfg.fogColor);
     grad.addColorStop(1.0, cfg.fogColor);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Soft horizon atmospheric glow (sunset or neon festival haze)
     if (this.mode === 'golden') {
       const sunGlow = ctx.createRadialGradient(w * 0.72, h * 0.49, 4, w * 0.72, h * 0.49, w * 0.28);
-      sunGlow.addColorStop(0, 'rgba(255, 224, 150, 0.85)');
-      sunGlow.addColorStop(0.35, 'rgba(255, 130, 82, 0.42)');
-      sunGlow.addColorStop(1, 'rgba(255, 130, 82, 0)');
+      sunGlow.addColorStop(0, 'rgba(255, 226, 160, 0.78)');
+      sunGlow.addColorStop(0.35, 'rgba(255, 138, 92, 0.32)');
+      sunGlow.addColorStop(1, 'rgba(255, 138, 92, 0)');
       ctx.fillStyle = sunGlow;
       ctx.fillRect(0, 0, w, h);
     } else if (this.mode === 'night') {
       const edition = this.themeConfig.edition;
-      const glowA = edition === 'beach-please' ? 'rgba(0, 255, 0, 0.16)' : 'rgba(255, 160, 209, 0.22)';
-      const glowB = edition === 'beach-please' ? 'rgba(226, 76, 248, 0.22)' : 'rgba(193, 165, 252, 0.22)';
-      const g1 = ctx.createRadialGradient(w * 0.35, h * 0.49, 10, w * 0.35, h * 0.49, w * 0.35);
+      const glowA = edition === 'beach-please' ? 'rgba(0, 255, 0, 0.05)' : 'rgba(255, 160, 209, 0.07)';
+      const glowB = edition === 'beach-please' ? 'rgba(226, 76, 248, 0.06)' : 'rgba(188, 231, 255, 0.07)';
+      const g1 = ctx.createRadialGradient(w * 0.35, h * 0.50, 8, w * 0.35, h * 0.50, w * 0.32);
       g1.addColorStop(0, glowA);
       g1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g1;
       ctx.fillRect(0, 0, w, h);
 
-      const g2 = ctx.createRadialGradient(w * 0.68, h * 0.47, 10, w * 0.68, h * 0.47, w * 0.3);
+      const g2 = ctx.createRadialGradient(w * 0.68, h * 0.49, 8, w * 0.68, h * 0.49, w * 0.28);
       g2.addColorStop(0, glowB);
       g2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g2;
@@ -205,23 +210,37 @@ export class AtmosphereController {
     }
 
     this._skyTex.needsUpdate = true;
+
+    if (this._pmrem) {
+      if (this._envRT) {
+        this._envRT.dispose();
+        this._envRT = null;
+      }
+      this._envRT = this._pmrem.fromEquirectangular(this._skyTex);
+      this.scene.environment = this._envRT.texture;
+      if ('environmentIntensity' in this.scene) {
+        this.scene.environmentIntensity = this.mode === 'night' ? 0.32 : 0.45;
+      }
+    }
   }
 
   _initStars() {
-    const count = 1100;
+    const count = 900;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const phases = new Float32Array(count);
 
-    const palette =
-      this.themeConfig.edition === 'beach-please'
-        ? [new THREE.Color('#ffffff'), new THREE.Color('#d8ffdf'), new THREE.Color('#f7c8ff'), new THREE.Color('#ffe8a6')]
-        : [new THREE.Color('#ffffff'), new THREE.Color('#bce7ff'), new THREE.Color('#ffa0d1'), new THREE.Color('#c1a5fc')];
+    const palette = [
+      new THREE.Color('#ffffff'),
+      new THREE.Color('#dce9ff'),
+      new THREE.Color('#ffe9d6'),
+      new THREE.Color('#d2dcff'),
+    ];
 
     for (let i = 0; i < count; i++) {
       const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(0.08 + Math.random() * 0.92); // upper hemisphere above horizon
-      const r = 1950 + Math.random() * 350;
+      const phi = Math.acos(0.08 + Math.random() * 0.92);
+      const r = 2400 + Math.random() * 450;
 
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
@@ -242,7 +261,7 @@ export class AtmosphereController {
     this._starPhases = phases;
 
     this.starMat = new THREE.PointsMaterial({
-      size: 6.5,
+      size: 6.0,
       vertexColors: true,
       transparent: true,
       opacity: 0.0,
@@ -263,12 +282,11 @@ export class AtmosphereController {
 
     const isBP = this.themeConfig.edition === 'beach-please';
     this._fireworkPalette = isBP
-      ? ['#00FF00', '#E24CF8', '#FFC94D', '#FF453A', '#00F0FF']
-      : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#ffd68a', '#ffffff'];
+      ? ['#00FF00', '#E24CF8', '#FFC94D', '#ffffff']
+      : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#ffd68a'];
 
-    // Create 4 reusable burst pools (zero runtime allocations)
-    const burstCount = 4;
-    const ptsPerBurst = 72;
+    const burstCount = 3;
+    const ptsPerBurst = 64;
     for (let b = 0; b < burstCount; b++) {
       const positions = new Float32Array(ptsPerBurst * 3);
       const velocities = new Float32Array(ptsPerBurst * 3);
@@ -277,7 +295,7 @@ export class AtmosphereController {
 
       const mat = new THREE.PointsMaterial({
         color: this._fireworkPalette[b % this._fireworkPalette.length],
-        size: 5.5,
+        size: 4.8,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -298,7 +316,7 @@ export class AtmosphereController {
         velocities,
         active: false,
         age: 0,
-        duration: 2.4,
+        duration: 2.3,
         origin: new THREE.Vector3(),
       });
     }
@@ -308,28 +326,27 @@ export class AtmosphereController {
     const slot = this._fireworkBursts.find((b) => !b.active);
     if (!slot) return;
 
-    // Burst over the Black Sea offshore East
-    const ox = 430 + Math.random() * 260;
-    const oy = 75 + Math.random() * 75;
-    const oz = -230 + Math.random() * 440;
+    const ox = 460 + Math.random() * 240;
+    const oy = 85 + Math.random() * 65;
+    const oz = -180 + Math.random() * 380;
     slot.origin.set(ox, oy, oz);
     slot.age = 0;
-    slot.duration = 2.0 + Math.random() * 0.9;
+    slot.duration = 2.0 + Math.random() * 0.8;
     slot.active = true;
     slot.points.visible = true;
 
     const hex = this._fireworkPalette[Math.floor(Math.random() * this._fireworkPalette.length)];
     slot.mat.color.set(hex);
-    slot.mat.opacity = 1.0;
+    slot.mat.opacity = 0.92;
 
     const n = slot.positions.length / 3;
-    const speedBase = 24 + Math.random() * 16;
+    const speedBase = 22 + Math.random() * 14;
     for (let i = 0; i < n; i++) {
       const u = Math.random();
       const v = Math.random();
       const theta = 2 * Math.PI * u;
       const phi = Math.acos(2 * v - 1);
-      const spd = speedBase * (0.55 + Math.random() * 0.6);
+      const spd = speedBase * (0.55 + Math.random() * 0.55);
 
       slot.positions[i * 3] = ox;
       slot.positions[i * 3 + 1] = oy;
@@ -357,7 +374,7 @@ export class AtmosphereController {
   }
 
   /**
-   * Register a stage volumetric beam/laser group that appears in golden & night modes.
+   * Register a stage beam group visible only in golden & night modes.
    * @param {THREE.Object3D} group
    */
   registerBeamGroup(group) {
@@ -371,7 +388,7 @@ export class AtmosphereController {
     group.traverse((child) => {
       if (child.isMesh && child.material) {
         if (child.userData._baseOpacity === undefined) {
-          child.userData._baseOpacity = child.material.opacity ?? 0.25;
+          child.userData._baseOpacity = child.material.opacity ?? 0.22;
         }
         child.material.opacity = child.userData._baseOpacity * factor;
       }
@@ -403,11 +420,10 @@ export class AtmosphereController {
     this.fillLight.color.set(cfg.fillColor);
     this.fillLight.intensity = cfg.fillIntensity;
 
-    // Position sun/moon disc far along sun vector
-    const dir = new THREE.Vector3(...cfg.sunPos).normalize().multiplyScalar(1750);
+    const dir = new THREE.Vector3(...cfg.sunPos).normalize().multiplyScalar(2200);
     this.celestialDisc.position.copy(dir);
     this.celestialDisc.material.color.set(cfg.celestialColor);
-    this.celestialDisc.scale.setScalar(mode === 'golden' ? 1.55 : mode === 'night' ? 0.9 : 1.0);
+    this.celestialDisc.scale.setScalar(mode === 'golden' ? 1.45 : mode === 'night' ? 0.85 : 1.0);
 
     if (this.renderer) {
       this.renderer.toneMappingExposure = cfg.exposure;
@@ -439,22 +455,21 @@ export class AtmosphereController {
   }
 
   /**
-   * Per-frame animation update for twinkling stars & coastal night fireworks.
+   * Per-frame animation update for stars & coastal night fireworks.
    * @param {number} dt
    * @param {number} elapsed
    */
   update(dt, elapsed) {
     const cfg = this._modes[this.mode];
 
-    // Gentle starfield twinkle + slow celestial drift
     if (this.stars.visible) {
-      this.stars.rotation.y = elapsed * 0.0025;
+      this.stars.rotation.y = elapsed * 0.002;
       const colAttr = this.stars.geometry.attributes.color;
       const arr = colAttr.array;
       const base = this._starBaseColors;
       const phases = this._starPhases;
       for (let i = 0; i < phases.length; i++) {
-        const twinkle = 0.65 + 0.35 * Math.sin(elapsed * 2.1 + phases[i]);
+        const twinkle = 0.72 + 0.28 * Math.sin(elapsed * 1.9 + phases[i]);
         arr[i * 3] = base[i * 3] * twinkle;
         arr[i * 3 + 1] = base[i * 3 + 1] * twinkle;
         arr[i * 3 + 2] = base[i * 3 + 2] * twinkle;
@@ -462,12 +477,11 @@ export class AtmosphereController {
       colAttr.needsUpdate = true;
     }
 
-    // Coastal fireworks over the Black Sea in night mode
     if (cfg.fireworks) {
       this._fireworkCooldown -= dt;
       if (this._fireworkCooldown <= 0) {
         this._spawnFirework();
-        this._fireworkCooldown = 1.9 + Math.random() * 2.4;
+        this._fireworkCooldown = 2.4 + Math.random() * 2.8;
       }
 
       for (const b of this._fireworkBursts) {
@@ -491,8 +505,14 @@ export class AtmosphereController {
           b.positions[i * 3 + 2] += b.velocities[i * 3 + 2] * dt;
         }
         b.geo.attributes.position.needsUpdate = true;
-        b.mat.opacity = Math.pow(1 - t, 1.35);
+        b.mat.opacity = Math.pow(1 - t, 1.4);
       }
     }
+  }
+
+  dispose() {
+    if (this._envRT) this._envRT.dispose();
+    if (this._pmrem) this._pmrem.dispose();
+    if (this._skyTex) this._skyTex.dispose();
   }
 }

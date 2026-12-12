@@ -6,198 +6,264 @@ import {
   pointInPolygonXZ,
 } from './geo.js';
 
-/**
- * Exact diagonal Costinesti shoreline helper:
- * Keeps Camping (nib-351, east edge x=379 at z=-279) and all beach surfaces safely onshore,
- * while putting Epava Evanghelia (355, 195) ~140m offshore in the Black Sea.
- */
-function shorelineX(z) {
-  return 295 - 0.42 * z;
-}
-
-function makeRoadTexture(dashedColor = '#f4f4f0', asphaltColor = '#2b2f38') {
+function makeCanvasTex(size, drawFn, repeatX = 1, repeatY = 1) {
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = asphaltColor;
-  ctx.fillRect(0, 0, 128, 256);
-
-  // Subtle shoulder lines
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fillRect(8, 0, 4, 256);
-  ctx.fillRect(116, 0, 4, 256);
-
-  // Center dashed line
-  ctx.fillStyle = dashedColor;
-  ctx.fillRect(61, 18, 6, 92);
-  ctx.fillRect(61, 146, 6, 92);
-
+  c.width = size;
+  c.height = size;
+  drawFn(c.getContext('2d'), size);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function makeHelipadTexture(accentHex = '#ffb703') {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
+function makeSurfaceTextures(isBP) {
+  const seed = (n) => ((Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
 
-  ctx.fillStyle = '#3a3f4a';
-  ctx.fillRect(0, 0, 512, 512);
+  // 1. Natural coastal lawn (subtle variation, crisp Apple Maps meadow)
+  const grass = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = isBP ? '#365b38' : '#406b42';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 650; i++) {
+      const x = seed(i) * s;
+      const y = seed(i + 900) * s;
+      const v = seed(i + 1800);
+      ctx.fillStyle = v > 0.65 ? 'rgba(92,142,88,0.28)' : v > 0.3 ? 'rgba(46,84,48,0.25)' : 'rgba(72,118,74,0.25)';
+      ctx.fillRect(x, y, 2, 3);
+    }
+  });
 
-  // Subtle concrete tile grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i <= 512; i += 64) {
+  // 2. Promenade limestone / travertine pavers (matching promenada-nibiru.jpg)
+  const alee = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = isBP ? '#99958d' : '#cbc4b7';
+    ctx.fillRect(0, 0, s, s);
+    const step = 16;
+    for (let y = 0; y < s; y += step) {
+      for (let x = 0; x < s; x += step) {
+        const tone = seed(x * 13 + y * 29);
+        ctx.fillStyle =
+          tone > 0.66
+            ? isBP
+              ? 'rgba(170,166,158,0.35)'
+              : 'rgba(218,212,200,0.45)'
+            : tone < 0.33
+            ? isBP
+              ? 'rgba(130,126,120,0.3)'
+              : 'rgba(182,175,162,0.35)'
+            : 'transparent';
+        ctx.fillRect(x + 1, y + 1, step - 2, step - 2);
+      }
+    }
+    ctx.strokeStyle = isBP ? 'rgba(72,70,66,0.35)' : 'rgba(140,134,122,0.32)';
+    ctx.lineWidth = 1;
+    for (let p = 0; p < s; p += step) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, s);
+      ctx.moveTo(0, p);
+      ctx.lineTo(s, p);
+      ctx.stroke();
+    }
+  });
+
+  // 3. Plaza stone tiles (piateta)
+  const piateta = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = isBP ? '#8b8782' : '#beb7ac';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = isBP ? 'rgba(58,56,54,0.35)' : 'rgba(135,129,120,0.32)';
+    ctx.lineWidth = 1;
+    for (let p = 0; p < s; p += 32) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, s);
+      ctx.moveTo(0, p);
+      ctx.lineTo(s, p);
+      ctx.stroke();
+    }
+  });
+
+  // 4. Timber decking (terasa)
+  const terasa = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = isBP ? '#6f543d' : '#8f6b4b';
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? 'rgba(165,125,88,0.28)' : 'rgba(90,62,40,0.22)';
+      ctx.fillRect(0, y, s, 7);
+      ctx.fillStyle = 'rgba(48,32,20,0.35)';
+      ctx.fillRect(0, y + 7, s, 1);
+    }
+  });
+
+  // 5. Architectural concrete (beton)
+  const beton = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = isBP ? '#7a7d84' : '#a7aab0';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(70,74,82,0.22)';
+    ctx.lineWidth = 1;
+    for (let p = 0; p < s; p += 32) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, s);
+      ctx.moveTo(0, p);
+      ctx.lineTo(s, p);
+      ctx.stroke();
+    }
+  });
+
+  // 6. Black Sea beach sand (nisip)
+  const nisip = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = '#e0cfa4';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 600; i++) {
+      const x = seed(i + 50) * s;
+      const y = seed(i + 650) * s;
+      ctx.fillStyle = i % 2 ? 'rgba(242,228,190,0.45)' : 'rgba(186,164,116,0.38)';
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+  });
+
+  // 7. Railway ballast gravel (sine)
+  const sine = makeCanvasTex(128, (ctx, s) => {
+    ctx.fillStyle = '#736d65';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 220; i++) {
+      ctx.fillStyle = i % 3 === 0 ? '#5c5750' : i % 3 === 1 ? '#8a837a' : '#68625a';
+      ctx.fillRect(seed(i + 30) * s, seed(i + 430) * s, 2.5, 2.5);
+    }
+  });
+
+  return { grass, alee, piateta, terasa, beton, nisip, sine };
+}
+
+function makeHelipadTexture(accentHex = '#eab308') {
+  return makeCanvasTex(512, (ctx, s) => {
+    ctx.fillStyle = '#3c414b';
+    ctx.fillRect(0, 0, s, s);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= s; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, s);
+      ctx.moveTo(0, i);
+      ctx.lineTo(s, i);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 14;
     ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 512);
+    ctx.arc(256, 256, 194, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(512, i);
+    ctx.arc(256, 256, 160, 0, Math.PI * 2);
     ctx.stroke();
-  }
 
-  // Outer warning circle
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 18;
-  ctx.beginPath();
-  ctx.arc(256, 256, 196, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Inner white ring
-  ctx.strokeStyle = '#f5f7fa';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.arc(256, 256, 160, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Crisp H symbol
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(166, 146, 36, 220);
-  ctx.fillRect(310, 146, 36, 220);
-  ctx.fillRect(166, 238, 180, 36);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(170, 148, 34, 216);
+    ctx.fillRect(308, 148, 34, 216);
+    ctx.fillRect(170, 238, 172, 34);
+  });
 }
 
 function makeParkingGridTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#2d313a';
-  ctx.fillRect(0, 0, 256, 256);
+  return makeCanvasTex(
+    256,
+    (ctx) => {
+      ctx.fillStyle = '#333842';
+      ctx.fillRect(0, 0, 256, 256);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = 3;
-  // Driving aisle & bay lines
-  ctx.beginPath();
-  ctx.moveTo(0, 128);
-  ctx.lineTo(256, 128);
-  ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 128);
+      ctx.lineTo(256, 128);
+      ctx.stroke();
 
-  for (let x = 0; x <= 256; x += 32) {
-    ctx.beginPath();
-    ctx.moveTo(x, 12);
-    ctx.lineTo(x, 108);
-    ctx.moveTo(x, 148);
-    ctx.lineTo(x, 244);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 16);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+      for (let x = 0; x <= 256; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.lineTo(x, 108);
+        ctx.moveTo(x, 148);
+        ctx.lineTo(x, 242);
+        ctx.stroke();
+      }
+    },
+    14,
+    14
+  );
 }
 
 function makeSeaTexture(isBP) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
+  return makeCanvasTex(
+    512,
+    (ctx) => {
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      if (isBP) {
+        grad.addColorStop(0, '#0c3b59');
+        grad.addColorStop(0.5, '#124e73');
+        grad.addColorStop(1, '#093048');
+      } else {
+        grad.addColorStop(0, '#10496e');
+        grad.addColorStop(0.5, '#165e8a');
+        grad.addColorStop(1, '#0c3c5c');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
 
-  const grad = ctx.createLinearGradient(0, 0, 512, 512);
-  if (isBP) {
-    grad.addColorStop(0, '#072235');
-    grad.addColorStop(0.5, '#0b3650');
-    grad.addColorStop(1, '#051a2a');
-  } else {
-    grad.addColorStop(0, '#0a3a5c');
-    grad.addColorStop(0.5, '#0f567d');
-    grad.addColorStop(1, '#082c4a');
+      for (let i = 0; i < 140; i++) {
+        const x = ((i * 89) % 500) + ((i * 17) % 12);
+        const y = (i * 137) % 512;
+        const w = 16 + ((i * 23) % 44);
+        ctx.fillStyle = 'rgba(210, 238, 255, 0.06)';
+        ctx.fillRect(x, y, w, 1.8);
+      }
+    },
+    1,
+    1
+  );
+}
+
+function decodeBase64Int16(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
   }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Subtle shimmering wave streaks
-  for (let i = 0; i < 180; i++) {
-    const x = Math.random() * 512;
-    const y = Math.random() * 512;
-    const w = 18 + Math.random() * 64;
-    ctx.fillStyle = `rgba(188, 231, 255, ${0.04 + Math.random() * 0.09})`;
-    ctx.fillRect(x, y, w, 2.2);
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(10, 12);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1);
 }
 
 function buildRailwayDetails(surfFeature, group, nightMaterials) {
   const rings = extractRings(surfFeature.geometry);
   if (!rings.length) return;
   const pts = rings[0][0];
-  // surf-167 has 20 unique vertices: 0..9 east edge (N->S), 10..19 west edge (S->N)
   const half = Math.floor((pts.length - 1) / 2);
   const centerPts = [];
   for (let i = 0; i < half; i++) {
     const a = pts[i];
     const b = pts[pts.length - 2 - i] || pts[pts.length - 1 - i];
-    centerPts.push(new THREE.Vector3((a.x + b.x) * 0.5, 0.38, (a.z + b.z) * 0.5));
+    centerPts.push(new THREE.Vector3((a.x + b.x) * 0.5, 0.36, (a.z + b.z) * 0.5));
   }
   if (centerPts.length < 2) return;
 
   const curve = new THREE.CatmullRomCurve3(centerPts, false);
   const totalLen = curve.getLength();
 
-  // Raised gravel ballast bed
-  const ballastMat = new THREE.MeshStandardMaterial({
-    color: '#5a5650',
-    roughness: 0.96,
-    metalness: 0.02,
-  });
-  const sleeperMat = new THREE.MeshStandardMaterial({
-    color: '#46372c',
-    roughness: 0.9,
-  });
-  const railMat = new THREE.MeshStandardMaterial({
-    color: '#aeb6c4',
-    roughness: 0.32,
-    metalness: 0.85,
-  });
+  const sleeperMat = new THREE.MeshStandardMaterial({ color: '#4d3d30', roughness: 0.92 });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#b4bcc8', roughness: 0.35, metalness: 0.8 });
 
-  // Instanced sleepers along the full railway track
   const sleeperSpacing = 2.6;
   const sleeperCount = Math.min(800, Math.floor(totalLen / sleeperSpacing));
-  const sleeperGeo = new THREE.BoxGeometry(3.2, 0.14, 0.36);
+  const sleeperGeo = new THREE.BoxGeometry(3.2, 0.14, 0.34);
   const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount);
   const dummy = new THREE.Object3D();
 
-  // Twin rails using TubeGeometry along offset curves
   const leftPts = [];
   const rightPts = [];
   const gaugeHalf = 0.78;
@@ -208,7 +274,7 @@ function buildRailwayDetails(surfFeature, group, nightMaterials) {
     const tangent = curve.getTangentAt(t).normalize();
     const angle = Math.atan2(tangent.x, tangent.z);
 
-    dummy.position.set(p.x, 0.34, p.z);
+    dummy.position.set(p.x, 0.32, p.z);
     dummy.rotation.set(0, angle, 0);
     dummy.updateMatrix();
     sleepers.setMatrixAt(i, dummy.matrix);
@@ -216,19 +282,19 @@ function buildRailwayDetails(surfFeature, group, nightMaterials) {
     if (i % 6 === 0 || i === sleeperCount - 1) {
       const rightX = tangent.z;
       const rightZ = -tangent.x;
-      leftPts.push(new THREE.Vector3(p.x - rightX * gaugeHalf, 0.48, p.z - rightZ * gaugeHalf));
-      rightPts.push(new THREE.Vector3(p.x + rightX * gaugeHalf, 0.48, p.z + rightZ * gaugeHalf));
+      leftPts.push(new THREE.Vector3(p.x - rightX * gaugeHalf, 0.44, p.z - rightZ * gaugeHalf));
+      rightPts.push(new THREE.Vector3(p.x + rightX * gaugeHalf, 0.44, p.z + rightZ * gaugeHalf));
     }
   }
   sleepers.instanceMatrix.needsUpdate = true;
   group.add(sleepers);
 
-  const railGeoL = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 140, 0.09, 5, false);
-  const railGeoR = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 140, 0.09, 5, false);
+  const railGeoL = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 140, 0.08, 5, false);
+  const railGeoR = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 140, 0.08, 5, false);
   group.add(new THREE.Mesh(railGeoL, railMat));
   group.add(new THREE.Mesh(railGeoR, railMat));
 
-  // Stylized Romanian commuter train & Gara Costinesti platform around t=0.52 (near main site west edge)
+  // Gara Costinesti station & commuter train
   const stationT = 0.54;
   const sp = curve.getPointAt(stationT);
   const st = curve.getTangentAt(stationT).normalize();
@@ -238,141 +304,242 @@ function buildRailwayDetails(surfFeature, group, nightMaterials) {
   stationGroup.position.set(sp.x, 0, sp.z);
   stationGroup.rotation.y = sAngle;
 
-  // Platform concrete deck on East side of track
   const plat = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.9, 58),
-    new THREE.MeshStandardMaterial({ color: '#8f949d', roughness: 0.85 })
+    new THREE.BoxGeometry(4.8, 0.85, 56),
+    new THREE.MeshStandardMaterial({ color: '#9ca1aa', roughness: 0.86 })
   );
-  plat.position.set(4.8, 0.45, 0);
+  plat.position.set(4.6, 0.42, 0);
   plat.receiveShadow = true;
   stationGroup.add(plat);
 
-  // Platform canopy shelter
   const canopy = new THREE.Mesh(
-    new THREE.BoxGeometry(4.4, 0.25, 22),
-    new THREE.MeshStandardMaterial({ color: '#2b3952', roughness: 0.5, metalness: 0.4 })
+    new THREE.BoxGeometry(4.2, 0.22, 22),
+    new THREE.MeshStandardMaterial({ color: '#2b3952', roughness: 0.5, metalness: 0.35 })
   );
-  canopy.position.set(5.2, 3.6, 0);
+  canopy.position.set(4.9, 3.5, 0);
   canopy.castShadow = true;
   stationGroup.add(canopy);
 
   for (const dz of [-8, 0, 8]) {
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.14, 3.2, 8),
-      railMat
-    );
-    pillar.position.set(5.2, 2.0, dz);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 3.1, 8), railMat);
+    pillar.position.set(4.9, 1.95, dz);
     stationGroup.add(pillar);
   }
 
-  // Stylized 3-car commuter train parked/gliding on the track
-  const trainGroup = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: '#e8edf5', roughness: 0.35, metalness: 0.3 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: '#0066cc', roughness: 0.4 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#e5e9f0', roughness: 0.4, metalness: 0.25 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: '#1d5ca8', roughness: 0.45 });
   const winMat = new THREE.MeshStandardMaterial({
-    color: '#ffe599',
-    emissive: '#ffd166',
-    emissiveIntensity: 0.8,
-    roughness: 0.2,
+    color: '#ffe5a3',
+    emissive: '#ffd06b',
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
   });
-  nightMaterials.push({ mat: winMat, baseIntensity: 1.25 });
+  nightMaterials.push({ mat: winMat, baseIntensity: 1.0 });
 
   for (let c = -1; c <= 1; c++) {
     const car = new THREE.Group();
-    car.position.set(0, 2.1, c * 17.2);
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.1, 16.0), bodyMat);
+    car.position.set(0, 2.0, c * 17.0);
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.0, 15.8), bodyMat);
     hull.castShadow = true;
     car.add(hull);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.55, 16.04), stripeMat);
-    stripe.position.y = -0.45;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.48, 15.84), stripeMat);
+    stripe.position.y = -0.42;
     car.add(stripe);
-    const winBand = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.9, 14.2), winMat);
-    winBand.position.y = 0.45;
+    const winBand = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.86, 14.0), winMat);
+    winBand.position.y = 0.42;
     car.add(winBand);
-    trainGroup.add(car);
+    stationGroup.add(car);
   }
-  stationGroup.add(trainGroup);
-
-  // Subtle embankment trim
-  const emb = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.26, 70), ballastMat);
-  emb.position.set(0, 0.13, 0);
-  stationGroup.add(emb);
 
   group.add(stationGroup);
 }
 
-function buildEpavaEvanghelia(group, pickableMeshes, featureCenters) {
-  const ex = 355;
-  const ez = 195;
+/**
+ * Build real Epava Evanghelia shipwreck directly from the official OMNIS/OSM hull polygon
+ * (cx ≈ 549.3, cz ≈ 456.7, ~136m weathered coastal wreck).
+ */
+function buildEpavaEvanghelia(hullPts, group, pickableMeshes, featureCenters) {
+  let pts = hullPts;
+  if (!pts || pts.length < 3) {
+    // Exact fallback coordinates from official nibiru-surroundings.json
+    pts = [
+      { x: 493.2, z: 392.4 },
+      { x: 496.0, z: 408.2 },
+      { x: 558.2, z: 481.8 },
+      { x: 585.0, z: 492.4 },
+      { x: 604.2, z: 511.6 },
+      { x: 589.6, z: 468.8 },
+      { x: 526.0, z: 401.0 },
+    ];
+  }
+
+  // Compute major axis from furthest vertex pair
+  let idxA = 0;
+  let idxB = 1;
+  let bestDistSq = -1;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const dx = pts[j].x - pts[i].x;
+      const dz = pts[j].z - pts[i].z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > bestDistSq) {
+        bestDistSq = d2;
+        idxA = i;
+        idxB = j;
+      }
+    }
+  }
+
+  let cx = 0;
+  let cz = 0;
+  for (const p of pts) {
+    cx += p.x;
+    cz += p.z;
+  }
+  cx /= pts.length;
+  cz /= pts.length;
+
+  const angle = Math.atan2(pts[idxB].z - pts[idxA].z, pts[idxB].x - pts[idxA].x);
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let maxV = 0;
+  const localPts = pts.map((p) => {
+    const dx = p.x - cx;
+    const dz = p.z - cz;
+    const u = dx * cosA + dz * sinA;
+    const v = -dx * sinA + dz * cosA;
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (Math.abs(v) > maxV) maxV = Math.abs(v);
+    return { u, v };
+  });
+
+  const hullLen = Math.max(80, maxU - minU);
+  const hullW = Math.max(12, maxV * 2);
+  const midU = (minU + maxU) * 0.5;
+
   const wreck = new THREE.Group();
   wreck.name = 'EpavaEvanghelia';
-  wreck.position.set(ex, 0, ez);
-  wreck.rotation.y = -0.45;
+  wreck.position.set(cx, 0, cz);
+  wreck.rotation.y = -angle;
 
-  const rustDark = new THREE.MeshStandardMaterial({
-    color: '#5c2e1c',
-    roughness: 0.92,
-    metalness: 0.38,
+  const listGroup = new THREE.Group();
+  listGroup.rotation.x = 0.08; // authentic coastal shipwreck list
+  wreck.add(listGroup);
+
+  const rustDark = new THREE.MeshStandardMaterial({ color: '#59301e', roughness: 0.92, metalness: 0.34 });
+  const rustMid = new THREE.MeshStandardMaterial({ color: '#7e4427', roughness: 0.88, metalness: 0.28 });
+  const weatherSteel = new THREE.MeshStandardMaterial({ color: '#9c9388', roughness: 0.78, metalness: 0.22 });
+  const darkIron = new THREE.MeshStandardMaterial({ color: '#262320', roughness: 0.85, metalness: 0.5 });
+
+  // Tapered flared hull built directly from local polygon footprint
+  const hullH = 6.6;
+  const bottomScale = 1.02;
+  const deckScale = 0.84;
+  const shapeBottom = localPts.map((p) => [p.u * bottomScale, p.v * bottomScale]);
+  const shapeTop = localPts.map((p) => [p.u * deckScale, p.v * deckScale]);
+
+  const hullPos = [];
+  const hullNrm = [];
+  for (let i = 0; i < localPts.length; i++) {
+    const j = (i + 1) % localPts.length;
+    const b0 = shapeBottom[i];
+    const b1 = shapeBottom[j];
+    const t0 = shapeTop[i];
+    const t1 = shapeTop[j];
+
+    const dx = b1[0] - b0[0];
+    const dz = b1[1] - b0[1];
+    const l = Math.hypot(dx, dz) || 1;
+    const nx = dz / l;
+    const nz = -dx / l;
+
+    hullPos.push(
+      b0[0], -0.4, b0[1],
+      b1[0], -0.4, b1[1],
+      t1[0], hullH, t1[1],
+      b0[0], -0.4, b0[1],
+      t1[0], hullH, t1[1],
+      t0[0], hullH, t0[1]
+    );
+    for (let k = 0; k < 6; k++) hullNrm.push(nx, 0.12, nz);
+  }
+  const hullGeo = new THREE.BufferGeometry();
+  hullGeo.setAttribute('position', new THREE.Float32BufferAttribute(hullPos, 3));
+  hullGeo.setAttribute('normal', new THREE.Float32BufferAttribute(hullNrm, 3));
+  const sideMesh = new THREE.Mesh(
+    hullGeo,
+    new THREE.MeshStandardMaterial({ color: '#6b3821', roughness: 0.9, metalness: 0.3, side: THREE.DoubleSide })
+  );
+  sideMesh.castShadow = true;
+  listGroup.add(sideMesh);
+
+  // Dark weathered main deck
+  const deckShape = new THREE.Shape();
+  shapeTop.forEach((p, idx) => {
+    if (idx === 0) deckShape.moveTo(p[0], -p[1]);
+    else deckShape.lineTo(p[0], -p[1]);
   });
-  const rustLight = new THREE.MeshStandardMaterial({
-    color: '#8a4626',
-    roughness: 0.88,
-    metalness: 0.32,
-  });
-  const hullGroup = new THREE.Group();
-  // Dramatic shipwreck list & pitch
-  hullGroup.rotation.z = 0.24;
-  hullGroup.rotation.x = -0.07;
+  deckShape.closePath();
+  const deckGeo = new THREE.ShapeGeometry(deckShape);
+  deckGeo.rotateX(-Math.PI / 2);
+  const deckMesh = new THREE.Mesh(deckGeo, darkIron);
+  deckMesh.position.y = hullH;
+  listGroup.add(deckMesh);
 
-  // Main rusted steel hull
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(11.5, 7.2, 46), rustDark);
-  hull.position.set(0, 2.2, 0);
-  hull.castShadow = true;
-  hullGroup.add(hull);
-
-  // Pointed tilted bow prow
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(6.8, 15, 4), rustLight);
-  bow.rotation.x = Math.PI / 2;
-  bow.rotation.z = Math.PI / 4;
-  bow.scale.set(0.82, 1.0, 0.65);
-  bow.position.set(0, 3.0, 29.5);
-  hullGroup.add(bow);
-
-  // Stern counter
-  const stern = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.8, 6.8, 10), rustDark);
-  stern.position.set(0, 2.0, -23.5);
-  hullGroup.add(stern);
-
-  // Broken bridge superstructure deckhouse
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.2, 12.5), rustLight);
-  bridge.position.set(0, 8.0, -3.5);
+  // Midship rusted bridge superstructure + smokestack funnel
+  const bridgeU = midU + hullLen * 0.04;
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(hullLen * 0.16, 3.4, hullW * 0.72), weatherSteel);
+  bridge.position.set(bridgeU, hullH + 1.6, 0);
   bridge.castShadow = true;
-  hullGroup.add(bridge);
+  listGroup.add(bridge);
 
-  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 5.6, 12), rustDark);
-  funnel.position.set(0, 12.2, -5.8);
-  funnel.rotation.x = -0.18;
-  hullGroup.add(funnel);
+  const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(hullLen * 0.12, 2.8, hullW * 0.56), weatherSteel);
+  upperDeck.position.set(bridgeU + hullLen * 0.01, hullH + 4.5, 0);
+  upperDeck.castShadow = true;
+  listGroup.add(upperDeck);
 
-  // Broken mast stub & derrick boom
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 13.5, 8), rustDark);
-  mast.position.set(0, 11.4, 11.5);
-  mast.rotation.z = 0.14;
-  hullGroup.add(mast);
+  const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(hullLen * 0.08, 2.2, hullW * 0.42), rustMid);
+  wheelhouse.position.set(bridgeU + hullLen * 0.015, hullH + 6.9, 0);
+  listGroup.add(wheelhouse);
 
-  wreck.add(hullGroup);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 5.2, 12), rustDark);
+  funnel.position.set(bridgeU - hullLen * 0.03, hullH + 7.8, 0);
+  funnel.rotation.z = 0.14;
+  listGroup.add(funnel);
 
-  // Animated white wave foam collar around shipwreck
+  const funnelCap = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.9, 12), darkIron);
+  funnelCap.position.set(bridgeU - hullLen * 0.034, hullH + 10.3, 0);
+  funnelCap.rotation.z = 0.14;
+  listGroup.add(funnelCap);
+
+  // Cargo hatches & twin broken masts
+  for (const frac of [0.16, 0.28, -0.22]) {
+    const hatch = new THREE.Mesh(new THREE.BoxGeometry(hullLen * 0.09, 0.9, hullW * 0.48), rustMid);
+    hatch.position.set(midU + hullLen * frac, hullH + 0.45, 0);
+    listGroup.add(hatch);
+  }
+  for (const [mFrac, mH, lean] of [[0.22, 13.5, 0.08], [-0.14, 10.5, -0.16]]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, mH, 8), rustDark);
+    mast.position.set(midU + hullLen * mFrac, hullH + mH * 0.48, 0);
+    mast.rotation.z = lean;
+    listGroup.add(mast);
+  }
+
+  // Animated coastal wave foam collar around shipwreck
   const foamMat = new THREE.MeshBasicMaterial({
-    color: '#e8f7ff',
+    color: '#e6f5ff',
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.42,
     depthWrite: false,
   });
-  const foamRing = new THREE.Mesh(new THREE.RingGeometry(18, 28, 28), foamMat);
+  const foamRing = new THREE.Mesh(new THREE.RingGeometry(hullLen * 0.48, hullLen * 0.56, 36), foamMat);
   foamRing.rotation.x = -Math.PI / 2;
-  foamRing.scale.set(0.62, 1.45, 1);
-  foamRing.position.y = 0.08;
+  foamRing.scale.set(1.0, (hullW * 1.45) / hullLen, 1);
+  foamRing.position.set(midU, 0.1, 0);
   wreck.add(foamRing);
 
   wreck.traverse((child) => {
@@ -382,10 +549,10 @@ function buildEpavaEvanghelia(group, pickableMeshes, featureCenters) {
     }
   });
 
-  featureCenters['epava-evanghelia'] = { x: ex, y: 8, z: ez, radius: 26 };
+  featureCenters['epava-evanghelia'] = { x: cx, y: 11, z: cz, radius: 52 };
   group.add(wreck);
 
-  return foamRing;
+  return { foamRing, foamScaleZ: (hullW * 1.45) / hullLen };
 }
 
 function buildHeliport(group, pickableMeshes, featureCenters, nightMaterials, themeConfig) {
@@ -395,48 +562,44 @@ function buildHeliport(group, pickableMeshes, featureCenters, nightMaterials, th
   heli.name = 'Heliport';
   heli.position.set(hx, 0, hz);
 
-  const accentHex = themeConfig.edition === 'beach-please' ? '#00FF00' : '#ffb703';
+  const accentHex = themeConfig.edition === 'beach-please' ? '#00FF00' : '#eab308';
   const padTex = makeHelipadTexture(accentHex);
   const pad = new THREE.Mesh(
-    new THREE.CylinderGeometry(20, 21, 0.45, 32),
-    new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.85 })
+    new THREE.CylinderGeometry(20, 20.8, 0.4, 32),
+    new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.86 })
   );
-  pad.position.y = 0.23;
+  pad.position.y = 0.22;
   pad.receiveShadow = true;
   heli.add(pad);
 
-  // Blinking amber perimeter beacons
   const beaconMat = new THREE.MeshStandardMaterial({
-    color: '#ffb703',
-    emissive: '#ff9500',
-    emissiveIntensity: 1.6,
-    roughness: 0.2,
+    color: '#fbbf24',
+    emissive: '#f59e0b',
+    emissiveIntensity: 0.9,
+    roughness: 0.25,
   });
-  nightMaterials.push({ mat: beaconMat, baseIntensity: 1.8 });
+  nightMaterials.push({ mat: beaconMat, baseIntensity: 1.45 });
 
-  const beacons = [];
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), beaconMat);
-    b.position.set(Math.cos(a) * 19.6, 0.72, Math.sin(a) * 19.6);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), beaconMat);
+    b.position.set(Math.cos(a) * 19.4, 0.62, Math.sin(a) * 19.4);
     heli.add(b);
-    beacons.push(b);
   }
 
-  // Windsock pole
   const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.16, 6.5, 8),
-    new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.7, roughness: 0.3 })
+    new THREE.CylinderGeometry(0.11, 0.15, 6.2, 8),
+    new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.35 })
   );
-  pole.position.set(-22, 3.25, -10);
+  pole.position.set(-22, 3.1, -10);
   heli.add(pole);
 
   const sock = new THREE.Mesh(
-    new THREE.ConeGeometry(0.55, 2.8, 8, 1, true),
-    new THREE.MeshStandardMaterial({ color: '#ff5522', side: THREE.DoubleSide })
+    new THREE.ConeGeometry(0.5, 2.6, 8, 1, true),
+    new THREE.MeshStandardMaterial({ color: '#ea580c', side: THREE.DoubleSide })
   );
   sock.rotation.z = -Math.PI / 2;
-  sock.position.set(-20.4, 6.1, -10);
+  sock.position.set(-20.5, 5.9, -10);
   heli.add(sock);
 
   heli.traverse((child) => {
@@ -458,10 +621,9 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
   const ring = rings[0][0];
   const bounds = polygonBoundsXZ(ring);
 
-  // Subtle camping lawn pad
   const padGeo = createPolygonGeometry(ring, 0);
   const padMat = new THREE.MeshStandardMaterial({
-    color: themeConfig.palette?.campingGrass || '#2d5c3a',
+    color: themeConfig.edition === 'beach-please' ? '#365839' : '#3d6641',
     roughness: 0.94,
   });
   const padMesh = new THREE.Mesh(padGeo, padMat);
@@ -471,7 +633,6 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
   pickableMeshes.push(padMesh);
   group.add(padMesh);
 
-  // Generate organized rows of tents & glamping domes inside the real camping polygon
   const tentPositions = [];
   const domePositions = [];
   const cosA = Math.cos(bounds.angle);
@@ -479,25 +640,20 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
 
   for (let u = -bounds.length * 0.45; u <= bounds.length * 0.45; u += 13.5) {
     for (let v = -bounds.width * 0.42; v <= bounds.width * 0.42; v += 14.5) {
-      // Leave central aisle corridors
       if (Math.abs(v) < 8 || Math.abs(u % 65) < 9) continue;
       const wx = bounds.obbCenterX + u * cosA - v * sinA;
       const wz = bounds.obbCenterZ + u * sinA + v * cosA;
       if (!pointInPolygonXZ(wx, wz, ring)) continue;
 
-      if (u > bounds.length * 0.14) {
-        domePositions.push({ x: wx, z: wz });
-      } else {
-        tentPositions.push({ x: wx, z: wz });
-      }
+      if (u > bounds.length * 0.14) domePositions.push({ x: wx, z: wz });
+      else tentPositions.push({ x: wx, z: wz });
     }
   }
 
-  // Instanced colorful A-frame festival tents
   if (tentPositions.length) {
-    const tentGeo = new THREE.ConeGeometry(2.3, 2.2, 4);
+    const tentGeo = new THREE.ConeGeometry(2.2, 2.1, 4);
     tentGeo.rotateY(Math.PI / 4);
-    const tentMat = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05 });
+    const tentMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.04 });
     const tents = new THREE.InstancedMesh(tentGeo, tentMat, tentPositions.length);
     tents.castShadow = true;
     tents.receiveShadow = true;
@@ -505,16 +661,16 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
 
     const tentColors =
       themeConfig.edition === 'beach-please'
-        ? ['#00dd44', '#e24cf8', '#ffc94d', '#22d3ee', '#ff6b4a', '#e2e8f0']
-        : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#fcd34d', '#5eead4', '#f8fafc'];
+        ? ['#d6d3cb', '#2b303a', '#4a5d4e', '#c9a66b', '#5d736f']
+        : ['#e8dfd3', '#d9a7b8', '#b8aed8', '#b5cedc', '#cbd5c0'];
     const dummy = new THREE.Object3D();
     const c = new THREE.Color();
 
     tentPositions.forEach((p, idx) => {
-      dummy.position.set(p.x, 1.24, p.z);
-      dummy.rotation.set(0, bounds.rotationY + (idx % 2) * 0.15, 0);
-      const s = 0.85 + (idx % 4) * 0.12;
-      dummy.scale.set(s, s, s * 1.25);
+      dummy.position.set(p.x, 1.18, p.z);
+      dummy.rotation.set(0, bounds.rotationY + (idx % 2) * 0.12, 0);
+      const s = 0.86 + (idx % 4) * 0.1;
+      dummy.scale.set(s, s, s * 1.2);
       dummy.updateMatrix();
       tents.setMatrixAt(idx, dummy.matrix);
       c.set(tentColors[idx % tentColors.length]);
@@ -526,16 +682,15 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
     group.add(tents);
   }
 
-  // Instanced white glamping geodesic domes in eastern sea-breeze section
   if (domePositions.length) {
-    const domeGeo = new THREE.SphereGeometry(3.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    const domeGeo = new THREE.SphereGeometry(3.1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52);
     const domeMat = new THREE.MeshStandardMaterial({
-      color: '#f3efe6',
-      emissive: '#ffd8a8',
-      emissiveIntensity: 0.3,
-      roughness: 0.55,
+      color: '#ece8df',
+      emissive: '#ffdfaa',
+      emissiveIntensity: 0.2,
+      roughness: 0.62,
     });
-    nightMaterials.push({ mat: domeMat, baseIntensity: 0.65 });
+    nightMaterials.push({ mat: domeMat, baseIntensity: 0.45 });
 
     const domes = new THREE.InstancedMesh(domeGeo, domeMat, domePositions.length);
     domes.castShadow = true;
@@ -553,17 +708,16 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
     group.add(domes);
   }
 
-  // Warm string-light lamps along central camp spine
-  const lampGeo = new THREE.SphereGeometry(0.55, 8, 6);
+  const lampGeo = new THREE.SphereGeometry(0.45, 8, 6);
   const lampMat = new THREE.MeshStandardMaterial({
-    color: '#fff1c1',
+    color: '#ffefc2',
     emissive: '#ffbe55',
-    emissiveIntensity: 1.4,
+    emissiveIntensity: 0.9,
   });
-  nightMaterials.push({ mat: lampMat, baseIntensity: 1.6 });
+  nightMaterials.push({ mat: lampMat, baseIntensity: 1.2 });
 
   const lampPts = [];
-  for (let u = -bounds.length * 0.42; u <= bounds.length * 0.42; u += 26) {
+  for (let u = -bounds.length * 0.42; u <= bounds.length * 0.42; u += 28) {
     const wx = bounds.obbCenterX + u * cosA;
     const wz = bounds.obbCenterZ + u * sinA;
     if (pointInPolygonXZ(wx, wz, ring)) lampPts.push({ x: wx, z: wz });
@@ -572,7 +726,7 @@ function buildCampingZone(feature, group, pickableMeshes, featureCenters, nightM
     const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampPts.length);
     const dummy = new THREE.Object3D();
     lampPts.forEach((p, idx) => {
-      dummy.position.set(p.x, 4.4, p.z);
+      dummy.position.set(p.x, 4.2, p.z);
       dummy.updateMatrix();
       lamps.setMatrixAt(idx, dummy.matrix);
     });
@@ -593,7 +747,7 @@ function buildParkingOrBusZone(feature, kind, group, pickableMeshes, featureCent
   const lotGeo = createPolygonGeometry(ring, 0);
   const lotMat = new THREE.MeshStandardMaterial({
     map: parkingTex,
-    color: '#6b7280',
+    color: '#888e99',
     roughness: 0.9,
   });
   const lotMesh = new THREE.Mesh(lotGeo, lotMat);
@@ -607,7 +761,6 @@ function buildParkingOrBusZone(feature, kind, group, pickableMeshes, featureCent
   const sinA = Math.sin(bounds.angle);
 
   if (kind === 'bus') {
-    // Shuttle buses & covered boarding bays
     const busPts = [];
     for (let u = -bounds.length * 0.36; u <= bounds.length * 0.36; u += 20) {
       for (let v = -bounds.width * 0.3; v <= bounds.width * 0.3; v += 24) {
@@ -617,20 +770,13 @@ function buildParkingOrBusZone(feature, kind, group, pickableMeshes, featureCent
       }
     }
     const busGeo = new THREE.BoxGeometry(11.5, 3.2, 2.7);
-    const busMat = new THREE.MeshStandardMaterial({
-      color: themeConfig.edition === 'beach-please' ? '#18181b' : '#eef4ff',
-      roughness: 0.4,
-      metalness: 0.3,
-    });
+    const busMat = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.25 });
     const buses = new THREE.InstancedMesh(busGeo, busMat, Math.min(28, busPts.length));
     buses.castShadow = true;
     buses.userData.featureId = fid;
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const palette =
-      themeConfig.edition === 'beach-please'
-        ? ['#00cc33', '#222228', '#e24cf8', '#f5f5f5']
-        : ['#ffa0d1', '#c1a5fc', '#bce7ff', '#f8fafc'];
+    const palette = ['#e5e7eb', '#262930', '#cbd5e1', '#3b4252'];
     for (let i = 0; i < Math.min(28, busPts.length); i++) {
       dummy.position.set(busPts[i].x, 1.8, busPts[i].z);
       dummy.rotation.set(0, bounds.rotationY, 0);
@@ -644,45 +790,38 @@ function buildParkingOrBusZone(feature, kind, group, pickableMeshes, featureCent
     pickableMeshes.push(buses);
     group.add(buses);
 
-    // Illuminated bus stop shelter canopy
     const shelter = new THREE.Mesh(
-      new THREE.BoxGeometry(28, 0.4, 7),
-      new THREE.MeshStandardMaterial({
-        color: '#1e293b',
-        emissive: themeConfig.edition === 'beach-please' ? '#00FF00' : '#bce7ff',
-        emissiveIntensity: 0.5,
-      })
+      new THREE.BoxGeometry(28, 0.38, 7),
+      new THREE.MeshStandardMaterial({ color: '#272b33', roughness: 0.5, metalness: 0.35 })
     );
-    nightMaterials.push({ mat: shelter.material, baseIntensity: 0.9 });
-    shelter.position.set(bounds.cx, 4.4, bounds.cz);
+    shelter.position.set(bounds.cx, 4.3, bounds.cz);
     shelter.rotation.y = bounds.rotationY;
     shelter.userData.featureId = fid;
     pickableMeshes.push(shelter);
     group.add(shelter);
   } else {
-    // Parking 1 & 2 instanced stylized parked cars
     const carPts = [];
     for (let u = -bounds.length * 0.44; u <= bounds.length * 0.44; u += 10.5) {
       for (let v = -bounds.width * 0.44; v <= bounds.width * 0.44; v += 14.0) {
-        if (Math.abs(u % 42) < 6) continue; // aisle
+        if (Math.abs(u % 42) < 6) continue;
         const wx = bounds.obbCenterX + u * cosA - v * sinA;
         const wz = bounds.obbCenterZ + u * sinA + v * cosA;
-        if (pointInPolygonXZ(wx, wz, ring) && ((Math.abs(Math.round(u + v)) % 5) !== 0)) {
+        if (pointInPolygonXZ(wx, wz, ring) && Math.abs(Math.round(u + v)) % 5 !== 0) {
           carPts.push({ x: wx, z: wz });
         }
       }
     }
     const maxCars = Math.min(260, carPts.length);
     if (maxCars > 0) {
-      const carGeo = new THREE.BoxGeometry(4.3, 1.45, 2.0);
-      const carMat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.45 });
+      const carGeo = new THREE.BoxGeometry(4.3, 1.42, 2.0);
+      const carMat = new THREE.MeshStandardMaterial({ roughness: 0.46, metalness: 0.4 });
       const cars = new THREE.InstancedMesh(carGeo, carMat, maxCars);
       cars.userData.featureId = fid;
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
-      const palette = ['#e2e8f0', '#94a3b8', '#334155', '#1e293b', '#dc2626', '#2563eb', '#f59e0b', '#cbd5e1'];
+      const palette = ['#e2e8f0', '#94a3b8', '#475569', '#1e293b', '#991b1b', '#1e40af', '#cbd5e1'];
       for (let i = 0; i < maxCars; i++) {
-        dummy.position.set(carPts[i].x, 0.92, carPts[i].z);
+        dummy.position.set(carPts[i].x, 0.9, carPts[i].z);
         dummy.rotation.set(0, bounds.rotationY + Math.PI / 2, 0);
         dummy.updateMatrix();
         cars.setMatrixAt(i, dummy.matrix);
@@ -700,139 +839,444 @@ function buildParkingOrBusZone(feature, kind, group, pickableMeshes, featureCent
 }
 
 /**
- * Build complete coastal terrain, all 159 GeoJSON surfaces, Black Sea, Epava Evanghelia,
- * roads, railway, Heliport, Camping, Parking 1 & 2, and Bus Stop.
+ * Decode & batch all 3,255 Costinesti surroundings features (Black Sea coastline,
+ * Lacul Costinesti, local beach sand, roads, and neighboring Costinesti architecture),
+ * plus extract the real Epava Evanghelia polygon at (549.3, 456.7).
+ */
+function buildSurroundings(pc, group, isBP, nightMaterials) {
+  if (!pc || !pc.n || !pc.ob || !pc.xy) {
+    return { epavaPts: null, seaCoastPts: [], seaMat: null, seaTex: null };
+  }
+
+  const q = pc.q || 5;
+  const ob = decodeBase64Int16(pc.ob);
+  const xy = decodeBase64Int16(pc.xy);
+
+  // Official vertex adjustments from NIBIRU bundle
+  const patchVertex = (ox0, oy0, ox1, oy1) => {
+    const sx0 = Math.round(ox0 * q);
+    const sy0 = Math.round(oy0 * q);
+    const sx1 = Math.round(ox1 * q);
+    const sy1 = Math.round(oy1 * q);
+    for (let i = 0; i + 1 < xy.length; i += 2) {
+      if (xy[i] === sx0 && xy[i + 1] === sy0) {
+        xy[i] = sx1;
+        xy[i + 1] = sy1;
+      }
+    }
+  };
+  patchVertex(-324.8, 124.2, -278.6, 227.3);
+  patchVertex(-528, -286.6, -457.8, -319);
+
+  const flatPos = [];
+  const flatCol = [];
+  const waterPos = [];
+  const waterUv = [];
+  const bldWallPos = [];
+  const bldWallNrm = [];
+  const bldWallCol = [];
+  const bldRoofPos = [];
+  const bldRoofCol = [];
+
+  const pushTri = (posArr, nrmArr, colArr, p0, p1, p2, nx, ny, nz, col) => {
+    posArr.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
+    if (nrmArr) nrmArr.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    if (colArr) colArr.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b);
+  };
+
+  const sandCol = new THREE.Color('#dfc99b');
+  const earthColA = new THREE.Color(isBP ? '#293a2b' : '#354f37');
+  const earthColB = new THREE.Color(isBP ? '#243326' : '#2f4631');
+  const roadEdgeCol = new THREE.Color('#2a2e35');
+  const roadCol = new THREE.Color('#393e47');
+  const pathCol = new THREE.Color('#9e988c');
+
+  const wallPalette = ['#dcd7ce', '#d2cdc3', '#e2ddd4', '#cac5bc'].map((h) => new THREE.Color(h));
+  const roofPalette = ['#6e7684', '#7e766e', '#5d6675', '#876b5e'].map((h) => new THREE.Color(h));
+
+  let epavaPts = null;
+  let seaCoastPts = [];
+  let cursor = 0;
+
+  for (let i = 0; i < pc.n; i++) {
+    const packed = ob[i * 3];
+    const kind = packed >> 6;
+    const palIdx = packed & 63;
+    const elev = ob[i * 3 + 1] / q;
+    const cnt = ob[i * 3 + 2];
+
+    const pts = new Array(cnt);
+    let cx = 0;
+    let cz = 0;
+    for (let k = 0; k < cnt; k++) {
+      const idx = (cursor + k) * 2;
+      const x = xy[idx] / q;
+      const z = -xy[idx + 1] / q; // OMNIS oy -> Three.js -z
+      pts[k] = { x, z };
+      cx += x;
+      cz += z;
+    }
+    cursor += cnt;
+    if (cnt < 2) continue;
+    cx /= cnt;
+    cz /= cnt;
+
+    if (kind === 3) continue;
+
+    // Real Epava Evanghelia polygon (OMNIS cx ≈ 549, cy ≈ -457 => Three.js cx ≈ 549, cz ≈ 457)
+    if (kind === 1 && cnt >= 8 && Math.hypot(cx - 549, cz - 457) < 35) {
+      epavaPts = pts;
+      continue;
+    }
+
+    if (kind === 0 && (palIdx === 0 || palIdx === 10)) {
+      // Water polygon (index 0 = Black Sea, col 10 = Lacul Costinesti)
+      if (i === 0) {
+        seaCoastPts = pts.filter((p) => p.z > -720 && p.z < 750 && p.x < 920);
+      }
+      const vec2 = pts.map((p) => new THREE.Vector2(p.x, p.z));
+      const tris = THREE.ShapeUtils.triangulateShape(vec2, []);
+      for (const [a, b, c] of tris) {
+        const pa = pts[a];
+        const pb = pts[b];
+        const pc2 = pts[c];
+        // Enforce +Y upward winding in XZ
+        const crossY = (pb.z - pa.z) * (pc2.x - pa.x) - (pb.x - pa.x) * (pc2.z - pa.z);
+        const [p1, p2] = crossY >= 0 ? [pb, pc2] : [pc2, pb];
+        waterPos.push(pa.x, 0.0, pa.z, p1.x, 0.0, p1.z, p2.x, 0.0, p2.z);
+        waterUv.push(pa.x / 220, pa.z / 220, p1.x / 220, p1.z / 220, p2.x / 220, p2.z / 220);
+      }
+      continue;
+    }
+
+    if (kind === 2 || kind === 4) {
+      // Context road strip / path strip
+      const halfW = Math.max(0.6, elev * 0.5);
+      const y = kind === 4 ? -0.025 : -0.01;
+      const col = kind === 4 ? roadEdgeCol : elev <= 2.6 ? pathCol : roadCol;
+
+      const offX = new Float32Array(cnt);
+      const offZ = new Float32Array(cnt);
+      for (let k = 0; k < cnt; k++) {
+        let tx0 = 0;
+        let tz0 = 0;
+        let tx1 = 0;
+        let tz1 = 0;
+        if (k > 0) {
+          tx0 = pts[k].x - pts[k - 1].x;
+          tz0 = pts[k].z - pts[k - 1].z;
+          const l0 = Math.hypot(tx0, tz0) || 1;
+          tx0 /= l0;
+          tz0 /= l0;
+        }
+        if (k < cnt - 1) {
+          tx1 = pts[k + 1].x - pts[k].x;
+          tz1 = pts[k + 1].z - pts[k].z;
+          const l1 = Math.hypot(tx1, tz1) || 1;
+          tx1 /= l1;
+          tz1 /= l1;
+        }
+        let tx = tx0 + tx1;
+        let tz = tz0 + tz1;
+        const len = Math.hypot(tx, tz);
+        if (len < 1e-5) {
+          tx = tx0 || tx1;
+          tz = tz0 || tz1;
+        } else {
+          tx /= len;
+          tz /= len;
+        }
+        const px = -tz;
+        const pz = tx;
+        const seg = k < cnt - 1 ? [-tz1, tx1] : [-tz0, tx0];
+        const miter = Math.max(0.35, Math.abs(px * seg[0] + pz * seg[1]));
+        offX[k] = (px / miter) * halfW;
+        offZ[k] = (pz / miter) * halfW;
+      }
+
+      for (let k = 0; k < cnt - 1; k++) {
+        const aL = [pts[k].x + offX[k], y, pts[k].z + offZ[k]];
+        const aR = [pts[k].x - offX[k], y, pts[k].z - offZ[k]];
+        const bL = [pts[k + 1].x + offX[k + 1], y, pts[k + 1].z + offZ[k + 1]];
+        const bR = [pts[k + 1].x - offX[k + 1], y, pts[k + 1].z - offZ[k + 1]];
+        pushTri(flatPos, null, flatCol, aL, aR, bR, 0, 1, 0, col);
+        pushTri(flatPos, null, flatCol, aL, bR, bL, 0, 1, 0, col);
+      }
+      continue;
+    }
+
+    if (kind === 0) {
+      // Non-water land / beach polygon
+      const isSand = palIdx === 1;
+      const y = isSand ? -0.035 : -0.075;
+      const col = isSand ? sandCol : palIdx % 2 === 0 ? earthColA : earthColB;
+      const vec2 = pts.map((p) => new THREE.Vector2(p.x, p.z));
+      const tris = THREE.ShapeUtils.triangulateShape(vec2, []);
+      for (const [a, b, c] of tris) {
+        pushTri(
+          flatPos,
+          null,
+          flatCol,
+          [pts[a].x, y, pts[a].z],
+          [pts[b].x, y, pts[b].z],
+          [pts[c].x, y, pts[c].z],
+          0,
+          1,
+          0,
+          col
+        );
+      }
+      continue;
+    }
+
+    if (kind === 1) {
+      // Skip legacy OSM footprints sitting directly inside the newly built 21ha resort site
+      if (cx > -325 && cx < 235 && cz > -225 && cz < 210) continue;
+
+      const topY = -0.15 + Math.max(3.5, elev);
+      const wallCol = wallPalette[palIdx % wallPalette.length];
+      const roofCol = roofPalette[(palIdx + i) % roofPalette.length];
+
+      // Compute signed area in XZ so wall normals always point outward
+      let signedArea = 0;
+      for (let k = 0; k < cnt; k++) {
+        const p = pts[k];
+        const q2 = pts[(k + 1) % cnt];
+        signedArea += p.x * q2.z - q2.x * p.z;
+      }
+      const normSign = signedArea >= 0 ? -1 : 1;
+
+      for (let k = 0; k < cnt; k++) {
+        const p = pts[k];
+        const q2 = pts[(k + 1) % cnt];
+        const dx = q2.x - p.x;
+        const dz = q2.z - p.z;
+        const l = Math.hypot(dx, dz) || 1;
+        const nx = (normSign * dz) / l;
+        const nz = (-normSign * dx) / l;
+
+        pushTri(bldWallPos, bldWallNrm, bldWallCol, [p.x, -0.15, p.z], [q2.x, -0.15, q2.z], [q2.x, topY, q2.z], nx, 0, nz, wallCol);
+        pushTri(bldWallPos, bldWallNrm, bldWallCol, [p.x, -0.15, p.z], [q2.x, topY, q2.z], [p.x, topY, p.z], nx, 0, nz, wallCol);
+      }
+
+      const vec2 = pts.map((p) => new THREE.Vector2(p.x, p.z));
+      const tris = THREE.ShapeUtils.triangulateShape(vec2, []);
+      for (const [a, b, c] of tris) {
+        const pa = pts[a];
+        const pb = pts[b];
+        const pc2 = pts[c];
+        const crossY = (pb.z - pa.z) * (pc2.x - pa.x) - (pb.x - pa.x) * (pc2.z - pa.z);
+        const [p1, p2] = crossY >= 0 ? [pb, pc2] : [pc2, pb];
+        pushTri(
+          bldRoofPos,
+          null,
+          bldRoofCol,
+          [pa.x, topY, pa.z],
+          [p1.x, topY, p1.z],
+          [p2.x, topY, p2.z],
+          0,
+          1,
+          0,
+          roofCol
+        );
+      }
+    }
+  }
+
+  // Batched context surfaces (roads, beach, meadows)
+  if (flatPos.length) {
+    const flatGeo = new THREE.BufferGeometry();
+    flatGeo.setAttribute('position', new THREE.Float32BufferAttribute(flatPos, 3));
+    flatGeo.setAttribute('color', new THREE.Float32BufferAttribute(flatCol, 3));
+    flatGeo.computeVertexNormals();
+    const flatMesh = new THREE.Mesh(
+      flatGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.94,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 4,
+      })
+    );
+    flatMesh.receiveShadow = true;
+    group.add(flatMesh);
+  }
+
+  // Batched Costinesti context buildings (walls + roofs)
+  if (bldWallPos.length) {
+    const wGeo = new THREE.BufferGeometry();
+    wGeo.setAttribute('position', new THREE.Float32BufferAttribute(bldWallPos, 3));
+    wGeo.setAttribute('normal', new THREE.Float32BufferAttribute(bldWallNrm, 3));
+    wGeo.setAttribute('color', new THREE.Float32BufferAttribute(bldWallCol, 3));
+    const wMesh = new THREE.Mesh(
+      wGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.86,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      })
+    );
+    wMesh.receiveShadow = true;
+    group.add(wMesh);
+  }
+
+  if (bldRoofPos.length) {
+    const rGeo = new THREE.BufferGeometry();
+    rGeo.setAttribute('position', new THREE.Float32BufferAttribute(bldRoofPos, 3));
+    rGeo.setAttribute('color', new THREE.Float32BufferAttribute(bldRoofCol, 3));
+    rGeo.computeVertexNormals();
+    const rMesh = new THREE.Mesh(
+      rGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.88,
+        metalness: 0.04,
+      })
+    );
+    rMesh.receiveShadow = true;
+    group.add(rMesh);
+  }
+
+  // Real Black Sea & Lacul Costinesti water geometry
+  const seaTex = makeSeaTexture(isBP);
+  const seaMat = new THREE.MeshStandardMaterial({
+    map: seaTex,
+    color: isBP ? '#135478' : '#18638c',
+    roughness: 0.16,
+    metalness: 0.36,
+    emissive: '#072235',
+    emissiveIntensity: 0.18,
+    side: THREE.DoubleSide,
+  });
+  nightMaterials.push({ mat: seaMat, baseIntensity: 0.45 });
+
+  if (waterPos.length) {
+    const wGeo = new THREE.BufferGeometry();
+    wGeo.setAttribute('position', new THREE.Float32BufferAttribute(waterPos, 3));
+    wGeo.setAttribute('uv', new THREE.Float32BufferAttribute(waterUv, 2));
+    wGeo.computeVertexNormals();
+    const waterMesh = new THREE.Mesh(wGeo, seaMat);
+    waterMesh.position.y = 0.02;
+    waterMesh.receiveShadow = true;
+    group.add(waterMesh);
+  }
+
+  return { epavaPts, seaCoastPts, seaMat, seaTex };
+}
+
+/**
+ * Build complete coastal terrain: official 3,255-object Costinesti surroundings,
+ * real Black Sea shoreline, 159 textured GeoJSON surfaces, real Epava Evanghelia,
+ * Railway & Station, Heliport, Camping, Parking 1 & 2, and Bus Stop.
  *
  * @param {object} geojson
  * @param {object} [themeConfig={}]
+ * @param {object} [surroundings=null]
  */
-export function buildTerrain(geojson, themeConfig = {}) {
+export function buildTerrain(geojson, themeConfig = {}, surroundings = null) {
   const group = new THREE.Group();
   group.name = 'TerrainGroup';
 
   const pickableMeshes = [];
   const featureCenters = {};
   const nightMaterials = [];
-  const pal = themeConfig.palette || {};
   const isBP = themeConfig.edition === 'beach-please';
 
-  // 1. Base coastal land apron (west of shoreline, extends far N/S/W)
-  const landShape = new THREE.Shape();
-  const zNorth = -1400;
-  const zSouth = 1200;
-  const xWest = -1450;
-  // Shape uses (x, -z) before rotateX(-PI/2)
-  landShape.moveTo(xWest, -zNorth);
-  landShape.lineTo(shorelineX(zNorth) + 18, -zNorth);
-  landShape.lineTo(shorelineX(zSouth) + 18, -zSouth);
-  landShape.lineTo(xWest, -zSouth);
-  landShape.closePath();
-
-  const landGeo = new THREE.ShapeGeometry(landShape);
-  landGeo.rotateX(-Math.PI / 2);
-  const landMat = new THREE.MeshStandardMaterial({
-    color: pal.terrainBase || (isBP ? '#1d241c' : '#2a3d2b'),
-    roughness: 0.96,
-    metalness: 0.02,
-  });
-  const landMesh = new THREE.Mesh(landGeo, landMat);
-  landMesh.position.y = -0.05;
-  landMesh.receiveShadow = true;
-  group.add(landMesh);
-
-  // 2. Extended coastal sandy beach strip hugging the diagonal Black Sea shoreline
-  const beachShape = new THREE.Shape();
-  const beachW = 54;
-  beachShape.moveTo(shorelineX(zNorth) - beachW, -zNorth);
-  beachShape.lineTo(shorelineX(zNorth) + 22, -zNorth);
-  beachShape.lineTo(shorelineX(zSouth) + 22, -zSouth);
-  beachShape.lineTo(shorelineX(zSouth) - beachW, -zSouth);
-  beachShape.closePath();
-  const beachGeo = new THREE.ShapeGeometry(beachShape);
-  beachGeo.rotateX(-Math.PI / 2);
-  const beachMesh = new THREE.Mesh(
-    beachGeo,
+  // 1. Base coastal earth plane beneath all context polygons
+  const basePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(7800, 7800),
     new THREE.MeshStandardMaterial({
-      color: pal.sand || '#dfc28a',
-      roughness: 0.92,
-      metalness: 0.02,
+      color: isBP ? '#233125' : '#2f4531',
+      roughness: 0.98,
+      metalness: 0.0,
     })
   );
-  beachMesh.position.y = 0.03;
-  beachMesh.receiveShadow = true;
-  group.add(beachMesh);
+  basePlane.rotation.x = -Math.PI / 2;
+  basePlane.position.y = -0.18;
+  basePlane.receiveShadow = true;
+  group.add(basePlane);
 
-  // 3. Marea Neagra (Black Sea) — animated shimmering coastal ocean mesh + surf foam strip
-  const seaTex = makeSeaTexture(isBP);
-  const seaW = 1750;
-  const seaL = 2700;
-  const seaGeo = new THREE.PlaneGeometry(seaW, seaL, 44, 56);
-  seaGeo.rotateX(-Math.PI / 2);
+  // 2. Official 3,255-object Costinesti surroundings + Black Sea + real coastline
+  const surResult = buildSurroundings(surroundings, group, isBP, nightMaterials);
 
-  // Align sea plane with the diagonal Costinesti coastline angle
-  const coastAngle = Math.atan2(-0.42, 1); // dx/dz = -0.42
-  const seaMat = new THREE.MeshStandardMaterial({
-    map: seaTex,
-    color: pal.sea || (isBP ? '#0a334e' : '#0f5e8a'),
-    roughness: 0.18,
-    metalness: 0.55,
-    emissive: isBP ? '#061d2e' : '#09243d',
-    emissiveIntensity: 0.35,
-  });
-  nightMaterials.push({ mat: seaMat, baseIntensity: 0.72 });
+  // Subtle shoreline surf line + coastal sand shoulder along the real Black Sea coastline
+  let surfLineMat = null;
+  if (surResult.seaCoastPts.length >= 2) {
+    const pts3 = surResult.seaCoastPts.map((p) => new THREE.Vector3(p.x, 0.07, p.z));
+    const curve = new THREE.CatmullRomCurve3(pts3);
+    surfLineMat = new THREE.MeshBasicMaterial({
+      color: '#e8f6ff',
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    });
+    const surfRibbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 140, 1.8, 5, false), surfLineMat);
+    surfRibbon.scale.set(1, 0.12, 1);
+    group.add(surfRibbon);
 
-  const seaMesh = new THREE.Mesh(seaGeo, seaMat);
-  // Center of coastline at z=-100 is x = shorelineX(-100) ≈ 337; shift sea east by seaW/2
-  const coastMidZ = -100;
-  const coastMidX = shorelineX(coastMidZ);
-  const cosC = Math.cos(-coastAngle);
-  const sinC = Math.sin(-coastAngle);
-  seaMesh.rotation.y = coastAngle;
-  seaMesh.position.set(
-    coastMidX + cosC * (seaW * 0.5 - 6),
-    -0.02,
-    coastMidZ + sinC * (seaW * 0.5 - 6)
-  );
-  seaMesh.receiveShadow = true;
-  group.add(seaMesh);
-
-  const seaPosAttr = seaGeo.attributes.position;
-  const seaBaseY = new Float32Array(seaPosAttr.count);
-  for (let i = 0; i < seaPosAttr.count; i++) {
-    seaBaseY[i] = seaPosAttr.getY(i);
+    // Continuous sandy shoreline strip hugging landward (-X) behind surf ribbon
+    const sandSamples = curve.getPoints(100);
+    const sandPos = [];
+    for (let i = 0; i < sandSamples.length - 1; i++) {
+      const a = sandSamples[i];
+      const b = sandSamples[i + 1];
+      const tx = b.x - a.x;
+      const tz = b.z - a.z;
+      const len = Math.hypot(tx, tz) || 1;
+      let nx = -tz / len;
+      let nz = tx / len;
+      if (nx > 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      const inA = [a.x + nx * 13, -0.025, a.z + nz * 13];
+      const outA = [a.x - nx * 2, -0.025, a.z - nz * 2];
+      const inB = [b.x + nx * 13, -0.025, b.z + nz * 13];
+      const outB = [b.x - nx * 2, -0.025, b.z - nz * 2];
+      sandPos.push(inA[0], inA[1], inA[2], outA[0], outA[1], outA[2], outB[0], outB[1], outB[2]);
+      sandPos.push(inA[0], inA[1], inA[2], outB[0], outB[1], outB[2], inB[0], inB[1], inB[2]);
+    }
+    if (sandPos.length) {
+      const sandGeo = new THREE.BufferGeometry();
+      sandGeo.setAttribute('position', new THREE.Float32BufferAttribute(sandPos, 3));
+      sandGeo.computeVertexNormals();
+      const sandMesh = new THREE.Mesh(
+        sandGeo,
+        new THREE.MeshStandardMaterial({
+          color: '#d8c394',
+          roughness: 0.94,
+          metalness: 0.0,
+          side: THREE.DoubleSide,
+        })
+      );
+      sandMesh.receiveShadow = true;
+      group.add(sandMesh);
+    }
   }
 
-  // Animated white surf foam ribbon right along the water's edge
-  const foamGeo = new THREE.PlaneGeometry(16, seaL, 2, 24);
-  foamGeo.rotateX(-Math.PI / 2);
-  const foamMat = new THREE.MeshBasicMaterial({
-    color: '#eef9ff',
-    transparent: true,
-    opacity: 0.52,
-    depthWrite: false,
-  });
-  const surfFoam = new THREE.Mesh(foamGeo, foamMat);
-  surfFoam.rotation.y = coastAngle;
-  surfFoam.position.set(coastMidX + 4, 0.06, coastMidZ);
-  group.add(surfFoam);
-
-  // 4. All 159 official GeoJSON surfaces with clean non-z-fighting vertical stacking
+  // 3. All 159 official GeoJSON surfaces with real procedural textures & edge alignment
+  const surfTextures = makeSurfaceTextures(isBP);
   const surfaceConfig = {
-    'iarbă': { y: 0.06, color: pal.grass || (isBP ? '#264428' : '#35663b'), roughness: 0.95 },
-    'nisip': { y: 0.095, color: pal.sand || '#e2c58d', roughness: 0.92 },
-    'beton': { y: 0.135, color: pal.concrete || (isBP ? '#3a3d45' : '#6c727f'), roughness: 0.88 },
-    'piațetă': { y: 0.18, color: pal.plaza || (isBP ? '#444650' : '#858a99'), roughness: 0.84 },
-    'alee': { y: 0.225, color: pal.walkway || (isBP ? '#4f525d' : '#a09ea8'), roughness: 0.85 },
-    'terasă': { y: 0.27, color: pal.terrace || (isBP ? '#5c4b3c' : '#9c7d60'), roughness: 0.82 },
-    'sine': { y: 0.24, color: '#4c4945', roughness: 0.96 },
+    'iarbă': { y: 0.06, tex: surfTextures.grass, scale: 8, orient: false, roughness: 0.94 },
+    'nisip': { y: 0.095, tex: surfTextures.nisip, scale: 7, orient: false, roughness: 0.92 },
+    'beton': { y: 0.13, tex: surfTextures.beton, scale: 9, orient: false, roughness: 0.88 },
+    'piațetă': { y: 0.175, tex: surfTextures.piateta, scale: 11, orient: true, roughness: 0.82 },
+    'alee': { y: 0.215, tex: surfTextures.alee, scale: 9.5, orient: true, roughness: 0.82 },
+    'terasă': { y: 0.255, tex: surfTextures.terasa, scale: 5.5, orient: true, roughness: 0.78 },
+    'sine': { y: 0.23, tex: surfTextures.sine, scale: 7, orient: false, roughness: 0.95 },
   };
 
   const surfaceMaterials = {};
   for (const [k, cfg] of Object.entries(surfaceConfig)) {
     surfaceMaterials[k] = new THREE.MeshStandardMaterial({
-      color: cfg.color,
+      map: cfg.tex,
       roughness: cfg.roughness,
-      metalness: 0.04,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
@@ -849,8 +1293,29 @@ export function buildTerrain(geojson, themeConfig = {}) {
 
     for (const poly of rings) {
       const geom = createPolygonGeometry(poly[0], 0, poly.slice(1));
+      // Project world-space UVs (optionally aligned to longest edge for pavers/decking)
+      const pos = geom.attributes.position;
+      const uv = geom.attributes.uv;
+      if (pos && uv) {
+        let cosA = 1;
+        let sinA = 0;
+        if (cfg.orient) {
+          const b = polygonBoundsXZ(poly[0]);
+          cosA = Math.cos(-b.angle);
+          sinA = Math.sin(-b.angle);
+        }
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const pz = pos.getZ(i);
+          const u = (px * cosA - pz * sinA) / cfg.scale;
+          const v = (px * sinA + pz * cosA) / cfg.scale;
+          uv.setXY(i, u, v);
+        }
+        uv.needsUpdate = true;
+      }
+
       const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.y = cfg.y + (surfIdx % 9) * 0.0022;
+      mesh.position.y = cfg.y + (surfIdx % 9) * 0.002;
       mesh.receiveShadow = true;
       group.add(mesh);
     }
@@ -861,87 +1326,11 @@ export function buildTerrain(geojson, themeConfig = {}) {
     surfIdx += 1;
   }
 
-  // 5. Authentic regional roads: Str. Emil Costinescu (East seafront), Str. Henri Coanda (South), DN 39 (West)
-  const roadTex = makeRoadTexture('#f5f5f0', isBP ? '#1e2026' : '#2d323d');
-
-  // 5a. Str. Emil Costinescu (runs parallel to coastline along east promenade, x ≈ shorelineX(z) - 34)
-  const promLen = 1750;
-  const promTex = roadTex.clone();
-  promTex.needsUpdate = true;
-  promTex.repeat.set(1, 55);
-  const promGeo = new THREE.PlaneGeometry(11.5, promLen);
-  promGeo.rotateX(-Math.PI / 2);
-  const promRoad = new THREE.Mesh(
-    promGeo,
-    new THREE.MeshStandardMaterial({ map: promTex, roughness: 0.86 })
-  );
-  promRoad.rotation.y = coastAngle;
-  promRoad.position.set(shorelineX(-100) - 38, 0.17, -100);
-  promRoad.receiveShadow = true;
-  group.add(promRoad);
-
-  // Streetlights along Str. Emil Costinescu
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.7, roughness: 0.35 });
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: '#fff6d6',
-    emissive: isBP ? '#00FF00' : '#ffa0d1',
-    emissiveIntensity: 1.4,
-  });
-  nightMaterials.push({ mat: bulbMat, baseIntensity: 1.7 });
-
-  const lampCount = 34;
-  const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.18, 7.5, 6), poleMat, lampCount);
-  const bulbInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 8, 6), bulbMat, lampCount);
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < lampCount; i++) {
-    const z = -620 + i * 32;
-    const x = shorelineX(z) - 31;
-    dummy.position.set(x, 3.75, z);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    poleInst.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(x, 7.7, z);
-    dummy.updateMatrix();
-    bulbInst.setMatrixAt(i, dummy.matrix);
-  }
-  poleInst.instanceMatrix.needsUpdate = true;
-  bulbInst.instanceMatrix.needsUpdate = true;
-  group.add(poleInst, bulbInst);
-
-  // 5b. Str. Henri Coanda (southern resort approach road leading past Poarta Acces 2)
-  const southTex = roadTex.clone();
-  southTex.needsUpdate = true;
-  southTex.repeat.set(1, 32);
-  const southRoad = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 920),
-    new THREE.MeshStandardMaterial({ map: southTex, roughness: 0.86 })
-  );
-  southRoad.rotation.x = -Math.PI / 2;
-  southRoad.rotation.z = Math.PI / 2 - 0.16;
-  southRoad.position.set(-140, 0.16, 268);
-  southRoad.receiveShadow = true;
-  group.add(southRoad);
-
-  // 5c. DN 39 (Western National Highway west of the railway & parking lots)
-  const dnTex = roadTex.clone();
-  dnTex.needsUpdate = true;
-  dnTex.repeat.set(2, 70);
-  const dnGeo = new THREE.PlaneGeometry(18, 2200);
-  dnGeo.rotateX(-Math.PI / 2);
-  const dn39 = new THREE.Mesh(
-    dnGeo,
-    new THREE.MeshStandardMaterial({ map: dnTex, roughness: 0.85 })
-  );
-  dn39.rotation.y = coastAngle - 0.04;
-  dn39.position.set(-845, 0.15, -140);
-  dn39.receiveShadow = true;
-  group.add(dn39);
-
-  // 6. Epava Evanghelia (offshore SE) & Heliport (west of railway)
-  const wreckFoam = buildEpavaEvanghelia(group, pickableMeshes, featureCenters);
+  // 4. Real Epava Evanghelia (at OMNIS (549, -457) = Three.js (549, 457)) & Heliport
+  const wreckAnim = buildEpavaEvanghelia(surResult.epavaPts, group, pickableMeshes, featureCenters);
   const heliAnim = buildHeliport(group, pickableMeshes, featureCenters, nightMaterials, themeConfig);
 
-  // 7. Official Camping (nib-351), Bus Stop (nib-401), Parking 1 (nib-402), Parking 2 (nib-403)
+  // 5. Official Camping (nib-351), Bus Stop (nib-401), Parking 1 (nib-402), Parking 2 (nib-403)
   const parkingTex = makeParkingGridTexture();
   for (const f of geojson.features || []) {
     const id = f.properties?.id;
@@ -954,39 +1343,25 @@ export function buildTerrain(geojson, themeConfig = {}) {
     }
   }
 
-  /**
-   * Animate sea ripples, shoreline surf foam, shipwreck wake, and heliport beacons.
-   */
   function update(dt, elapsed) {
-    // Sea texture gentle drift + subtle vertex waves
-    seaTex.offset.x = (elapsed * 0.014) % 1;
-    seaTex.offset.y = (elapsed * 0.008) % 1;
-
-    for (let i = 0; i < seaPosAttr.count; i++) {
-      const vx = seaPosAttr.getX(i);
-      const vz = seaPosAttr.getZ(i);
-      const wave =
-        Math.sin(vx * 0.035 + elapsed * 1.45) * 0.32 +
-        Math.cos(vz * 0.025 - elapsed * 1.05) * 0.24;
-      seaPosAttr.setY(i, seaBaseY[i] + wave);
-    }
-    seaPosAttr.needsUpdate = true;
-
-    // Shoreline surf wash breath
-    surfFoam.position.x = coastMidX + 4 + Math.sin(elapsed * 1.6) * 2.8;
-    foamMat.opacity = 0.36 + 0.2 * (0.5 + 0.5 * Math.sin(elapsed * 1.6));
-
-    // Wreck foam pulse
-    if (wreckFoam) {
-      const s = 1 + 0.06 * Math.sin(elapsed * 1.9);
-      wreckFoam.scale.set(0.62 * s, 1.45 * s, 1);
+    if (surResult.seaTex) {
+      surResult.seaTex.offset.x = (elapsed * 0.012) % 1;
+      surResult.seaTex.offset.y = (elapsed * 0.007) % 1;
     }
 
-    // Heliport perimeter beacon blink & windsock flutter
+    if (surfLineMat) {
+      surfLineMat.opacity = 0.24 + 0.16 * (0.5 + 0.5 * Math.sin(elapsed * 1.5));
+    }
+
+    if (wreckAnim?.foamRing) {
+      const s = 1 + 0.05 * Math.sin(elapsed * 1.7);
+      wreckAnim.foamRing.scale.set(s, wreckAnim.foamScaleZ * s, 1);
+    }
+
     if (heliAnim) {
-      const blink = Math.sin(elapsed * 4.5) > 0 ? 2.2 : 0.35;
+      const blink = Math.sin(elapsed * 4.2) > 0 ? 1.8 : 0.3;
       heliAnim.beaconMat.emissiveIntensity = blink;
-      heliAnim.sock.rotation.y = Math.sin(elapsed * 3.1) * 0.22;
+      heliAnim.sock.rotation.y = Math.sin(elapsed * 2.8) * 0.22;
     }
   }
 
