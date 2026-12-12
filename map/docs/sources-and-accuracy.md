@@ -1,0 +1,119 @@
+# Sources and accuracy
+
+This page covers how accurate every position on the map is, where each one comes from, and what we found while checking. It was last checked on 2026-12-12.
+
+The full research reports are in [`research/`](research/):
+- [`geo-validation.md`](research/geo-validation.md): NIBIRU geometry vs OpenStreetMap and satellite imagery.
+- [`nibiru-2026.md`](research/nibiru-2026.md) and [`nibiru-2026-web-facts.md`](research/nibiru-2026-web-facts.md): the official map, a legend audit, and 2026 facts.
+- [`beach-please-2026.md`](research/beach-please-2026.md): the Beach, Please! 2026 layout, with cited sources and verdicts on older claims.
+
+## TL;DR
+
+| Layer | Source | Accuracy |
+|---|---|---|
+| NIBIRU buildings, paths, lawns, plazas (749 features) | NIBIRU's own map geometry, from the nibiru.net/en/map bundle. It is identical to the live site on 2026-12-12. | **About 3 m** in absolute position, with no rotation (under 0.6°) and no scale error. |
+| Places linked to a building | The building's footprint centroid | Same as above |
+| Places from OMNIS pins only (no building) | OMNIS lat/lng | About 15 m (we stored `err_m: 15`) |
+| NIBIRU facilities shown only on the official poster (ATMs, lockers, check-in, extra first-aid) | Poster legend, local fit to the nearest stands | 6 m inside the park (leave-one-out p90). Outside the park it is rough (`err_m: 40`). |
+| Surroundings (roads, rail, coast, town, parking, camping) | OpenStreetMap, snapshot 2026-12-12 | OSM quality, a few metres |
+| Beach, Please! 2026 structures (Main Stage, catwalk, gates, poster facilities) | The official BP 2026 poster, georeferenced onto NIBIRU geometry | **About 10 m** (leave-one-out RMS 9.5 m). Every point carries its own `err_m`. |
+| BP VIP platform | NIBIRU geometry `surf-126`, confirmed by the poster | The traced poster outline lands **2.4 m** from it |
+
+Every place in `map/data/built/*.json` has a `src`:
+- `nibiru-geojson`: NIBIRU's geometry.
+- `nibiru-entity`: an OMNIS pin.
+- `poster-fit`: read off a poster. These always carry `err_m`.
+
+The map's **Accuracy** layer draws that error as a ring around each place.
+
+## How we know the NIBIRU geometry is in the right place
+
+We compared it with OpenStreetMap, whose data was current to 2026-12-12T12:42Z:
+- **Railway:** the geometry's rail strip and the OSM main line differ by 0.59° over 1.6 km. The strip's centre sits 1.7 m from the OSM track.
+- **Footpaths:** OSM has the 2026 NIBIRU pedestrian network (21 ways). Without any adjustment, the median distance to the geometry's path polygons is 0 m. The best rigid fit improves things by only about 0.1 m, so there is no systematic offset to correct.
+- **Satellite imagery:** Esri imagery from 2025-04-16 shows the site under construction. The graded promenade arc, the loop road, the rail corridor and the container yard all line up within a few metres. Most 2026 buildings aren't in the image yet, so they can't be checked this way.
+
+**Verdict:** use the geometry as it is, with no shift.
+
+## Things the posters get wrong (and the map does not)
+
+- **The park does not touch the sea.** Its nearest point is **170 m** from the coastline, with Str. Emil Costinescu and a row of houses in between. Both posters squeeze that gap away.
+- **Parking.** NIBIRU's own geometry has hand-drawn parking and bus polygons (`nib-401/402/403`, noted "adaugat vizual v143", i.e. added by hand). They are **200–650 m** from the real NIBIRU car parks, which OSM maps (ways 1300278466 and 1300278467) and which match marked lots in the imagery. The map uses OSM's. The hand-drawn polygons are flagged `sketch` and not drawn.
+- **There is no heliport near the site.** Both posters draw one. The nearest helipads in OSM are at Tuzla airport, about 3 km away.
+- **DN39 is about 2.7 km west.** The posters draw it next to the car park.
+- **Orientation.** The real railway runs about 22–24° east of north.
+  - The **NIBIRU poster is rotated** so the railway runs straight down the page.
+  - The **Beach, Please! poster is roughly north-up**: its railway sits within a few degrees of the real one.
+  - Neither poster has a uniform scale. Never place either one with a single overall transform.
+
+## NIBIRU data fixes (legend audit)
+
+We matched all 127 entries in the official poster legend against our data:
+- 109 matched cleanly and 6 matched with issues.
+- 5 exist only as a building, 2 only as an entity, and 7 are not in the data at all.
+
+What `map/tools/build.py` corrects:
+- **Three fashion stands were linked one building off in OMNIS.** Secret Fashion Society now points to `nib-232`, and Signature by G (`secret-fashion-society-2`) to `nib-030`. `nib-231` is Flash Art, which has no entity.
+- **`beach-please-hub`** is named "Nibiru Arena" but its pin is **10 km** from the site, so it is dropped.
+- **Pin vs building.** `space-theater` and `the-bus` OMNIS pins sit 17–20 m from their buildings. The building is used.
+- **OMNIS agent twins.** Agent entities that duplicate a real stand are dropped, and so are `is_dummy` entries.
+- **Legend labels.** Places get the official legend label (letter or number) where the poster names them.
+
+What is still unknown or missing:
+- No water points are drawn on either poster.
+- The "I" and "W" letters on the NIBIRU poster have no legend entry.
+- The live NIBIRU site now shows the 2027 season. There is no newer geometry than ours (checked: same bundle and the same `harta-oficiala-2026-v2.webp`).
+
+## Beach, Please! 2026: what is sourced and what is inferred
+
+The press confirms (citations in [`research/beach-please-2026.md`](research/beach-please-2026.md)):
+- **Three stages:** Main Stage, The Essence Stage and NIBIRU Arena.
+- **Size and crowds:** the site is about 21 ha. The peak was 155,000 people on Saturday 11 July. The festival used **the same land in 2025**.
+
+The poster shows:
+- **The Main Stage**, a temporary build on the "planets" lawn by the railway, facing north-north-east, with a catwalk to a round B-stage.
+- **The VIP platform** beside it, with its own WC and 2 bars.
+- **Two entrances**, both with Fast Lane: the main one by the railway crossing, and the south-east one by Str. Henri Coandă.
+- **About 19 bars, 4 WC blocks and 3 medical points.**
+- **The Museum of Planets spheres and the Berăria complex** are drawn as lawn, so the BP edition hides them.
+
+Inferred (flagged `inferred: true`):
+- **The Essence Stage** at the NIBIRU Center Stage structure. Three stages, three stage structures on the poster, but no source says so outright.
+
+Not published, so **not drawn**:
+- Golden Circle dimensions. Only "in front of the main stage" is sourced. The map shows a *Main Stage audience field* (the open lawn in front of the stage) instead.
+- Delay towers, the FOH (front-of-house) position, and stage capacities.
+- The eMAG Genius gate's location.
+
+### How the poster is georeferenced
+
+1. **Matching points.** 15 landmarks appear clearly in both the poster and NIBIRU's geometry: the rail foot crossing, the hospital tent, the roller rink, WCs, the lawn roundabouts, the zipline tower, sports courts, the Center Stage, the Lidl store, and the Arena's stage and VIP boxes. They are listed in [`../data/src/bp-landmarks.json`](../data/src/bp-landmarks.json).
+2. **Fit.** A moving-least-squares affine (each poster point gets its own Gaussian-weighted fit, σ = 250 poster px) copes with the poster being stretched unevenly.
+3. **Error estimate.** Each landmark is predicted from the others (leave-one-out): **RMS 9.5 m**, from 0.5 m at the lawn roundabout to 18 m at the Center Stage. A point's `err_m` blends the nearby landmark errors and grows with distance from the nearest landmark.
+4. **Snapping.** A poster facility icon within its error radius (at least 12 m) of a matching NIBIRU facility building snaps to that building (`src: nibiru-geojson`, `seen_on: bp-poster`). Otherwise it is kept as a `poster-fit` point.
+5. **Independent check.** The VIP platform was traced from the poster but not used to build the fit. It lands 2.4 m from NIBIRU's own `surf-126` rectangle, so the map uses `surf-126`.
+6. **Pairs left out**, with reasons, are listed under `excluded` in the landmarks file. For example, the poster's big funfair wheel is not the Ferris wheel `nib-006`.
+
+## Claims from the earlier (Gemini) map that were removed
+
+None of these have a source:
+- the "104 m chevron" stage with 152 m wings;
+- "4 delay towers";
+- "2-story FOH", "8 trailers" and the "4.5 m moat";
+- per-stage capacities;
+- the "4,032 m²" Golden Circle;
+- "5 gates";
+- "6 fence sectors / 17 corridors";
+- the "0.77 m RMS calibration".
+
+These were wrong:
+- The "23 m turnstile plaza" is a permanent NIBIRU dome.
+- "Beach, Please! moved here starting in 2026": 2025 was on the same land.
+
+Gemini's "BP poster is north-up" was roughly right, contrary to what we first assumed.
+
+## Licences
+
+- **NIBIRU geometry and entities:** © NIBIRU / OMNIS, used as prototype data (`nibiru-data/README.md`).
+- **Surroundings:** © OpenStreetMap contributors, ODbL 1.0.
+- **Official posters** (`map/assets/`): © NIBIRU and Beach, Please!. Used only as local reference for the alignment check, never hotlinked.
