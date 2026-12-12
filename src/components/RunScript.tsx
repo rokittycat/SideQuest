@@ -14,35 +14,27 @@ interface Step {
 const SCRIPT: Step[] = [
   {
     at: 0,
-    actions: 'Crowd taps per batch: Center Stage 552, Cartofisserie 20, Treevi/Bao House 14, Ursus Beer Station 9. Demo fans: 2 taps a minute at Cartofisserie.',
-    impact: 'Bar queue 4 min, steady. Center Stage packed.',
-    decision: 'Promote KAF Free sample to Cartofisserie.',
+    actions: 'Stand turn. Crowd taps per batch: Cartofisserie 22, Center Stage 552, Ferris Wheel 18, Ursus Beer Station 9. Demo fans: 2 taps a minute at Cartofisserie.',
+    impact: 'Cartofisserie is 92% full. Bar queue 4 min.',
+    decision: 'Promote KAF Free sample.',
   },
   {
-    at: 1,
-    actions: 'Add 2 demo fan taps a minute at Treevi/Bao House.',
-    impact: 'Bar queue 4 min, steady.',
-    decision: 'Promote Enterprise Stand challenge to Treevi/Bao House.',
+    at: 10,
+    actions: 'Activation turn. Cartofisserie drops to 10 crowd taps; Ferris Wheel climbs from 18 to 37. Demo fans move there.',
+    impact: 'Ferris Wheel fills to 92%.',
+    decision: 'Switch to Enterprise: promote its Stand challenge.',
   },
   {
-    at: 2,
-    actions: 'Ursus Beer Station crowd taps start rising from 9.',
-    impact: 'Queue starts growing, about 2 min every minute.',
-    decision: 'Crowd quest Ursus Beer Station → Aryo Gaming, waiting for ops approval. No new campaign.',
+    at: 20,
+    actions: 'Bar turn. Ferris Wheel empties; Ursus Beer Station starts rising from 9 crowd taps. Demo fans move there.',
+    impact: 'Bar queue starts growing, about 2 min every minute.',
+    decision: 'Switch to Burgr Factory: promote its Merch drop. Crowd quest to Aryo Gaming, waiting for ops approval.',
   },
-  {
-    at: 5,
-    actions: 'Bar crowd taps 25. Add 2 demo fan taps a minute there.',
-    impact: 'Queue about 11 min and growing.',
-    decision: 'Promote Burgr Factory Merch drop to move people from the bar.',
-  },
-  { at: 10, actions: 'Bar crowd taps 49.', impact: 'Queue peaks at about 22 min.', decision: 'No new campaign.' },
-  { at: 18, actions: 'Demo fan taps stop: all 97 opted-in adults have tapped.', impact: 'Queue about 22 min.', decision: 'No new campaign.' },
-  { at: 25, actions: 'Bar crowd taps 50.', impact: 'Queue starts to ease.', decision: 'No new campaign.' },
-  { at: 30, actions: 'Bar crowd taps 41. Run ends.', impact: 'Queue about 18 min.', decision: 'None.' },
+  { at: 25, actions: 'Bar crowd taps about 34.', impact: 'Bar queue about 15 min.', decision: 'No new campaign.' },
+  { at: 30, actions: 'Bar crowd taps about 50. Run ends.', impact: 'Bar queue about 22 min.', decision: 'None.' },
 ]
 
-const ids = mocks.campaigns.filter((c) => RUN_CAMPAIGNS.includes(`${c.partner_name} ${c.type}`)).map((c) => c.campaign_id)
+const ids = mocks.campaigns.filter((c) => RUN_CAMPAIGNS.some((r) => r.name === `${c.partner_name} ${c.type}`)).map((c) => c.campaign_id)
 const nights = [...new Set(mocks.history.map((h) => h.day))].sort().map((day) => {
   const rows = mocks.history.filter((h) => h.day === day && ids.includes(h.campaign_id))
   const sum = (k: 'offered' | 'accepted' | 'completed') => rows.reduce((n, h) => n + h[k], 0)

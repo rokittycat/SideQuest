@@ -4,7 +4,7 @@
 //   propose(): the v1 rule picker. ./pick.ts chooses between it and ./v2 (URL ?engine=).
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
-import { SCENARIO, ENTITIES, walkMinutes, entityName } from '../lib/entities'
+import { SCENARIO, ENTITIES, entityId, walkMinutes, entityName } from '../lib/entities'
 
 export const AGENTS_PER_SIM_MIN = 60
 export const FLAG_FORECAST_MIN = 17
@@ -22,6 +22,16 @@ const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // min
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed) * amp
+
+// The run gives each entity category a turn to get crowded: a stand from minute 0, an activation
+// from 10, the bar from 20. Stages stay busy behind it all; they never send people.
+const CROWDED_STAND = entityId('cartofisserie-2')
+const CROWDED_RIDE = entityId('ferris-wheel')
+const CAMPAIGN_STANDS = new Set(['kaf', 'enterprise', 'burgr-factory'].map(entityId)) // kept quiet: room for visitors
+const BAR_RUSH_FROM = 20
+/** 0.92 full between two minutes (filling over 2), otherwise the calm level. */
+const turn = (t: number, from: number, to: number, calm: number) =>
+  t >= from && t < to ? calm + (0.92 - calm) * clamp(from === 0 ? 1 : (t - from) / 2, 0, 1) : calm
 
 /** A brand's simulated crowd at minute t of the night. */
 export const brandFill = (w: Wave, t: number) => clamp(w.base + w.amp * Math.sin((2 * Math.PI * t) / w.period_min + w.phase), 0, 1)
@@ -85,7 +95,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   }
 
   const moved = movedFromHotBar(d)
-  const base = hotBarBaseline(t)
+  const base = hotBarBaseline(t - (BAR_RUSH_FROM - 2)) // the script's rise starts at its own minute 2
   const hotWait = Math.max(3, base.wait - moved * 0.03)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
@@ -100,6 +110,15 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
       s.wait_min = hotWait
       s.forecast_wait_10 = hotForecast
       s.fill = clamp(hotWait / 22, 0.1, 1)
+    } else if (z.id === CROWDED_STAND) {
+      s.fill = turn(t, 0, 10, 0.4)
+      s.wait_min = 1
+    } else if (z.id === CROWDED_RIDE) {
+      s.fill = turn(t, 10, 20, 0.45)
+      s.wait_min = 1
+    } else if (CAMPAIGN_STANDS.has(z.id)) {
+      s.fill = 0.3
+      s.wait_min = 1
     } else if (z.id === QUIET) {
       s.fill = quietFill
       s.wait_min = 1 + quietFill * 3
@@ -107,7 +126,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
       s.wait_min = 6 + Math.min(3, afterHeadliner * 0.4) + wobble(t, i, 0.6)
       s.fill = clamp(s.wait_min / 22, 0.1, 1)
     } else if (z.wave) {
-      s.fill = brandFill(z.wave, t)
+      s.fill = Math.min(0.75, brandFill(z.wave, t)) // only a category's turn makes a stand crowded
       s.wait_min = 1
     } else if (z.idle_fill != null) {
       // Nothing on: a few people around, unaffected by the headliner ending elsewhere

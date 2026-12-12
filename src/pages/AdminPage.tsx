@@ -4,7 +4,7 @@ import RunScript from '../components/RunScript'
 import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
 import { RUN_MIN } from '../engine/engine'
-import { fanTaps, onlyRunCampaigns, resetFans } from '../engine/fans'
+import { fanTaps, onlyRunCampaigns, resetFans, turnOf } from '../engine/fans'
 import { SCENARIO, formatClock } from '../lib/entities'
 import { getPasscode, tryStoredPasscode } from '../lib/passcode'
 import { PasscodeGate } from './OpsPage'
@@ -46,6 +46,12 @@ function Simulation() {
     if (done && running) void setRunning(false)
   }, [done, running])
 
+  // switch over to the next category's campaign
+  const turn = turnOf(clock - SCENARIO.start_clock)
+  useEffect(() => {
+    if (running) void onlyRunCampaigns(turn)
+  }, [turn, running])
+
   // the simulation only ever runs after a press on START: opening this page stops it
   useEffect(() => {
     void setRunning(false)
@@ -65,7 +71,7 @@ function Simulation() {
       <Timelapse clock={clock} speed={speed} />
       <button
         onClick={async () => {
-          if (!running) await onlyRunCampaigns()
+          if (!running) await onlyRunCampaigns(turn)
           await setRunning(!running)
         }}
         disabled={done}
