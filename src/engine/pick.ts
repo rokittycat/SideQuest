@@ -1,17 +1,11 @@
-// Which quest picker the sim host runs: ?engine=v1 (old rules) or ?engine=v2 (planner, default).
-// Remembered for this tab, so it survives moving between screens.
+// Which quest picker the sim host runs: ?engine=v2 (planner), otherwise v1 (old rules).
+// Read once when the page loads.
 import type { LiveState } from '../lib/types'
 import { propose } from './engine'
 import { createV2State, proposeV2 } from './v2/adapter'
 
-function chosen(): 'v1' | 'v2' {
-  if (typeof window === 'undefined') return 'v2'
-  const asked = new URLSearchParams(window.location.search).get('engine')
-  if (asked === 'v1' || asked === 'v2') sessionStorage.setItem('engine', asked)
-  return sessionStorage.getItem('engine') === 'v1' ? 'v1' : 'v2'
-}
-
-export const ENGINE = chosen()
+const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('engine')
+export const ENGINE: 'v1' | 'v2' = asked === 'v2' ? 'v2' : 'v1'
 const v2 = createV2State()
 
 export function decide(d: LiveState, now: number): ReturnType<typeof proposeV2> {
