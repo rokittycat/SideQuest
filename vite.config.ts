@@ -5,4 +5,6 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Only this app's page: app/ and map/ have their own, with path aliases this config does not know.
+  optimizeDeps: { entries: ['index.html'] },
 })
