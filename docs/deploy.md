@@ -66,7 +66,7 @@ The script refuses to deploy without the two `VITE_` variables, so you cannot sh
 ## 4. After the first deploy
 
 1. Open `https://<your-domain>/ops`. You should see the **passcode screen**. If you go straight into the console, the build has no Supabase variables and is running on the mock.
-2. Enter the passcode you set with `set_ops_passcode`. The tab becomes the sim host and the clock starts at 23:38.
+2. Enter the passcode you set with `set_ops_passcode`. The browser remembers it; **Lock** on `/ops` forgets it, so use that on a shared machine. The tab becomes the sim host and the clock starts at 23:38.
 3. Open `https://<your-domain>/led` on the projector, **using the deployed address**: the QR code encodes the address of the page it is shown on. (Testing the LED page from `localhost`? Add `?url=https://<your-domain>/tap`.)
 4. Scan the QR code with a phone, join, tap the Ursus Beer Station.
 

@@ -16,6 +16,7 @@ import {
   useLiveState,
   verifyPasscode,
 } from '../lib/api'
+import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
@@ -24,6 +25,16 @@ const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follo
 
 export default function OpsPage() {
   const [unlocked, setUnlocked] = useState(!needsPasscode)
+  // Only ask when there is no saved passcode, or it no longer works.
+  const [checking, setChecking] = useState(() => needsPasscode && !!getPasscode())
+  useEffect(() => {
+    if (!checking) return
+    tryStoredPasscode(verifyPasscode).then((ok) => {
+      setUnlocked(ok)
+      setChecking(false)
+    })
+  }, [checking])
+  if (checking) return <p className="p-6 text-sm text-white/60">Checking the saved passcode…</p>
   if (!unlocked) return <PasscodeGate onUnlock={() => setUnlocked(true)} />
   return <OpsConsole />
 }
@@ -129,6 +140,17 @@ function OpsConsole() {
             {state.sim.running ? 'Pause' : 'Play'}
           </button>
         </div>
+        {needsPasscode && (
+          <button
+            onClick={() => {
+              forgetPasscode()
+              window.location.reload()
+            }}
+            className="rounded-xl border border-edge px-3 py-2 text-sm"
+          >
+            Lock
+          </button>
+        )}
         <button
           disabled={!isHost}
           onClick={() => confirm(

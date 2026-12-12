@@ -1,5 +1,6 @@
 // Partner features on Supabase: one call per function in supabase/migrations/0005 to 0008.
-import { PASSCODE_KEY, getSupabase } from '../lib/supabase'
+import { getPasscode } from '../lib/passcode'
+import { getSupabase } from '../lib/supabase'
 import type { PartnerBackend, Popup } from './partnerTypes'
 import { fromIso } from './supabase'
 
@@ -9,7 +10,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-const passcode = () => ({ p_passcode: sessionStorage.getItem(PASSCODE_KEY) ?? '' })
+const passcode = () => ({ p_passcode: getPasscode() })
 
 export const supabasePartner: PartnerBackend = {
   getMine: (p_band_id) => rpc('profile_get', { p_band_id }),
