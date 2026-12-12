@@ -1,8 +1,9 @@
 // In-browser stand-in for the simulation feed and the sim host (see src/backend/supabase.ts).
 // The engine itself lives in src/engine/engine.ts; this file adds the quest lifecycle that
 // the database enforces in Supabase mode.
-import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
+import { SCENARIO } from '../lib/entities'
 import { fromTaps, toTaps, type Trend } from '../engine/crowd'
 import { type LiveState, type Quest } from '../lib/types'
 import { entityName } from '../lib/entities'
@@ -83,7 +84,8 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     if (d.feed && d.feed.tab_id !== tab_id && Date.now() - d.feed.at < HOST_STALE_MS) return false
     if (!d.sim.running) return true
     const truth = structuredClone(d)
-    advance(truth, realSeconds * SIM_MIN_PER_SEC * d.sim.speed, carry)
+    const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
+      advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed), carry)
     d.sim.clock = truth.sim.clock
     d.impact = truth.impact
     d.history = truth.history

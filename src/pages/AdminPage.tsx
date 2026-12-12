@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
+import { RUN_MIN } from '../engine/engine'
 import { SCENARIO, formatClock } from '../lib/entities'
 import { getPasscode, tryStoredPasscode } from '../lib/passcode'
 import { PasscodeGate } from './OpsPage'
@@ -26,6 +27,11 @@ function Simulation() {
   const state = useLiveState()
   const [sending, setSending] = useState(true)
   const { running, speed, clock } = state.sim
+  const done = clock >= SCENARIO.start_clock + RUN_MIN - 0.001
+
+  useEffect(() => {
+    if (done && running) void setRunning(false)
+  }, [done, running])
 
   // the simulation only ever runs after a press on START: opening this page stops it
   useEffect(() => {
@@ -46,12 +52,13 @@ function Simulation() {
       <Timelapse clock={clock} speed={speed} />
       <button
         onClick={() => setRunning(!running)}
-        className={`min-h-16 rounded-2xl text-xl font-bold text-night ${running ? 'bg-bad' : 'bg-ok'}`}
+        disabled={done}
+        className={`min-h-16 rounded-2xl text-xl font-bold text-night disabled:opacity-50 ${running ? 'bg-bad' : 'bg-ok'}`}
       >
         {running ? 'STOP SIMULATION' : 'START SIMULATION'}
       </button>
       <p role="status" className="text-sm text-white/70">
-        {!sending ? 'Another admin tab is sending the taps.' : running ? 'Sending taps. Keep this tab open.' : 'Stopped. No taps are sent.'}
+        {done ? `Run finished (${RUN_MIN} festival minutes). Press Reset to run again.` : !sending ? 'Another admin tab is sending the taps.' : running ? 'Sending taps. Keep this tab open.' : 'Stopped. No taps are sent.'}
       </p>
       <div className="flex justify-center gap-2">
         {([1, 10] as const).map((s) => (

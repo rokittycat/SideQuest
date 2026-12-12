@@ -5,8 +5,9 @@
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
-import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
+import { SCENARIO } from '../lib/entities'
 import { fromTaps, toTaps, type TapCounts, type Trend } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
@@ -247,7 +248,8 @@ async function feedTick(tab_id: string, realSeconds: number) {
       const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
       const last = local.history[local.history.length - 1]
 
-      advance(draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, carry)
+      const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - local.clock)
+      advance(draft, Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed), carry)
 
       local = { ...local, clock: draft.sim.clock, impact: { ...draft.impact }, history: draft.history }
       const next = draft.history[draft.history.length - 1]
