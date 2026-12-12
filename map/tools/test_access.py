@@ -28,6 +28,20 @@ class AccessMixin:
         self.assertEqual(self.g.cells.count(walkgrid.WALK), gc["walk"])
         self.assertEqual(self.g.cells.count(walkgrid.BLOCK), gc["block"])
 
+    def test_fence_gates_point_to_one_fan_entrance(self):
+        P = {p["id"]: p for p in self.ed["places"]}
+        fans = set()
+        for gid in self.ed["site"]["gates"]:
+            other = P[P[gid]["same_as"]]
+            self.assertEqual(other["cat"], "gate")
+            self.assertEqual(other["fence_gate"], gid)
+            self.assertLess(P[gid]["same_as_m"], 150)
+            fans.add(other["id"])
+        self.assertEqual(len(fans), 2)  # two distinct entrances, not one entrance claimed twice
+
+    def test_no_cms_notes_in_descriptions(self):
+        self.assertFalse([p["id"] for p in self.ed["places"] if "Entitate de confirmat" in (p.get("desc") or "")])
+
     def test_two_surveyed_gates_open(self):
         gates = [o for o in self.ed["openings"] if o["kind"] == "gate"]
         self.assertEqual(len(gates), 2)

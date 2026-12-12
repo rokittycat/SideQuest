@@ -202,7 +202,7 @@ def build_nibiru():
             name = next(b["name"] for b in buildings if b["id"] == bid) or name
         place = {"id": e["public_id"], "name": name, "cat": entity_cat(e), "sub": e["category"]}
         if e.get("description"):
-            place["desc"] = e["description"]
+            place["desc"] = clean_desc(e["description"])
         if bid in bcent and bid not in linked:
             x, y = bcent[bid]
             place.update(x=r1(x), y=r1(y), building=bid, src="nibiru-geojson")
@@ -303,7 +303,7 @@ def apply_official_labels(buildings, places, bcent, linked, notes):
         elif p["name"] != lab["name"]:
             p["name"] = lab["name"]  # diacritics / spelling as on the official map
         if lab.get("description") and not p.get("desc"):
-            p["desc"] = lab["description"]
+            p["desc"] = clean_desc(lab["description"])
         if L["aliases"].get(bid):
             p.setdefault("aka", []).extend(a for a in L["aliases"][bid] if a not in p.get("aka", []))
     # 3D models that exist only in the bundle (the park train, the planet museum): add footprint + place.
@@ -377,6 +377,14 @@ class PosterFit:
 
     def err(self, px):
         return round(georef.err_at(self.pairs, self.loo, px[0], px[1], self.m_per_px), 1)
+
+
+CMS_NOTE = re.compile(r"\s*Entitate de confirmat.*$", re.S)
+
+
+def clean_desc(text):
+    """Strip NIBIRU's CMS to-do note ('Entitate de confirmat inainte de mapare: ent-...') from descriptions."""
+    return CMS_NOTE.sub("", text or "").strip() or None
 
 
 def golden_circle(spec, a, b, cw, fit, buildings, zones):

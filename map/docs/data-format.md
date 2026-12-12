@@ -47,7 +47,10 @@ Places also carry `lon` and `lat`.
                  "entry": [x, y],              // where a walker reaches it: a walkable cell (see "Entries")
                  "entry_src": "official-face|official-vector|official-camera|inferred-path-side|position+snapped|...",
                  "face": "N",                  // the side the entry is on, when the stand has a front
-                 "entry_moved_m": 4.7}],       // only when the entry had to move to reach the network
+                 "entry_moved_m": 4.7,         // only when the entry had to move to reach the network
+                 "same_as": "nib-poarta-acces-1", "same_as_m": 98,  // OSM fence gate: the same entrance as that place;
+                                               //   apps show only the other one
+                 "fence_gate": "gate-general-access-parcare"}],     // on that entrance: its surveyed fence opening
   "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience|golden-circle", "poly": [...], "walk": false, "block": true,
                  "src": "nibiru-geojson|poster-fit|inferred", "err_m": 12.3, "poster_check_m": 2.4,
                  "access": "...", "size_m": {"depth": 35, "width": 112, "area_m2": 3609}}],  // golden-circle only

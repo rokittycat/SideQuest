@@ -385,6 +385,24 @@ def ensure_reachable(ed, g, gates):
 
 # ---------------------------------------------------------------- edition hook
 
+FAN_GATES = ("nib-156", "nib-008")  # NIBIRU's own entrance buildings (Entrance 1, Entrance 2)
+
+
+def link_fence_gates(ed, gates):
+    """The OSM fence gates and the festival's entrances (NIBIRU gate buildings, or the Beach, Please!
+    poster gates) are the same two entrances: the fence opening, then the entrance proper on the same
+    footpath ~50-130 m in. Mark each fence-gate place `same_as` its entrance so fans see one entrance;
+    the entrance gets `fence_gate` so routing can still seed from the surveyed opening."""
+    fan = [p for p in ed["places"] if p["cat"] == "gate" and
+           (p.get("building") in FAN_GATES or p["id"].startswith("bp-gate-"))]
+    for gt in gates:
+        osm = next(p for p in ed["places"] if p["id"] == gt["id"])
+        best = min(fan, key=lambda p: math.hypot(p["x"] - osm["x"], p["y"] - osm["y"]))
+        osm["same_as"] = best["id"]
+        osm["same_as_m"] = round(math.hypot(best["x"] - osm["x"], best["y"] - osm["y"]))
+        best["fence_gate"] = osm["id"]
+
+
 def apply(ed, ctx):
     ed["walkBounds"] = WALK_BOUNDS
     ed["approach"] = approach_layer(ctx)
@@ -399,6 +417,7 @@ def apply(ed, ctx):
                                  "src": "osm", "osm": f"node {gt['osm']}",
                                  "desc": "Outer festival gate on the site fence (OpenStreetMap, mapped on site "
                                          "2026-07-28). The NIBIRU gate building is further in along this path."})
+    link_fence_gates(ed, gates)
     st = next((l for l in ctx["labels"] if l["kind"] == "station"), None)
     if st and "costinesti-station" not in have:
         ed["places"].append({"id": "costinesti-station", "name": "Costinești train station", "cat": "transport",
