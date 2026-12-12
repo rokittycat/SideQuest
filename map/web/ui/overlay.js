@@ -56,13 +56,14 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
   items.sort((a, b) => b.prio - a.prio)
 
   const hide = (it) => { if (it.shown !== false) { it.el.hidden = true; it.shown = false } }
-  let W = 0, H = 0, tierCap = 3
+  let W = 0, H = 0, tierCap = 3, chrome = []
   const ro = new ResizeObserver(() => { W = container.clientWidth; H = container.clientHeight })
   ro.observe(container)
   function update(project, mpp) {
     lastArgs = [project, mpp]
     if (!W) { W = container.clientWidth; H = container.clientHeight }
-    const taken = []
+    // The page's own panels count as taken, so pins and labels never sit under them.
+    const taken = chrome.slice()
     const hit = (r) => { for (const t of taken) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return true; return false }
     // The selected pin goes first so nothing hides it.
     const order = selected ? [...items.filter((i) => i.p.id === selected), ...items.filter((i) => i.p.id !== selected)] : items
@@ -97,6 +98,8 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     select(id) { selected = id; if (lastArgs) update(...lastArgs) },
     // Show pins up to this tier only (the 3D map uses 2 while navigating: stages, entrances, aid, toilets, top-up).
     setTierCap(n) { tierCap = n; if (lastArgs) update(...lastArgs) },
+    // rects: [[x0, y0, x1, y1], ...] in container px, covered by the page's UI.
+    setChrome(rects = []) { chrome = rects.map((r) => r.slice()); if (lastArgs) update(...lastArgs) },
     // states: { [placeId]: 'free' | 'busy' | 'packed' | 'unknown' }; places not listed lose their state.
     setStates(states = {}) {
       for (const it of items) {
