@@ -40,6 +40,8 @@ Places also carry `lon` and `lat`.
   "places":    [{"id": "kfc", "name": "KFC", "cat": "food", "x": 0, "y": 0, "lon": 0, "lat": 0,
                  "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit|osm|nibiru-sketch|inferred", "err_m": 9.6,
                  "aka": ["Ursus Sports Bar"],  // other names (OMNIS name when the official label differs, aliases)
+                 "brand": "Cartofisserie",     // only when a food/coffee/shop brand has two stands: the name then adds
+                                               //   where each is ("Cartofisserie · Beer Garden", "… · East"); ids unchanged
                  "osm": "osm-1300278467",      // src osm: the OSM feature the label sits on
                  "legend": {"group": "food", "key": "20", "label": "Kfc"},
                  "crowdX": 0, "crowdY": 0,     // stages: where the audience stands

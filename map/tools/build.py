@@ -234,6 +234,7 @@ def build_nibiru():
         linked.add(b["id"])
 
     apply_official_labels(buildings, places, bcent, linked, notes)
+    tell_branches_apart(places, buildings, notes)
 
     # Official poster legend: label every place it names; add what the poster shows but the data lacks.
     by_building = {p.get("building"): p for p in places if p.get("building")}
@@ -343,6 +344,33 @@ def apply_official_labels(buildings, places, bcent, linked, notes):
     missing = [bid for bid in labels if bid not in {p.get("building") for p in places} and bid not in SKETCH_BUILDINGS]
     assert not missing, f"official labels without a place: {missing}"
     notes.append(f"official labels applied: {len(labels)} buildings, {renamed} renamed to the official name")
+
+
+BRANCH_CATS = {"food", "coffee", "shop"}  # brands with two stands; generic facilities (Bar, ATM, Toilets) stay as they are
+BRANCH_AREAS = {"nib-162": "Beer Garden"}   # an open ground a stand sits inside names it better than a compass side
+
+
+def tell_branches_apart(places, buildings, notes):
+    """Two stands of one brand share the official label (e.g. two Cartofisserie): add where each one is.
+    A stand inside a named open ground gets that name; otherwise West/East (or North/South) of its twin."""
+    polys = {b["id"]: b["poly"] for b in buildings if b["id"] in BRANCH_AREAS}
+    groups = {}
+    for p in places:
+        if p.get("cat") in BRANCH_CATS:
+            groups.setdefault(p["name"], []).append(p)
+    for name, ps in groups.items():
+        if len(ps) < 2:
+            continue
+        xs, ys = [p["x"] for p in ps], [p["y"] for p in ps]
+        ew = max(xs) - min(xs) >= max(ys) - min(ys)
+        mid = (sum(xs) / len(xs)) if ew else (sum(ys) / len(ys))
+        for p in ps:
+            area = next((n for bid, n in BRANCH_AREAS.items() if geo.point_in_ring(p["x"], p["y"], polys[bid])), None)
+            side = area or (("East" if p["x"] > mid else "West") if ew else ("North" if p["y"] > mid else "South"))
+            p["name"] = f"{name} · {side}"
+            p["brand"] = name
+        assert len({p["name"] for p in ps}) == len(ps), f"cannot tell {name} stands apart"
+        notes.append(f"{name}: {len(ps)} stands, shown as " + ", ".join(p["name"] for p in ps))
 
 
 # ---------------------------------------------------------------- Beach, Please!

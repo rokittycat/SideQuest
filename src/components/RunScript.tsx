@@ -14,32 +14,30 @@ interface Step {
 const SCRIPT: Step[] = [
   {
     at: 0,
-    actions: 'Stand turn. Crowd taps per batch: Cartofisserie 22, Center Stage 552, Ferris Wheel 18, Ursus Beer Station 9. Demo fans: 2 taps a minute at Cartofisserie.',
-    impact: 'Cartofisserie is 92% full. Bar queue 4 min.',
+    actions: 'Stand turn. 22 crowd taps per batch at Cartofisserie, then 2 demo fan taps a minute there.',
+    impact: 'Cartofisserie is 92% full.',
     decision: 'Promote KAF Free sample.',
   },
   {
     at: 10,
-    actions: 'Activation turn. Cartofisserie drops to 10 crowd taps; Ferris Wheel climbs from 18 to 37. Demo fans move there.',
+    actions: 'Activation turn. Crowd taps at Ferris Wheel climb from 18 to 37; demo fans tap there.',
     impact: 'Ferris Wheel fills to 92%.',
-    decision: 'Switch to Enterprise: promote its Stand challenge.',
+    decision: 'Promote Enterprise Stand challenge.',
   },
   {
     at: 20,
-    actions: 'Bar turn. Ferris Wheel empties; Ursus Beer Station starts rising from 9 crowd taps. Demo fans move there.',
-    impact: 'Bar queue starts growing, about 2 min every minute.',
-    decision: 'Switch to Burgr Factory: promote its Merch drop. Crowd quest to Aryo Gaming, waiting for ops approval.',
+    actions: 'Bar turn. Crowd taps at Ursus Beer Station climb from 9 to 50; demo fans tap there.',
+    impact: 'Its queue grows to about 22 min.',
+    decision: 'Promote Burgr Factory Merch drop. A crowd quest waits for ops approval.',
   },
-  { at: 25, actions: 'Bar crowd taps about 34.', impact: 'Bar queue about 15 min.', decision: 'No new campaign.' },
-  { at: 30, actions: 'Bar crowd taps about 50. Run ends.', impact: 'Bar queue about 22 min.', decision: 'None.' },
+  { at: 30, actions: 'Run ends.', impact: 'No more taps.', decision: 'None.' },
 ]
 
 const ids = mocks.campaigns.filter((c) => RUN_CAMPAIGNS.some((r) => r.name === `${c.partner_name} ${c.type}`)).map((c) => c.campaign_id)
 const nights = [...new Set(mocks.history.map((h) => h.day))].sort().map((day) => {
   const rows = mocks.history.filter((h) => h.day === day && ids.includes(h.campaign_id))
   const sum = (k: 'offered' | 'accepted' | 'completed') => rows.reduce((n, h) => n + h[k], 0)
-  const bar = mocks.crowds.filter((c) => c.day === day && c.entity_id === SCENARIO.hot_bar_entity)
-  return { day, offered: sum('offered'), accepted: sum('accepted'), completed: sum('completed'), peak: Math.max(0, ...bar.map((c) => c.fill)) }
+  return { day, offered: sum('offered'), accepted: sum('accepted'), completed: sum('completed') }
 })
 
 export default function RunScript({ clock, speed }: { clock: number; speed: number }) {
@@ -76,7 +74,7 @@ export default function RunScript({ clock, speed }: { clock: number; speed: numb
         </div>
         <p className="mt-2 text-xs text-white/60">
           A crowd tap stands for 5 people; two batches go out every real second. About half the demo fans offered something accept and tap
-          the stand. Queue figures are before quests. Fan tap counts are for 1×.
+          the stand. Fan tap counts are for 1×.
         </p>
       </section>
 
@@ -89,7 +87,6 @@ export default function RunScript({ clock, speed }: { clock: number; speed: numb
               <th>Offered</th>
               <th>Accepted</th>
               <th>Completed</th>
-              <th>Bar peak</th>
             </tr>
           </thead>
           <tbody>
@@ -99,12 +96,11 @@ export default function RunScript({ clock, speed }: { clock: number; speed: numb
                 <td>{n.offered}</td>
                 <td>{n.accepted}</td>
                 <td>{n.completed}</td>
-                <td>{Math.round(n.peak * 100)}%</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-white/60">Offers for the three campaigns of a run; bar peak is Ursus Beer Station's fullest hour.</p>
+        <p className="mt-2 text-xs text-white/60">Offers for the three campaigns of a run.</p>
       </section>
     </div>
   )

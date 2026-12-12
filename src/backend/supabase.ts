@@ -10,6 +10,7 @@ import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
 import { toTaps } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
+import { callApi } from '../lib/callApi'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
 import { createHost } from '../host/hostLoop'
@@ -54,10 +55,10 @@ function refresh(): Promise<void> {
     try {
       const band = localStorage.getItem(BAND_KEY)
       const ops = onOpsRoute() && passcode()
-      const { data, error } = ops
-        ? await getSupabase().rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
-        : await getSupabase().rpc('public_snapshot', { p_band_id: band })
-      if (!error && data) {
+      const data = ops
+        ? await rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
+        : await rpc('public_snapshot', { p_band_id: band })
+      if (data) {
         const next = readSnapshot(data)
         // Ops-only parts are missing from the public snapshot: keep the last ones.
         if (!ops) Object.assign(next, { host: state.host, alerts: state.alerts, history: state.history, impact: state.impact })
@@ -110,11 +111,7 @@ function subscribe(l: () => void) {
 
 // ---------------------------------------------------------------- writing
 
-async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await getSupabase().rpc(fn, args)
-  if (error) throw new Error(error.message)
-  return data as T
-}
+const rpc = <T = any>(fn: string, args: Record<string, unknown>) => callApi<T>(getSupabase(), fn, args)
 
 const ops = async (fn: string, args: Record<string, unknown> = {}) => {
   const out = await rpc(fn, { p_passcode: passcode(), ...args })
