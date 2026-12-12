@@ -30,6 +30,7 @@ export const CLOSED = {
   full: 'This mission is full. Thanks for trying.',
   expired: 'This mission has expired.',
   ops: 'The festival closed this mission.',
+  ended: 'This offer ended: the queue cleared.',
 } as const
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."
 export const SENDING = 'Sending your tap…'

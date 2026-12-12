@@ -127,7 +127,12 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const id = setInterval(() => dispatch({ t: 'tick' }), 1000)
+    const id = setInterval(() => {
+      // An open offer the server already closed (the crowd moved on): end the card now, not at its timer.
+      const f = flowRef.current
+      if (f.s === 'offer' && offersRef.current().find((o) => o.offer_id === f.offer_id)?.state === 'expired') dispatch({ t: 'offerGone' })
+      dispatch({ t: 'tick' })
+    }, 1000)
     return () => clearInterval(id)
   }, [dispatch])
 

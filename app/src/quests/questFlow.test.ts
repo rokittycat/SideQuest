@@ -123,6 +123,14 @@ describe('step', () => {
     expect(savedMin(est)).toBe(14)
   })
 
+  it('an offer the server closes before its timer ends says so at once, never a countdown to a dead button', () => {
+    expect(step(offer, { t: 'offerGone' }, 50_000)).toEqual({ s: 'closed', reason: 'ended' })
+    expect(step(active, { t: 'offerGone' }, 50_000)).toBe(active) // an accepted mission is not withdrawn
+    // An accept that meets a closed offer before the card's time is up: it ended, it did not "expire".
+    expect(step(accepting, { t: 'offerReply', reply: { result: 'closed', reason: 'expired' } }, 50_000)).toEqual({ s: 'closed', reason: 'ended' })
+    expect(step(accepting, { t: 'offerReply', reply: { result: 'closed', reason: 'expired' } }, 100_001)).toEqual({ s: 'closed', reason: 'expired' })
+  })
+
   it('shows the plain-words title the fan accepted on completion', () => {
     const acc = step(offer, { t: 'accept', title: 'Ride Enterprise now, skip the line later' }, 0)
     const act = step(acc, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', deadline_at: 700_000 } }, 0)

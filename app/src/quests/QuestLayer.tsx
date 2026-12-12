@@ -12,6 +12,7 @@ import { placeIdOf } from '../live/entityIds'
 import type { useQuestFlow } from './useQuestFlow'
 import { questDest, type Est, type Flow } from './questFlow'
 import { isArrived } from './missions'
+import { offerHold } from './offerHold'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
@@ -57,6 +58,11 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
   // Waits update live; the walk is from where you were when the offer came.
   const walkAtOffer = useMemo(() => (offering ? walkFor(offering.card, ctx) : undefined), [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
   const est = offering ? { ...waitsFor(offering.card, ctx.entities), walk: walkAtOffer } : null
+  // Local demo: the festival clock waits while the card is open, so the offer can't close under the fan.
+  const hold = useMemo(() => offerHold(), [])
+  const cardOpen = !!offering && quest.showCard
+  useEffect(() => { void hold(cardOpen) }, [cardOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { void hold(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

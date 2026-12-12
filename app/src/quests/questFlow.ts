@@ -28,13 +28,15 @@ export type Flow =
   | { s: 'complete'; reward: Reward | null; partner?: string; place?: string; title?: string; at?: number; saved?: number }
   // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
   | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'full_now'; est?: Est; title?: string }
-  | { s: 'closed'; reason: 'full' | 'expired' | 'ops' }
+  // ended: the server closed the offer before the card's own timer ran out (the queue cleared, or the partner stopped).
+  | { s: 'closed'; reason: 'full' | 'expired' | 'ops' | 'ended' }
 
 export type FlowEvent =
   | { t: 'tapReply'; reply: TapReply; place_id: string }
   | { t: 'offerReply'; reply: OfferReply; deadline_at?: number } // deadline_at: the server's, when known from the snapshot
   | { t: 'accept'; est?: Est; title?: string }
   | { t: 'decline' }
+  | { t: 'offerGone' } // the live snapshot shows the open offer expired early
   | { t: 'tick' }
   | { t: 'dismiss' }
 
@@ -69,7 +71,7 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
       if (flow.s !== 'offer' && flow.s !== 'accepting') return flow
       const est = flow.s === 'accepting' ? { ...(flow.est ? { est: flow.est } : {}), ...(flow.title ? { title: flow.title } : {}) } : {}
       if (r.result === 'accepted') return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: r.deadline_at, ...est }
-      if (r.result === 'closed') return { s: 'closed', reason: r.reason }
+      if (r.result === 'closed') return { s: 'closed', reason: r.reason === 'expired' && now <= flow.card.expires_at ? 'ended' : r.reason }
       if (r.result === 'already_done' && r.state === 'accepted') {
         return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: ev.deadline_at ?? now + flow.card.window_min * 60_000, ...est }
       }
@@ -78,6 +80,8 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
     }
     case 'accept':
       return flow.s === 'offer' ? { s: 'accepting', card: flow.card, offer_id: flow.offer_id, ...(ev.est ? { est: ev.est } : {}), ...(ev.title ? { title: ev.title } : {}) } : flow
+    case 'offerGone':
+      return flow.s === 'offer' ? { s: 'closed', reason: 'ended' } : flow
     case 'decline':
       return flow.s === 'offer' || flow.s === 'accepting' ? IDLE : flow
     case 'tick':
