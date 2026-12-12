@@ -27,4 +27,5 @@ dist-ssr
 supabase/.temp
 .vercel
 .env*
+.superpowers
 dist-host
