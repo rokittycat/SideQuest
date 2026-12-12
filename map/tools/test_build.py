@@ -49,6 +49,18 @@ class NibiruBuildTest(unittest.TestCase):
         self.assertIn("Ursus Sports Bar", p["aka"])
         self.assertTrue(any(p["name"] == "Modish" and p.get("building") == "nib-233" for p in self.ed["places"]))
 
+    def test_two_stands_of_one_brand_are_told_apart(self):
+        # Two pins both labelled "Cartofisserie" confused viewers (orchestrator review). Ids stay as they were.
+        P = {p["id"]: p for p in self.ed["places"]}
+        self.assertEqual(P["cartofisserie-2"]["name"], "Cartofisserie · Beer Garden")
+        self.assertEqual(P["cartofisserie"]["name"], "Cartofisserie · East")
+        self.assertEqual(P["cartofisserie"]["brand"], "Cartofisserie")
+        seen = {}
+        for p in self.ed["places"]:
+            if p["cat"] in ("food", "coffee", "shop"):
+                self.assertNotIn(p["name"], seen, (p["id"], seen.get(p["name"])))
+                seen[p["name"]] = p["id"]
+
     def test_every_named_building_is_labelled(self):
         on_building = {p.get("building") for p in self.ed["places"]}
         for b in self.ed["buildings"]:
