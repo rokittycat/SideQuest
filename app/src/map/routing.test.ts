@@ -9,7 +9,7 @@ import { createRouter } from './routing'
 
 const ed = loadEditionFromDisk('nibiru')
 const router = createRouter(ed)
-const zoneWalk = JSON.parse(readFileSync(resolve(process.cwd(), '../algorithms/data/zone-walk.json'), 'utf8'))
+const entityWalk = JSON.parse(readFileSync(resolve(process.cwd(), '../algorithms/data/entity-walk.json'), 'utf8'))
 const place = (id: string) => ed.placeById.get(id)!
 
 describe('routeTo on NIBIRU', () => {
@@ -17,8 +17,8 @@ describe('routeTo on NIBIRU', () => {
   const aryo = place('aryo-gaming')
   const r = router.routeTo(from, destinationOf(aryo))!
 
-  it('center-stage to aryo-gaming is within 25% of the zone-walk table', () => {
-    const ref = zoneWalk.editions.nibiru.metres['center-stage']['aryo-gaming']
+  it('center-stage to aryo-gaming is within 25% of the entity-walk table', () => {
+    const ref = entityWalk.editions.nibiru.metres['center-stage']['aryo-gaming']
     expect(r).not.toBeNull()
     expect(r.metres).toBeGreaterThan(ref * 0.75)
     expect(r.metres).toBeLessThan(ref * 1.25)
