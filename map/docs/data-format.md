@@ -40,8 +40,11 @@ Places also carry `lon` and `lat`.
   "places":    [{"id": "kfc", "name": "KFC", "cat": "food", "x": 0, "y": 0, "lon": 0, "lat": 0,
                  "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit|osm|nibiru-sketch|inferred", "err_m": 9.6,
                  "aka": ["Ursus Sports Bar"],  // other names (OMNIS name when the official label differs, aliases)
-                 "brand": "Cartofisserie",     // only when a food/coffee/shop brand has two stands: the name then adds
+                 "brand": "Cartofisserie",     // only when a food/coffee/shop brand has several stands: the name then adds
                                                //   where each is ("Cartofisserie · Beer Garden", "… · East"); ids unchanged
+                 "count": 6, "merged": ["poster-checkin-1233x262", ...], "parts": ["nib-321", ...],
+                                               // one place for a cluster the source draws as several icons or counters:
+                                               //   how many, the ids it replaces, their buildings (see "Fan names")
                  "osm": "osm-1300278467",      // src osm: the OSM feature the label sits on
                  "legend": {"group": "food", "key": "20", "label": "Kfc"},
                  "crowdX": 0, "crowdY": 0,     // stages: where the audience stands
@@ -53,6 +56,10 @@ Places also carry `lon` and `lat`.
                  "same_as": "nib-poarta-acces-1", "same_as_m": 98,  // OSM fence gate: the same entrance as that place;
                                                //   apps show only the other one
                  "fence_gate": "gate-general-access-parcare"}],     // on that entrance: its surveyed fence opening
+  "staffPlaces": [{..., "cat": "staff", "staff": true}],  // Tehnic, Backstage, Depozitare, Birou: same shape as
+                                               //   places, kept OUT of places so no fan surface can reach them
+  "unplaced":  [{"id": "ent-little-new-york", "name": "Little New York", "cat": "food",
+                 "note": "..."}],              // real vendors whose location is not published (no x/y); NIBIRU only
   "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience|golden-circle", "poly": [...], "walk": false, "block": true,
                  "src": "nibiru-geojson|poster-fit|inferred", "err_m": 12.3, "poster_check_m": 2.4,
                  "access": "...", "size_m": {"depth": 35, "width": 112, "area_m2": 3609},  // golden-circle only
@@ -88,7 +95,24 @@ All types are walkable except `sine`.
 
 ### Place categories (`cat`)
 
-`stage`, `gate`, `bar`, `food`, `coffee`, `toilet`, `medical`, `topup`, `atm`, `police`, `info`, `checkin`, `locker`, `tickets`, `cupreturn`, `ride`, `activity`, `shop`, `vip`, `camping`, `transport`, `service`, `staff` (staff-only buildings, labelled but not for routing fans)
+`stage`, `gate`, `bar`, `food`, `coffee`, `toilet`, `medical`, `topup`, `atm`, `police`, `info`, `checkin`, `locker`, `tickets`, `cupreturn`, `ride`, `activity`, `shop`, `vip`, `camping`, `transport`, `service`. `staff` places (staff-only buildings) are only in `staffPlaces`, never in `places`.
+
+### Fan names
+
+Every name in `places` is unique within an edition (tested), and reads as a fan would say it (`map/tools/names.py`):
+- **Clusters become one place.** Same category and name within 15 m (the poster's 6 check-in lanes, one Ursus bar
+  drawn as 5 counters, banks of lockers): the member nearest the middle keeps its id, with `count`, `merged` and `parts`.
+- **Repeats get an area.** Two stands of one brand: "· Beer Garden" when inside it, else East/West of the twin.
+  Side-by-side courts are numbered ("Padel Court 1", "Padel Court 2", west to east). Anything else that repeats
+  ("Toilets", "Bar", "First aid") gets the nearest landmark a fan navigates by (a stage, entrance, the Beer Garden,
+  the Ferris wheel…), each its own where possible, else that landmark's side: "Bar · Space Theatre, north-east".
+- **Display names win over official short forms** ("MAI" → "Police (MAI)", the official label kept in `aka`), and a few
+  cryptic labels are glossed ("BG 5" → "Coffee · Beer Garden", "BT" → "BT (Banca Transilvania)").
+- **Descriptions are English.** NIBIRU's Romanian CMS text is translated in `map/data/src/desc-en.json` (Romanian
+  names keep their diacritics). Five OMNIS texts that describe a different place are dropped.
+
+Renames keep ids. Merges remove ids: the removed ids are in the survivor's `merged`, and the 2026-12-13 change
+list is `map/docs/place-id-changes-2026-12-13.json`.
 
 ## Walkability (for heatmaps and routing)
 
@@ -149,7 +173,8 @@ Data © OpenStreetMap contributors, ODbL 1.0.
 | `osm-context.json` | The OSM extract, generated |
 | `nibiru-legend.json` | Legend audit: poster legend ↔ entities and buildings, plus poster-only facilities |
 | `bp-landmarks.json` | Pixel ↔ geometry pairs for georeferencing the BP poster, plus the pairs left out and why |
-| `bp-overlay.json` | BP structures traced in poster pixels (stages, catwalk, zones, gates, facility icons) and the NIBIRU objects hidden during BP |
+| `bp-overlay.json` | BP structures traced in poster pixels (stages, catwalk, zones, gates, facility icons, bus station, check-in), the NIBIRU objects hidden during BP, and `keep_places`: the NIBIRU attractions the BP poster still draws (all other NIBIRU tenants are left out of BP) |
+| `desc-en.json` | English fan descriptions by place id, translated from the NIBIRU CMS text |
 | `nibiru-bundle-labels.json` | The official map's label table, categories, facing tables and models (`map/tools/bundle_extract.py`) |
 | `osm-access-raw.json` | Overpass snapshot of the fence, gates, paths and level crossings (2026-12-12) |
 | `nibiru-operations.json`, `bp-2026-schedule.json` | Operations research, with sources (see `docs/research/*-operations.md`) |
