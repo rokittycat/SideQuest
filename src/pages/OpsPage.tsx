@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PartnerCampaigns from '../components/PartnerCampaigns'
 import SiteMap from '../components/SiteMap'
 import {
   HOST_STALE_MS,
@@ -190,6 +191,8 @@ function OpsConsole() {
               <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />
             ))}
           </section>
+
+          <PartnerCampaigns />
 
           <ImpactCard state={state} />
 

@@ -70,7 +70,9 @@ Database is ready. Next:
     break
   case 'test':
     requireEnv('TEST_DB_URL')
-    run('psql', [process.env.TEST_DB_URL, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/tests/questline.test.sql'])
+    for (const file of ['questline', 'partner']) {
+      run('psql', [process.env.TEST_DB_URL, '-v', 'ON_ERROR_STOP=1', '-f', `supabase/tests/${file}.test.sql`])
+    }
     break
   default:
     console.log('Usage: node scripts/db.mjs <generate|setup|update|test>')

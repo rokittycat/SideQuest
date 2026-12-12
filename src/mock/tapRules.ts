@@ -97,6 +97,7 @@ export function tap(event: TapEvent): TapReply {
     const zs = d.zones[event.zone_id]
     if (event.source !== 'sim') {
       zs.audience_taps += 1
+      band.last_tap = { zone_id: event.zone_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, zone_id: event.zone_id, ts: now }].slice(-MAX_AUDIENCE)
     }
     const ok = (note?: string): TapReply => ({

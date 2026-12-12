@@ -7,12 +7,12 @@
 import { useSyncExternalStore } from 'react'
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { BAND_KEY } from '../lib/band'
-import { getSupabase } from '../lib/supabase'
+import { PASSCODE_KEY, getSupabase } from '../lib/supabase'
 import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
+import { supabasePartner } from './partnerSupabase'
 import type { Backend } from './types'
 
-const PASSCODE_KEY = 'questline:ops-passcode'
 const TICK_MS = 1000 // at most one batched zone update per second keeps Realtime well under its message limit
 const HOST_STALE_MS = 5000
 
@@ -237,6 +237,8 @@ async function hostTick(tab_id: string, realSeconds: number) {
       p_payload: payload,
     })
     if (!res.ok) isHost = false
+    // Partner offers. Not awaited, so the game keeps ticking if migration 0005 is not applied yet.
+    else void supabasePartner.tick(tab_id).catch(() => {})
     await refresh()
   } catch {
     // network blip: try again on the next tick

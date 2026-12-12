@@ -4,6 +4,8 @@ const SCREENS = [
   { to: '/tap', title: 'Fan phone', body: 'Audience tap map with quest interrupts, rewards and the offline outbox.' },
   { to: '/ops', title: 'Ops control room', body: 'Heatmap, alert feed, quest approvals and the activation impact card. Runs the simulation.' },
   { to: '/led', title: 'LED wall', body: 'Join QR code and live quest countdowns for the projector.' },
+  { to: '/profile', title: 'Fan profile', body: 'Optional age, interests and consent switches for the virtual band.' },
+  { to: '/partner', title: 'Partner portal', body: 'Send a campaign brief for an activation and see counts only.' },
 ]
 
 export default function HomePage() {

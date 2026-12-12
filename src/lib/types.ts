@@ -113,6 +113,7 @@ export interface Band {
   last_interrupt_at: number | null
   credit_lei: number // sum of completed offers
   pending_lei: number // accepted, not yet confirmed by a destination tap
+  last_tap?: { zone_id: string; at: number } // mock only: who is near a partner activation
 }
 
 export type AlertLevel = 'info' | 'warn' | 'critical'

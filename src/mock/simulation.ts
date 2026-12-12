@@ -4,7 +4,8 @@
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { type LiveState, type Quest } from '../lib/types'
 import { zoneName } from '../lib/zones'
-import { uid, update } from './store'
+import { mockPartner } from './partner'
+import { getState, uid, update } from './store'
 import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert } from './tapRules'
 
 export const TICK_MS = 500
@@ -70,6 +71,8 @@ export function hostTick(tab_id: string, realSeconds: number) {
     d.host = { tab_id, heartbeat: Date.now() }
     if (d.sim.running) step(d, realSeconds * SIM_MIN_PER_SEC * d.sim.speed)
   })
+  // Offers are delivered by the sim host only, also while the simulation is paused.
+  if (getState().host?.tab_id === tab_id) void mockPartner.tick(tab_id)
 }
 
 export function takeOverHost(tab_id: string) {

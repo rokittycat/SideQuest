@@ -4,7 +4,7 @@
 
 **Profiles, consent and partner campaigns**
 
-Status: design draft for review. Not yet added to the plan doc or the tap contract. Planning only, no code. Items marked **(assumption)** are my proposals, not sourced facts. Not legal advice. Builds on `claude/research-targeting-segmentation-activation.md`.
+Status: design draft; the demo slice of section 8 is built (`/profile`, `/partner`, approval on `/ops`, offer card on `/tap`). Not in the demo: after-event contact, group size, real partner login, web push, activation opening hours, quiet hours, holdout groups. Rewards are a fixed list with no drink credit, and offers are 18+ only. Not yet added to the plan doc. Items marked **(assumption)** are my proposals, not sourced facts. Not legal advice. Builds on `claude/research-targeting-segmentation-activation.md`.
 
 ## 1. Two things to confirm first
 

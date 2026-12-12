@@ -335,3 +335,23 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 - Test 12: the 200-client load test (k6) is not written.
 - `wait_min` and the forecast are scripted by the demo engine, not estimated from taps.
 - The stretch items in section 12 (USB NFC reader) and squads.
+
+## 16. Profiles and partner offers
+
+Added by `0005_partner.sql`. The rules come from [campaign-flow.md](campaign-flow.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock. `tap()` and quests are unchanged.
+
+| Call | Caller | Purpose |
+| --- | --- | --- |
+| `profile_get`, `profile_save`, `profile_delete` | `/profile`, `/tap` | The band's own profile, consent log and current offer. Minimum ages are enforced in `profile_save` |
+| `partner_offer_answer` | `/tap` | "I'm interested" or "No thanks"; `false` if the offer is no longer allowed |
+| `partner_estimate`, `partner_submit`, `partner_campaigns` | `/partner` | Audience estimate (once per 10 s), campaign brief, own campaigns with counts. Demo login: no password |
+| `ops_campaigns`, `ops_campaign_decide` | `/ops` (passcode) | Review, approve, reject or end a campaign |
+| `partner_tick` | sim host (passcode) | Deliver, expire and withdraw offers |
+
+| Rule | Value |
+| --- | --- |
+| Who can get an offer | 18+, partner offers on, interests and language match, last tap within 15 min and 150 m of the activation |
+| Offer | Expires after 5 min; one per campaign and one per hour per band |
+| Blocks a campaign | Fewer than 50 matching, activation 80% full or more, alcohol words, active emergency |
+| Counts | Under 50 hidden; others get small noise and are rounded to 10 |
+| Simulated audience | 30% of the simulated occupancy of nearby zones, narrowed by interests and language |

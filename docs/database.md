@@ -47,12 +47,14 @@ erDiagram
   bands ||--o{ quest_offers : receives
   bands ||--o{ taps : makes
   scenario }o--|| events : headliner
+  campaigns ||--o{ partner_alerts : sends
 ```
 
 | Group | Tables |
 | --- | --- |
 | Reference (seeded) | `locations`, `entities`, `events`, `zones`, `scenario`, `game_config` |
 | Live (written only by functions) | `taps`, `bands`, `quests`, `quest_offers`, `zone_state`, `alerts`, `sim_history`, `sim_state` |
+| Partner (live, functions only) | `profiles`, `consent_log`, `campaigns`, `partner_alerts`, `partner_estimates` |
 | Private | `sim_host` (host lock row), `ops_config` (passcode hash) |
 
 Columns use the spec names: `zones` (`zone_id`, `kind`, `capacity`, `service_rate`, `linked_activation`, `quest_allowed`, `polygon`), `zone_state` (`occupancy`, `queue_len`, `wait_min`, `forecast_wait_10`, `flag`), `bands` (`hype_level`, `last_interrupt_at`), `taps` (`event_id` unique, `ts_client`, `received_at`, `outcome`, `quest_id`), `quests` (`title`, `body`, `copy`, `accepts`, `status`, `risk_tier`, `expires_at`), `quest_offers` (`state`, `shown_at`, `accepted_at`, `completed_at`, `deadline_at`). Ids for bands and events are uuids. Zone ids are the real entity ids (for example `ursus-beer-station`) instead of the spec's examples such as `bar_b`.
@@ -74,6 +76,8 @@ flowchart TD
   DB --> s
   p --> L["run_quest_lifecycle()<br/>expiry, cap, density"]
 ```
+
+Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migration `0005_partner.sql`; on a project set up earlier, apply it with `npm run db:update`.
 
 The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
 
@@ -110,7 +114,7 @@ A reset returns the game to the start of the scripted night without touching the
 
 | Wiped (live) | Kept (static) |
 | --- | --- |
-| `taps`, `bands`, `quests`, `quest_offers`, `alerts`, `sim_history` | `entities` (stands, partners, activities), `events`, `locations`, `zones` |
+| `taps`, `bands`, `quests`, `quest_offers`, `alerts`, `sim_history`, profiles, consent log and partner campaigns | `entities` (stands, partners, activities), `events`, `locations`, `zones` |
 | Live numbers in `zone_state` (wait, density, flags, audience counts) | `scenario` (headliner, hot bar, quiet zone), `game_config` (safety limits) |
 | `sim_state`: clock back to the start (23:38), speed 1×, running, no emergency, impact zeroed | `ops_config` (the passcode) and the `sim_host` lock |
 
@@ -129,6 +133,8 @@ Do **not** use `supabase db reset` for this: it drops and rebuilds the whole dat
 The reset arrived in migration `0004_reset.sql`. On a project set up earlier, apply it with `npm run db:update`.
 
 ## 7. Tests
+
+`supabase/tests/partner.test.sql` covers profiles and partner campaigns, and `npm run db:test` runs both files.
 
 `supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
 

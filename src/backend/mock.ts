@@ -8,6 +8,7 @@ import {
   setSpeed as mockSetSpeed,
   takeOverHost as mockTakeOver,
 } from '../mock/simulation'
+import { resetPartner } from '../mock/partner'
 import { getState, resetState as mockReset, subscribe } from '../mock/store'
 import * as rules from '../mock/tapRules'
 import type { Backend } from './types'
@@ -25,7 +26,10 @@ export const mockBackend: Backend = {
   setEmergency: async (m) => rules.setEmergency(m),
   setSpeed: async (s) => mockSetSpeed(s),
   setRunning: async (r) => mockSetRunning(r),
-  resetState: async () => mockReset(),
+  resetState: async () => {
+    mockReset()
+    resetPartner()
+  },
   hostTick: async (tab, secs) => mockHostTick(tab, secs),
   takeOverHost: async (tab) => mockTakeOver(tab),
   TICK_MS,

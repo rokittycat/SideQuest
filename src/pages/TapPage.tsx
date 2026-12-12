@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
+import PartnerOfferCard from '../components/PartnerOfferCard'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
 import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
 import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
+import { partner, usePolled } from '../lib/partnerApi'
 import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { zoneName } from '../lib/zones'
@@ -137,6 +140,20 @@ function TapGame() {
 
   const outbox = useOutbox(online, tap, handleReply)
 
+  const [mine, refreshMine] = usePolled(() => partner.getMine(band_id), 4000)
+  // A safety message replaces offers, and a quest card comes first.
+  const offer = online && !card && !state.emergency && mine?.offer && mine.offer.expires_at > now ? mine.offer : null
+  const answerPartner = async (interested: boolean) => {
+    if (!offer) return
+    try {
+      const counted = await partner.answerOffer(offer.offer_id, band_id, interested)
+      pushToast('info', counted ? (interested ? 'Noted. See you there.' : 'No problem.') : 'Offer no longer available.')
+    } catch {
+      pushToast('info', 'Could not send your answer. Try again.')
+    }
+    refreshMine()
+  }
+
   const onZoneTap = async (zone_id: string) => {
     if (card) return
     // Spec 5.1: audience map taps are always type "totem"
@@ -197,10 +214,12 @@ function TapGame() {
     // One screen, no scrolling: the map takes whatever height the other rows leave.
     <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
-        <div>
-          <p className="font-display text-lg leading-none">QUESTLINE</p>
-          <p className="font-mono text-xs text-white/60">band {band_id.slice(0, 8)}</p>
-        </div>
+        <Link to="/profile" className="flex min-h-11 flex-col justify-center">
+          <span className="font-display text-lg leading-none">QUESTLINE</span>
+          <span className="font-mono text-xs text-white/60">
+            band {band_id.slice(0, 8)} · <span className="text-sea underline">profile</span>
+          </span>
+        </Link>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <span className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-ok' : 'bg-warn'}`} />
           <span className="text-white/70">Offline</span>
@@ -288,6 +307,10 @@ function TapGame() {
           </p>
           <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
         </div>
+      )}
+
+      {offer && (
+        <PartnerOfferCard offer={offer} language={mine?.profile?.language === 'ro' ? 'ro' : 'en'} onAnswer={answerPartner} />
       )}
 
       {(outbox.items.length > 0 || !online) && (

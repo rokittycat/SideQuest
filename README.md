@@ -9,7 +9,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code).
+Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs, demo login).
 
 With no configuration the app uses an in-browser mock. To use Supabase, see [docs/database.md](docs/database.md):
 
