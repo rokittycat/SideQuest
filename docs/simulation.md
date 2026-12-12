@@ -64,6 +64,6 @@ On every `/ops` tick:
 ## 6. Known limits
 
 - Quest, offer and promotion timers are real minutes, so they outlast a 1-minute run.
-- Phone taps are stored but do not change fill or wait.
+- Each phone (and demo fan) tap counts as 10 people at that place for 10 festival minutes: 20 real seconds at 1×, 2 at 10×. A band counts once, at its latest tap. `game_config.crowd_source = 'fans'` (database only) drops the simulated crowd for a real event.
 - Demo fans show on the map as live phones, because only phone taps get campaign offers.
 - The mock works in one browser only; Supabase works across devices.

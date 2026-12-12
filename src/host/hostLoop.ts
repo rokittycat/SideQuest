@@ -1,7 +1,7 @@
 // The sim host: works the crowd out from the taps and decides quests, through the SQL functions.
 // Runs on the server (worker/host.ts) or, as a fallback, in an /ops tab. No browser APIs here.
 import { distill, type Move } from '../engine/distill'
-import { fromTaps, type TapCounts, type Trend } from '../engine/crowd'
+import { fromTaps, type FanCounts, type TapCounts, type Trend } from '../engine/crowd'
 import type { Decide } from '../engine/pick'
 import type { LiveState } from '../lib/types'
 import { fromSnapshot } from './snapshot'
@@ -11,6 +11,7 @@ export type Rpc = <T = any>(fn: string, args: Record<string, unknown>) => Promis
 export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: string; decide: Decide }) {
   const trend: Trend = {}
   let isHost = false
+  let lastTick: number | null = null
   const auth = () => ({ p_passcode: o.passcode() })
 
   async function claim(force: boolean) {
@@ -24,10 +25,16 @@ export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: 
     const { state } = fromSnapshot(await o.rpc('ops_snapshot', { ...auth(), p_band_id: null }))
     const payload: Record<string, unknown> = {}
     const taps = state.sim.running ? await o.rpc<TapCounts>('sim_counts', auth()) : {}
+    const fans = await o.rpc<FanCounts>('fan_counts', auth())
+    const now = Date.now()
+    const passed = lastTick === null ? 0 : (now - lastTick) / 60_000
+    lastTick = now
     // no taps yet (the simulation was never started): leave the numbers as they are
-    if (Object.keys(taps).length) {
+    if (fans.source === 'fans' || Object.keys(taps).length) {
       const draft: LiveState = structuredClone(state)
-      fromTaps(draft, taps, trend)
+      // a real event has no /admin moving the clock: it runs in real time
+      if (fans.source === 'fans') payload.clock = draft.sim.clock = state.sim.clock + passed
+      fromTaps(draft, taps, trend, fans)
       const point = distill(draft, await o.rpc<Move[]>('sim_moves', auth()))
       const { proposals, alerts, close } = o.decide(draft, Date.now())
       // closed first, so the server accepts a replacement quest

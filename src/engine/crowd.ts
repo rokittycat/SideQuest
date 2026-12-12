@@ -6,6 +6,16 @@ import type { LiveState } from '../lib/types'
 export const TAP_PEOPLE = 5 // one simulated tap stands for this many people
 export type TapCounts = Record<string, number>
 
+// Real fans: one fan stands for FAN_PEOPLE people for FAN_WINDOW_MIN festival minutes (game_config on the database).
+export const FAN_PEOPLE = 10
+export const FAN_WINDOW_MIN = 10
+
+export interface FanCounts {
+  source: 'sim' | 'fans' // 'fans': a real event, no simulated crowd
+  people_per_fan: number
+  counts: Record<string, number>
+}
+
 const FLAG_FORECAST_MIN = 17
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -16,11 +26,13 @@ export function toTaps(d: LiveState): TapCounts {
 /** Recent waits per entity, for the trend. */
 export type Trend = Record<string, { clock: number; wait: number }[]>
 
-export function fromTaps(d: LiveState, taps: TapCounts, trend: Trend) {
+export function fromTaps(d: LiveState, taps: TapCounts, trend: Trend, fans?: FanCounts) {
+  const onlyFans = fans?.source === 'fans'
   for (const z of ENTITIES) {
     const s = d.entities[z.id]
-    if (!s || taps[z.id] === undefined) continue
-    s.occupancy = taps[z.id] * TAP_PEOPLE
+    if (!s || (!onlyFans && taps[z.id] === undefined)) continue
+    const simulated = onlyFans ? 0 : taps[z.id] * TAP_PEOPLE
+    s.occupancy = Math.round(simulated + (fans?.counts[z.id] ?? 0) * (fans?.people_per_fan ?? 0))
     s.fill = clamp(s.occupancy / z.capacity, 0, 1)
     s.wait_min = z.kind === 'bar' ? s.fill * 22 : z.kind === 'activation' ? 1 + s.fill * 3 : 1
     s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
