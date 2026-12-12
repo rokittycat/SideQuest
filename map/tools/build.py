@@ -382,9 +382,10 @@ class PosterFit:
 def golden_circle(spec, a, b, cw, fit, buildings, zones):
     """Golden Circle pen, rebuilt from its 2025 arrangement on the 2026 geometry (see bp-overlay.json).
 
-    2025 official map + promo render: the pen fills the stage front between the catwalk and the VIP
-    platform side, reaches out as far as the catwalk tip, and is entered at the crowd-side corner of
-    the VIP platform. We keep that arrangement and take every size from 2026 geometry instead of the
+    2025 official map + promo render: the pen fills the stage front on both sides of the catwalk
+    (the render shows its fence on the far side too), reaches out as far as the catwalk tip, and is
+    entered at the crowd-side corner of the VIP platform. The far side is assumed as wide as the
+    VIP side. We keep that arrangement and take every size from 2026 geometry instead of the
     2025 drawings (2026 stage and VIP platform differ in size)."""
     if not spec:
         return None
@@ -404,17 +405,20 @@ def golden_circle(spec, a, b, cw, fit, buildings, zones):
     D = L + cw["bstage"]["r_px"] * fit.m_per_px
     pt = lambda s, t: [r1(a[0] + ux * s + nx * t), r1(a[1] + uy * s + ny * t)]
     stage = next(bb for bb in buildings if bb["id"] == "bp-main-stage")["poly"]
-    # The pen's stage side follows the 2026 stage front: the stage vertices inside the strip.
-    front = sorted((p for p in stage if 0 < perp(p) < W and along(p) > -15), key=perp)
-    back_s = min([along(p) for p in front] + [0.0])
-    poly = [pt(0, 0), pt(D, 0), pt(D, W)] + [[r1(p[0]), r1(p[1])] for p in reversed(front)]
-    if not front or perp(front[-1]) < W - 3:
-        poly.insert(3, pt(back_s, W))
+    # The pen spans both sides of the catwalk (2025 render: fenced on both sides). Its stage side
+    # follows the 2026 stage front: the stage vertices inside the strip, ordered across it.
+    front = sorted((p for p in stage if -W < perp(p) < W and along(p) > -15), key=perp, reverse=True)
+    poly = [pt(D, -W), pt(D, W)]
+    if not front or perp(front[0]) < W - 3:
+        poly.append(pt(along(front[0]) if front else 0.0, W))
+    poly += [[r1(p[0]), r1(p[1])] for p in front]
+    if not front or perp(front[-1]) > -W + 3:
+        poly.append(pt(along(front[-1]) if front else 0.0, -W))
     err = round(max(fit.err(cw["line"][0]), 8.0) + spec.get("extra_err_m", 10.0), 1)
     zone = {"id": "bp-golden-circle", "name": "Golden Circle", "kind": "golden-circle", "walk": False,
             "block": True, "access": spec["access"], "poly": poly, "src": "inferred", "inferred": True,
             "err_m": err, "note": spec["src"],
-            "size_m": {"depth": round(D, 1), "width": round(W, 1), "area_m2": round(abs(geo.ring_area(poly)))}}
+            "size_m": {"depth": round(D, 1), "width": round(2 * W, 1), "area_m2": round(abs(geo.ring_area(poly)))}}
     return zone, pt(D, W)
 
 
@@ -510,6 +514,14 @@ def build_bp(nib=None):
     if gc:
         zone, gate = gc
         zones.append(zone)
+        # General admission stands behind the pen: move the Main Stage crowd point to the centroid of
+        # the audience field outside the Golden Circle.
+        aud = next(z for z in zones if z["kind"] == "audience")["poly"]
+        xs, ys = [p[0] for p in aud], [p[1] for p in aud]
+        pts = [(x, y) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
+               if geo.point_in_ring(x, y, aud) and not geo.point_in_ring(x, y, zone["poly"])]
+        main = next(p for p in places if p["id"] == "bp-main-stage")
+        main["crowdX"], main["crowdY"] = r1(sum(p[0] for p in pts) / len(pts)), r1(sum(p[1] for p in pts) / len(pts))
         places.append({"id": "bp-golden-circle", "name": "Golden Circle", "cat": "vip",
                        "x": r1(geo.ring_centroid(zone["poly"])[0]), "y": r1(geo.ring_centroid(zone["poly"])[1]),
                        "src": "inferred", "inferred": True, "err_m": zone["err_m"], "note": zone["note"],

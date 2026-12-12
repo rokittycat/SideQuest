@@ -59,7 +59,15 @@ def bp_ops():
         "rules": BP_RULES, "attendance": BP_ATTENDANCE,
         "attendance_total": {"people": 600000, "kind": "organiser, attendances over 5 days (>600,000)"},
         "schedule": days, "schedule_notes": s.get("notes", []),
-        "unknown": ["gate closing / last entry", "exit-only gates", "per-stage capacity", "Golden Circle outline",
+        # 2026 figures only (Zile si Nopti, 2026-07-07, https://zilesinopti.ro/2026/07/07/start-beach-please-2026/).
+        # 2025 said 4 medical points; that is superseded.
+        "site": {"medical": {"points": 1, "mobile_hospitals": 2}, "security_staff": 1000, "cameras": "150+",
+                 "area_ha": 22, "area_note": "22 ha site + 15 ha related areas and parking (G4Media 2026-07-13, advertorial)"},
+        "golden_circle": {"zone": "bp-golden-circle", "gate": "bp-golden-circle-gate", "ticket": "Ultra VIP + Golden Circle",
+                          "price_eur_5_days": 398, "capacity": None,
+                          "note": "Outline inferred from the official 2025 map (organiser: almost the same as 2025); "
+                                  "capacity not published"},
+        "unknown": ["gate closing / last entry", "exit-only gates", "per-stage capacity", "Golden Circle capacity",
                     "Genius Fast Lane location", "water point locations", "end time of the last set per stage"],
         "sources": ["map/docs/research/beach-please-2026-operations.md"] + s.get("source", []),
     }

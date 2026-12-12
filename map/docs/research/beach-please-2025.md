@@ -166,7 +166,7 @@ What the 2025 map shows around the main stage (**observed**; see the crop `bp202
 | 1,600 food and drinks staff. **Bar count and WC count: not found.** | europes-largest-festival; Playtech | 2026 silent on counts |
 | 3 secondary stages, 5 music spots, 60 food vendors | iConcert 2025-06-05 | **SUPERSEDED** (2026 had 3 stages in total) |
 | Attendance: 500,000+ over 5 days; "over 100,000 attendees each day"; peak **155,000 on Saturday** | beach-please.ro/news/epic-finale-2025 (2025-07-14); rhn.ro (2025-07-17) https://rhn.ro/en/beach-please-2025-audience-and-economic-impact-figures-declared-by-the-organizers/ | 2026 has its own figures (about 600,000 total; 155,000 on day 3 per Zile și Nopți 2026-07-12). Do not mix the years. |
-| Day 2: 134,000 | Adevărul / G4Media (2025-07, search result titles): https://adevarul.ro/showbiz/muzica/beach-please-festival-ziua-2-134000-de-2542505.html | **Rumour level**: I only saw the headline. |
+| ~~Day 2: 134,000~~ **Not 2025.** Checked 2026-12-12: the Adevărul and G4Media "ziua 2, 134.000" articles are dated 11 July 2026 and cover the 2026 edition (Playboi Carti). | https://adevarul.ro/showbiz/muzica/beach-please-festival-ziua-2-134000-de-2542505.html | Moved to 2026 (already in `bp-2026-schedule.json`) |
 | Day 3: "peste 150.000" | G4Media (2025-07, title): https://www.g4media.ro/foto-video-ziua-3-beach-please-2025-peste-150-000-de-participanti-la-show-urile-asteptate-distractie-la-skate-park-moment-de-gatit-volei-cu-sticle-goale.html | Consistent with the 155,000 Saturday peak |
 | Over 120,000 people in front of the main stage (design capacity) | iConcert 2025-06-05 | **2026 silent** |
 

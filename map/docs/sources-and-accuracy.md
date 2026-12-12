@@ -128,10 +128,13 @@ Inferred (flagged `inferred: true`):
 - **The Essence Stage** at the NIBIRU Center Stage structure. Three stages, three stage structures on the poster, but no source says so outright.
 
 **Golden Circle (inferred, `err_m` about 21 m).** Its 2026 outline is not published. 2026 sources confirm only that it is in front of the stage and sold with Ultra VIP. The organiser says it is almost the same as in 2025, so the map rebuilds it from 2025 sources ([`research/beach-please-2025.md`](research/beach-please-2025.md)):
-- **Arrangement, from 2025:** the official 2025 festival map and the 2025 promo render agree. The pen fills the stage front between the catwalk and the VIP-platform side, reaches out to about the catwalk tip, and is entered at the crowd-side corner of the VIP platform ("Golden Circle gate access").
-- **Sizes, from 2026:** the 2026 stage, catwalk and VIP platform differ in size from 2025, so the 2025 drawings are not scaled. The pen runs from the 2026 stage front to the catwalk tip (35 m), and from the catwalk to the VIP platform's corner (56 m). That gives about 1,970 m².
-- **Routing:** it is a `block` zone, closed to general admission. `bp-golden-circle-gate` is its entrance.
-- **Not settled:** whether the pen also covers the other side of the catwalk. The 2025 map's yellow area is on the VIP side only, but the render's label sits across the catwalk.
+- **Arrangement, from 2025:** the official 2025 festival map and the 2025 promo render show a fenced pen in front of the stage, on **both sides of the catwalk** (the render shows its fence on the far side too). It reaches out to about the catwalk tip and is entered at the crowd-side corner of the VIP platform ("Golden Circle gate access").
+- **Sizes, from 2026:** the 2026 stage, catwalk and VIP platform differ in size from 2025, so the 2025 drawings are not scaled.
+  - The depth runs from the 2026 stage front to the catwalk tip: 35 m.
+  - On the VIP side it reaches the platform's corner: 56 m from the catwalk. The far side is **assumed** to be as wide.
+  - Total about 112 × 35 m, about 3,600 m².
+- **Routing:** it is a `block` zone, closed to general admission. `bp-golden-circle-gate` is its entrance. The Main Stage `crowdX/crowdY` (where general admission heads) is the centre of the audience field **outside** the pen.
+- **Not settled:** the exact width of the far side, and whether the pen is deeper there. The render suggests it may be.
 
 2025 sources are used only where the 2026 layout plausibly stayed the same: the Main Stage lawn, the Golden Circle and the stage setup. The 2025 promenade and park interior are superseded by the 2026 geometry and are not used.
 
