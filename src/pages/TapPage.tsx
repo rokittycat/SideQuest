@@ -39,7 +39,7 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
       <div>
-        <p className="font-display text-sm uppercase tracking-[0.3em] text-hot">Beach, Please! × NIBIRU</p>
+        <p className="font-display text-sm uppercase tracking-[0.3em] text-hot">NIBIRU · Costinești</p>
         <h1 className="mt-2 font-display text-5xl leading-none">QUESTLINE</h1>
         <p className="mt-3 text-lg text-white/80">
           The festival is the map. Your wristband is the controller.
@@ -121,16 +121,27 @@ function TapGame() {
       pushToast('pending', `Saved, will sync · ${zoneName(zone_id)}`)
       return
     }
-    handleReply(tap(event), event)
+    try {
+      handleReply(await tap(event), event)
+    } catch {
+      // no signal: keep the tap in the outbox and let it replay (same event_id, so no double count)
+      await outbox.enqueue(event)
+      pushToast('pending', `No signal. Saved, will sync · ${zoneName(zone_id)}`)
+    }
   }
 
-  const answerOffer = (accept: boolean) => {
+  const answerOffer = async (accept: boolean) => {
     if (!pendingOffer) return
-    const res = respondToOffer(pendingOffer.offer.id, accept)
-    if (accept && res?.status === 'expired') pushToast('info', 'Quest just closed. Your tap was logged.')
-    else if (accept) pushToast('pending', `Quest accepted · +${pendingOffer.quest.reward_lei} lei pending`)
-    else pushToast('info', `Original tap logged · ${zoneName(lastTapZone ?? pendingOffer.quest.from_zone)}`)
+    const offer = pendingOffer
     setPendingOffer(null)
+    try {
+      const res = await respondToOffer(offer.offer.id, accept)
+      if (accept && res?.status === 'expired') pushToast('info', 'Quest just closed. Your tap was logged.')
+      else if (accept) pushToast('pending', `Quest accepted · +${offer.quest.reward_lei} lei pending`)
+      else pushToast('info', `Original tap logged · ${zoneName(lastTapZone ?? offer.quest.from_zone)}`)
+    } catch {
+      pushToast('info', 'No signal. Try the quest again in a moment.')
+    }
   }
 
   return (

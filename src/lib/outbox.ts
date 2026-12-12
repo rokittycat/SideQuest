@@ -46,7 +46,7 @@ const FLAKY_FAILURE_RATE = 0.5
 
 export function useOutbox(
   online: boolean,
-  send: (event: TapEvent) => TapReply,
+  send: (event: TapEvent) => Promise<TapReply>,
   onReply: (reply: TapReply, event: TapEvent) => void,
 ) {
   const [items, setItems] = useState<OutboxItem[]>([])
@@ -82,13 +82,21 @@ export function useOutbox(
         const all = sortByTs(await readAll())
         const item = all.find((i) => i.next_at <= Date.now())
         if (!item) return
-        if (item.attempts < FLAKY_ATTEMPTS && Math.random() < FLAKY_FAILURE_RATE) {
-          await save({ ...item, attempts: item.attempts + 1, next_at: Date.now() + backoffMs(item.attempts + 1) })
-        } else {
-          const reply = handlers.current.send(item.event)
+        // Visible backoff on reconnect: the first replays fail, then real network errors retry the same way.
+        let reply: TapReply | null = null
+        if (!(item.attempts < FLAKY_ATTEMPTS && Math.random() < FLAKY_FAILURE_RATE)) {
+          try {
+            reply = await handlers.current.send(item.event)
+          } catch {
+            reply = null
+          }
+        }
+        if (reply) {
           await remove(item.event.event_id)
           setSynced((n) => n + 1)
           handlers.current.onReply(reply, item.event)
+        } else {
+          await save({ ...item, attempts: item.attempts + 1, next_at: Date.now() + backoffMs(item.attempts + 1) })
         }
         await reload()
       } finally {

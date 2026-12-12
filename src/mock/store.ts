@@ -2,12 +2,12 @@
 // State lives in localStorage and changes are broadcast to every open tab
 // (/tap, /ops, /led) on the same machine. Replace with Supabase for multi-device use.
 import type { LiveState, ZoneState } from '../lib/types'
-import { ZONES } from '../lib/zones'
+import { SCENARIO, ZONES } from '../lib/zones'
 
-const KEY = 'questline:state:v1'
+const KEY = 'questline:state:v2'
 const CHANNEL = 'questline'
 
-export const START_CLOCK = 23 * 60 + 38
+export const START_CLOCK = SCENARIO.start_clock
 
 export function initialState(): LiveState {
   const zones: Record<string, ZoneState> = {}
@@ -16,7 +16,7 @@ export function initialState(): LiveState {
       zone_id: z.id,
       wait_min: z.kind === 'bar' ? 4 : 1,
       forecast_min: z.kind === 'bar' ? 5 : 1,
-      fill: z.id === 'main' ? 0.92 : z.id === 'gaming' ? 0.22 : 0.45,
+      fill: z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : 0.45,
       flag: null,
       confidence: 0,
       audience_taps: 0,

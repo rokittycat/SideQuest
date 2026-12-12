@@ -6,10 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint src scripts",
+    "preview": "vite preview",
+    "db:generate": "node scripts/db.mjs generate",
+    "db:setup": "node scripts/db.mjs setup",
+    "db:update": "node scripts/db.mjs update",
+    "db:test": "node scripts/db.mjs test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

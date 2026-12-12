@@ -1,0 +1,9 @@
+# Used by the Supabase CLI (npm run db:setup / db:update). The hosted project's real settings live in the dashboard.
+project_id = "questline"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]

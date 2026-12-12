@@ -50,7 +50,7 @@ export default function LedPage() {
     <main className="flex min-h-screen flex-col gap-8 p-10">
       <header className="flex items-end justify-between">
         <div>
-          <p className="font-display text-2xl uppercase tracking-[0.3em] text-hot">Beach, Please! × NIBIRU</p>
+          <p className="font-display text-2xl uppercase tracking-[0.3em] text-hot">NIBIRU · Costinești</p>
           <h1 className="font-display text-7xl leading-none">QUESTLINE</h1>
         </div>
         <p className="font-mono text-6xl font-bold tabular-nums text-white/80">{formatClock(state.sim.clock)}</p>

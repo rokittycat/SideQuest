@@ -10,7 +10,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-8 p-6">
       <div>
-        <p className="font-display text-sm uppercase tracking-[0.3em] text-hot">Beach, Please! × NIBIRU</p>
+        <p className="font-display text-sm uppercase tracking-[0.3em] text-hot">NIBIRU · Costinești</p>
         <h1 className="mt-2 font-display text-6xl leading-none">QUESTLINE</h1>
         <p className="mt-3 text-lg text-white/70">
           The festival is the map. Your wristband is the controller. The crowd is the game, and the AI is the game master.

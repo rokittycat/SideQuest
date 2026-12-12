@@ -6,6 +6,7 @@ import {
   approveQuest,
   endQuest,
   hostTick,
+  needsPin,
   rejectQuest,
   resetState,
   setEmergency,
@@ -13,14 +14,60 @@ import {
   setSpeed,
   takeOverHost,
   useLiveState,
+  verifyPin,
 } from '../lib/api'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { LEVEL_COLOR, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
+import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
 
 const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follow steward instructions.'
 
 export default function OpsPage() {
+  const [unlocked, setUnlocked] = useState(!needsPin)
+  if (!unlocked) return <PinGate onUnlock={() => setUnlocked(true)} />
+  return <OpsConsole />
+}
+
+function PinGate({ onUnlock }: { onUnlock: () => void }) {
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      if (await verifyPin(pin)) onUnlock()
+      else setError('Wrong PIN')
+    } catch {
+      setError('Could not reach the database')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
+      <p className="font-display text-2xl">QUESTLINE · Ops</p>
+      <p className="text-sm text-white/60">Enter the ops PIN to run the simulation and approve quests.</p>
+      <form onSubmit={submit} className="space-y-3">
+        <input
+          type="password"
+          autoFocus
+          value={pin}
+          onChange={(e) => setPin(e.target.value)}
+          placeholder="Ops PIN"
+          className="w-full rounded-xl border border-edge bg-panel px-4 py-3"
+        />
+        {error && <p className="text-sm text-bad">{error}</p>}
+        <button disabled={busy || !pin} className="w-full rounded-xl bg-hot py-3 font-bold disabled:opacity-50">
+          Unlock
+        </button>
+      </form>
+    </main>
+  )
+}
+
+function OpsConsole() {
   const [tabId] = useState(() => `ops_${Math.random().toString(36).slice(2, 8)}`)
   const state = useLiveState()
   const now = useNow(500)
@@ -47,7 +94,10 @@ export default function OpsPage() {
       <header className="flex flex-wrap items-center gap-3 border-b border-edge pb-4">
         <div className="mr-auto">
           <p className="font-display text-xl leading-none">QUESTLINE · Ops</p>
-          <p className="text-xs text-white/50">Crowd-steering control room · Beach, Please!</p>
+          <p className="text-xs text-white/50">
+            Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
+            {SCENARIO.headliner_event.end.slice(11, 16)})
+          </p>
         </div>
         <div className="rounded-xl bg-panel px-4 py-2 text-center">
           <p className="font-mono text-2xl font-bold tabular-nums">{formatClock(state.sim.clock)}</p>
@@ -76,7 +126,7 @@ export default function OpsPage() {
         </div>
         <button
           disabled={!isHost}
-          onClick={() => confirm('Reset the scenario to 23:38?') && resetState()}
+          onClick={() => confirm(`Reset the scenario to ${formatClock(SCENARIO.start_clock)}?`) && resetState()}
           className="rounded-xl border border-edge px-3 py-2 text-sm disabled:opacity-50"
         >
           Reset
@@ -285,7 +335,7 @@ function ImpactCard({ state }: { state: LiveState }) {
   const last = state.history[state.history.length - 1]
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">Activation impact · Gaming Zone</h2>
+      <h2 className="font-semibold">Activation impact · {zoneName(SCENARIO.quiet_zone)}</h2>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <Stat label="People moved" value={state.impact.people_moved.toLocaleString()} />
         <Stat label="Queue min saved" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
@@ -293,7 +343,7 @@ function ImpactCard({ state }: { state: LiveState }) {
       </div>
       <div className="mt-3">
         <div className="mb-1 flex justify-between text-xs text-white/60">
-          <span>Bar B wait</span>
+          <span>{zoneName(SCENARIO.hot_bar_zone)} wait</span>
           <span>
             <span className="text-bad">- - forecast without quest {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
             {' · '}

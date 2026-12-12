@@ -1,11 +1,11 @@
 // Anonymous "virtual band" for audience phones: a session ID, no login.
-const KEY = 'questline:band'
+export const BAND_KEY = 'questline:band'
 
 export function getVirtualBand(): string {
-  let id = localStorage.getItem(KEY)
+  let id = localStorage.getItem(BAND_KEY)
   if (!id) {
     id = `vb_${Math.random().toString(36).slice(2, 8)}`
-    localStorage.setItem(KEY, id)
+    localStorage.setItem(BAND_KEY, id)
   }
   return id
 }

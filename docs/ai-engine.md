@@ -1,6 +1,6 @@
 # How the "AI" is triggered
 
-The engine is **rule-based**. It follows the plan's sense → predict → decide → act → measure loop. There is no LLM at runtime: quest copy comes from a template (RO/EN), and the plan has an LLM write cached variants ahead of the demo. Code: `src/mock/simulation.ts` (decide) and `src/mock/tapRules.ts` (act).
+The engine is **rule-based**. It follows the plan's sense → predict → decide → act → measure loop. There is no LLM at runtime: quest copy comes from a template (RO/EN), and the plan has an LLM write cached variants ahead of the demo. Code: `src/engine/engine.ts` (predict + decide, runs in the `/ops` tab) and the SQL functions in `supabase/migrations/0002_functions.sql` (act + all safety rules). The in-browser mock mirrors the same rules in `src/mock/tapRules.ts`.
 
 ## The loop
 
@@ -23,7 +23,7 @@ Run on every zone every tick.
 flowchart TD
   Z[Zone state] --> Q1{"forecast ≥ 17 min?"}
   Q1 -->|yes| B["bottleneck<br/>confidence = 0.5 + (forecast-17)/20, max 0.95"]
-  Q1 -->|no| Q2{"Main Stage and 7 ≤ t < 15?"}
+  Q1 -->|no| Q2{"Center Stage and 7 ≤ t < 15?"}
   Q2 -->|yes| E["exit_surge (0.8)"]
   Q2 -->|no| Q3{"stage or activation<br/>and fill < 30%?"}
   Q3 -->|yes| QU["quiet (0.7)"]
@@ -45,7 +45,7 @@ flowchart TD
   C --> AP["Status: proposed<br/>auto-expires in 2 min"]
 ```
 
-The destination is chosen by the optimizer rule above. Text only fills in the template and never chooses where people go.
+The destination is chosen by the optimizer rule above. Text only fills in the template (walking time comes from the real coordinates) and never chooses where people go. The engine only *proposes*: the database re-checks the density cap and refuses a proposal into a full zone.
 
 ## 3. Human in the loop
 
@@ -59,7 +59,7 @@ On approve the quest becomes `active` for 10 minutes.
 
 ## 4. What a phone tap does: `tap()`
 
-This is the same order the SQL function in Supabase should follow.
+This is the order of the `tap()` SQL function. It runs in one transaction and locks the quest row, so two phones cannot push a quest past its cap.
 
 ```mermaid
 flowchart TD
@@ -97,13 +97,13 @@ After the offer:
 | Quest duration | 10 min |
 | Kill switch | Closes all quests, broadcasts an emergency message on `/tap`, `/led` and `/ops`, and blocks new quests |
 
-The density check runs three times: at approval, every tick, and on each interrupt.
+The density check runs four times: when a quest is proposed, at approval, every tick, and on each interrupt. Ops actions need the ops PIN; the browser can never write to a table directly.
 
 ## 6. Measure
 
-- `people_moved` is the total `sent` for quests from Bar B.
-- `queue_min_saved` is people moved times the wait gap between Bar B and the Gaming Zone.
-- The impact card compares the actual Bar B wait with the no-quest baseline. A holdout comparison is a stretch goal.
+- `people_moved` is the total `sent` for quests from the hot bar.
+- `queue_min_saved` is people moved times the wait gap between the hot bar and the Aryo Gaming.
+- The impact card compares the actual the hot bar wait with the no-quest baseline. A holdout comparison is a stretch goal.
 
 ## Not built yet
 

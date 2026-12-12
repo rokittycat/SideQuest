@@ -1,13 +1,27 @@
-// Single seam between the screens and the backend. Today it is backed by the in-browser
-// mock in src/mock/; swap these exports for Supabase RPC (tap) and Realtime subscriptions.
-import { useSyncExternalStore } from 'react'
-import { getState, resetState, subscribe } from '../mock/store'
-import type { LiveState } from './types'
+// Single seam between the screens and the backend: Supabase when VITE_SUPABASE_URL and
+// VITE_SUPABASE_ANON_KEY are set (and VITE_USE_MOCK is not "1"), otherwise the in-browser mock.
+import { mockBackend } from '../backend/mock'
+import { supabaseBackend } from '../backend/supabase'
+import { supabaseConfigured } from './supabase'
 
-export { tap, respondToOffer, approveQuest, rejectQuest, endQuest, setEmergency } from '../mock/tapRules'
-export { hostTick, takeOverHost, setSpeed, setRunning, TICK_MS, HOST_STALE_MS } from '../mock/simulation'
-export { resetState }
+const backend = supabaseConfigured ? supabaseBackend : mockBackend
 
-export function useLiveState(): LiveState {
-  return useSyncExternalStore(subscribe, getState, getState)
-}
+export const backendMode = backend.mode
+export const needsPin = backend.needsPin
+export const {
+  verifyPin,
+  useLiveState,
+  tap,
+  respondToOffer,
+  approveQuest,
+  rejectQuest,
+  endQuest,
+  setEmergency,
+  setSpeed,
+  setRunning,
+  resetState,
+  hostTick,
+  takeOverHost,
+  TICK_MS,
+  HOST_STALE_MS,
+} = backend

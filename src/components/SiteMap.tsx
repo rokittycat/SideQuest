@@ -1,5 +1,6 @@
-import type { LiveState } from '../lib/types'
-import { LEVEL_COLOR, ZONES, zoneCenter, zoneLevel } from '../lib/zones'
+import { useEffect, useState } from 'react'
+import type { LiveState, Zone } from '../lib/types'
+import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneCenter, zoneLevel } from '../lib/zones'
 
 interface Props {
   state: LiveState
@@ -9,6 +10,30 @@ interface Props {
   highlightZones?: string[]
   onZoneTap?: (zone_id: string) => void
   className?: string
+}
+
+interface SiteMapData {
+  surfaces: { t: string; p: string }[]
+  buildings: { id: string; p: string; e?: string }[]
+}
+
+// Static background (buildings + paths) generated from nibiru-data/venue-geometry.geojson.
+let siteMapPromise: Promise<SiteMapData | null> | null = null
+function loadSiteMap() {
+  siteMapPromise ??= fetch('/site-map.json')
+    .then((r) => (r.ok ? (r.json() as Promise<SiteMapData>) : null))
+    .catch(() => null)
+  return siteMapPromise
+}
+
+const SURFACE_FILL: Record<string, string> = {
+  iarbă: '#173a2a',
+  nisip: '#4a4036',
+  terasă: '#2c2859',
+  alee: '#26224a',
+  piațetă: '#26224a',
+  beton: '#2a2750',
+  sine: '#3a3a52',
 }
 
 function rand(seed: number) {
@@ -22,6 +47,21 @@ function hash(s: string) {
   return Math.abs(h)
 }
 
+const R = 11
+
+function labelProps(z: Zone) {
+  switch (z.label) {
+    case 'above':
+      return { x: z.x, y: z.y - R - 14, anchor: 'middle' as const }
+    case 'left':
+      return { x: z.x - R - 4, y: z.y - 1, anchor: 'end' as const }
+    case 'right':
+      return { x: z.x + R + 4, y: z.y - 1, anchor: 'start' as const }
+    default:
+      return { x: z.x, y: z.y + R + 12, anchor: 'middle' as const }
+  }
+}
+
 export default function SiteMap({
   state,
   showSim = false,
@@ -31,84 +71,149 @@ export default function SiteMap({
   onZoneTap,
   className = '',
 }: Props) {
+  const [site, setSite] = useState<SiteMapData | null>(null)
+  useEffect(() => {
+    let live = true
+    loadSiteMap().then((d) => live && setSite(d))
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const { x0, y0, x1, y1 } = MAP_BOUNDS
   const routes = state.quests.filter((q) => q.status === 'active')
 
   return (
-    <svg viewBox="0 0 400 300" className={`w-full select-none ${className}`} role="img" aria-label="Festival site map">
+    <svg
+      viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
+      className={`w-full select-none rounded-2xl ${className}`}
+      role="img"
+      aria-label="NIBIRU site map"
+    >
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M0,0 L10,5 L0,10 z" fill="#ff3d8b" />
         </marker>
       </defs>
-      <rect x="0" y="0" width="400" height="300" rx="14" fill="#1b1838" />
-      <path d="M0,262 C60,250 120,274 200,262 C280,250 340,274 400,262 L400,300 L0,300 Z" fill="#2bb3c0" opacity="0.35" />
-      <text x="200" y="288" textAnchor="middle" fontSize="8" fill="#2bb3c0" opacity="0.8" letterSpacing="4">
-        BLACK SEA
-      </text>
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="#14122b" />
+
+      {site?.surfaces.map((s, i) => (
+        <path key={i} d={s.p} fill={SURFACE_FILL[s.t] ?? '#26224a'} fillRule="evenodd" opacity="0.9" />
+      ))}
+      {site?.buildings.map((b) => (
+        <path key={b.id} d={b.p} fill="#3a3570" stroke="#524c96" strokeWidth="0.6" fillRule="evenodd" />
+      ))}
+
+      {showSim &&
+        ZONES.flatMap((z, zi) => {
+          const n = Math.round((state.zones[z.id]?.fill ?? 0) * 16)
+          return Array.from({ length: n }, (_, i) => {
+            const ang = rand(zi * 100 + i) * Math.PI * 2
+            const rad = R + 3 + rand(zi * 100 + i + 50) * 16
+            return (
+              <circle
+                key={`${z.id}-${i}`}
+                cx={z.x + Math.cos(ang) * rad}
+                cy={z.y + Math.sin(ang) * rad}
+                r="1.5"
+                fill="#f4f2ff"
+                opacity="0.6"
+                pointerEvents="none"
+              />
+            )
+          })
+        })}
+
+      {routes.map((q) => {
+        const a = zoneCenter(q.from_zone)
+        const b = zoneCenter(q.to_zone)
+        const mx = (a.cx + b.cx) / 2 + (b.cy - a.cy) * 0.25
+        const my = (a.cy + b.cy) / 2 - (b.cx - a.cx) * 0.25
+        return (
+          <path
+            key={q.id}
+            d={`M${a.cx},${a.cy} Q${mx},${my} ${b.cx},${b.cy}`}
+            fill="none"
+            stroke="#ff3d8b"
+            strokeWidth="3"
+            markerEnd="url(#arrow)"
+            className="quest-route"
+            pointerEvents="none"
+          />
+        )
+      })}
 
       {ZONES.map((z) => {
         const s = state.zones[z.id]
         const level = zoneLevel(s)
         const flagged = s?.flag === 'bottleneck'
         const highlighted = highlightZones.includes(z.id)
+        const lp = labelProps(z)
+        const metric =
+          z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
         return (
           <g
             key={z.id}
             onClick={onZoneTap ? () => onZoneTap(z.id) : undefined}
             className={onZoneTap ? 'cursor-pointer' : undefined}
           >
-            <rect
-              x={z.x}
-              y={z.y}
-              width={z.w}
-              height={z.h}
-              rx="8"
+            {highlighted && <circle cx={z.x} cy={z.y} r={R + 7} fill="none" stroke="#ff3d8b" strokeWidth="3" className="flag-pulse" />}
+            <circle
+              cx={z.x}
+              cy={z.y}
+              r={R}
               fill={LEVEL_COLOR[level]}
-              fillOpacity={0.18 + (s?.fill ?? 0) * 0.35}
-              stroke={highlighted ? '#ff3d8b' : LEVEL_COLOR[level]}
-              strokeWidth={highlighted ? 3 : flagged ? 2.5 : 1.2}
+              fillOpacity={0.3 + (s?.fill ?? 0) * 0.5}
+              stroke={LEVEL_COLOR[level]}
+              strokeWidth={flagged ? 3 : 1.8}
               className={flagged ? 'flag-pulse' : undefined}
             />
-            <text x={z.x + z.w / 2} y={z.y + z.h / 2 - 2} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">
-              {z.name}
+            <circle cx={z.x} cy={z.y} r={R + 8} fill="transparent" />
+            <text
+              x={lp.x}
+              y={lp.y}
+              textAnchor={lp.anchor}
+              fontSize="11"
+              fontWeight="700"
+              fill="#fff"
+              stroke="#14122b"
+              strokeWidth="3"
+              paintOrder="stroke"
+              pointerEvents="none"
+            >
+              {z.short}
             </text>
-            <text x={z.x + z.w / 2} y={z.y + z.h / 2 + 9} textAnchor="middle" fontSize="7" fill="#d6d3f0">
-              {z.kind === 'bar' || z.kind === 'toilet' || z.kind === 'topup'
-                ? `~${Math.round(s?.wait_min ?? 0)} min`
-                : `${Math.round((s?.fill ?? 0) * 100)}% full`}
+            <text
+              x={lp.x}
+              y={lp.y + 10}
+              textAnchor={lp.anchor}
+              fontSize="9.5"
+              fill="#d6d3f0"
+              stroke="#14122b"
+              strokeWidth="3"
+              paintOrder="stroke"
+              pointerEvents="none"
+            >
+              {metric}
             </text>
           </g>
         )
       })}
-
-      {showSim &&
-        ZONES.flatMap((z, zi) => {
-          const n = Math.round((state.zones[z.id]?.fill ?? 0) * 14)
-          return Array.from({ length: n }, (_, i) => (
-            <circle
-              key={`${z.id}-${i}`}
-              cx={z.x + 4 + rand(zi * 100 + i) * (z.w - 8)}
-              cy={z.y + 4 + rand(zi * 100 + i + 50) * (z.h - 8)}
-              r="1.3"
-              fill="#f4f2ff"
-              opacity="0.55"
-              pointerEvents="none"
-            />
-          ))
-        })}
 
       {showAudience &&
         state.audience.map((a, i) => {
           const z = ZONES.find((x) => x.id === a.zone_id)
           if (!z) return null
           const h = hash(a.band_id)
-          const own = a.band_id === ownBand
+          const own = a.own ?? a.band_id === ownBand
+          const ang = rand(h) * Math.PI * 2
+          const rad = 4 + rand(h + 7) * (R - 3)
           return (
             <circle
               key={`${a.band_id}-${a.ts}-${i}`}
-              cx={z.x + 5 + rand(h) * (z.w - 10)}
-              cy={z.y + 5 + rand(h + 7) * (z.h - 10)}
-              r={own ? 3.2 : 2.2}
+              cx={z.x + Math.cos(ang) * rad}
+              cy={z.y + Math.sin(ang) * rad}
+              r={own ? 3.6 : 2.6}
               fill="#ff3d8b"
               stroke={own ? '#fff' : 'none'}
               strokeWidth="1"
@@ -116,25 +221,6 @@ export default function SiteMap({
             />
           )
         })}
-
-      {routes.map((q) => {
-        const a = zoneCenter(q.from_zone)
-        const b = zoneCenter(q.to_zone)
-        const mx = (a.cx + b.cx) / 2
-        const my = Math.min(a.cy, b.cy) - 26
-        return (
-          <path
-            key={q.id}
-            d={`M${a.cx},${a.cy} Q${mx},${my} ${b.cx},${b.cy}`}
-            fill="none"
-            stroke="#ff3d8b"
-            strokeWidth="2.5"
-            markerEnd="url(#arrow)"
-            className="quest-route"
-            pointerEvents="none"
-          />
-        )
-      })}
     </svg>
   )
 }

@@ -1,1 +1,23 @@
 # SideQuest
+
+QUESTLINE: a live festival game and crowd-steering demo on the NIBIRU site (React + Supabase + Vercel).
+
+## Run it
+
+```
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code).
+
+With no configuration the app uses an in-browser mock. To use Supabase, see [docs/database.md](docs/database.md):
+
+```
+cp .env.example .env.local   # fill in the values
+npm run db:setup             # migrations + NIBIRU data
+npm run db:update            # re-sync after changing nibiru-data/
+```
+
+More: [docs/simulation.md](docs/simulation.md), [docs/ai-engine.md](docs/ai-engine.md).
+

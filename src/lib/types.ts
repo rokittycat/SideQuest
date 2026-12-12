@@ -19,12 +19,15 @@ export interface Zone {
   id: string
   name: string
   kind: ZoneKind
+  short: string
   capacity: number
-  // Position on the SVG site map (viewBox 0 0 400 300)
+  lat: number
+  lng: number
+  entity_public_id: string
+  // Metres east / south of the site centre (same projection as scripts/build-map.py)
   x: number
   y: number
-  w: number
-  h: number
+  label: 'above' | 'below' | 'left' | 'right'
 }
 
 export type ZoneFlag = 'bottleneck' | 'quiet' | 'exit_surge'
@@ -98,6 +101,7 @@ export interface AudienceTap {
   band_id: string
   zone_id: string
   ts: number
+  own?: boolean
 }
 
 export interface HistoryPoint {

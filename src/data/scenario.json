@@ -1,0 +1,13 @@
+{
+ "headliner_event": {
+  "id": 298,
+  "title": "Smiley @ NIBIRU Center Stage",
+  "start": "2026-09-04 23:00:00",
+  "end": "2026-09-04 23:45:00"
+ },
+ "headliner_zone": "center-stage",
+ "hot_bar_zone": "ursus-beer-station",
+ "quiet_zone": "aryo-gaming",
+ "headliner_end_clock": 1425,
+ "start_clock": 1418
+}
