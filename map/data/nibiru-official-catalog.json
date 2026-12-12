@@ -1,0 +1,1958 @@
+{
+  "categories": [
+    {
+      "key": "toilets",
+      "label": "Toalete",
+      "color": "#12b6c9"
+    },
+    {
+      "key": "entries",
+      "label": "Intrări",
+      "color": "#f2a133"
+    },
+    {
+      "key": "medical",
+      "label": "Medical",
+      "color": "#ef4646"
+    },
+    {
+      "key": "food",
+      "label": "Mâncare",
+      "color": "#ff7a3d"
+    },
+    {
+      "key": "coffee",
+      "label": "Cafea",
+      "color": "#a8703f"
+    },
+    {
+      "key": "shopping",
+      "label": "Shopping",
+      "color": "#8b5cf6"
+    },
+    {
+      "key": "nightlife",
+      "label": "Nightlife",
+      "color": "#ec4aa4"
+    },
+    {
+      "key": "entertainment",
+      "label": "Entertainment",
+      "color": "#3f8fe0"
+    },
+    {
+      "key": "activities",
+      "label": "Activități",
+      "color": "#22b268"
+    },
+    {
+      "key": "beauty",
+      "label": "Beauty",
+      "color": "#e470b2"
+    },
+    {
+      "key": "events",
+      "label": "Evenimente",
+      "color": "#f6c53c"
+    },
+    {
+      "key": "government",
+      "label": "Info & servicii",
+      "color": "#6b7a90"
+    }
+  ],
+  "categoryById": {
+    "nib-351": "activities",
+    "nib-002": "activities",
+    "nib-003": "shopping",
+    "nib-004": "shopping",
+    "nib-005": "shopping",
+    "nib-006": "entertainment",
+    "nib-008": "entries",
+    "nib-009": "events",
+    "nib-010": "nightlife",
+    "nib-011": "nightlife",
+    "nib-013": "entertainment",
+    "nib-016": "nightlife",
+    "nib-026": "food",
+    "nib-027": "food",
+    "nib-029": "coffee",
+    "nib-030": "shopping",
+    "nib-037": "shopping",
+    "nib-041": "food",
+    "nib-046": "nightlife",
+    "nib-053": "shopping",
+    "nib-059": "coffee",
+    "nib-062": "food",
+    "nib-074": "food",
+    "nib-075": "entertainment",
+    "nib-076": "nightlife",
+    "nib-079": "shopping",
+    "nib-080": "food",
+    "nib-085": "food",
+    "nib-091": "activities",
+    "nib-095": "medical",
+    "nib-115": "nightlife",
+    "nib-117": "toilets",
+    "nib-122": "food",
+    "nib-129": "toilets",
+    "nib-140": "activities",
+    "nib-141": "shopping",
+    "nib-142": "nightlife",
+    "nib-143": "shopping",
+    "nib-144": "nightlife",
+    "nib-145": "activities",
+    "nib-146": "activities",
+    "nib-147": "activities",
+    "nib-148": "government",
+    "nib-149": "nightlife",
+    "nib-150": "nightlife",
+    "nib-151": "food",
+    "nib-152": "nightlife",
+    "nib-153": "nightlife",
+    "nib-154": "nightlife",
+    "nib-155": "events",
+    "nib-156": "entries",
+    "nib-157": "activities",
+    "nib-158": "shopping",
+    "nib-159": "nightlife",
+    "nib-160": "activities",
+    "nib-161": "food",
+    "nib-162": "nightlife",
+    "nib-163": "food",
+    "nib-164": "food",
+    "nib-165": "food",
+    "nib-166": "food",
+    "nib-167": "nightlife",
+    "nib-168": "nightlife",
+    "nib-179": "food",
+    "nib-180": "food",
+    "nib-181": "food",
+    "nib-182": "food",
+    "nib-183": "food",
+    "nib-184": "food",
+    "nib-185": "food",
+    "nib-186": "food",
+    "nib-187": "food",
+    "nib-188": "nightlife",
+    "nib-191": "nightlife",
+    "nib-192": "activities",
+    "nib-193": "nightlife",
+    "nib-194": "nightlife",
+    "nib-195": "entertainment",
+    "nib-204": "activities",
+    "nib-205": "activities",
+    "nib-206": "activities",
+    "nib-207": "entertainment",
+    "nib-208": "activities",
+    "nib-209": "entertainment",
+    "nib-210": "activities",
+    "nib-211": "coffee",
+    "nib-212": "food",
+    "nib-213": "nightlife",
+    "nib-216": "nightlife",
+    "nib-217": "nightlife",
+    "nib-219": "food",
+    "nib-220": "food",
+    "nib-221": "food",
+    "nib-222": "food",
+    "nib-224": "food",
+    "nib-225": "nightlife",
+    "nib-226": "food",
+    "nib-227": "food",
+    "nib-228": "shopping",
+    "nib-229": "shopping",
+    "nib-230": "beauty",
+    "nib-231": "shopping",
+    "nib-232": "shopping",
+    "nib-233": "shopping",
+    "nib-234": "shopping",
+    "nib-235": "food",
+    "nib-236": "shopping",
+    "nib-237": "shopping",
+    "nib-238": "beauty",
+    "nib-239": "shopping",
+    "nib-240": "beauty",
+    "nib-241": "beauty",
+    "nib-242": "shopping",
+    "nib-243": "shopping",
+    "nib-244": "coffee",
+    "nib-246": "shopping",
+    "nib-247": "shopping",
+    "nib-248": "shopping",
+    "nib-249": "shopping",
+    "nib-251": "food",
+    "nib-252": "food",
+    "nib-254": "food",
+    "nib-255": "entertainment",
+    "nib-256": "coffee",
+    "nib-258": "food",
+    "nib-259": "food",
+    "nib-260": "shopping",
+    "nib-261": "food",
+    "nib-263": "food",
+    "nib-264": "food",
+    "nib-265": "food",
+    "nib-267": "nightlife",
+    "nib-269": "food",
+    "nib-270": "food",
+    "nib-271": "food",
+    "nib-272": "food",
+    "nib-273": "coffee",
+    "nib-274": "activities",
+    "nib-275": "food",
+    "nib-276": "food",
+    "nib-277": "food",
+    "nib-278": "medical",
+    "nib-279": "food",
+    "nib-280": "beauty",
+    "nib-282": "food",
+    "nib-283": "shopping",
+    "nib-284": "food",
+    "nib-285": "food",
+    "nib-286": "nightlife",
+    "nib-289": "shopping",
+    "nib-290": "food",
+    "nib-291": "food",
+    "nib-297": "food",
+    "nib-298": "food",
+    "nib-299": "government",
+    "nib-300": "medical",
+    "nib-301": "government",
+    "nib-303": "government",
+    "nib-304": "nightlife",
+    "nib-306": "nightlife",
+    "nib-307": "food",
+    "nib-308": "food",
+    "nib-309": "beauty",
+    "nib-310": "shopping",
+    "nib-311": "food",
+    "nib-312": "activities",
+    "nib-314": "food",
+    "nib-315": "shopping",
+    "nib-316": "nightlife",
+    "nib-317": "shopping",
+    "nib-318": "entertainment",
+    "nib-319": "entertainment",
+    "nib-320": "entertainment",
+    "nib-350": "entertainment",
+    "nib-401": "government",
+    "nib-402": "government",
+    "nib-403": "government",
+    "nib-404": "nightlife",
+    "nib-405": "entertainment",
+    "nib-406": "shopping",
+    "nib-407": "activities",
+    "nib-planet": "entertainment"
+  },
+  "facilities": {
+    "nib-008": {
+      "name": "Poarta Acces 2"
+    },
+    "nib-156": {
+      "name": "Poarta Acces 1"
+    },
+    "nib-095": {
+      "name": "Cort Medical"
+    },
+    "nib-117": {
+      "name": "WC 1"
+    },
+    "nib-129": {
+      "name": "WC"
+    }
+  },
+  "stands": {
+    "nib-158": {
+      "name": "Alibaba",
+      "description": "Colt cu de toate, unde gasesti accesorii, suveniruri si tot felul de marunte care prind bine pe durata festivalului. Un loc de rasfoit cand vrei sa iei ceva mic acasa sau sa completezi tinuta de zi.",
+      "category": "shopping"
+    },
+    "nib-219": {
+      "name": "American Ice Cream",
+      "description": "Inghetata in stil american, cu cornete, cupe si deserturi reci pentru zilele calde. Un rasfat dulce si racoritor exact cand ti se face pofta de ceva bun in mijlocul festivalului.",
+      "category": "food"
+    },
+    "nib-265": {
+      "name": "American Ice Cream",
+      "description": "Inghetata in stil american, cu cornete, cupe si deserturi reci pentru zilele calde. Un rasfat dulce si racoritor exact cand ti se face pofta de ceva bun in mijlocul festivalului.",
+      "category": "food"
+    },
+    "nib-274": {
+      "name": "Aryo Gaming / No Name Lounge",
+      "description": "Internet cafe si lounge sub acelasi acoperis. Aryo Gaming tine partea de console si jocuri video pentru toate varstele, cu competitii amicale si racoritoare la umbra, iar No Name Lounge e barul de alaturi, cu cocktailuri, bere si limonade. Fiecare are meniul lui, amandoua pe cardul asta.",
+      "category": "activities"
+    },
+    "nib-315": {
+      "name": "ASAP Lidl",
+      "description": "Colt rapid Lidl de unde iti iei bauturi reci, gustari si cele necesare fara sa pierzi timp. Practic si mereu la indemana cand vrei sa te aprovizionezi repede intre atractiile festivalului.",
+      "category": "shopping"
+    },
+    "nib-182": {
+      "name": "August Rumenit",
+      "description": "Patiserie proaspat coapta cu miros de cuptor: covrigi, placinte si deserturi calde servite pe loc. Un popas gustos si aromat pe traseul principal, perfect pentru o gustare rapida intre atractii.",
+      "category": "food"
+    },
+    "nib-306": {
+      "name": "BAR 01",
+      "description": "Bar de festival cu bauturi reci, bere si racoritoare, amplasat langa standul Plescavita. Un popas scurt pentru o pauza intre concerte, la cativa pasi de zona de food.",
+      "category": "nightlife"
+    },
+    "nib-167": {
+      "name": "BAR 02",
+      "description": "Bar de festival cu bauturi reci si bere la halba, chiar langa Pizza/Burger Mafia. Comanzi rapid si te intorci in ritmul serii, fara sa pierzi din concert.",
+      "category": "nightlife"
+    },
+    "nib-159": {
+      "name": "BAR 03",
+      "description": "Bar de festival cu bauturi reci si racoritoare, langa atractia Colours Islands. Un punct comod de racorire cand faci o pauza din zona de distractii.",
+      "category": "nightlife"
+    },
+    "nib-168": {
+      "name": "Ursus Beer Garden Bar",
+      "description": "Barul Ursus din Beer Garden, cu bere la halba servita pe toata lungimea tejghelei rosii. Fatada neagra cu ursul si dungile Ursus e reperul zonei cu mese lungi, cu fata spre scena.",
+      "category": "nightlife"
+    },
+    "nib-217": {
+      "name": "BAR 05",
+      "description": "Bar de festival cu bauturi reci si bere la halba, vecin cu Pizza Vibe. Combinatia clasica de felie calda si bautura rece, la doi pasi una de alta.",
+      "category": "nightlife"
+    },
+    "nib-144": {
+      "name": "BAR 06",
+      "description": "Bar de festival cu bauturi reci si racoritoare, langa Dominos. Iti iei bautura si te asezi cu pizza in mana, fara drum lung.",
+      "category": "nightlife"
+    },
+    "nib-149": {
+      "name": "The Bus",
+      "description": "Bar de festival cu bere si bauturi racoritoare, langa standul Takis. Un popas rapid pentru ceva rece cand ti se face sete.",
+      "category": "nightlife"
+    },
+    "nib-150": {
+      "name": "BAR 08",
+      "description": "Bar de festival cu bauturi reci si bere la halba, in dreptul zonei Oppo. Servire la geam, pentru o pauza scurta fara aglomeratie.",
+      "category": "nightlife"
+    },
+    "nib-115": {
+      "name": "BAR 09",
+      "description": "Bar de festival cu bauturi reci si racoritoare, langa automatele de vending. Alternativa cu servire la geam, cand vrei ceva mai mult decat un automat.",
+      "category": "nightlife"
+    },
+    "nib-216": {
+      "name": "BAR 10",
+      "description": "Bar de festival cu bere si bauturi racoritoare, langa Maws Shop. Un punct de racorire comod cand te plimbi prin zona de shopping.",
+      "category": "nightlife"
+    },
+    "nib-188": {
+      "name": "BAR 11",
+      "description": "Bar de festival cu bauturi reci si bere la halba, langa Help Desk. Usor de gasit, chiar in punctul unde ceri informatii.",
+      "category": "nightlife"
+    },
+    "nib-286": {
+      "name": "BAR 12",
+      "description": "Bar de festival cu bauturi reci, bere si energizante, in zona Red Bull. Un popas pentru un plus de energie inainte de urmatorul concert.",
+      "category": "nightlife"
+    },
+    "nib-225": {
+      "name": "BAR 13",
+      "description": "Bar de festival cu bauturi reci si racoritoare, langa House of Glo. Pauza scurta cu ceva rece, la marginea zonei de beauty.",
+      "category": "nightlife"
+    },
+    "nib-076": {
+      "name": "BAR 14",
+      "description": "Bar de festival cu bauturi reci si bere la halba, chiar langa Love Beach. Un popas de racorire la cativa pasi de zona de plaja.",
+      "category": "nightlife"
+    },
+    "nib-154": {
+      "name": "BAR 15",
+      "description": "Bar de festival cu bauturi racoritoare si bere, langa standul Noriel. Un punct comod pentru parinti, cat cei mici se joaca in apropiere.",
+      "category": "nightlife"
+    },
+    "nib-248": {
+      "name": "Barner",
+      "description": "Ochelari de soare si de vedere marca Barner, design nascut la Barcelona, cu lentile ce filtreaza lumina albastra. Locul unde iti alegi o pereche cool si protectoare pentru zilele insorite de festival.",
+      "category": "shopping"
+    },
+    "nib-204": {
+      "name": "Basketball",
+      "description": "Aruncare la cos ca la balci, unde iti testezi ochirea si castigi premii. Doua cabine alaturate, animatie continua si multa distractie pentru cei care vor sa se ia la intrecere cu prietenii.",
+      "category": "activities"
+    },
+    "nib-210": {
+      "name": "Basketball",
+      "description": "Aruncare la cos ca la balci, unde iti testezi ochirea si castigi premii. Doua cabine alaturate, animatie continua si multa distractie pentru cei care vor sa se ia la intrecere cu prietenii.",
+      "category": "activities"
+    },
+    "nib-145": {
+      "name": "Basketball Court",
+      "description": "Teren de baschet deschis pentru meciuri libere si aruncari amicale. Vino sa joci spontan sau sa prinzi un mini-turneu, un spatiu activ pentru cei care vor miscare intre momentele de pe scena.",
+      "category": "activities"
+    },
+    "nib-162": {
+      "name": "Beer Garden",
+      "description": "Gradina de bere cu mese lungi din lemn, locul perfect pentru grupuri mari si seri lungi. Atmosfera relaxata, bere rece si voie buna, chiar langa barurile si scenele din inima festivalului.",
+      "category": "nightlife"
+    },
+    "nib-209": {
+      "name": "Blockbuster Line",
+      "description": "Traseu tematic interactiv care te poarta printr-un parcurs plin de surprize. O experienta imersiva de neratat, gandita sa te tina cu sufletul la gura de la primul pas pana la final.",
+      "category": "entertainment"
+    },
+    "nib-283": {
+      "name": "Bogas",
+      "description": "Brand romanesc de moda Bogas, cu tinute feminine si haine pentru copii, creatii proprii mereu in tendinte. Locul unde descoperi o rochie sau o piesa noua care iti pune in valoare stilul la festival.",
+      "category": "shopping"
+    },
+    "nib-211": {
+      "name": "Book Zone",
+      "description": "Colt de lectura cu o cafenea alaturi, unde te retragi cu o carte buna si o cafea aromata. Un ragaz linistit departe de forfota, ideal pentru o pauza tihnita in mijlocul festivalului.",
+      "category": "coffee"
+    },
+    "nib-289": {
+      "name": "Boutique Sweets",
+      "description": "Boutique cu dulciuri, cadouri si mici rasfaturi frumos aranjate. Locul unde gasesti un cadou dragut sau ceva bun de ronscait, cu o vitrina care te imbie sa te opresti si sa alegi.",
+      "category": "shopping"
+    },
+    "nib-148": {
+      "name": "BT",
+      "description": "Prezenta Banca Transilvania in festival, cu informatii si servicii utile pentru vizitatori. Treci pe aici daca ai nevoie de suport bancar sau vrei sa afli despre ofertele si activarile lor.",
+      "category": "financial"
+    },
+    "nib-263": {
+      "name": "Bulevard Doner",
+      "description": "Doner si shaorma facute pe loc, servite rapid pentru pofticiosii aflati in miscare. Un clasic imbietor pe bulevardul principal, perfect cand ti se face foame intre doua concerte.",
+      "category": "food"
+    },
+    "nib-316": {
+      "name": "Bumbu",
+      "description": "Bar cu accent pe rom si cocktailuri exotice, ideal pentru serile de festival. Arome intense, atmosfera relaxata si bauturi bine facute, locul unde te opresti sa savurezi ceva deosebit.",
+      "category": "nightlife"
+    },
+    "nib-251": {
+      "name": "Burgerini",
+      "description": "Burgeri artizanali facuti cu grija, cu arome imbietoare si servire rapida. Locul unde te opresti pentru un burger consistent cand ti se face foame de ceva bun si satios in mijlocul distractiei.",
+      "category": "food"
+    },
+    "nib-181": {
+      "name": "Burgr Factory",
+      "description": "Burgeri suculenti si cartofi crocanti pentru o masa rapida si satioasa. Un popas gustos cand vrei ceva consistent intre atractii, cu arome care te imbie sa te opresti de departe.",
+      "category": "food"
+    },
+    "nib-258": {
+      "name": "Cannoleria",
+      "description": "Cofetarie italiana cu cannoli proaspat umplute si alte dulciuri siciliene autentice. Un rasfat pentru pofticiosii de deserturi fine, cu arome care te transporta direct in sudul Italiei.",
+      "category": "food"
+    },
+    "nib-183": {
+      "name": "Cartofisserie",
+      "description": "Cartofi prajiti crocanti cu garnituri si sosuri variate, un rasfat clasic de festival. Servire rapida pentru cand ti se face pofta de ceva bun si simplu intre doua atractii.",
+      "category": "food"
+    },
+    "nib-164": {
+      "name": "Cartofisserie",
+      "description": "Cartofi prajiti crocanti cu tot felul de sosuri si toppinguri, un clasic imbietor. Perfect pentru o gustare rapida si satioasa cand hoinaresti prin festival cu pofta de ceva bun.",
+      "category": "food"
+    },
+    "nib-350": {
+      "name": "Nibiru Central Stage",
+      "description": "Scena centrala principala, inima concertelor si a celor mai mari momente live ale festivalului. Aici se aduna publicul pentru artistii de top si pentru serile care raman de neuitat.",
+      "category": "entertainment"
+    },
+    "nib-267": {
+      "name": "Cocktail bar + Kiss FM",
+      "description": "Bar de cocktailuri alaturi de Kiss FM, cu transmisiuni live si atmosfera de radio. Bauturi bine facute, muzica buna si energie continua, unul dintre cele mai animate colturi ale festivalului.",
+      "category": "nightlife"
+    },
+    "nib-206": {
+      "name": "Colours Islands",
+      "description": "Atractie tematica plina de culoare, un spatiu vesel de joaca si descoperire pentru toate varstele. Vino sa te pierzi printre insulele colorate si sa prinzi cele mai vii cadre din festival.",
+      "category": "activities"
+    },
+    "nib-247": {
+      "name": "Florăria Dahlia",
+      "description": "Boutique de moda si accesorii cu tinute alese si detalii rafinate. Locul unde descoperi o piesa noua pentru garderoba sau accesoriul care iti completeaza tinuta de festival.",
+      "category": "shopping"
+    },
+    "nib-122": {
+      "name": "Domeniile Mitroi",
+      "description": "Crama Domeniile Mitroi cu degustari si vinuri de autor pentru iubitorii de vin. Un popas elegant unde savurezi un pahar bun si descoperi arome deosebite in mijlocul forfotei festivalului.",
+      "category": "food"
+    },
+    "nib-080": {
+      "name": "Dooz",
+      "description": "Bautura energizanta Dooz, cu doza de energie exact cand ai nevoie de ea. Un popas racoritor si revigorant, perfect ca sa prinzi elan pentru inca o seara de concerte si distractie la festival.",
+      "category": "food"
+    },
+    "nib-220": {
+      "name": "Eat Here Donuts",
+      "description": "Gogosi glazurate si deserturi dulci, servite rapid la geam. Vitrine imbietoare si arome care te atrag de departe, un popas dulce cand ti se face pofta de ceva bun la festival.",
+      "category": "food"
+    },
+    "nib-276": {
+      "name": "Eat Here Donuts",
+      "description": "Gogosi glazurate si deserturi dulci, servite rapid la geam. Vitrine imbietoare si arome care te atrag de departe, un popas dulce cand ti se face pofta de ceva bun la festival.",
+      "category": "food"
+    },
+    "nib-230": {
+      "name": "Eau Dubai",
+      "description": "Parfumuri si arome premium inspirate din Orient, prezentate elegant. Un colt de lux unde descoperi esente deosebite si iti alegi un parfum care sa iti aminteasca de festival mult timp dupa.",
+      "category": "beauty"
+    },
+    "nib-310": {
+      "name": "Emag",
+      "description": "Prezenta eMAG in festival, cu produse, promotii si activari pentru vizitatori. Treci pe aici sa descoperi gadgeturi si oferte sau sa te bucuri de surprizele pregatite de brand.",
+      "category": "shopping"
+    },
+    "nib-140": {
+      "name": "Energy Games Roller Rink",
+      "description": "Patinoar cu role si zona de energie plina de miscare si adrenalina. Vino sa patinezi, sa te distrezi si sa arzi energie intr-un spatiu dinamic, perfect pentru pauzele active dintre concerte.",
+      "category": "activities"
+    },
+    "nib-320": {
+      "name": "Enterprise",
+      "description": "Carusel rotativ spectaculos in stil clasic de parc de distractii, cu miscare ampla si senzatii tari. Un reper vertical al zonei de divertisment, o rotire plina de adrenalina si voie buna.",
+      "category": "entertainment"
+    },
+    "nib-309": {
+      "name": "Essence",
+      "description": "Cosmetice si parfumerie cu produse fine, prezentate rafinat. Locul unde descoperi arome noi si mici rasfaturi de infrumusetare, perfect pentru un cadou sau pentru tine.",
+      "category": "beauty"
+    },
+    "nib-221": {
+      "name": "Famous Waffles",
+      "description": "Vafe belgiene proaspete cu toppinguri generoase, servite rapid la geam. Un rasfat dulce si imbietor, perfect pentru o gustare buna in timp ce hoinaresti prin festival.",
+      "category": "food"
+    },
+    "nib-254": {
+      "name": "Famous Waffles",
+      "description": "Vafe belgiene proaspete cu toppinguri generoase, servite rapid la geam. Un rasfat dulce si imbietor, perfect pentru o gustare buna in timp ce hoinaresti prin festival.",
+      "category": "food"
+    },
+    "nib-006": {
+      "name": "Roata Panoramică",
+      "description": "Roata mare panoramica, un reper iconic de unde vezi intreg festivalul de sus. O rotire linistita cu priveliste spectaculoasa, o experienta memorabila si un cadru perfect pentru fotografii.",
+      "category": "entertainment"
+    },
+    "nib-319": {
+      "name": "Fly Tower",
+      "description": "Turn de cadere libera cu senzatii tari pentru cei care vor adrenalina la maxim. Urci sus, privesti festivalul o clipa si apoi cazi in viteza, o experienta intensa in zona de distractie.",
+      "category": "entertainment"
+    },
+    "nib-242": {
+      "name": "Girl Code",
+      "description": "Boutique de moda pentru tinere cu tinute la moda si accesorii cool. Locul unde gasesti piesa care iti face tinuta de festival memorabila, cu multe optiuni de stil si culoare.",
+      "category": "shopping"
+    },
+    "nib-226": {
+      "name": "Gold Baklava",
+      "description": "Dulciuri orientale cu baklava aurie, miere si fistic, un rasfat pentru pofticiosi. Arome bogate si texturi crocante, un popas dulce care te transporta direct in bucataria din Orient.",
+      "category": "food"
+    },
+    "nib-249": {
+      "name": "Grim",
+      "description": "Brand cu produse alese, prezentate ingrijit pentru vizitatori. Treci pe aici sa descoperi ce ofera si sa prinzi eventuale surprize sau editii speciale disponibile pe durata festivalului.",
+      "category": "shopping"
+    },
+    "nib-192": {
+      "name": "Stay Fit",
+      "description": "Standul StayFit Gym, cu provocari sportive si demonstratii de fitness pe plaja. Afli detalii despre sali si abonamente si te poti misca putin intre doua concerte.",
+      "category": "activities"
+    },
+    "nib-301": {
+      "name": "Help Desk",
+      "description": "Punctul de informatii al festivalului, unde primesti indrumare, harti si raspunsuri. Treci pe aici daca te-ai ratacit, cauti ceva anume sau ai nevoie de ajutor rapid in incinta.",
+      "category": "government"
+    },
+    "nib-205": {
+      "name": "Hook a Duck",
+      "description": "Prinde ratusca, jocul vesel de balci cu premii instant pentru copii si familii. Colt colorat si animat, perfect pentru o pauza jucausa si un premiu de dus acasa dupa festival.",
+      "category": "activities"
+    },
+    "nib-002": {
+      "name": "Hype Play",
+      "description": "Cel mai mare loc de joaca al festivalului, cu tiroliana, traseu de ninja, turn de catarare, tobogane si trambuline. Un paradis de aventura si energie pentru copii si adolescenti.",
+      "category": "activities"
+    },
+    "nib-229": {
+      "name": "ICE Concept",
+      "description": "Bijuterii si accesorii ICE Concept, cu piese stralucitoare care iti completeaza tinuta. Un colt unde descoperi un inel, un lant sau o bijuterie speciala de purtat la festival sau de dus acasa cadou.",
+      "category": "shopping"
+    },
+    "nib-193": {
+      "name": "Jagermeister",
+      "description": "Bar Jagermeister cu shot-uri reci si cocktailuri pentru serile de festival. Atmosfera animata si bauturi bine facute, locul unde te opresti sa prinzi energie si voie buna cu prietenii.",
+      "category": "nightlife"
+    },
+    "nib-085": {
+      "name": "Japanos",
+      "description": "Ramen, sushi si bento in stil japonez autentic, de la primul ramen bar din Romania. Boluri aburinde, arome umami si preparate proaspete, un popas gustos pentru iubitorii de bucatarie nipona la festival.",
+      "category": "food"
+    },
+    "nib-059": {
+      "name": "KAF",
+      "description": "Cafenea KAF cu cafea proaspata si deserturi, un popas aromat pentru o pauza binemeritata. Locul unde iei un espresso sau o cafea cu lapte si te reincarci cu energie intre atractiile festivalului.",
+      "category": "coffee"
+    },
+    "nib-246": {
+      "name": "Kamalion",
+      "description": "Boutique de moda si accesorii cu piese variate si detalii rafinate. Locul unde iti reimprospatezi tinuta sau gasesti accesoriul care face diferenta la festival.",
+      "category": "shopping"
+    },
+    "nib-284": {
+      "name": "KFC",
+      "description": "KFC cu specialitatile din pui bine cunoscute si servire rapida. Un clasic imbietor cand ti se face foame de ceva satios, cu aromele si gusturile pe care le stii si le indragesti.",
+      "category": "food"
+    },
+    "nib-184": {
+      "name": "La Mici",
+      "description": "Mici, carnati si bere rece, gratarul traditional romanesc de neratat la festival. Miros imbietor de gratar si portii generoase, exact ce iti trebuie pentru o masa clasica intre concerte.",
+      "category": "food"
+    },
+    "nib-005": {
+      "name": "LIDL Tower #2",
+      "description": "Prezenta Lidl in festival, cu bauturi, gustari si cele necesare la indemana. Un colt practic unde te aprovizionezi rapid cu tot ce iti trebuie ca sa profiti de eveniment.",
+      "category": "shopping"
+    },
+    "nib-053": {
+      "name": "LIDL",
+      "description": "Prezenta Lidl in festival, cu bauturi, gustari si cele necesare la indemana. Un colt practic unde te aprovizionezi rapid cu tot ce iti trebuie ca sa profiti de eveniment.",
+      "category": "shopping"
+    },
+    "nib-003": {
+      "name": "LIDL Tower #1",
+      "description": "Turnul Lidl, un reper inalt si vizibil de departe in incinta festivalului. Un punct de orientare distinctiv si un simbol al prezentei brandului in mijlocul evenimentului.",
+      "category": "shopping"
+    },
+    "nib-207": {
+      "name": "Lobster Pot Line",
+      "description": "Traseu tematic interactiv care te poarta printr-un parcurs plin de surprize si decor imersiv. O experienta jucausa de neratat, gandita sa te tina antrenat de la inceput pana la final.",
+      "category": "entertainment"
+    },
+    "nib-259": {
+      "name": "Macaroni",
+      "description": "Paste proaspete cu sosuri variate, servite rapid pentru o masa italiana pe fuga. Un popas satios si aromat cand ti se face pofta de ceva bun si cald la festival.",
+      "category": "food"
+    },
+    "nib-016": {
+      "name": "Made by Society",
+      "description": "Club si lounge pe doua niveluri, cu terasa la etaj de unde vezi toata zona. Serile aduna lume si muzica pe masura, intr-un spatiu mai select decat barurile din jur.",
+      "category": "nightlife"
+    },
+    "nib-269": {
+      "name": "Meat Inc",
+      "description": "Specialitati din carne la gratar, de la burgeri la fripturi cu arome imbietoare. Un popas satios pentru iubitorii de carne, cu portii generoase si miros de gratar care te atrage de departe.",
+      "category": "food"
+    },
+    "nib-300": {
+      "name": "Medical",
+      "description": "Punct medical de prim ajutor, mereu pregatit pentru orice interventie rapida. Un reper de siguranta esential in festival, usor de gasit cand tu sau cineva din jur are nevoie de ajutor.",
+      "category": "health"
+    },
+    "nib-004": {
+      "name": "Mina Square",
+      "description": "Reper amplu din piata centrala, in jurul caruia se organizeaza forfota si punctele de interes. Un punct de orientare important si un loc de intalnire in inima festivalului.",
+      "category": "real estate"
+    },
+    "nib-255": {
+      "name": "Daiana Dines",
+      "description": "Expozitie de miniaturi cu machete detaliate, o incantare pentru cei pasionati de precizie. O plimbare vizuala printre reproduceri la scara mica, plina de surprize si detalii minutioase.",
+      "category": "entertainment"
+    },
+    "nib-233": {
+      "name": "Modish",
+      "description": "Modish Boutique, cu rochii, genti si incaltaminte aranjate pe rafturi ca intr-un showroom. Locul unde iti completezi tinuta de festival cu o piesa care se vede.",
+      "category": "shopping"
+    },
+    "nib-155": {
+      "name": "Nibiru Arena",
+      "description": "Hub central Beach Please, nucleul festivalului si al arenei principale. Reperul in jurul caruia se aduna scenele si punctele de interes, inima energiei si a spectacolului din incinta.",
+      "category": "events"
+    },
+    "nib-180": {
+      "name": "Nikos Greek Taverna",
+      "description": "Bucatarie greceasca cu gyros, souvlaki si specialitati mediteraneene. Arome insorite si portii generoase, un popas gustos care te transporta direct pe malul marii Egee.",
+      "category": "food"
+    },
+    "nib-079": {
+      "name": "Noriel",
+      "description": "Jucarii Noriel, un colt vesel pentru copii si familii plin de jocuri si cadouri. Locul unde cei mici gasesc o bucurie de dus acasa dupa o zi plina de distractie la festival.",
+      "category": "shopping"
+    },
+    "nib-317": {
+      "name": "Oppo",
+      "description": "Prezenta Oppo in festival, cu telefoane si gadgeturi de descoperit. Treci pe aici sa vezi cele mai noi modele, sa le testezi si sa te bucuri de activarile pregatite de brand.",
+      "category": "shopping"
+    },
+    "nib-143": {
+      "name": "Head&Shoulders + Old Spice",
+      "description": "Prezenta Procter & Gamble in festival, cu produse si activari pentru vizitatori. Treci pe aici sa descoperi noutatile brandurilor si sa te bucuri de surprizele si demonstratiile pregatite.",
+      "category": "shopping"
+    },
+    "nib-270": {
+      "name": "Panadrino",
+      "description": "Produse de panificatie si patiserie proaspata, de la sandvisuri la deserturi. Un popas aromat cand vrei ceva bun si simplu, cu miros de cuptor care te imbie sa te opresti.",
+      "category": "food"
+    },
+    "nib-234": {
+      "name": "Party Shop",
+      "description": "Baloane, decoratiuni si accesorii festive pentru orice petrecere. Un colt colorat si vesel unde gasesti tot ce iti trebuie ca sa aduci si mai multa voie buna la festival.",
+      "category": "shopping"
+    },
+    "nib-318": {
+      "name": "Pendul",
+      "description": "Pendul oscilant cu senzatii tari, o atractie spectaculoasa pentru amatorii de adrenalina. Balansul amplu iti taie respiratia, un reper animat in coltul de divertisment al festivalului.",
+      "category": "entertainment"
+    },
+    "nib-157": {
+      "name": "Parc de distracții",
+      "description": "Parcul de distractii al festivalului, cu pista de masinute electrice VMax, Fly Tower, Pendul si Enterprise, alaturi de standuri de jocuri si premii. Toata zona de tip luna-park adunata intr-un singur loc, pentru adrenalina si distractie la orice ora.",
+      "category": "activities"
+    },
+    "nib-041": {
+      "name": "Pizza Mafia",
+      "description": "Pizza autentica pe doua niveluri, cu blat proaspat si arome imbietoare de cuptor. Un popas satios pentru iubitorii de pizza, cu felii generoase si servire pe masura poftei.",
+      "category": "food"
+    },
+    "nib-179": {
+      "name": "Pizza Vibe",
+      "description": "Pizza cu felii proaspete si arome imbietoare direct din cuptor. Un popas gustos cand ti se face pofta de ceva bun si cald, perfect de impartit cu prietenii intre concerte.",
+      "category": "food"
+    },
+    "nib-163": {
+      "name": "Republica Pljeskavica",
+      "description": "Pljeskavica si chiftele la gratar, bucataria balcanica autentica si satioasa. Miros de gratar si portii generoase, un rasfat pentru pofticiosii de mancare consistenta si plina de savoare.",
+      "category": "food"
+    },
+    "nib-224": {
+      "name": "PORC",
+      "description": "Specialitati din porc la gratar, preparate consistente si pline de savoare. Miros imbietor de gratar si portii generoase, un rasfat pentru pofticiosii de mancare traditionala la festival.",
+      "category": "food"
+    },
+    "nib-272": {
+      "name": "Pure Vibe",
+      "description": "Racoritoare si gustari servite rapid, un popas pentru cand vrei ceva usor si rece. Perfect intre atractii, cand ai nevoie de o pauza scurta si de un plus de energie in mijlocul distractiei.",
+      "category": "food"
+    },
+    "nib-160": {
+      "name": "Rebound Island",
+      "description": "Zona de trambuline si sarituri, plina de energie pentru copii si adolescenti. Vino sa sari, sa te distrezi si sa arzi energie intr-un spatiu activ, perfect pentru pauzele dintre concerte.",
+      "category": "activities"
+    },
+    "nib-191": {
+      "name": "Red Bull",
+      "description": "Bar Red Bull cu energizante si cocktailuri, pentru un plus de energie la festival. Atmosfera dinamica si bauturi racoritoare, locul unde prinzi elan pentru inca o seara de distractie.",
+      "category": "nightlife"
+    },
+    "nib-153": {
+      "name": "RedBull",
+      "description": "Inca un colt Red Bull cu energizante si bauturi racoritoare pentru cei mereu in miscare. Un popas rapid pentru un plus de energie, exact cand ai nevoie de un boost intre atractii.",
+      "category": "nightlife"
+    },
+    "nib-208": {
+      "name": "Ring Toss",
+      "description": "Aruncarea inelelor, jocul clasic de balci cu premii instant pentru toate varstele. Colt colorat si animat, perfect pentru o pauza jucausa si un premiu de dus acasa dupa festival.",
+      "category": "activities"
+    },
+    "nib-161": {
+      "name": "Galactic Popcorn",
+      "description": "Popcorn, vata de zahar, hot dog si slushy sub o firma luminoasa cu galaxii. Un colt dulce si colorat langa zona de distractii, usor de reperat dupa fatada roz.",
+      "category": "food"
+    },
+    "nib-195": {
+      "name": "Scena 01",
+      "description": "Scena secundara a festivalului, dedicata concertelor si momentelor artistice. Un spatiu viu care completeaza programul principal, cu spectacole ce merita prinse pe durata evenimentului.",
+      "category": "entertainment"
+    },
+    "nib-187": {
+      "name": "Sea You Noodles",
+      "description": "Noodles asiatice proaspete cu sosuri aromate, servite rapid pentru o masa gustoasa. Arome exotice si portii pe masura poftei, un popas care te transporta direct in bucataria Asiei.",
+      "category": "food"
+    },
+    "nib-231": {
+      "name": "Flash Art",
+      "description": "Flash Art, magazin de haine cu tricouri si hanorace imprimate, pe promenada. Un loc de rasfoit daca vrei o piesa cu grafica pentru zilele de festival.",
+      "category": "shopping"
+    },
+    "nib-232": {
+      "name": "Secret Fashion Society",
+      "description": "Boutique de moda Secret Fashion Society, cu tinute alese si accesorii rafinate. Locul unde descoperi piesa care iti face tinuta de festival memorabila, cu multe optiuni de stil.",
+      "category": "shopping"
+    },
+    "nib-291": {
+      "name": "La Bâlci",
+      "description": "Bâlciul de altădată, adus în festival: popcorn proaspăt, vată de zahăr, gogoși și dulciuri de târg. Punct de oprit între două concerte, pentru ceva dulce de ronțăit.",
+      "category": "food"
+    },
+    "nib-227": {
+      "name": "Sombrero",
+      "description": "Bucatarie mexicana cu tacos, burrito si nachos plini de savoare si sosuri iuti. Arome vii si portii generoase, un popas plin de culoare pentru iubitorii de mancare picanta la festival.",
+      "category": "food"
+    },
+    "nib-280": {
+      "name": "Soundwaves Tattoo",
+      "description": "Salon de tatuaje si piercing Sound Waves, unde iti faci un tatuaj sau un piercing chiar in mijlocul festivalului. Artisti cu mana sigura si design-uri personalizate, un amintire de purtat mult dupa eveniment.",
+      "category": "beauty"
+    },
+    "nib-037": {
+      "name": "Southside",
+      "description": "Sthsd., magazin de streetwear pe promenada, cu haine, print-uri si placi de skate. Un colt cu personalitate pentru cei care cauta altceva decat merch-ul clasic.",
+      "category": "shopping"
+    },
+    "nib-074": {
+      "name": "Splendid Chicken",
+      "description": "Specialitati din pui crocant si aromat, servite generos pentru pofticiosi. Un popas satios cand ti se face foame de ceva bun, cu portii pe masura si arome care te atrag de departe.",
+      "category": "food"
+    },
+    "nib-311": {
+      "name": "Sprite",
+      "description": "Colt Sprite cu racoritoare reci si activari, un popas racoritor de vara. Bauturi care te revigoreaza pe caldura, exact ce iti trebuie ca sa prinzi energie intre atractiile festivalului.",
+      "category": "food"
+    },
+    "nib-285": {
+      "name": "Taco Bell",
+      "description": "Taco Bell cu specialitatile mexicane bine cunoscute si servire rapida. Tacos, burrito si arome vii, un popas gustos si plin de culoare cand ti se face pofta de ceva savuros.",
+      "category": "food"
+    },
+    "nib-151": {
+      "name": "TacoBell",
+      "description": "Inca un colt Taco Bell cu tacos, burrito si specialitati mexicane servite rapid. Arome vii si portii generoase, un popas savuros cand ti se face pofta de ceva bun intre concerte.",
+      "category": "food"
+    },
+    "nib-314": {
+      "name": "Takis",
+      "description": "Colt Takis cu snacks picante intense si activari pline de aroma. Un rasfat crocant si iute pentru amatorii de gustari cu caracter, exact ce iti trebuie intre atractiile festivalului.",
+      "category": "food"
+    },
+    "nib-264": {
+      "name": "Texas BBQ",
+      "description": "Gratar in stil texan cu coaste si brisket afumat, arome intense si portii generoase. Un rasfat pentru iubitorii de carne, cu miros de afumatura care te atrage de departe la festival.",
+      "category": "food"
+    },
+    "nib-185": {
+      "name": "Treevi/Bao House",
+      "description": "Bao buns pufoase cu umpluturi aromate, bucataria asiatica moderna si gustoasa. Un popas savuros cand vrei ceva altfel, cu arome care te transporta direct in strazile Asiei.",
+      "category": "food"
+    },
+    "nib-062": {
+      "name": "Trenta Pizza",
+      "description": "Pizza Trenta la felie sau intreaga, coapta pe loc si servita rapid. Un popas satios pe doua niveluri, cu locuri sus de unde privesti aleea in timp ce mananci.",
+      "category": "food"
+    },
+    "nib-194": {
+      "name": "Tuborg",
+      "description": "Bar Tuborg cu bere rece la halba, pentru serile relaxate de festival. Atmosfera animata si voie buna, locul unde te opresti sa iei ceva rece si sa te bucuri de muzica cu prietenii.",
+      "category": "nightlife"
+    },
+    "nib-009": {
+      "name": "VIP Zone",
+      "description": "Zona Ultra VIP a arenei, cu acces restrans si cea mai buna deschidere spre scena principala. Spatiu premium cu servire dedicata si facilitati separate, pentru cei care vor experienta completa a festivalului.",
+      "category": "events"
+    },
+    "nib-213": {
+      "name": "Ursus Beer Station",
+      "description": "Statie de bere Ursus cu halbe reci si atmosfera de gradina de bere. Un popas racoritor de neratat, unde te asezi la o bere buna si prinzi energie pentru inca o seara de distractie.",
+      "category": "nightlife"
+    },
+    "nib-142": {
+      "name": "Ursus Cooler",
+      "description": "Bar Ursus Cooler cu bere rece si racoritoare, pentru pauze binemeritate. Atmosfera relaxata si voie buna, locul unde iei ceva rece si stai la o poveste cu prietenii intre concerte.",
+      "category": "nightlife"
+    },
+    "nib-152": {
+      "name": "Ursus Remix",
+      "description": "Bar Ursus Remix cu bere aromata si racoritoare, servite rapid. Un colt animat si racoritor unde te opresti pentru ceva rece si prinzi din nou energie pentru distractia de la festival.",
+      "category": "nightlife"
+    },
+    "nib-271": {
+      "name": "Vafe Obraznice",
+      "description": "Vafe generoase cu toppinguri variate, un rasfat dulce servit rapid. Vitrine imbietoare si portii pe masura poftei, perfect cand ti se face pofta de ceva dulce in mijlocul festivalului.",
+      "category": "food"
+    },
+    "nib-298": {
+      "name": "Vending machines",
+      "description": "Automate cu bauturi si gustari disponibile non-stop, pentru cand ti se face pofta rapid. Un colt practic si mereu la indemana, exact ce iti trebuie pentru o gustare intre atractii.",
+      "category": "food"
+    },
+    "nib-297": {
+      "name": "Vending Machines",
+      "description": "Inca un grup de automate cu bauturi si gustari, disponibile oricand. Un punct practic si rapid pentru o racoritoare sau un snack, mereu la indemana pe durata festivalului.",
+      "category": "food"
+    },
+    "nib-010": {
+      "name": "BAR 16 · VIP",
+      "description": "Zona VIP din interiorul Nibiru Arena, cu bar propriu si servire rapida ca sa nu pierzi concertul. Un spatiu mai retras decat ringul, aproape de scena, pentru o pauza cu bautura rece la indemana.",
+      "category": "nightlife"
+    },
+    "nib-290": {
+      "name": "Vitium Burgers",
+      "description": "Burgeri suculenti cu arome imbietoare, serviti generos pentru pofticiosi. Un popas satios cand ti se face foame de ceva bun, cu portii pe masura si gusturi care te cuceresc.",
+      "category": "food"
+    },
+    "nib-228": {
+      "name": "Young Rich White",
+      "description": "Brand de haine YRW (Young Rich White), cu piese streetwear indraznete si atitudine. Locul unde gasesti tinuta care iti face statement la festival, pentru cei care vor un look cu personalitate.",
+      "category": "shopping"
+    },
+    "nib-011": {
+      "name": "House of Glo",
+      "description": "Lounge si club premium cu atmosfera exclusivista si vibe elegant. Locul de socializare si petrecere din zona VIP, unde serile se transforma in momente de neuitat.",
+      "category": "nightlife"
+    },
+    "nib-075": {
+      "name": "The Fool",
+      "description": "Zona de stand-up comedy a festivalului, unde serile se umplu de umor si voie buna pe scena. Un spatiu relaxat pentru rasete si spectacole live, perfect cand vrei o pauza distractiva de la muzica.",
+      "category": "entertainment"
+    },
+    "nib-146": {
+      "name": "Padel Court",
+      "description": "Teren de padel pentru meciuri si demonstratii, distractie sportiva activa pentru vizitatori. Vino sa joci sau sa privesti partidele.",
+      "category": "activities"
+    },
+    "nib-147": {
+      "name": "Padel Court",
+      "description": "Teren de padel pentru meciuri si demonstratii, distractie sportiva activa pentru vizitatori. Vino sa joci sau sa privesti partidele.",
+      "category": "activities"
+    },
+    "nib-165": {
+      "name": "Gyros",
+      "description": "Gyros, souvlaki si preparate grecesti facute pe loc, servite peste tejgheaua cu meandru alb-albastru. Un popas mediteraneean in capatul Beer Garden, langa Cartofisserie.",
+      "category": "food"
+    },
+    "nib-166": {
+      "name": "BBQ Mafia",
+      "description": "Gratar in stil american cu burgeri si preparate afumate, servite pe geam sub firma cu litere rosii si mascota BBQ Mafia. Un popas satios in capatul Beer Garden, langa mesele lungi.",
+      "category": "food"
+    },
+    "nib-186": {
+      "name": "The Food Story",
+      "description": "Preparate variate si gustoase servite rapid, un popas pentru orice pofta. Arome imbietoare pentru o masa buna la festival.",
+      "category": "food"
+    },
+    "nib-212": {
+      "name": "Shaormeria Baneasa",
+      "description": "Shaorma generoasa facuta pe loc si servita rapid, un clasic imbietor. Portii satioase pentru pofticiosii in miscare.",
+      "category": "food"
+    },
+    "nib-222": {
+      "name": "Domino's",
+      "description": "Pizza Domino's cu felii proaspete si arome cunoscute, un clasic de neratat. Servire prompta pentru cand ti se face pofta de pizza.",
+      "category": "food"
+    },
+    "nib-237": {
+      "name": "FDA",
+      "description": "FDA, magazin de moda pe promenada, cu haine si piese cu grafica indrazneata. Treci pe aici sa vezi colectia pregatita pentru zilele de festival.",
+      "category": "shopping"
+    },
+    "nib-244": {
+      "name": "Tanz Coffee",
+      "description": "Cafea proaspata si deserturi pentru o pauza aromata si tihnita. Un popas linistit cand vrei sa reincarci bateriile.",
+      "category": "coffee"
+    },
+    "nib-273": {
+      "name": "Pick Up Coffee",
+      "description": "Cafea buna la pahar pentru cei mereu in miscare, servita rapid. Un popas practic cand ai nevoie de un espresso pe fuga.",
+      "category": "coffee"
+    },
+    "nib-029": {
+      "name": "5 to Go",
+      "description": "Cafea rapida si gustari accesibile in stil 5 to Go, mereu la indemana. Un popas popular si practic pentru un espresso sau o bautura calda intre atractiile festivalului.",
+      "category": "coffee"
+    },
+    "nib-256": {
+      "name": "5 to Go",
+      "description": "Cafea rapida si gustari accesibile in stil 5 to Go, mereu la indemana. Un popas popular si practic pentru un espresso sau o bautura calda intre atractiile festivalului.",
+      "category": "coffee"
+    },
+    "nib-046": {
+      "name": "Altos",
+      "description": "Bar si club Altos, cu muzica pana tarziu si o terasa deschisa spre inima festivalului. Locul unde te opresti pentru un cocktail si ramai pentru atmosfera.",
+      "category": "nightlife"
+    },
+    "nib-278": {
+      "name": "Buzz Over",
+      "description": "Buzz Over, remediul anti-mahmureala care te pune pe picioare dupa o noapte lunga de festival. O doza rapida de revigorare cand ai nevoie sa iti revii si sa fii gata de inca o zi de distractie.",
+      "category": "health"
+    },
+    "nib-252": {
+      "name": "Dabo",
+      "description": "Dabo, restaurant cu kebab si preparate la gratar servite generos si rapid. Arome imbietoare si portii satioase, un popas gustos cand ti se face foame de ceva bun in mijlocul festivalului.",
+      "category": "food"
+    },
+    "nib-243": {
+      "name": "Hamza",
+      "description": "Magazin de haine Hamza, cu piese vestimentare si accesorii pentru orice stil. Locul unde gasesti o tinuta noua sau accesoriul care iti completeaza look-ul pentru festival.",
+      "category": "shopping"
+    },
+    "nib-277": {
+      "name": "Kranz",
+      "description": "Brutarie si patiserie Kranz, cu produse proaspat coapte, de la paine calda la cozonaci si deserturi. Miros de cuptor si gustari aromate, un popas dulce si satios pe traseul festivalului.",
+      "category": "food"
+    },
+    "nib-275": {
+      "name": "Pokka",
+      "description": "Pokka, restaurant mexican cu tacos, burrito si arome vii pline de savoare. Preparate colorate si condimentate pentru iubitorii de mancare cu caracter, un popas gustos in mijlocul festivalului.",
+      "category": "food"
+    },
+    "nib-261": {
+      "name": "Reina",
+      "description": "Reina, restaurant cu preparate gustoase si atmosfera placuta, un popas pentru o masa buna. Arome imbietoare si portii pe masura poftei, exact ce iti trebuie cand ti se face foame la festival.",
+      "category": "food"
+    },
+    "nib-240": {
+      "name": "Codite Afro by Nazra",
+      "description": "Codite afro impletite pe loc de echipa Nazra, in zeci de modele si culori. Iti schimbi look-ul in cateva zeci de minute, exact bun pentru zilele si serile de festival.",
+      "category": "beauty"
+    },
+    "nib-235": {
+      "name": "Domeniile Ostrov",
+      "description": "Crama Domeniile Ostrov, cu vinuri din podgoria de langa Dunare si degustari la pahar. Un popas asezat pentru un vin bun si o pauza mai linistita din forfota festivalului.",
+      "category": "food"
+    },
+    "nib-027": {
+      "name": "Ikaria",
+      "description": "Taverna greceasca cu peste si fructe de mare, in spiritul insulei Ikaria. Preparate mediteraneene proaspete, salate si mezelicuri, pentru o pauza cu gust de vacanta la malul marii.",
+      "category": "food"
+    },
+    "nib-026": {
+      "name": "Krust",
+      "description": "Doner Krust taiat de pe rotisor si servit pe loc, in lipie sau la farfurie. Portii satioase si arome imbietoare, un popas rapid cand ti se face foame intre concerte.",
+      "category": "food"
+    },
+    "nib-236": {
+      "name": "Lainer",
+      "description": "Lainer, magazin de moda pe promenada, cu tinute si accesorii de sezon. Un loc de rasfoit intre Modish Boutique si FDA, cand vrei o piesa noua pentru serile de festival.",
+      "category": "shopping"
+    },
+    "nib-282": {
+      "name": "Lotto",
+      "description": "Colt Lotto Snacks cu gustari crocante si snacks-uri pentru pofte rapide. Un popas mic si practic cand vrei ceva de ronscait intre atractiile festivalului.",
+      "category": "food"
+    },
+    "nib-299": {
+      "name": "MAI",
+      "description": "Punct al Ministerului Afacerilor Interne, cu prezenta si informatii pentru public. Treci pe aici daca ai nevoie de ajutor, de indrumare sau vrei sa afli despre campaniile de siguranta.",
+      "category": "government"
+    },
+    "nib-303": {
+      "name": "MAI",
+      "description": "Punct al Ministerului Afacerilor Interne, cu prezenta si informatii pentru public. Treci pe aici daca ai nevoie de ajutor, de indrumare sau vrei sa afli despre campaniile de siguranta.",
+      "category": "government"
+    },
+    "nib-260": {
+      "name": "Neovista",
+      "description": "Neovista, optica premium cu ochelari de vedere si de soare. Un colt util daca vrei o pereche noua sau doar sa incerci cateva modele intre atractiile festivalului.",
+      "category": "shopping"
+    },
+    "nib-030": {
+      "name": "Signature by G",
+      "description": "Signature by G, container teal inalt cu vitrina de galerie si piese expuse la geam. Un colt de rasfoit pentru obiecte cu personalitate, usor de reperat dupa banda alba de logo de pe fatada.",
+      "category": "shopping"
+    },
+    "nib-279": {
+      "name": "Ruby",
+      "description": "Ruby, autobuz roz transformat in gelaterie, cu inghetata servita direct la geam. Un popas dulce si racoritor, usor de reperat pe traseul dintre scene.",
+      "category": "food"
+    },
+    "nib-141": {
+      "name": "Velo",
+      "description": "Magazin de sportswear VELO, cu tinute si sneakers de brand. Zona e semnalizata ca spatiu pentru adulti, iar pantoful sport supradimensionat din fata standului e un reper usor de gasit pe alee.",
+      "category": "shopping"
+    },
+    "nib-404": {
+      "name": "Kent",
+      "description": "Piateta Kent, terasa acoperita cu bar, palmieri si locuri de stat sub o copertina de truss, langa fatada vestica a Mina Square. Activare de brand de tutun, deci zona pentru adulti.",
+      "category": "nightlife"
+    },
+    "nib-405": {
+      "name": "Nibiru Space Theater",
+      "description": "Spatiu de proiectii si spectacole in aer liber, cu ecran mare pe peretele estic al Mina Square, scena joasa la baza si cinci randuri de scaune colorate. Turnurile de lumini il fac usor de reperat.",
+      "category": "entertainment"
+    },
+    "nib-013": {
+      "name": "Love Beach",
+      "description": "Zona de plaja a festivalului, cu sezlonguri, muzica si acces direct la mare. Locul in care ziua trece pe nesimtite in seara, intre baie, bronz si un pahar rece la umbra.",
+      "category": "entertainment"
+    },
+    "nib-091": {
+      "name": "Art Area",
+      "description": "Zona dedicata artei, cu instalatii, murale si lucrari facute pe loc de artistii invitati. Un colt mai linistit al festivalului, bun pentru o plimbare si cateva fotografii.",
+      "category": "activities"
+    },
+    "nib-238": {
+      "name": "Urban Braids",
+      "description": "Impletituri si codite lucrate pe loc, in stil urban, cu modele colorate si accesorii. Iesi cu o coafura noua, potrivita pentru zilele lungi de festival.",
+      "category": "beauty"
+    },
+    "nib-239": {
+      "name": "Maws Shop",
+      "description": "Magazin cu haine si accesorii de festival, de la tricouri la marunte care prind bine pe drum. Un loc de rasfoit cand vrei sa completezi tinuta.",
+      "category": "shopping"
+    },
+    "nib-241": {
+      "name": "Waves",
+      "description": "Coafuri si styling rapid, cu valuri, bucle si aranjamente facute pe loc. O trecere scurta prin scaun si esti gata de seara.",
+      "category": "beauty"
+    },
+    "nib-304": {
+      "name": "B10 · Redbull",
+      "description": "Punct Red Bull cu energizante reci si bauturi la doza. Popas rapid intre concerte, cand mai ai nevoie de un impuls pentru inca un set.",
+      "category": "nightlife"
+    },
+    "nib-307": {
+      "name": "Le Jambon",
+      "description": "Preparate cu sunca si mezeluri alese, in sandvisuri si platouri generoase. Un popas gustos pentru cine vrea ceva sarat si bine facut.",
+      "category": "food"
+    },
+    "nib-308": {
+      "name": "Transalpina",
+      "description": "Restaurant cu preparate romanesti gatite ca acasa si servite la farfurie. Un loc unde te asezi pe indelete pentru o masa adevarata, nu doar o gustare.",
+      "category": "food"
+    },
+    "nib-312": {
+      "name": "Bump",
+      "description": "Punctul aplicatiei Bump, cu care iti gasesti prietenii pe harta festivalului. Treci pe aici ca sa o instalezi si sa vezi cum functioneaza intalnirile in multime.",
+      "category": "activities"
+    },
+    "nib-406": {
+      "name": "Miniso",
+      "description": "Magazin Miniso cu accesorii, gadgeturi si obiecte simpatice la preturi mici. Bun pentru un cadou de moment sau ceva util uitat acasa.",
+      "category": "shopping"
+    },
+    "nib-351": {
+      "name": "Camping",
+      "description": "Zona de camping a festivalului, cu locuri de cort si acces la facilitatile din apropiere. Baza ta pentru toate zilele, la cativa pasi de scene.",
+      "category": "activities"
+    },
+    "nib-401": {
+      "name": "Bus Stop",
+      "description": "Statia de autobuz a festivalului, punctul de urcare si coborare pentru transportul spre oras. Verifica orarul afisat inainte de plecare.",
+      "category": "government"
+    },
+    "nib-402": {
+      "name": "Parking 1",
+      "description": "Prima parcare a festivalului, pentru masinile venite dinspre intrarea principala. Locuri semnalizate si acces rapid catre porti.",
+      "category": "government"
+    },
+    "nib-403": {
+      "name": "Parking 2",
+      "description": "A doua parcare a festivalului, alternativa cand prima s-a umplut. Acelasi acces catre porti, la scurta distanta de intrare.",
+      "category": "government"
+    },
+    "nib-407": {
+      "name": "Trenuleț",
+      "description": "Trenuletul turistic al festivalului: o locomotiva si doua vagoane deschise, imbracate in mii de LED-uri colorate, care se aprind seara. Face tururi lente prin Nibiru, cu opriri pe traseu - urci, te asezi pe banca si vezi tot festivalul fara sa mergi pe jos.",
+      "category": "activities"
+    },
+    "nib-planet": {
+      "name": "Muzeul Planetelor",
+      "description": "Muzeul Planetelor, cu planeta Nibiru drept piesa centrala: o sfera mov cu benzi magenta si inel inclinat, reperul cosmic care da numele intregului univers al festivalului. Un popas pentru fotografii si pentru atmosfera galactica, unde te apropii de planeta in jurul careia se invarte totul.",
+      "category": "entertainment"
+    }
+  },
+  "brandsById": {
+    "nib-002": [
+      "Hype Play"
+    ],
+    "nib-004": [
+      "Mina Square"
+    ],
+    "nib-011": [
+      "House of Glo"
+    ],
+    "nib-016": [
+      "Made by Society"
+    ],
+    "nib-026": [
+      "Krust"
+    ],
+    "nib-027": [
+      "Ikaria"
+    ],
+    "nib-029": [
+      "5 to Go"
+    ],
+    "nib-030": [
+      "Signature by G"
+    ],
+    "nib-037": [
+      "Southside"
+    ],
+    "nib-041": [
+      "Pizza Mafia"
+    ],
+    "nib-059": [
+      "KAF"
+    ],
+    "nib-062": [
+      "Trenta Pizza"
+    ],
+    "nib-074": [
+      "Splendid Chicken"
+    ],
+    "nib-075": [
+      "The Fool"
+    ],
+    "nib-079": [
+      "Noriel"
+    ],
+    "nib-080": [
+      "Dooz"
+    ],
+    "nib-085": [
+      "Japanos"
+    ],
+    "nib-122": [
+      "Domeniile Mitroi"
+    ],
+    "nib-140": [
+      "Energy Games Roller Rink"
+    ],
+    "nib-141": [
+      "Velo"
+    ],
+    "nib-142": [
+      "Ursus Cooler"
+    ],
+    "nib-143": [
+      "Head&Shoulders + Old Spice"
+    ],
+    "nib-148": [
+      "BT"
+    ],
+    "nib-152": [
+      "Ursus Remix"
+    ],
+    "nib-158": [
+      "Alibaba"
+    ],
+    "nib-161": [
+      "Safir Popcorn"
+    ],
+    "nib-163": [
+      "Plescavita"
+    ],
+    "nib-164": [
+      "Cartofisserie"
+    ],
+    "nib-166": [
+      "Pizza-Burger Mafia"
+    ],
+    "nib-179": [
+      "Pizza Vibe"
+    ],
+    "nib-180": [
+      "Nikos"
+    ],
+    "nib-181": [
+      "Burgr Factory"
+    ],
+    "nib-182": [
+      "August Rumenit"
+    ],
+    "nib-183": [
+      "Cartofisserie"
+    ],
+    "nib-184": [
+      "La Mici"
+    ],
+    "nib-185": [
+      "Treevi-Bao House"
+    ],
+    "nib-186": [
+      "The Food Story"
+    ],
+    "nib-187": [
+      "Sea You Noodles"
+    ],
+    "nib-191": [
+      "Red Bull"
+    ],
+    "nib-192": [
+      "StayFit"
+    ],
+    "nib-193": [
+      "Jagermeister"
+    ],
+    "nib-194": [
+      "Tuborg"
+    ],
+    "nib-211": [
+      "Book Zone + Cafenea"
+    ],
+    "nib-212": [
+      "Shaormeria Baneasa"
+    ],
+    "nib-213": [
+      "Ursus Beer Station"
+    ],
+    "nib-219": [
+      "American Ice Cream"
+    ],
+    "nib-220": [
+      "Eat Here Donuts"
+    ],
+    "nib-221": [
+      "Famous Waffles"
+    ],
+    "nib-222": [
+      "Domino's"
+    ],
+    "nib-224": [
+      "PORC"
+    ],
+    "nib-226": [
+      "Gold Baklava"
+    ],
+    "nib-227": [
+      "Sombrero"
+    ],
+    "nib-228": [
+      "YRW"
+    ],
+    "nib-229": [
+      "ICE Concept"
+    ],
+    "nib-230": [
+      "Eau Dubai"
+    ],
+    "nib-231": [
+      "Flash Art"
+    ],
+    "nib-232": [
+      "Secret Fashion Society"
+    ],
+    "nib-233": [
+      "Modish"
+    ],
+    "nib-235": [
+      "Domeniile Ostrov"
+    ],
+    "nib-236": [
+      "Lainer"
+    ],
+    "nib-237": [
+      "FDA"
+    ],
+    "nib-240": [
+      "Codite Afro by Nazra"
+    ],
+    "nib-242": [
+      "Girl Code"
+    ],
+    "nib-243": [
+      "Hamza"
+    ],
+    "nib-244": [
+      "Tanz Coffee"
+    ],
+    "nib-246": [
+      "Kamalion"
+    ],
+    "nib-249": [
+      "GRM"
+    ],
+    "nib-251": [
+      "Burgerini"
+    ],
+    "nib-252": [
+      "Dabo"
+    ],
+    "nib-254": [
+      "Famous Waffles"
+    ],
+    "nib-255": [
+      "Daiana Dines"
+    ],
+    "nib-256": [
+      "5 to Go"
+    ],
+    "nib-258": [
+      "Cannoleria"
+    ],
+    "nib-260": [
+      "Neovista"
+    ],
+    "nib-263": [
+      "Bulevard Doner"
+    ],
+    "nib-264": [
+      "Texas BBQ"
+    ],
+    "nib-265": [
+      "American Ice Cream"
+    ],
+    "nib-267": [
+      "Cocktail bar + Kiss FM"
+    ],
+    "nib-269": [
+      "Meat Inc"
+    ],
+    "nib-270": [
+      "Panadrino"
+    ],
+    "nib-271": [
+      "Vafe Obraznice"
+    ],
+    "nib-273": [
+      "Pick Up Coffee"
+    ],
+    "nib-274": [
+      "Aryo Gaming",
+      "No Name Lounge"
+    ],
+    "nib-275": [
+      "Pokka"
+    ],
+    "nib-276": [
+      "Eat Here Donuts"
+    ],
+    "nib-277": [
+      "Kranz"
+    ],
+    "nib-278": [
+      "Buzz Over"
+    ],
+    "nib-279": [
+      "Ruby"
+    ],
+    "nib-280": [
+      "Sound Waves"
+    ],
+    "nib-282": [
+      "Lotto"
+    ],
+    "nib-283": [
+      "Bogas"
+    ],
+    "nib-284": [
+      "KFC"
+    ],
+    "nib-285": [
+      "Taco Bell"
+    ],
+    "nib-289": [
+      "Boutique Sweets"
+    ],
+    "nib-290": [
+      "Vitium Burgers"
+    ],
+    "nib-291": [
+      "La Bâlci"
+    ],
+    "nib-299": [
+      "MAI"
+    ],
+    "nib-301": [
+      "Help Desk"
+    ],
+    "nib-303": [
+      "MAI"
+    ],
+    "nib-304": [
+      "Red Bull"
+    ],
+    "nib-309": [
+      "Essence"
+    ],
+    "nib-310": [
+      "Emag"
+    ],
+    "nib-311": [
+      "Sprite"
+    ],
+    "nib-314": [
+      "Takis"
+    ],
+    "nib-315": [
+      "ASAP Lidl"
+    ],
+    "nib-316": [
+      "Bumbu"
+    ],
+    "nib-317": [
+      "Oppo"
+    ],
+    "nib-320": [
+      "Enterprise"
+    ],
+    "nib-326": [
+      "American Ice Cream"
+    ],
+    "nib-327": [
+      "Eat Here Donuts"
+    ],
+    "nib-328": [
+      "Famous Waffles"
+    ],
+    "nib-329": [
+      "Bogas"
+    ],
+    "nib-330": [
+      "Bogas"
+    ],
+    "nib-331": [
+      "PORC"
+    ],
+    "nib-332": [
+      "Pizza Vibe"
+    ],
+    "nib-333": [
+      "Book Zone + Cafenea"
+    ],
+    "nib-334": [
+      "Shaormeria Baneasa"
+    ],
+    "nib-335": [
+      "Burgerini"
+    ],
+    "nib-336": [
+      "Dabo"
+    ],
+    "nib-337": [
+      "Tanz Coffee"
+    ],
+    "nib-340": [
+      "Famous Waffles"
+    ],
+    "nib-341": [
+      "Cannoleria"
+    ],
+    "nib-344": [
+      "Bulevard Doner"
+    ],
+    "nib-345": [
+      "Pokka"
+    ],
+    "nib-346": [
+      "Eat Here Donuts"
+    ],
+    "nib-347": [
+      "Sound Waves"
+    ],
+    "nib-349": [
+      "Vitium Burgers"
+    ]
+  },
+  "slugsById": {
+    "nib-002": "hype-play",
+    "nib-003": "lidl-tower",
+    "nib-005": "lidl",
+    "nib-006": "ferris-wheel",
+    "nib-011": "house-of-glo",
+    "nib-016": "mae-by-society",
+    "nib-026": "krust",
+    "nib-027": "ikaria",
+    "nib-029": "5-to-go",
+    "nib-037": "southside",
+    "nib-041": "pizza-mafia",
+    "nib-046": "nuba-2",
+    "nib-053": "lidl-2",
+    "nib-059": "kaf",
+    "nib-062": "trenta-pizza",
+    "nib-074": "splendid-chicken",
+    "nib-075": "the-fool",
+    "nib-079": "noriel",
+    "nib-080": "dooz",
+    "nib-085": "japanos",
+    "nib-091": "art-area",
+    "nib-122": "domeniile-mitroi",
+    "nib-140": "energy-games-roller-rink",
+    "nib-141": "velo",
+    "nib-142": "ursus-cooler",
+    "nib-143": "pandg",
+    "nib-144": "ursus-sport-bar",
+    "nib-145": "basketball-court",
+    "nib-146": "padel-court",
+    "nib-147": "padel-court-2",
+    "nib-148": "bt",
+    "nib-149": "the-bus",
+    "nib-151": "tacobell",
+    "nib-152": "ursus-remix",
+    "nib-153": "redbull",
+    "nib-155": "nibiru-arena",
+    "nib-157": "pista-cu-masinute",
+    "nib-158": "alibaba",
+    "nib-160": "rebound-island",
+    "nib-161": "safir-popcorn",
+    "nib-162": "beer-garden",
+    "nib-163": "plescavita",
+    "nib-164": "cartofisserie-2",
+    "nib-166": "pizza-burger-mafia",
+    "nib-179": "pizza-vibe",
+    "nib-180": "nikos",
+    "nib-181": "burgr-factory",
+    "nib-182": "august-rumenit",
+    "nib-183": "cartofisserie",
+    "nib-184": "la-mici",
+    "nib-185": "treevi-bao-house",
+    "nib-186": "the-food-story",
+    "nib-187": "sea-you-noodles",
+    "nib-191": "red-bull",
+    "nib-192": "hama",
+    "nib-193": "jagermeister",
+    "nib-194": "tuborg",
+    "nib-195": "scena-2",
+    "nib-204": "basketball",
+    "nib-205": "hook-a-duck",
+    "nib-206": "colours-islands",
+    "nib-207": "lobster-pot-line",
+    "nib-208": "ring-toss",
+    "nib-209": "blockbuster-line",
+    "nib-210": "basketball-2",
+    "nib-211": "book-zone-plus-cafenea",
+    "nib-212": "shaormeria-baneasa",
+    "nib-213": "ursus-beer-station",
+    "nib-219": "american-ice-cream",
+    "nib-220": "eat-here-donuts",
+    "nib-221": "famous-waffles",
+    "nib-222": "domino-s",
+    "nib-224": "porc",
+    "nib-226": "gold-baklava",
+    "nib-227": "sombrero",
+    "nib-228": "yrw",
+    "nib-229": "ice-concept",
+    "nib-230": "eau-dubai",
+    "nib-231": "secret-fashion-society",
+    "nib-232": "secret-fashion-society-2",
+    "nib-233": "ent-dubai-modish",
+    "nib-234": "party-shop",
+    "nib-235": "domeniile-ostrov",
+    "nib-236": "lainer",
+    "nib-237": "fda",
+    "nib-238": "urban-brands",
+    "nib-239": "maws-shop",
+    "nib-240": "codite-nazra",
+    "nib-242": "girl-code",
+    "nib-243": "hamza",
+    "nib-244": "tanz-coffee",
+    "nib-246": "kamalion",
+    "nib-247": "dahlia",
+    "nib-248": "barner",
+    "nib-249": "grm",
+    "nib-251": "burgerini",
+    "nib-252": "dabo",
+    "nib-254": "famous-waffles-2",
+    "nib-255": "miniaturi",
+    "nib-256": "5-to-go-2",
+    "nib-258": "cannoleria",
+    "nib-259": "macaroni",
+    "nib-260": "neovista",
+    "nib-261": "reina",
+    "nib-263": "bulevard-doner",
+    "nib-264": "texas-bbq",
+    "nib-265": "american-ice-cream-2",
+    "nib-267": "cocktail-bar-plus-kiss-fm",
+    "nib-269": "meat-inc",
+    "nib-270": "panadrino",
+    "nib-271": "vafe-obraznice",
+    "nib-272": "pure-vibe",
+    "nib-273": "pick-up-coffee",
+    "nib-274": "aryo-gaming",
+    "nib-275": "pokka",
+    "nib-276": "eat-here-donuts-2",
+    "nib-277": "kranz",
+    "nib-278": "buzz-over",
+    "nib-279": "ruby",
+    "nib-280": "sound-waves",
+    "nib-282": "lotto",
+    "nib-283": "bogas",
+    "nib-284": "kfc",
+    "nib-285": "taco-bell",
+    "nib-289": "boutique-sweet",
+    "nib-290": "vitium-burgers",
+    "nib-291": "seray-shaorma",
+    "nib-297": "vending-machines-2",
+    "nib-298": "vending-machines",
+    "nib-300": "medical",
+    "nib-301": "help-desk",
+    "nib-308": "transalpina",
+    "nib-309": "essence",
+    "nib-310": "emag",
+    "nib-311": "sprite",
+    "nib-312": "bump",
+    "nib-314": "takis",
+    "nib-315": "asap-lidl",
+    "nib-316": "bumbu",
+    "nib-317": "oppo",
+    "nib-318": "pendul",
+    "nib-319": "fly-tower",
+    "nib-320": "enterprise",
+    "nib-350": "center-stage",
+    "nib-405": "space-theater"
+  },
+  "standStyleById": {
+    "nib-011": "l",
+    "nib-013": "l",
+    "nib-016": "l",
+    "nib-026": "s",
+    "nib-027": "s",
+    "nib-029": "f",
+    "nib-030": "s",
+    "nib-037": "l",
+    "nib-041": "f",
+    "nib-059": "f",
+    "nib-062": "f",
+    "nib-074": "f",
+    "nib-075": "l",
+    "nib-079": "r",
+    "nib-080": "r",
+    "nib-085": "r",
+    "nib-091": "r",
+    "nib-122": "r",
+    "nib-141": "r",
+    "nib-142": "b",
+    "nib-143": "r",
+    "nib-148": "r",
+    "nib-151": "f",
+    "nib-152": "b",
+    "nib-153": "b",
+    "nib-163": "f",
+    "nib-164": "f",
+    "nib-165": "f",
+    "nib-166": "f",
+    "nib-179": "f",
+    "nib-180": "f",
+    "nib-181": "f",
+    "nib-182": "f",
+    "nib-183": "f",
+    "nib-184": "f",
+    "nib-185": "f",
+    "nib-186": "f",
+    "nib-187": "f",
+    "nib-191": "b",
+    "nib-192": "s",
+    "nib-193": "b",
+    "nib-194": "b",
+    "nib-211": "f",
+    "nib-212": "f",
+    "nib-213": "b",
+    "nib-219": "f",
+    "nib-220": "f",
+    "nib-221": "f",
+    "nib-222": "f",
+    "nib-224": "f",
+    "nib-226": "f",
+    "nib-227": "f",
+    "nib-228": "r",
+    "nib-229": "r",
+    "nib-230": "r",
+    "nib-231": "r",
+    "nib-232": "r",
+    "nib-233": "r",
+    "nib-234": "r",
+    "nib-235": "s",
+    "nib-236": "s",
+    "nib-237": "s",
+    "nib-238": "s",
+    "nib-239": "s",
+    "nib-240": "s",
+    "nib-241": "s",
+    "nib-242": "r",
+    "nib-243": "s",
+    "nib-244": "f",
+    "nib-246": "r",
+    "nib-247": "r",
+    "nib-248": "b",
+    "nib-249": "r",
+    "nib-251": "f",
+    "nib-252": "s",
+    "nib-254": "f",
+    "nib-256": "f",
+    "nib-258": "f",
+    "nib-259": "f",
+    "nib-260": "s",
+    "nib-261": "s",
+    "nib-263": "f",
+    "nib-264": "f",
+    "nib-265": "f",
+    "nib-269": "f",
+    "nib-270": "f",
+    "nib-271": "f",
+    "nib-272": "f",
+    "nib-273": "f",
+    "nib-275": "s",
+    "nib-276": "f",
+    "nib-277": "s",
+    "nib-278": "s",
+    "nib-279": "s",
+    "nib-280": "s",
+    "nib-282": "s",
+    "nib-283": "s",
+    "nib-284": "f",
+    "nib-285": "f",
+    "nib-289": "r",
+    "nib-290": "f",
+    "nib-291": "f",
+    "nib-304": "s",
+    "nib-307": "s",
+    "nib-308": "s",
+    "nib-309": "r",
+    "nib-310": "r",
+    "nib-311": "b",
+    "nib-312": "s",
+    "nib-314": "r",
+    "nib-316": "b",
+    "nib-317": "r",
+    "nib-406": "r"
+  },
+  "facingById": {
+    "nib-232": "N",
+    "nib-027": "S",
+    "nib-026": "S",
+    "nib-308": "S",
+    "nib-252": "N",
+    "nib-254": "S",
+    "nib-259": "N",
+    "nib-278": "W",
+    "nib-016": "S",
+    "nib-289": "W",
+    "nib-075": "W",
+    "nib-275": "E"
+  },
+  "rotationDegById": {
+    "nib-165": 180,
+    "nib-164": 180,
+    "nib-179": 180,
+    "nib-180": 180,
+    "nib-183": 180,
+    "nib-184": 180,
+    "nib-186": 180,
+    "nib-187": 180,
+    "nib-041": 180,
+    "nib-283": 180,
+    "nib-244": 180,
+    "nib-246": 180,
+    "nib-037": 180,
+    "nib-249": 270,
+    "nib-284": 180,
+    "nib-285": 180,
+    "nib-260": 180,
+    "nib-261": 180,
+    "nib-263": 270,
+    "nib-265": 270,
+    "nib-276": 180,
+    "nib-273": 180,
+    "nib-280": 180,
+    "nib-013": 180,
+    "nib-291": 180,
+    "nib-003": 180,
+    "nib-238": 90,
+    "nib-241": 270,
+    "nib-319": -15.44,
+    "nib-147": 1.5,
+    "nib-247": 180,
+    "nib-226": 180,
+    "nib-255": 180,
+    "nib-231": 90,
+    "nib-248": 90,
+    "nib-030": 90,
+    "nib-237": 90,
+    "nib-239": 90,
+    "nib-242": 90,
+    "nib-307": 90,
+    "nib-256": 90,
+    "nib-230": -90,
+    "nib-233": -90,
+    "nib-236": -90,
+    "nib-240": -90,
+    "nib-227": -90,
+    "nib-264": -90,
+    "nib-315": 90
+  },
+  "facadeStyleById": {
+    "nib-229": {
+      "style": "glass"
+    },
+    "nib-230": {
+      "style": "roller"
+    },
+    "nib-231": {
+      "style": "open"
+    },
+    "nib-232": {
+      "style": "glass"
+    },
+    "nib-233": {
+      "style": "glass",
+      "warm": 1
+    },
+    "nib-241": {
+      "style": "plain",
+      "body": 2303788
+    },
+    "nib-242": {
+      "style": "glass",
+      "body": 2303788,
+      "graf": 13971082
+    },
+    "nib-243": {
+      "style": "glass"
+    },
+    "nib-244": {
+      "style": "arch"
+    },
+    "nib-246": {
+      "style": "open"
+    },
+    "nib-247": {
+      "style": "open",
+      "warm": 1
+    },
+    "nib-248": {
+      "style": "louvre",
+      "inner": 14252587
+    },
+    "nib-249": {
+      "style": "louvre"
+    },
+    "nib-037": {
+      "style": "tall"
+    },
+    "nib-091": {
+      "style": "open"
+    },
+    "nib-260": {
+      "style": "panels",
+      "inner": 8007562
+    },
+    "nib-261": {
+      "style": "glass",
+      "warm": 1
+    },
+    "nib-238": {
+      "body": 2303788,
+      "style": "shutter"
+    },
+    "nib-239": {
+      "body": 2303788,
+      "style": "shutter"
+    },
+    "nib-226": {
+      "style": "glass",
+      "warm": 1
+    },
+    "nib-027": {
+      "style": "glass"
+    },
+    "nib-234": {
+      "style": "open"
+    },
+    "nib-307": {
+      "style": "glass",
+      "warm": 1
+    },
+    "nib-308": {
+      "style": "glass"
+    },
+    "nib-026": {
+      "style": "glass"
+    },
+    "nib-227": {
+      "style": "glass",
+      "warm": 1
+    },
+    "nib-255": {
+      "style": "glass"
+    }
+  }
+}
