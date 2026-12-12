@@ -1,9 +1,9 @@
-// The place sheet: status, wait (game zones only), a better option, and the actions.
+// The place sheet: status, wait (game places only), a better option, and the actions.
 import { useMemo } from 'react'
 import type { Edition, Place } from '@map/core/data.js'
 import type { Field } from '@map/core/heat.js'
 import { CATEGORIES } from '@map/editions/themes.js'
-import type { ZoneState } from '@vendor/lib/types'
+import type { EntityState } from '@vendor/lib/types'
 import { STATUS_WORD, type Status } from '../map/status'
 import { destinationOf } from '../map/crowd'
 import type { Route, Router } from '../map/routing'
@@ -29,30 +29,30 @@ export function PlaceHeader({ place, status }: { place: Place; status: Status | 
   )
 }
 
-export function PlaceBody({ place, ed, statuses, zones, crowdAt, now, router, field, nav, onDirections, onWalk, onSelect, onTap }: {
-  place: Place; ed: Edition; statuses: Record<string, Status>; zones: Record<string, ZoneState>; crowdAt: number; now: number
+export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router, field, nav, onDirections, onWalk, onSelect, onTap }: {
+  place: Place; ed: Edition; statuses: Record<string, Status>; entities: Record<string, EntityState>; crowdAt: number; now: number
   router: Router; field: Field | null; nav: { route: Route | null } | null
-  onDirections: (p: Place) => void; onWalk: () => void; onSelect: (p: Place) => void; onTap: (zoneId: string) => void
+  onDirections: (p: Place) => void; onWalk: () => void; onSelect: (p: Place) => void; onTap: (placeId: string) => void
 }) {
   const game = isGameZone(place)
-  const zone = zones[place.id]
+  const live = entities[place.id]
   const status = statuses[place.id]
 
   const better = useMemo(() => {
     const from = position.get().pos
     if (!from || !status) return null
-    const waitOf = (id: string) => zones[id] && isGameZone({ id }) ? zones[id].wait_min : ESTIMATED_WAIT[statuses[id] ?? 'unknown']
+    const waitOf = (id: string) => entities[id] && isGameZone({ id }) ? entities[id].wait_min : ESTIMATED_WAIT[statuses[id] ?? 'unknown']
     const pick = betterOption(place, ed.places, statuses, waitOf, (p) => roughWalkMin(from, destinationOf(p)))
     if (!pick) return null
     const route = router.routeTo(from, destinationOf(pick.place), field)
-    return route ? { place: pick.place, route, wait: zones[pick.place.id] && isGameZone(pick.place) ? zones[pick.place.id].wait_min : null } : null
+    return route ? { place: pick.place, route, wait: entities[pick.place.id] && isGameZone(pick.place) ? entities[pick.place.id].wait_min : null } : null
   }, [place.id, status, Math.floor(crowdAt / 5000)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ago = Math.max(0, Math.round((now - crowdAt) / 1000))
   return (
     <div className="place-actions">
-      {game && zone
-        ? <p className="wait-line"><strong>~{Math.round(zone.wait_min)} min wait</strong><span className="muted"> · Simulated</span></p>
+      {game && live
+        ? <p className="wait-line"><strong>~{Math.round(live.wait_min)} min wait</strong><span className="muted"> · Simulated</span></p>
         : status && <p className="muted small-line">Simulated crowd · updated {ago}s ago</p>}
 
       {better && (

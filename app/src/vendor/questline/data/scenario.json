@@ -5,9 +5,9 @@
   "start": "2026-09-04 23:00:00",
   "end": "2026-09-04 23:45:00"
  },
- "headliner_zone": "center-stage",
- "hot_bar_zone": "ursus-beer-station",
- "quiet_zone": "aryo-gaming",
+ "headliner_entity": "5040acff-0a4a-4181-accd-6b44a3a4ad59",
+ "hot_bar_entity": "31cc3063-2191-4b79-a297-1d706b2e13df",
+ "quiet_entity": "22dd1d5b-a9d1-4863-925a-a94d0a3254db",
  "headliner_end_clock": 1425,
  "start_clock": 1418
 }

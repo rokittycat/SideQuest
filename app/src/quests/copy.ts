@@ -21,7 +21,7 @@ export const CROWD_THANKS = 'Thanks for walking. The queue you left just got sho
 export const REJECTED: Record<RejectReason, string> = {
   rate_limited: 'Too many taps. Wait a few seconds.',
   clock_skew: "Your phone's clock is off.",
-  unknown_zone: "There's no reader here.",
+  unknown_entity: "There's no reader here.",
   bad_request: "That tap didn't go through. Try again.",
 }
 
