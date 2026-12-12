@@ -1,9 +1,9 @@
 // Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
 // through the SQL functions in supabase/migrations/0002_functions.sql, which implement
 // docs/tap-contract.md, so every safety rule is enforced in the database.
-//   /ops, /led  subscribe to Realtime (entity_state, quests) and re-read the snapshot on change
+//   /ops, /led  re-read the snapshot on a Realtime Broadcast ping, and every 4 s in case one is missed
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
-//   /ops        also runs the simulation (the "sim host") and writes one batched update per second
+//   the sim host runs on the server (api/host.js); /ops?host=browser is the fallback
 import { useSyncExternalStore } from 'react'
 import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
@@ -18,6 +18,7 @@ import type { LiveState, OfferReply, OpsApproveReply, TapReply } from '../lib/ty
 import { initialState } from '../mock/store'
 import type { Backend } from './types'
 
+const POLL_MS = 4000
 const TICK_MS = 1000 // at most one batched entity update per second keeps Realtime well under its message limit
 const HOST_STALE_MS = 5000
 
@@ -87,18 +88,17 @@ function start() {
   const live = onOpsRoute() || location.pathname.startsWith('/led')
   setInterval(() => {
     if (live || !document.hidden) void refresh()
-  }, live ? 2000 : 4000)
+  }, POLL_MS)
   if (live) {
     let timer: ReturnType<typeof setTimeout> | undefined
+    // throttled, not debounced: a stream of messages cannot put the read off forever
     const soon = () => {
-      clearTimeout(timer)
-      timer = setTimeout(() => void refresh(), 200)
+      timer ??= setTimeout(() => {
+        timer = undefined
+        void refresh()
+      }, 200)
     }
-    const channel = getSupabase().channel('questline-live')
-    for (const table of ['entity_state', 'quests']) {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
-    }
-    channel.subscribe()
+    getSupabase().channel('questline-live').on('broadcast', { event: 'changed' }, soon).subscribe()
   }
 }
 
