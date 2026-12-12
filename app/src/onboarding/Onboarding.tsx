@@ -154,7 +154,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                 <motion.div key="choices" className="onb-step onb-choices" {...FADE}>
                   <div className="onb-linked"><CheckIcon /> Linked · {code}</div>
                   <h2 id="onb-title">Make it yours</h2>
-                  <p className="onb-lead">Three quick choices. Change them any time from the top bar.</p>
+                  <p className="onb-lead">A few quick choices. Change them any time in the Wristband tab.</p>
 
                   <div className="onb-field">
                     <span className="onb-label" id="onb-age">Your age</span>
