@@ -2,7 +2,7 @@
 // The engine itself lives in src/engine/engine.ts; this file adds the quest lifecycle that
 // the database enforces in Supabase mode.
 import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
-import { createV2State, proposeV2 } from '../engine/v2/adapter'
+import { decide } from '../engine/pick'
 import { type LiveState, type Quest } from '../lib/types'
 import { entityName } from '../lib/entities'
 import { mockPartner } from './partner'
@@ -13,7 +13,6 @@ export const TICK_MS = 500
 export const HOST_STALE_MS = 5000
 
 const carry: CarryRef = { v: 0 }
-const v2 = createV2State()
 
 function step(d: LiveState, dtSimMin: number) {
   const now = Date.now()
@@ -35,7 +34,7 @@ function step(d: LiveState, dtSimMin: number) {
       o.state = 'expired'
     }
   }
-  const { proposals, alerts, close } = proposeV2(d, v2)
+  const { proposals, alerts, close } = decide(d, now)
   for (const c of close) {
     const q = d.quests.find((x) => x.quest_id === c.quest_id)
     if (q) closeQuest(d, q, 'closed_by_ops', c.reason)
