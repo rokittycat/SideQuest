@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
+import { fromTaps, toTaps, type TapCounts, type Trend } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
@@ -164,22 +165,11 @@ function convertOfferReply(r: any): OfferReply {
 // ---------------------------------------------------------------- sim host
 
 let isHost = false
-const carry: CarryRef = { v: 0 }
-let localClock = 0
-let localEpoch = 0
-let localImpact = { people_moved: 0, queue_min_saved: 0 }
-let localHistory: HistoryPoint[] = []
+const trend: Trend = {}
 let ticking = false
 
-function adoptServerState() {
-  localEpoch = state.sim.epoch ?? 0
-  localClock = state.sim.clock
-  localImpact = { ...state.impact }
-  localHistory = [...state.history]
-  carry.v = 0
-}
-
-async function hostTick(tab_id: string, realSeconds: number) {
+// /ops: the simulation host. It works the crowd out from the taps and decides quests.
+async function hostTick(tab_id: string) {
   if (ticking) return
   ticking = true
   try {
@@ -188,33 +178,19 @@ async function hostTick(tab_id: string, realSeconds: number) {
     if (!isHost) {
       isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: false })
       if (!isHost) return // another tab is the live host: stay read-only
-      adoptServerState()
     }
-    // The live data was reset: start again from the database (clock, impact and history are back to zero).
-    if ((state.sim.epoch ?? 0) !== localEpoch) adoptServerState()
 
     const payload: Record<string, unknown> = {}
-    if (state.sim.running) {
+    const taps = state.sim.running ? await rpc<TapCounts>('sim_counts', { p_passcode: passcode() }) : {}
+    // no taps yet (the simulation was never started): leave the numbers as they are
+    if (Object.keys(taps).length) {
       const draft: LiveState = structuredClone(state)
-      draft.sim.clock = localClock
-      draft.impact = { ...localImpact }
-      draft.history = [...localHistory]
-      const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
-
-      advance(draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, carry)
-
-      localClock = draft.sim.clock
-      localImpact = { ...draft.impact }
-      const lastBefore = localHistory[localHistory.length - 1]
-      const lastAfter = draft.history[draft.history.length - 1]
-      localHistory = draft.history
+      fromTaps(draft, taps, trend)
       const { proposals, alerts, close } = decide(draft, Date.now())
       // closed first, so the server accepts a replacement quest
       for (const c of close) await rpc('ops_close_quest', { p_passcode: passcode(), p_quest_id: c.quest_id, p_reason: c.reason })
 
       Object.assign(payload, {
-        clock: draft.sim.clock,
-        impact: draft.impact,
         entities: Object.values(draft.entities).map((z) => ({
           entity_id: z.entity_id,
           occupancy: z.occupancy,
@@ -224,14 +200,6 @@ async function hostTick(tab_id: string, realSeconds: number) {
           flag: z.flag,
           confidence: z.confidence,
         })),
-        history: lastAfter && lastAfter.clock !== lastBefore?.clock ? lastAfter : null,
-        quest_progress: draft.quests
-          .map((q) => ({
-            quest_id: q.quest_id,
-            sim_accepts_delta: q.accepts - (before.get(q.quest_id)?.accepts ?? q.accepts),
-            sim_completed_delta: q.completed - (before.get(q.quest_id)?.completed ?? q.completed),
-          }))
-          .filter((p) => p.sim_accepts_delta > 0 || p.sim_completed_delta > 0),
         proposals,
         alerts: alerts.map((text) => ({ level: 'warn', text })),
       })
@@ -252,9 +220,64 @@ async function hostTick(tab_id: string, realSeconds: number) {
   }
 }
 
+// ---------------------------------------------------------------- simulation (/admin)
+
+const carry: CarryRef = { v: 0 }
+let local: { epoch: number; clock: number; impact: LiveState['impact']; history: HistoryPoint[] } | null = null
+let feeding = false
+let fed = true
+
+async function feedTick(tab_id: string, realSeconds: number) {
+  if (feeding) return fed
+  feeding = true
+  try {
+    await refresh()
+    if (!loaded) return fed
+    // first tick, or the live data was reset: start from the database
+    if (!local || (state.sim.epoch ?? 0) !== local.epoch) {
+      local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock, impact: { ...state.impact }, history: [...state.history] }
+      carry.v = 0
+    }
+    const payload: Record<string, unknown> = {}
+    if (state.sim.running) {
+      const draft: LiveState = structuredClone(state)
+      draft.sim.clock = local.clock
+      draft.impact = { ...local.impact }
+      draft.history = [...local.history]
+      const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
+      const last = local.history[local.history.length - 1]
+
+      advance(draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, carry)
+
+      local = { ...local, clock: draft.sim.clock, impact: { ...draft.impact }, history: draft.history }
+      const next = draft.history[draft.history.length - 1]
+      Object.assign(payload, {
+        clock: draft.sim.clock,
+        impact: draft.impact,
+        taps: toTaps(draft),
+        history: next && next.clock !== last?.clock ? next : null,
+        quest_progress: draft.quests
+          .map((q) => ({
+            quest_id: q.quest_id,
+            sim_accepts_delta: q.accepts - (before.get(q.quest_id)?.accepts ?? q.accepts),
+            sim_completed_delta: q.completed - (before.get(q.quest_id)?.completed ?? q.completed),
+          }))
+          .filter((p) => p.sim_accepts_delta > 0 || p.sim_completed_delta > 0),
+      })
+    }
+    const res = await rpc<{ ok: boolean }>('sim_feed', { p_passcode: passcode(), p_tab_id: tab_id, p_payload: payload })
+    fed = res.ok
+    if (!fed) local = null
+  } catch {
+    // network blip: try again on the next tick
+  } finally {
+    feeding = false
+  }
+  return fed
+}
+
 async function takeOverHost(tab_id: string) {
   isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: true })
-  if (isHost) adoptServerState()
   await refresh()
 }
 
@@ -308,6 +331,7 @@ export const supabaseBackend: Backend = {
     await ops('ops_reset')
   },
   hostTick,
+  feedTick,
   takeOverHost,
   TICK_MS,
   HOST_STALE_MS,

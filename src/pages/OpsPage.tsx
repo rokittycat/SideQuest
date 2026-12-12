@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
 import SiteMap from '../components/SiteMap'
 import {
@@ -8,10 +9,7 @@ import {
   needsPasscode,
   opsApprove,
   opsCloseQuest,
-  resetState,
   setEmergency,
-  setRunning,
-  setSpeed,
   takeOverHost,
   useLiveState,
   verifyPasscode,
@@ -39,7 +37,7 @@ export default function OpsPage() {
   return <OpsConsole />
 }
 
-function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
+export function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
   const [passcode, setPasscode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,7 +62,7 @@ function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
       <p className="font-display text-2xl">QUESTLINE · Ops</p>
-      <p className="text-sm text-white/60">Enter the ops passcode to run the simulation and approve quests.</p>
+      <p className="text-sm text-white/60">Enter the ops passcode.</p>
       <form onSubmit={submit} className="space-y-3">
         <input
           type="password"
@@ -96,7 +94,7 @@ function OpsConsole() {
   useEffect(() => {
     const id = setInterval(() => {
       if (otherHostLive) return
-      hostTick(tabId, TICK_MS / 1000)
+      hostTick(tabId)
     }, TICK_MS)
     return () => clearInterval(id)
   }, [tabId, otherHostLive])
@@ -121,25 +119,9 @@ function OpsConsole() {
             {state.sim.agents.toLocaleString()} agents · {audienceBands} live phones
           </p>
         </div>
-        <div className="flex overflow-hidden rounded-xl border border-edge">
-          {([1, 10] as const).map((s) => (
-            <button
-              key={s}
-              disabled={!isHost}
-              onClick={() => setSpeed(s)}
-              className={`px-3 py-2 text-sm font-bold ${state.sim.speed === s ? 'bg-sea text-night' : 'bg-panel'} disabled:opacity-50`}
-            >
-              {s}×
-            </button>
-          ))}
-          <button
-            disabled={!isHost}
-            onClick={() => setRunning(!state.sim.running)}
-            className="bg-panel px-3 py-2 text-sm font-bold disabled:opacity-50"
-          >
-            {state.sim.running ? 'Pause' : 'Play'}
-          </button>
-        </div>
+        <Link to="/admin" className="rounded-xl border border-edge px-3 py-2 text-sm">
+          Simulation: {state.sim.running ? 'on' : 'off'}
+        </Link>
         {needsPasscode && (
           <button
             onClick={() => {
@@ -151,15 +133,6 @@ function OpsConsole() {
             Lock
           </button>
         )}
-        <button
-          disabled={!isHost}
-          onClick={() => confirm(
-              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and entities are not touched.`,
-            ) && resetState()}
-          className="rounded-xl border border-edge px-3 py-2 text-sm disabled:opacity-50"
-        >
-          Reset
-        </button>
         <span
           className={`rounded-full px-3 py-1 text-xs font-bold ${isHost ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
         >
@@ -214,7 +187,7 @@ function OpsConsole() {
           </section>
 
           <section className="rounded-2xl border border-edge bg-panel p-4">
-            <h2 className="mb-3 font-semibold">Active quests</h2>
+            <h2 className="mb-3 font-semibold">Active Crowd-Control Quests</h2>
             {active.length === 0 && <p className="text-sm text-white/50">None running.</p>}
             {active.map((q) => (
               <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />

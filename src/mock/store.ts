@@ -40,6 +40,7 @@ export function initialState(): LiveState {
     impact: { people_moved: 0, queue_min_saved: 0 },
     emergency: null,
     tap_log: [],
+    feed: null,
   }
 }
 

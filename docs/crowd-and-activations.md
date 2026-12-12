@@ -92,14 +92,15 @@ After 10 minutes the campaign is active but not promoted, even if the place is s
 - **Partner quests match the idea more closely** (crowded source, nearby stand with room), but reach only opted-in adults.
 - **Partner quests do not change the simulated crowd.** Queue relief and "minutes saved" come from crowd quests only.
 - **Only the hot bar reacts** to crowd quests in the simulation.
-- **Crowd numbers are scripted.** Taps are counted but do not change waits or fill.
+- **Crowd numbers come from simulated taps.** `/admin` runs the scripted night and sends a tap batch per place (1 tap = 5 people); `/ops` works out fill, wait and forecast from the latest batch. Phone taps are counted but do not change waits or fill.
 - **Demo campaigns start already active.**
 
 ## 7. Code
 
 | Part | File |
 | --- | --- |
-| Crowd simulation | `src/engine/engine.ts` |
+| Crowd simulation (`/admin`) | `src/engine/engine.ts` |
+| Taps to crowd numbers (`/ops`) | `src/engine/crowd.ts` |
 | Forecast and crowd quest choice | `src/engine/v2/` |
 | Partner rules and thresholds | `src/lib/partnerRules.ts` |
 | Database rules | `supabase/migrations/` |

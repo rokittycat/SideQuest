@@ -21,6 +21,7 @@ export const {
   setRunning,
   resetState,
   hostTick,
+  feedTick,
   takeOverHost,
   TICK_MS,
   HOST_STALE_MS,

@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
+import { SCENARIO, formatClock } from '../lib/entities'
+import { getPasscode, tryStoredPasscode } from '../lib/passcode'
+import { PasscodeGate } from './OpsPage'
+
+export default function AdminPage() {
+  const [unlocked, setUnlocked] = useState(!needsPasscode)
+  const [checking, setChecking] = useState(() => needsPasscode && !!getPasscode())
+  useEffect(() => {
+    if (!checking) return
+    tryStoredPasscode(verifyPasscode).then((ok) => {
+      setUnlocked(ok)
+      setChecking(false)
+    })
+  }, [checking])
+  if (checking) return <p className="p-6 text-sm text-white/60">Checking the saved passcode…</p>
+  if (!unlocked) return <PasscodeGate onUnlock={() => setUnlocked(true)} />
+  return <Simulation />
+}
+
+function Simulation() {
+  const [tabId] = useState(() => `adm_${Math.random().toString(36).slice(2, 8)}`)
+  const state = useLiveState()
+  const [sending, setSending] = useState(true)
+  const { running, speed, clock } = state.sim
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      feedTick(tabId, TICK_MS / 1000).then(setSending)
+    }, TICK_MS)
+    return () => clearInterval(id)
+  }, [tabId])
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
+      <p className="font-display text-2xl">QUESTLINE · Admin</p>
+      <p className="font-mono text-5xl font-bold tabular-nums">{formatClock(clock)}</p>
+      <button
+        onClick={() => setRunning(!running)}
+        className={`min-h-16 rounded-2xl text-xl font-bold text-night ${running ? 'bg-bad' : 'bg-ok'}`}
+      >
+        {running ? 'STOP SIMULATION' : 'START SIMULATION'}
+      </button>
+      <p role="status" className="text-sm text-white/70">
+        {!sending ? 'Another admin tab is sending the taps.' : running ? 'Sending taps. Keep this tab open.' : 'Stopped. No taps are sent.'}
+      </p>
+      <div className="flex justify-center gap-2">
+        {([1, 10] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => setSpeed(s)}
+            className={`min-h-11 rounded-xl border border-edge px-4 font-bold ${speed === s ? 'bg-sea text-night' : 'bg-panel'}`}
+          >
+            {s}×
+          </button>
+        ))}
+        <button
+          onClick={() =>
+            confirm(
+              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and entities are not touched.`,
+            ) && resetState()
+          }
+          className="min-h-11 rounded-xl border border-edge px-4"
+        >
+          Reset
+        </button>
+      </div>
+      <Link to="/ops" className="text-sm text-sea underline">
+        Open the control room
+      </Link>
+    </main>
+  )
+}
