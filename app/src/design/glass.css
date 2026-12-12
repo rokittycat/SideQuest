@@ -74,3 +74,15 @@
 .emergency-title { font-weight: 700; font-size: 20px; margin-bottom: 8px; }
 .emergency-card p { font-size: 17px; line-height: 1.4; margin: 0 0 8px; }
 .emergency-sub { opacity: .7; font-size: 14px !important; }
+
+/* Heat legend (matches the pin marks in map/web/ui/map.css) */
+.legend { position: fixed; left: var(--gap); top: calc(var(--top) + 52px); z-index: 15; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; }
+.legend-title { opacity: .65; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.legend-item i { position: relative; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--st); }
+.legend-item i::after { content: ''; position: absolute; right: -4px; top: -4px; background: var(--st); }
+.st-free { --st: var(--st-free); }
+.st-busy { --st: var(--st-busy); }
+.st-busy i::after { width: 6px; height: 6px; border-radius: 50%; }
+.st-packed { --st: var(--st-packed); }
+.st-packed i::after { width: 8px; height: 5px; border-radius: 1px; }

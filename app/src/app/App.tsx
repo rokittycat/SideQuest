@@ -16,6 +16,8 @@ import { formatClock } from '@vendor/lib/zones'
 import { DemoPanel } from './DemoPanel'
 import { Emergency } from './Emergency'
 import type { ClockView } from '../live/clock'
+import { useCrowd, type Crowd } from '../map/useCrowd'
+import { Legend } from '../map/Legend'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -34,12 +36,14 @@ function Shell({ data }: { data: EditionData }) {
   const [tab, setTab] = useState('map')
   const [demo, setDemo] = useState(false)
   const live = useLive()
+  const crowd = useCrowd(data.ed, live.state.zones, live.clock.clock, live.loaded)
   const select = (p: Place | null) => { setPlace(p); if (p) setDetent('peek') }
 
   return (
     <>
       <MapView data={data} onSelect={select}>
         <Selection id={place?.id ?? null} />
+        <CrowdLayer crowd={crowd} />
       </MapView>
       <TopBar
         brand={data.theme.name}
@@ -47,6 +51,7 @@ function Shell({ data }: { data: EditionData }) {
         clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
         chips={<ConnectionChip clock={live.clock} loaded={live.loaded} onClick={() => setDemo((d) => !d)} />}
       />
+      {tab === 'map' && <Legend />}
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
       <LocalHost />
       <Emergency message={live.state.emergency} />
@@ -90,4 +95,14 @@ function ConnectionChip({ clock, loaded, onClick }: { clock: ClockView; loaded: 
       <span className="dot" />{label}
     </button>
   )
+}
+
+function CrowdLayer({ crowd }: { crowd: Crowd }) {
+  const map = useMapHandle()
+  useEffect(() => {
+    if (!map) return
+    map.setHeat(crowd.field)
+    map.setPlaceStates(crowd.statuses)
+  }, [map, crowd.version]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
 }
