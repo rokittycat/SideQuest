@@ -1,35 +1,43 @@
-// In-browser stand-in for the partner tables and functions (supabase/migrations/0005_partner.sql).
-import type { OpsCampaignView, PartnerBackend } from '../backend/partnerTypes'
+// In-browser stand-in for the partner tables and functions (supabase/migrations/0008_partner_quests.sql).
+import type { OpsCampaignView, PartnerBackend, Popup } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import {
-  ESTIMATE_GAP_MS, HOUR_MS, NEAR_M, NEAR_MS, OFFER_MS, POLICY_VERSION, allowedSwitches, blockReason,
-  makeEstimate, showCount, syntheticAudience, validateBrief, validateProfile,
-  type Campaign, type ConsentEntry, type Counts, type Impact, type Offer, type Profile, type SwitchName,
+  ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, makeEstimate, nearZones,
+  showCount, syntheticAudience, validateBrief, validateProfile,
+  type Campaign, type CampaignBrief, type ConsentEntry, type Profile, type SwitchName,
 } from '../lib/partnerRules'
-import type { LiveState } from '../lib/types'
-import { ZONES, ZONE_BY_ID } from '../lib/zones'
-import { getState } from './store'
+import { PARTNERS, STAND_BY_ID } from '../lib/partners'
+import type { LiveState, Quest, QuestOffer } from '../lib/types'
+import { ZONES, walkMinutes } from '../lib/zones'
+import { getState, update as updateGame } from './store'
 
-const KEY = 'questline:partner:v1'
-const SIM_PER_TICK = 10
+const KEY = 'questline:partner:v2'
+const COOLDOWN_MS = 3 * 60_000
+const LAUNCH_MS = 24 * 3_600_000
+const HISTORY_MIN = 30
 
 interface PartnerState {
   profiles: Record<string, Profile>
   log: Record<string, ConsentEntry[]>
   campaigns: Campaign[]
-  offers: Offer[]
   estimated: Record<string, number> // partner_id -> last estimate
+  history: { zone_id: string; clock: number; fill: number; wait_min: number }[]
   secret: string // seeds the noise, so a partner cannot work it out
 }
 
-const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], offers: [], estimated: {}, secret: uuid() })
+const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
 
 function load(): PartnerState {
+  const d = empty()
   try {
-    return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    for (const k of Object.keys(d) as (keyof PartnerState)[]) {
+      if (raw?.[k] && typeof raw[k] === typeof d[k] && Array.isArray(raw[k]) === Array.isArray(d[k])) Object.assign(d, { [k]: raw[k] })
+    }
   } catch {
-    return empty()
+    // corrupted: start fresh
   }
+  return d
 }
 
 function update<T>(fn: (d: PartnerState) => T): T {
@@ -41,98 +49,131 @@ function update<T>(fn: (d: PartnerState) => T): T {
 
 export const resetPartner = () => localStorage.removeItem(KEY)
 
-type Target = Pick<Campaign, 'activation_zone' | 'interests' | 'language'>
+/** A stand is a tap point once one of its activations has been approved. */
+export const isStand = (zone_id: string) => !!STAND_BY_ID[zone_id] && load().campaigns.some((c) => c.stand_id === zone_id && c.approved_at)
 
-const nearZones = (activation: string) => {
-  const a = ZONE_BY_ID[activation]
-  return a ? ZONES.filter((z) => Math.hypot(z.x - a.x, z.y - a.y) <= NEAR_M).map((z) => z.id) : []
-}
+const near = (stand_id: string) => (STAND_BY_ID[stand_id] ? nearZones(STAND_BY_ID[stand_id], ZONES) : [])
 
-const eligible = (p: Profile | undefined, t: Target) =>
-  !!p && p.age_band === '18+' && p.switches.partner_offers &&
-  (t.interests.length === 0 || t.interests.some((i) => p.interests.includes(i))) &&
-  (t.language === 'any' || t.language === p.language)
-
-function isNear(game: LiveState, band_id: string, activation: string) {
+function lastZone(game: LiveState, band_id: string) {
   const last = game.bands[band_id]?.last_tap
-  return !!last && Date.now() - last.at <= NEAR_MS && nearZones(activation).includes(last.zone_id)
+  return last && Date.now() - last.at <= NEAR_MS ? last.zone_id : null
 }
-
-const simulated = (game: LiveState, t: Target) =>
-  syntheticAudience(nearZones(t.activation_zone).map((id) => game.zones[id]?.occupancy ?? 0), t.interests, t.language)
-
-const audience = (d: PartnerState, game: LiveState, t: Target) =>
-  Object.values(d.profiles).filter((p) => eligible(p, t) && isNear(game, p.band_id, t.activation_zone)).length +
-  simulated(game, t)
 
 const fillOf = (game: LiveState, zone: string) => game.zones[zone]?.fill ?? 0
+const maxFill = (game: LiveState, stand_id: string) => Math.max(0, ...near(stand_id).map((z) => fillOf(game, z.id)))
 
-// Whether a shown offer may still be on the phone. Checked on every read, not only on the tick.
-function stillAllowed(d: PartnerState, game: LiveState, o: Offer) {
-  const c = d.campaigns.find((x) => x.campaign_id === o.campaign_id)
-  return (
-    !!c && c.status === 'live' && (c.ends_at ?? 0) > Date.now() && o.expires_at > Date.now() &&
-    !game.emergency && fillOf(game, c.activation_zone) < 0.8 &&
-    eligible(d.profiles[o.band_id], c) && isNear(game, o.band_id, c.activation_zone)
-  )
+function audience(d: PartnerState, game: LiveState, t: Pick<CampaignBrief, 'stand_id' | 'interests' | 'language'>) {
+  const ids = near(t.stand_id).map((z) => z.id)
+  const real = Object.values(d.profiles).filter((p) => eligible(p, t) && ids.includes(lastZone(game, p.band_id) ?? '')).length
+  return real + syntheticAudience(ids.map((id) => game.zones[id]?.occupancy ?? 0), t.interests, t.language)
 }
 
-function impact(d: PartnerState, c: Campaign): Impact {
-  const mine = d.offers.filter((o) => o.campaign_id === c.campaign_id)
-  const counts: Counts = {
-    sent: c.sim.sent + mine.length,
-    interested: c.sim.interested + mine.filter((o) => o.state === 'interested').length,
-    dismissed: c.sim.dismissed + mine.filter((o) => o.state === 'dismissed').length,
-    visited: c.sim.visited + mine.filter((o) => o.visited_at !== null).length,
-  }
-  const show = (k: keyof Counts) => showCount(counts[k], d.secret + c.campaign_id + k)
-  return { sent: show('sent'), interested: show('interested'), dismissed: show('dismissed'), visited: show('visited') }
+const accepts = (game: LiveState, campaign_id: string) =>
+  game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.accepts, 0)
+
+export const card = (q: Quest, expires_at: number): Popup['quest'] => ({
+  quest_id: q.quest_id, title: q.title, body: q.body, copy: q.copy, from_zone: q.from_zone, to_zone: q.to_zone,
+  reward_lei: q.reward_lei, window_min: q.window_min, expires_at, campaign_id: q.campaign_id, partner: q.partner,
+})
+
+/** Whether the fan may still hold this partner quest (profile checked again on accept and on every pop-up). */
+export function mayTake(band_id: string, campaign_id: string): boolean {
+  const d = load()
+  const c = d.campaigns.find((x) => x.campaign_id === campaign_id)
+  return !!c && eligible(d.profiles[band_id], c)
 }
 
-function tickDraft(d: PartnerState) {
-  const game = getState()
+/** Total accepts allowed for a campaign, across all its launches. */
+export const capOf = (campaign_id: string) => load().campaigns.find((c) => c.campaign_id === campaign_id)?.cap ?? 0
+
+/** Offers a launched partner quest reachable from one of the zones: fewest accepts first, once per campaign. */
+export function partnerOffer(game: LiveState, band_id: string, zones: string[]): Popup | null {
+  const band = game.bands[band_id]
   const now = Date.now()
-  for (const c of d.campaigns) if (c.status === 'live' && (c.ends_at ?? 0) <= now) c.status = 'closed'
-  for (const o of d.offers) {
-    if (o.state === 'shown' && !stillAllowed(d, game, o)) o.state = o.expires_at <= now ? 'expired' : 'withdrawn'
-    const c = d.campaigns.find((x) => x.campaign_id === o.campaign_id)
-    const last = game.bands[o.band_id]?.last_tap
-    if (o.visited_at === null && c && last?.zone_id === c.activation_zone && last.at > o.shown_at) o.visited_at = last.at
+  if (game.emergency || !band || (band.last_interrupt_at !== null && now - band.last_interrupt_at < COOLDOWN_MS)) return null
+  const d = load()
+  const had = new Set(game.offers.filter((o) => o.band_id === band_id).map((o) => game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id))
+  const q = game.quests
+    .filter((x) => x.campaign_id && x.status === 'approved' && zones.includes(x.from_zone) && !had.has(x.campaign_id))
+    .filter((x) => {
+      const c = d.campaigns.find((y) => y.campaign_id === x.campaign_id)
+      return !!c && eligible(d.profiles[band_id], c)
+    })
+    .sort((a, b) => accepts(game, a.campaign_id!) - accepts(game, b.campaign_id!))[0]
+  if (!q) return null
+  const expires_at = Math.min(now + q.window_min * 60_000, q.expires_at)
+  const offer: QuestOffer = {
+    offer_id: uuid(), quest_id: q.quest_id, band_id, state: 'shown', shown_at: now,
+    accepted_at: null, completed_at: null, deadline_at: null, expires_at,
   }
-  if (game.emergency) return
+  game.offers.push(offer)
+  band.last_interrupt_at = now
+  return { offer_id: offer.offer_id, quest: card(q, expires_at) }
+}
+
+function closeLaunch(game: LiveState, q: Quest, status: 'closed_expired' | 'closed_by_ops', reason: string) {
+  q.status = status
+  q.closed_reason = reason
+  q.closed_at = Date.now()
+  for (const o of game.offers) if (o.quest_id === q.quest_id && o.state === 'shown') o.state = 'expired'
+}
+
+function launchOrPause(d: PartnerState, game: LiveState) {
+  const now = Date.now()
   for (const c of d.campaigns) {
-    if (c.status !== 'live' || fillOf(game, c.activation_zone) >= 0.8) continue
-    const total = () => c.sim.sent + d.offers.filter((o) => o.campaign_id === c.campaign_id).length
-    for (const p of Object.values(d.profiles)) {
-      if (total() >= c.alert_cap) break
-      if (!eligible(p, c) || !isNear(game, p.band_id, c.activation_zone)) continue
-      if (d.offers.some((o) => o.band_id === p.band_id && (o.campaign_id === c.campaign_id || now - o.shown_at < HOUR_MS))) continue
-      d.offers.push({
-        offer_id: uuid(), campaign_id: c.campaign_id, band_id: p.band_id, state: 'shown',
-        shown_at: now, expires_at: now + OFFER_MS, visited_at: null,
+    if (c.status !== 'live') continue
+    const stand = STAND_BY_ID[c.stand_id]
+    if (!stand) continue
+    const taken = accepts(game, c.campaign_id)
+    for (const bar of ZONES.filter((z) => z.kind === 'bar' && z.quest_allowed && z.id !== c.stand_id)) {
+      const walk = walkMinutes(bar.id, c.stand_id)
+      const ok = taken < c.cap && canLaunch({
+        flag: game.zones[bar.id].flag, walkMin: walk,
+        nearFills: near(c.stand_id).map((z) => fillOf(game, z.id)), emergency: !!game.emergency,
       })
+      const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === bar.id && x.status === 'approved')
+      if (ok && !q) {
+        game.quests.push({
+          quest_id: uuid(), from_zone: bar.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
+          partner: { name: c.partner_name, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
+          title: c.copy.en.title, body: c.copy.en.body, copy: c.copy, reward_lei: 0,
+          window_min: Math.ceil(walk * 1.5) + 2, cap: c.cap - taken, accepts: 0, completed: 0, declined: 0,
+          status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
+        })
+      } else if (!ok && q) closeLaunch(game, q, 'closed_expired', 'paused')
     }
-    const add = Math.max(0, Math.min(SIM_PER_TICK, simulated(game, c) - c.sim.sent, c.alert_cap - total()))
-    c.sim.sent += add
-    c.sim.interested = Math.floor(c.sim.sent * 0.3)
-    c.sim.dismissed = Math.floor(c.sim.sent * 0.2)
-    c.sim.visited = Math.floor(c.sim.sent * 0.1)
+  }
+  const clock = game.sim.clock
+  if (!d.history.some((h) => h.clock > clock - 1 && h.clock <= clock)) {
+    // one sample per festival minute; samples from before a reset are dropped
+    d.history = d.history.filter((h) => h.clock <= clock && h.clock > clock - 120)
+    for (const z of Object.values(game.zones)) d.history.push({ zone_id: z.zone_id, clock, fill: z.fill, wait_min: z.wait_min })
   }
 }
+
+function view(d: PartnerState, game: LiveState, c: Campaign) {
+  const quests = game.quests.filter((q) => q.campaign_id === c.campaign_id)
+  const offers = game.offers.filter((o) => quests.some((q) => q.quest_id === o.quest_id))
+  const show = (n: number, k: string) => showCount(n, d.secret + c.campaign_id + k)
+  return {
+    ...c,
+    launched: quests.some((q) => q.status === 'approved'),
+    results: {
+      offered: show(offers.length, 'offered'),
+      accepted: show(offers.filter((o) => o.accepted_at).length, 'accepted'),
+      declined: show(offers.filter((o) => o.state === 'declined').length, 'declined'),
+      completed: show(offers.filter((o) => o.completed_at).length, 'completed'),
+    },
+  }
+}
+
+const estimateFor = (d: PartnerState, game: LiveState, t: Parameters<typeof audience>[2], cap: number, seed: string) =>
+  makeEstimate({ audience: audience(d, game, t), fill: maxFill(game, t.stand_id), cap, seed: d.secret + seed })
 
 export const mockPartner: PartnerBackend = {
   async getMine(band_id) {
     const d = load()
-    const game = getState()
-    const o = d.offers.find((x) => x.band_id === band_id && x.state === 'shown' && stillAllowed(d, game, x))
-    const c = o && d.campaigns.find((x) => x.campaign_id === o.campaign_id)
-    return {
-      profile: d.profiles[band_id] ?? null,
-      log: d.log[band_id] ?? [],
-      offer: o && c
-        ? { ...o, partner_name: c.partner_name, activation_zone: c.activation_zone, reward: c.reward, copy: c.copy }
-        : null,
-    }
+    return { profile: d.profiles[band_id] ?? null, log: d.log[band_id] ?? [] }
   },
   async saveProfile(band_id, input) {
     const errors = validateProfile(input)
@@ -157,91 +198,92 @@ export const mockPartner: PartnerBackend = {
     update((d) => {
       delete d.profiles[band_id]
       delete d.log[band_id]
-      d.offers = d.offers.filter((o) => o.band_id !== band_id)
     })
   },
-  async answerOffer(offer_id, band_id, interested) {
-    return update((d) => {
-      const o = d.offers.find((x) => x.offer_id === offer_id && x.band_id === band_id)
-      if (!o || o.state !== 'shown' || !stillAllowed(d, getState(), o)) return false
-      o.state = interested ? 'interested' : 'dismissed'
-      return true
-    })
+  async popup(band_id) {
+    const d = load()
+    const state = getState()
+    if (state.emergency) return null
+    // the open offer first, while the profile still fits
+    for (const o of [...state.offers].reverse()) {
+      if (o.band_id !== band_id || o.state !== 'shown' || o.expires_at <= Date.now()) continue
+      const q = state.quests.find((x) => x.quest_id === o.quest_id)
+      if (q?.campaign_id && q.status === 'approved' && mayTake(band_id, q.campaign_id)) {
+        return { offer_id: o.offer_id, quest: card(q, o.expires_at) }
+      }
+    }
+    const zone = lastZone(state, band_id)
+    if (!zone || !d.profiles[band_id]) return null
+    // near: at the crowded bar, or within 150 m of the stand
+    const zones = state.quests
+      .filter((q) => q.campaign_id && q.status === 'approved' && (q.from_zone === zone || near(q.to_zone).some((z) => z.id === zone)))
+      .map((q) => q.from_zone)
+    return zones.length ? updateGame((game) => partnerOffer(game, band_id, zones)) : null
   },
   async estimate(partner_id, input) {
     return update((d) => {
       if (Date.now() - (d.estimated[partner_id] ?? 0) < ESTIMATE_GAP_MS) return 'too_soon' as const
       d.estimated[partner_id] = Date.now()
-      const game = getState()
-      return makeEstimate({
-        audience: audience(d, game, input), fill: fillOf(game, input.activation_zone),
-        alert_cap: input.alert_cap,
-        seed: d.secret + input.activation_zone + [...new Set(input.interests)].sort().join() + input.language,
-      })
+      const seed = input.stand_id + [...new Set(input.interests)].sort().join() + input.language
+      return estimateFor(d, getState(), input, input.cap, seed)
     })
   },
   async submit(partner_id, brief) {
     const errors = validateBrief(brief)
-    if (ZONE_BY_ID[brief.activation_zone]?.kind !== 'activation') errors.push('Choose an activation.')
+    if (!PARTNERS.some((x) => x.name === brief.partner_name && x.stands.some((s) => s.id === brief.stand_id))) {
+      errors.push('Choose a partner and a stand.')
+    }
     if (errors.length) return { result: 'rejected', errors }
     return update((d) => {
-      const game = getState()
-      const reason = blockReason({
-        audience: audience(d, game, brief), fill: fillOf(game, brief.activation_zone), brief, emergency: !!game.emergency,
-      })
       const c: Campaign = {
-        ...brief, campaign_id: uuid(), partner_id, status: reason ? 'blocked' : 'pending', block_reason: reason,
-        created_at: Date.now(), approved_at: null, ends_at: null, sim: { sent: 0, interested: 0, dismissed: 0, visited: 0 },
+        ...brief, interests: [...new Set(brief.interests)].sort(), campaign_id: uuid(), partner_id,
+        status: 'pending', created_at: Date.now(), approved_at: null,
       }
       d.campaigns.push(c)
-      return { result: reason ? 'blocked' : 'pending', campaign_id: c.campaign_id, reason } as const
+      return { result: 'pending', campaign_id: c.campaign_id } as const
     })
   },
   async partnerCampaigns(partner_id) {
     const d = load()
-    return d.campaigns
-      .filter((c) => c.partner_id === partner_id)
-      .map(({ sim, ...c }) => ({ ...c, impact: impact(d, { ...c, sim }) }))
-      .reverse()
+    const game = getState()
+    return d.campaigns.filter((c) => c.partner_id === partner_id).map((c) => view(d, game, c)).reverse()
+  },
+  async patterns(partner_id, campaign_id) {
+    const d = load()
+    const game = getState()
+    const c = d.campaigns.find((x) => x.campaign_id === campaign_id && x.partner_id === partner_id)
+    if (!c) return []
+    return near(c.stand_id).map((z) => ({
+      zone_id: z.id, fill: fillOf(game, z.id), wait_min: game.zones[z.id]?.wait_min ?? 0,
+      history: d.history
+        .filter((h) => h.zone_id === z.id && h.clock >= game.sim.clock - HISTORY_MIN)
+        .map(({ clock, fill, wait_min }) => ({ clock, fill, wait_min })),
+    }))
   },
   async opsCampaigns() {
     const d = load()
     const game = getState()
     return d.campaigns
-      .map((c): OpsCampaignView => ({
-        ...c,
-        impact: impact(d, c),
-        estimate: makeEstimate({
-          audience: audience(d, game, c), fill: fillOf(game, c.activation_zone), alert_cap: c.alert_cap, seed: d.secret + c.campaign_id,
-        }),
-      }))
+      .map((c): OpsCampaignView => ({ ...view(d, game, c), estimate: estimateFor(d, game, c, c.cap, c.campaign_id) }))
       .reverse()
   },
   async opsDecide(campaign_id, action) {
     return update((d) => {
       const c = d.campaigns.find((x) => x.campaign_id === campaign_id)
       if (!c || c.status !== (action === 'end' ? 'live' : 'pending')) return { result: 'refused' } as const
-      if (action !== 'approve') {
+      if (action === 'approve') {
+        c.status = 'live'
+        c.approved_at = Date.now()
+      } else {
         c.status = action === 'end' ? 'closed' : 'rejected'
-        for (const o of d.offers) if (o.campaign_id === campaign_id && o.state === 'shown') o.state = 'withdrawn'
-        return { result: 'ok' } as const
+        updateGame((game) => {
+          for (const q of game.quests) if (q.campaign_id === campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'ended by ops')
+        })
       }
-      const game = getState()
-      const reason = blockReason({
-        audience: audience(d, game, c), fill: fillOf(game, c.activation_zone), brief: c, emergency: !!game.emergency,
-      })
-      if (reason) {
-        c.status = 'blocked'
-        c.block_reason = reason
-        return { result: 'blocked', reason } as const
-      }
-      c.status = 'live'
-      c.approved_at = Date.now()
-      c.ends_at = c.approved_at + c.duration_min * 60_000
       return { result: 'ok' } as const
     })
   },
   async tick() {
-    update(tickDraft)
+    update((d) => updateGame((game) => launchOrPause(d, game)))
   },
 }

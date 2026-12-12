@@ -1,8 +1,9 @@
 import type { QuestCard as QuestCardData } from '../lib/types'
+import { REWARD_LABEL } from '../lib/partnerLabels'
 import { formatCountdown, useNow } from '../lib/useNow'
 
 interface Props {
-  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'reward_lei'>
+  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'reward_lei' | 'partner'>
   expiresAt: number
   onAccept?: () => void
   onDecline?: () => void
@@ -16,6 +17,8 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
   const left = expiresAt - now
   const led = size === 'led'
   const ro = quest.copy?.ro?.body
+  const brand = quest.partner
+  const disclaimers = [brand?.disclaimer.en, brand?.disclaimer.ro].filter(Boolean)
 
   return (
     <div
@@ -25,20 +28,30 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
     >
       <div className="flex items-center justify-between gap-3">
         <span className={`font-display uppercase tracking-widest text-hot ${led ? 'text-2xl' : 'text-sm'}`}>
-          ★ {quest.title}
+          ★ {brand ? `Partner quest · ${brand.name}` : quest.title}
         </span>
-        <span
-          className={`font-mono font-bold tabular-nums ${left < 60_000 ? 'text-bad' : 'text-white'} ${led ? 'text-5xl' : 'text-xl'}`}
-        >
-          {formatCountdown(left)}
-        </span>
+        {/* a launched partner quest stays up as long as conditions hold: no countdown on the wall */}
+        {left < 3_600_000 && (
+          <span
+            className={`font-mono font-bold tabular-nums ${left < 60_000 ? 'text-bad' : 'text-white'} ${led ? 'text-5xl' : 'text-xl'}`}
+          >
+            {formatCountdown(left)}
+          </span>
+        )}
       </div>
-      <p className={`mt-3 font-semibold leading-snug ${led ? 'text-4xl' : 'text-lg'}`}>{quest.body}</p>
+      {brand && <p className={`mt-3 break-words font-bold ${led ? 'text-4xl' : 'text-xl'}`}>{quest.title}</p>}
+      <p className={`mt-3 break-words font-semibold leading-snug ${led ? 'text-4xl' : 'text-lg'}`}>{quest.body}</p>
       {ro && <p className={`mt-2 text-white/70 ${led ? 'text-2xl' : 'text-sm'}`}>{ro}</p>}
       <div className={`mt-4 flex items-center gap-2 ${led ? 'text-2xl' : 'text-sm'}`}>
-        <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">+{quest.reward_lei} lei credit</span>
-        <span className="text-white/70">Tap your band at the destination</span>
+        {!brand && <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">+{quest.reward_lei} lei credit</span>}
+        {brand && brand.reward !== 'none' && (
+          <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">{REWARD_LABEL[brand.reward]}</span>
+        )}
+        <span className="text-white/70">{brand ? `Tap your band at the ${brand.name} stand` : 'Tap your band at the destination'}</span>
       </div>
+      {disclaimers.map((d, i) => (
+        <p key={i} className={`mt-2 whitespace-pre-line break-words text-white/60 ${led ? 'text-2xl' : 'text-xs'}`}>{d}</p>
+      ))}
       {(onAccept || onDecline) && (
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button

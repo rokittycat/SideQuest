@@ -4,7 +4,7 @@
 
 **Profiles, consent and partner campaigns**
 
-Status: design draft; the demo slice of section 8 is built (`/profile`, `/partner`, approval on `/ops`, offer card on `/tap`). Not in the demo: after-event contact, group size, real partner login, web push, activation opening hours, quiet hours, holdout groups. Rewards are a fixed list with no drink credit, and offers are 18+ only. Not yet added to the plan doc. Items marked **(assumption)** are my proposals, not sourced facts. Not legal advice. Builds on `claude/research-targeting-segmentation-activation.md`.
+Status: the original draft. The build follows [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md) instead where they differ: an activation is a quest, every real entity is a partner, content is not filtered (the event's partner terms cover it), and only profile targeting is restricted.
 
 ## 1. Two things to confirm first
 

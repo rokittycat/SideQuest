@@ -29,7 +29,7 @@ const onOpsRoute = () => typeof location !== 'undefined' && location.pathname.st
 
 type Ms = number | null
 const shift = (ms: Ms | undefined): Ms => (ms === null || ms === undefined ? null : ms + serverOffset)
-const fromIso = (iso: string): number => Date.parse(iso) + serverOffset
+export const fromIso = (iso: string): number => Date.parse(iso) + serverOffset
 
 const shiftQuest = (q: Quest): Quest => ({
   ...q,

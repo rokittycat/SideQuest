@@ -47,14 +47,15 @@ erDiagram
   bands ||--o{ quest_offers : receives
   bands ||--o{ taps : makes
   scenario }o--|| events : headliner
-  campaigns ||--o{ partner_alerts : sends
+  campaigns ||--o{ quests : launches
+  zones ||--o{ zone_history : sampled
 ```
 
 | Group | Tables |
 | --- | --- |
 | Reference (seeded) | `locations`, `entities`, `events`, `zones`, `scenario`, `game_config` |
 | Live (written only by functions) | `taps`, `bands`, `quests`, `quest_offers`, `zone_state`, `alerts`, `sim_history`, `sim_state` |
-| Partner (live, functions only) | `profiles`, `consent_log`, `campaigns`, `partner_alerts`, `partner_estimates` |
+| Partner (live, functions only) | `profiles`, `consent_log`, `campaigns`, `partner_estimates`, `zone_history`, `partner_secret` (kept on reset) |
 | Private | `sim_host` (host lock row), `ops_config` (passcode hash) |
 
 Columns use the spec names: `zones` (`zone_id`, `kind`, `capacity`, `service_rate`, `linked_activation`, `quest_allowed`, `polygon`), `zone_state` (`occupancy`, `queue_len`, `wait_min`, `forecast_wait_10`, `flag`), `bands` (`hype_level`, `last_interrupt_at`), `taps` (`event_id` unique, `ts_client`, `received_at`, `outcome`, `quest_id`), `quests` (`title`, `body`, `copy`, `accepts`, `status`, `risk_tier`, `expires_at`), `quest_offers` (`state`, `shown_at`, `accepted_at`, `completed_at`, `deadline_at`). Ids for bands and events are uuids. Zone ids are the real entity ids (for example `ursus-beer-station`) instead of the spec's examples such as `bar_b`.
@@ -77,7 +78,7 @@ flowchart TD
   p --> L["run_quest_lifecycle()<br/>expiry, cap, density"]
 ```
 
-Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` and `0006_partner_fixes.sql`; on a project set up earlier, apply them with `npm run db:update`.
+Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` to `0008_partner_quests.sql` (`0007` adds `zones.idle_fill`); on a project set up earlier, apply them with `npm run db:update`.
 
 The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
 

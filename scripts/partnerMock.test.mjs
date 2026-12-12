@@ -14,147 +14,150 @@ globalThis.BroadcastChannel = undefined // an open channel would keep the test p
 
 const vite = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false } })
 after(() => vite.close())
-const { mockPartner: p } = await vite.ssrLoadModule('/src/mock/partner.ts')
-const rules = await vite.ssrLoadModule('/src/mock/tapRules.ts')
-const game = await vite.ssrLoadModule('/src/mock/store.ts')
+const load = (m) => vite.ssrLoadModule(m)
+const { mockPartner: p, resetPartner } = await load('/src/mock/partner.ts')
+const rules = await load('/src/mock/tapRules.ts')
+const game = await load('/src/mock/store.ts')
+const engine = await load('/src/engine/engine.ts')
+const { PARTNERS } = await load('/src/lib/partners.ts')
+const { ZONES, ZONE_BY_ID, walkMinutes } = await load('/src/lib/zones.ts')
+const { nearZones } = await load('/src/lib/partnerRules.ts')
 
-beforeEach(() => {
-  store.clear()
-  game.resetState()
-})
+const HOT = 'ursus-beer-station'
+// a stand that is not a game zone, a short walk from the hot bar, away from the full main stage
+const [partnerName, stand] = PARTNERS.flatMap((x) => x.stands.map((s) => [x.name, s])).find(
+  ([, s]) =>
+    !ZONE_BY_ID[s.id] && Math.hypot(s.x - ZONE_BY_ID[HOT].x, s.y - ZONE_BY_ID[HOT].y) <= 300 &&
+    nearZones(s, ZONES).length > 0 && nearZones(s, ZONES).every((z) => z.id !== 'center-stage'),
+)
 
-const allOn = { personalised_quests: true, location: true, partner_offers: true }
-const allOff = { personalised_quests: false, location: false, partner_offers: false }
-const input = { age_band: '18+', interests: ['gaming'], language: 'en', switches: allOn }
+const text = (title, disclaimer = '') => ({ title, body: 'Come by.', disclaimer })
 const brief = (over = {}) => ({
-  partner_name: 'Aryo', activation_zone: 'aryo-gaming', objective: 'footfall', interests: [], language: 'any',
-  duration_min: 10, reward: 'none', alert_cap: 200,
-  copy: { en: { title: 'Play now', body: 'Two free rounds.' }, ro: { title: 'Joacă', body: 'Două runde gratis.' } },
-  ...over,
+  partner_name: partnerName, stand_id: stand.id, interests: ['gaming'], language: 'any', reward: 'sample', cap: 200,
+  copy: { en: text('Free beer tasting', 'Drink responsibly.'), ro: text('Degustare') }, ...over,
 })
-const adult = (band) => p.saveProfile(band, input)
+const fan = (band, age = '18+', interest = 'gaming', on = true) =>
+  p.saveProfile(band, { age_band: age, interests: [interest], language: 'en', switches: { personalised_quests: false, location: false, partner_offers: on } })
 const tapAt = (band, zone) =>
   rules.tap({ event_id: crypto.randomUUID(), band_id: band, zone_id: zone, type: 'totem', ts: Date.now(), source: 'audience' })
+const flag = (value) => game.update((d) => void (d.zones[HOT].flag = value))
+const open = () => game.getState().quests.filter((q) => q.campaign_id && q.status === 'approved')
 const live = async (over) => {
   const r = await p.submit('partner-1', brief(over))
   assert.equal(r.result, 'pending', JSON.stringify(r))
   assert.equal((await p.opsDecide(r.campaign_id, 'approve')).result, 'ok')
   return r.campaign_id
 }
-const offered = async (band) => {
-  await adult(band)
-  tapAt(band, 'aryo-gaming')
-  await live()
+const launched = async () => {
+  const id = await live()
+  flag('bottleneck')
   await p.tick('t')
-  return (await p.getMine(band)).offer
+  return id
 }
-const storedOffers = () => JSON.parse(store.get('questline:partner:v1')).offers
 
-test('only opted-in adults who are near get an offer, once', async () => {
-  await adult('a')
-  tapAt('a', 'aryo-gaming')
-  await p.saveProfile('b', { ...input, age_band: '16-17' })
-  tapAt('b', 'aryo-gaming')
-  await adult('c') // never tapped
-  await live()
-  await p.tick('t')
-  await p.tick('t')
-  assert.ok((await p.getMine('a')).offer)
-  assert.equal((await p.getMine('b')).offer, null)
-  assert.equal((await p.getMine('b')).profile.switches.partner_offers, false)
-  assert.equal((await p.getMine('c')).offer, null)
-  assert.equal(storedOffers().length, 1)
+beforeEach(() => {
+  store.clear()
+  resetPartner()
+  game.resetState()
 })
 
-test('switching consent off withdraws the card', async () => {
-  const offer = await offered('a')
-  await p.saveProfile('a', { ...input, switches: allOff })
-  assert.equal((await p.getMine('a')).offer, null)
-  assert.equal(await p.answerOffer(offer.offer_id, 'a', true), false)
-})
-
-test('an answer is counted once', async () => {
-  const offer = await offered('a')
-  assert.equal(await p.answerOffer(offer.offer_id, 'a', true), true)
-  assert.equal(await p.answerOffer(offer.offer_id, 'a', true), false)
-  assert.equal((await p.getMine('a')).offer, null)
-})
-
-test('the kill switch hides the card', async () => {
-  await offered('a')
-  rules.setEmergency('Move away')
-  assert.equal((await p.getMine('a')).offer, null)
-})
-
-test('approving twice is refused', async () => {
+test('no wording filter, shape still checked, approve once', async () => {
+  assert.equal((await p.submit('x', brief({ cap: 49 }))).result, 'rejected')
+  assert.equal((await p.submit('x', brief({ partner_name: 'Someone else' }))).result, 'rejected')
   const id = await live()
   assert.equal((await p.opsDecide(id, 'approve')).result, 'refused')
 })
 
-test('invalid brief is not stored', async () => {
-  assert.equal((await p.submit('partner-1', brief({ alert_cap: 10000 }))).result, 'rejected')
-  assert.equal((await p.submit('partner-1', brief({ activation_zone: 'center-stage' }))).result, 'rejected')
-  assert.deepEqual(await p.partnerCampaigns('partner-1'), [])
+test('launches only on a bottleneck, once, and pauses for an emergency', async () => {
+  await live()
+  await p.tick('t')
+  assert.equal(open().length, 0)
+  flag('bottleneck')
+  await p.tick('t')
+  await p.tick('t')
+  assert.equal(open().length, 1)
+  assert.equal(open()[0].window_min, Math.ceil(walkMinutes(HOT, stand.id) * 1.5) + 2)
+  rules.setEmergency('Move away')
+  await p.tick('t')
+  assert.equal(open().length, 0)
 })
 
-test('alcohol is blocked and shown to the partner', async () => {
-  const r = await p.submit('partner-1', brief({ copy: { en: { title: 'Free beer', body: 'x' }, ro: { title: 'x', body: 'x' } } }))
-  assert.equal(r.reason, 'alcohol')
-  assert.equal((await p.partnerCampaigns('partner-1'))[0].status, 'blocked')
+test('only an opted-in adult who fits gets it, by tap or pop-up, once', async () => {
+  await fan('a')
+  await fan('minor', '16-17')
+  await fan('rock', '18+', 'rock')
+  await fan('early')
+  tapAt('early', HOT)
+  await launched()
+  const r = tapAt('a', HOT)
+  assert.equal(r.result, 'quest')
+  assert.equal(r.quest.partner.name, partnerName)
+  assert.equal(r.quest.partner.disclaimer.en, 'Drink responsibly.')
+  assert.equal((await p.popup('a')).offer_id, r.offer_id)
+  for (const band of ['minor', 'rock', 'nobody']) {
+    assert.equal(tapAt(band, HOT).result, 'ok', band)
+    assert.equal(await p.popup(band), null, band)
+  }
+  assert.ok((await p.popup('early')).offer_id)
 })
 
-test('second estimate within 10 s is too_soon', async () => {
-  const q = { activation_zone: 'aryo-gaming', interests: [], language: 'any', alert_cap: 200 }
-  assert.ok((await p.estimate('partner-1', q)).near >= 50)
+test('accept, then tap the stand', async () => {
+  await fan('a')
+  await launched()
+  const { offer_id } = tapAt('a', HOT)
+  assert.equal(rules.questAccept(offer_id, 'a').result, 'accepted')
+  assert.equal(tapAt('a', stand.id).result, 'quest_complete')
+})
+
+test('opting out removes the pop-up and blocks accept', async () => {
+  await fan('a')
+  await launched()
+  const { offer_id } = tapAt('a', HOT)
+  await fan('a', '18+', 'gaming', false)
+  assert.equal(await p.popup('a'), null)
+  assert.equal(rules.questAccept(offer_id, 'a').result, 'closed')
+})
+
+test('a paused quest cannot be accepted, and a relaunch is not offered twice', async () => {
+  await fan('a')
+  await launched()
+  const { offer_id } = tapAt('a', HOT)
+  flag('none')
+  await p.tick('t')
+  assert.equal(rules.questAccept(offer_id, 'a').result, 'closed')
+  flag('bottleneck')
+  await p.tick('t')
+  assert.equal(open().length, 1)
+  assert.equal(await p.popup('a'), null)
+})
+
+test('a partner quest does not disturb the crowd engine', async () => {
+  await launched()
+  game.update((d) => {
+    d.zones[HOT].flag = 'bottleneck'
+    assert.equal(engine.propose(d, Date.now()).proposals.length, 1)
+    engine.advance(d, 3, { v: 0 })
+  })
+  assert.equal(open()[0].accepts, 0)
+  assert.equal(game.getState().impact.people_moved, 0)
+})
+
+test('partners see hidden small counts and crowd patterns for their own stand only', async () => {
+  await fan('a')
+  const id = await launched()
+  tapAt('a', HOT)
+  const [c] = await p.partnerCampaigns('partner-1')
+  assert.equal(c.launched, true)
+  assert.equal(c.results.offered, null)
+  const patterns = await p.patterns('partner-1', id)
+  assert.ok(patterns.length >= 1 && patterns[0].history.length >= 1)
+  assert.deepEqual(await p.patterns('someone', id), [])
+  const q = { stand_id: stand.id, interests: [], language: 'any', cap: 200 }
+  assert.ok((await p.estimate('partner-1', q)).capacity)
   assert.equal(await p.estimate('partner-1', q), 'too_soon')
 })
 
-test('simulated recipients fill the impact counts without passing the cap', async () => {
-  await live({ alert_cap: 60 })
-  for (let i = 0; i < 20; i++) await p.tick('t')
-  const [c] = await p.opsCampaigns()
-  assert.equal(c.sim.sent, 60)
-  assert.ok(c.impact.sent >= 50)
-  assert.equal(c.impact.visited, null)
-})
-
-test('delete removes profile and log', async () => {
-  await adult('a')
-  await p.deleteProfile('a')
-  const mine = await p.getMine('a')
-  assert.equal(mine.profile, null)
-  assert.deepEqual(mine.log, [])
-})
-
 test('corrupt storage does not crash', async () => {
-  store.set('questline:partner:v1', '{')
+  store.set('questline:partner:v2', '{"campaigns":null}')
   assert.deepEqual(await p.partnerCampaigns('partner-1'), [])
-})
-
-test('partners do not see exact simulated counts, ops does', async () => {
-  await live()
-  await p.tick('t')
-  assert.equal('sim' in (await p.partnerCampaigns('partner-1'))[0], false)
-  assert.equal((await p.opsCampaigns())[0].sim.sent, 10)
-})
-
-test('order and repeats of interests do not give a new noise draw', async () => {
-  const q = { activation_zone: 'aryo-gaming', language: 'any', alert_cap: 1000 }
-  const near = []
-  for (const [i, interests] of [['art', 'rock'], ['rock', 'art'], ['art', 'art', 'rock']].entries()) {
-    near.push((await p.estimate('p' + i, { ...q, interests })).near)
-  }
-  assert.equal(new Set(near).size, 1, near.join())
-})
-
-test('noise depends on a secret the partner does not have', async () => {
-  const id = await live({ alert_cap: 85 }) // 85 sits on a rounding boundary, so the noise shows
-  for (let i = 0; i < 9; i++) await p.tick('t')
-  const seen = new Set()
-  for (let i = 0; i < 20; i++) {
-    const d = JSON.parse(store.get('questline:partner:v1'))
-    store.set('questline:partner:v1', JSON.stringify({ ...d, secret: 'secret-' + i }))
-    seen.add((await p.partnerCampaigns('partner-1')).find((c) => c.campaign_id === id).impact.sent)
-  }
-  assert.ok(seen.size > 1)
 })

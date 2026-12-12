@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import type { OpsCampaignView } from '../backend/partnerTypes'
 import { partner, usePolled } from '../lib/partnerApi'
-import {
-  BLOCK_TEXT, INTEREST_LABEL, LANGUAGE_LABEL, OBJECTIVE_LABEL, REWARD_LABEL, shownCount,
-} from '../lib/partnerLabels'
+import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { zoneName } from '../lib/zones'
 
-// Ops side of partner campaigns: every campaign needs a click here before any phone sees it.
+// Ops side of partner quests: each one is approved once, then launches by itself when conditions are right.
 export default function PartnerCampaigns() {
   const [campaigns, refresh, failed] = usePolled(() => partner.opsCampaigns(), 2000)
   const [note, setNote] = useState('')
@@ -15,7 +13,7 @@ export default function PartnerCampaigns() {
   const decide = async (c: OpsCampaignView, action: 'approve' | 'reject' | 'end') => {
     try {
       const r = await partner.opsDecide(c.campaign_id, action)
-      setNote(r.result === 'blocked' && r.reason ? `Blocked. ${BLOCK_TEXT[r.reason]}` : '')
+      setNote(r.result === 'refused' ? 'That quest has already changed.' : '')
     } catch {
       setNote('That did not work. Try again.')
     }
@@ -23,36 +21,36 @@ export default function PartnerCampaigns() {
   }
 
   return (
-    <section className="rounded-2xl border border-edge bg-panel p-4">
-      <h2 className="mb-3 font-semibold">Partner campaigns</h2>
+    <section aria-label="Partner quests" className="rounded-2xl border border-edge bg-panel p-4">
+      <h2 className="mb-3 font-semibold">Partner quests</h2>
       {failed && <p className="text-sm text-warn">Partner service not reachable.</p>}
-      {note && <p role="status" className="mb-2 text-sm text-bad">{note}</p>}
-      {open.length === 0 && <p className="text-sm text-white/50">No campaigns waiting.</p>}
+      {note && <p role="status" className="mb-2 text-sm text-warn">{note}</p>}
+      {open.length === 0 && <p className="text-sm text-white/50">None waiting.</p>}
       <ul className="space-y-3">
         {open.map((c) => (
           <li key={c.campaign_id} className="rounded-lg border border-edge p-3 text-sm">
             <p className="font-semibold">
-              {c.partner_name} · {zoneName(c.activation_zone)}
-              <span className={`ml-2 text-xs ${c.status === 'live' ? 'text-ok' : 'text-warn'}`}>{c.status}</span>
+              {c.partner_name}
+              <span className={`ml-2 text-xs ${c.launched ? 'text-ok' : 'text-warn'}`}>{questStatus(c)}</span>
             </p>
             {(['en', 'ro'] as const).map((l) => (
-              <p key={l} className="mt-1 break-words">
+              <div key={l} className="mt-1 break-words">
                 <span className="text-xs uppercase text-white/50">{l}</span> <strong>{c.copy[l].title}</strong> {c.copy[l].body}
-              </p>
+                {c.copy[l].disclaimer && <p className="whitespace-pre-line text-xs text-white/60">{c.copy[l].disclaimer}</p>}
+              </div>
             ))}
             <p className="mt-1 text-xs text-white/60">
-              18+ · {c.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'all interests'} · language{' '}
-              {LANGUAGE_LABEL[c.language]} · {OBJECTIVE_LABEL[c.objective]} · {REWARD_LABEL[c.reward]} · {c.duration_min} min · cap{' '}
-              {c.alert_cap}
+              {zoneName(c.stand_id)} · 18+ opted in · {c.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'all interests'} ·
+              language {LANGUAGE_LABEL[c.language]} · {REWARD_LABEL[c.reward]} · cap {c.cap}
             </p>
             {c.status === 'pending' ? (
               <p className="mt-1 text-xs">
-                Near now {shownCount(c.estimate.near)} (includes simulated) · capacity {c.estimate.capacity}
+                Matching near the stand {shownCount(c.estimate.near)} (includes simulated) · capacity {c.estimate.capacity}
               </p>
             ) : (
               <p className="mt-1 text-xs tabular-nums">
-                Sent {shownCount(c.impact.sent)} · interested {shownCount(c.impact.interested)} · dismissed{' '}
-                {shownCount(c.impact.dismissed)} · visited {shownCount(c.impact.visited)} (includes simulated)
+                Offered {shownCount(c.results.offered)} · accepted {shownCount(c.results.accepted)} · declined{' '}
+                {shownCount(c.results.declined)} · completed {shownCount(c.results.completed)}
               </p>
             )}
             <div className="mt-2 flex gap-2">

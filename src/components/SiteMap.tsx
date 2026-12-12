@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { frameAround, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Zone } from '../lib/types'
-import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneLevel } from '../lib/zones'
+import { LEVEL_COLOR, MAP_BOUNDS, STANDS, ZONES, zoneLevel } from '../lib/zones'
 
 interface Props {
   state: LiveState
@@ -9,6 +9,8 @@ interface Props {
   showAudience?: boolean
   ownBand?: string
   highlightZones?: string[]
+  /** Partner stands to show as extra tap points (those that are not already game zones). */
+  stands?: string[]
   onZoneTap?: (zone_id: string) => void
   className?: string
   /** Turns the map (degrees, clockwise) and frames it around the zones. Labels stay upright. */
@@ -87,6 +89,7 @@ export default function SiteMap({
   showAudience = false,
   ownBand,
   highlightZones = [],
+  stands = [],
   onZoneTap,
   className = '',
   rotate = 0,
@@ -104,7 +107,10 @@ export default function SiteMap({
   const { x0, y0, x1, y1 } = MAP_BOUNDS
   const routes = state.quests.filter((q) => q.status === 'approved')
   // Zone positions are turned here, not with an SVG transform, so text stays upright.
-  const zones: Zone[] = ZONES.map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
+  const standZones = stands
+    .filter((id) => STANDS[id] && !ZONES.some((z) => z.id === id))
+    .map((id) => ({ ...STANDS[id], id, short: STANDS[id].name, kind: 'stand', label: 'below' }) as unknown as Zone)
+  const zones: Zone[] = [...ZONES, ...standZones].map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
   const zoneById = Object.fromEntries(zones.map((z) => [z.id, z]))
   const view = rotate
     ? frameAround(zones, FRAME_PAD)
@@ -181,7 +187,7 @@ export default function SiteMap({
         const highlighted = highlightZones.includes(z.id)
         const lp = labelProps(z)
         const metric =
-          z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+          !s ? 'tap here' : z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
         return (
           <g
             key={z.id}

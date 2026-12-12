@@ -336,22 +336,20 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 - `wait_min` and the forecast are scripted by the demo engine, not estimated from taps.
 - The stretch items in section 12 (USB NFC reader) and squads.
 
-## 16. Profiles and partner offers
+## 16. Profiles and partner quests
 
-Added by `0005_partner.sql` and `0006_partner_fixes.sql`. The rules come from [campaign-flow.md](campaign-flow.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock. `tap()` and quests are unchanged.
+Added by `0005` to `0008`. Rules: [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock.
+
+A partner is any real entity. Its activation is a quest: ops approves it once, then the sim host launches it for a bar while the bar is a bottleneck, the stand is within 5 min walk, no game zone within 150 m of the stand is 80% full and there is no emergency. A partner quest is a row in `quests` with `campaign_id` and `partner` (name, reward, disclaimer). The stand becomes a zone of kind `stand`: a tap point with no crowd numbers.
+
+In `tap()` step 7 an eligible partner quest (fewest accepts first) comes before the crowd quest. Eligible: 18+, partner offers on, interests and language match. One offer per band per activation.
 
 | Call | Caller | Purpose |
 | --- | --- | --- |
-| `profile_get`, `profile_save`, `profile_delete` | `/profile`, `/tap` | The band's own profile, consent log and current offer. Minimum ages are enforced in `profile_save` |
-| `partner_offer_answer` | `/tap` | "I'm interested" or "No thanks"; `false` if the offer is no longer allowed |
-| `partner_estimate`, `partner_submit`, `partner_campaigns` | `/partner` | Audience estimate (once per 10 s), campaign brief, own campaigns with counts. Demo login: no password |
-| `ops_campaigns`, `ops_campaign_decide` | `/ops` (passcode) | Review, approve, reject or end a campaign |
-| `partner_tick` | sim host (passcode) | Deliver, expire and withdraw offers |
+| `profile_get`, `profile_save`, `profile_delete` | `/profile` | The band's own profile and consent log |
+| `partner_pop` | `/tap` | The app pop-up: an eligible fan near a launched quest, without a new tap |
+| `partner_submit`, `partner_estimate`, `partner_campaigns`, `partner_patterns` | `/partner` | Brief, audience estimate (once per 10 s), results, crowd around the stand. Demo login: no password |
+| `ops_campaigns`, `ops_campaign_decide` | `/ops` (passcode) | Approve, reject or end |
+| `partner_tick` | sim host (passcode) | Launch, pause, and sample crowd history |
 
-| Rule | Value |
-| --- | --- |
-| Who can get an offer | 18+, partner offers on, interests and language match, last tap within 15 min and 150 m of the activation |
-| Offer | Expires after 5 min; one per campaign and one per hour per band |
-| Blocks a campaign | Fewer than 50 matching, activation 80% full or more, alcohol words, active emergency |
-| Counts | Under 50 hidden; others get small noise and are rounded to 10 |
-| Simulated audience | 30% of the simulated occupancy of nearby zones, narrowed by interests and language |
+Partner counts under 50 are hidden. Content is not filtered: responsibility sits in the event's terms with partners.

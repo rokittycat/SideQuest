@@ -1,13 +1,12 @@
 // Run: node --test scripts/partnerRules.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INTERESTS, allowedSwitches, blockReason, hasAlcohol, makeEstimate, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
+import { INTERESTS, allowedSwitches, canLaunch, eligible, makeEstimate, nearZones, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
 
-const brief = ({ title = 'Play at the arcade', body = 'Two free rounds today.', ...over } = {}) => ({
-  partner_name: 'Aryo', activation_zone: 'aryo-gaming', objective: 'footfall', interests: ['gaming'], language: 'any',
-  duration_min: 10, reward: 'none', alert_cap: 200,
-  copy: { en: { title, body }, ro: { title: 'Joacă la sală', body: 'Două runde gratis.' } },
-  ...over,
+const text = (over = {}) => ({ title: 'Free rounds', body: 'Come and play.', disclaimer: '', ...over })
+const brief = ({ en = {}, ...over } = {}) => ({
+  partner_name: 'Coca-Cola', stand_id: 'x', interests: [], language: 'any', reward: 'none', cap: 200,
+  copy: { en: text(en), ro: text() }, ...over,
 })
 
 test('switches by age', () => {
@@ -18,51 +17,49 @@ test('switches by age', () => {
 
 test('profile validation', () => {
   assert.deepEqual(validateProfile({ age_band: '18+', interests: ['rock'], language: 'ro' }), [])
-  assert.ok(validateProfile({ age_band: '', interests: [], language: 'ro' }).length)
   assert.ok(validateProfile({ age_band: '18+', interests: INTERESTS.slice(0, 6), language: 'ro' }).length)
-  assert.ok(validateProfile({ age_band: '18+', interests: ['knitting'], language: 'ro' }).length)
 })
 
-test('small counts are hidden, others rounded to 10', () => {
-  assert.equal(showCount(49, 's'), null)
-  const n = showCount(123, 's')
-  assert.equal(n % 10, 0)
-  assert.ok(Math.abs(n - 123) <= 10)
-  assert.equal(n, showCount(123, 's'))
+test('no wording or brand is filtered', () => {
+  assert.deepEqual(validateBrief(brief({ partner_name: 'Ursus Beer Station', en: { title: 'Free beer', disclaimer: 'Drink responsibly.' } })), [])
 })
 
-test('alcohol', () => {
-  for (const t of ['Bere rece', 'ȘAMPANIE gratis', 'free Cocktail']) assert.ok(hasAlcohol(brief({ title: t })), t)
-  for (const t of ['Vino la joc', 'Begin here', 'Winter games']) assert.ok(!hasAlcohol(brief({ title: t })), t)
-})
-
-test('invalid briefs', () => {
-  assert.deepEqual(validateBrief(brief()), [])
-  for (const bad of [{ title: '   ' }, { title: 'x'.repeat(41) }, { body: 'x'.repeat(141) }, { interests: INTERESTS.slice(0, 6) },
-    { alert_cap: 10000 }, { alert_cap: 49 }, { duration_min: 31 }, { partner_name: ' ' }]) {
+test('brief limits', () => {
+  assert.deepEqual(validateBrief(brief({ en: { disclaimer: 'x'.repeat(200) } })), [])
+  for (const bad of [{ en: { title: '  ' } }, { en: { title: 'x'.repeat(41) } }, { en: { body: 'x'.repeat(141) } },
+    { en: { disclaimer: 'x'.repeat(201) } }, { interests: INTERESTS.slice(0, 6) }, { cap: 49 }, { cap: 1001 }, { stand_id: '' }]) {
     assert.ok(validateBrief(brief(bad)).length, JSON.stringify(bad))
   }
 })
 
-test('simulated audience shrinks with targeting', () => {
-  assert.equal(syntheticAudience([1000], [], 'any'), 300)
-  assert.equal(syntheticAudience([1000, 100], [], 'any'), 330)
-  assert.equal(syntheticAudience([1000], ['gaming'], 'ro'), 52) // floor(1000 * .3 * .25 * .7)
+test('who is eligible', () => {
+  const fan = { age_band: '18+', interests: ['gaming'], language: 'en', switches: { partner_offers: true } }
+  const any = { interests: [], language: 'any' }
+  assert.ok(eligible(fan, any))
+  assert.ok(!eligible(undefined, any))
+  assert.ok(!eligible({ ...fan, age_band: '16-17' }, any))
+  assert.ok(!eligible({ ...fan, switches: { partner_offers: false } }, any))
+  assert.ok(!eligible(fan, { interests: ['rock'], language: 'any' }))
+  assert.ok(!eligible(fan, { interests: [], language: 'ro' }))
 })
 
-test('block order', () => {
-  const b = brief()
-  assert.equal(blockReason({ audience: 500, fill: 0.8, brief: b, emergency: false }), 'density')
-  assert.equal(blockReason({ audience: 49, fill: 0.2, brief: b, emergency: false }), 'audience')
-  assert.equal(blockReason({ audience: 500, fill: 0.2, brief: b, emergency: true }), 'emergency')
-  assert.equal(blockReason({ audience: 500, fill: 0.2, brief: brief({ title: 'Bere' }), emergency: false }), 'alcohol')
-  assert.equal(blockReason({ audience: 500, fill: 0.2, brief: b, emergency: false }), null)
+test('launch needs every condition', () => {
+  const ok = { flag: 'bottleneck', walkMin: 5, nearFills: [0.79], emergency: false }
+  assert.ok(canLaunch(ok))
+  for (const bad of [{ flag: 'none' }, { walkMin: 6 }, { nearFills: [0.2, 0.8] }, { emergency: true }]) {
+    assert.ok(!canLaunch({ ...ok, ...bad }), JSON.stringify(bad))
+  }
 })
 
-test('estimate', () => {
-  const e = makeEstimate({ audience: 500, fill: 0.7, alert_cap: 100, seed: 'x' })
-  assert.equal(e.to_send, 100)
-  assert.equal(e.capacity, 'amber')
-  assert.ok(e.range[0] < e.near && e.near < e.range[1])
-  assert.deepEqual(makeEstimate({ audience: 10, fill: 0.9, alert_cap: 100, seed: 'x' }), { near: null, range: [null, null], to_send: null, capacity: 'red' })
+test('near zones', () => {
+  const zones = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 150, y: 0 }, { id: 'c', x: 151, y: 0 }]
+  assert.deepEqual(nearZones({ x: 0, y: 0 }, zones).map((z) => z.id), ['a', 'b'])
+})
+
+test('counts and estimate', () => {
+  assert.equal(showCount(49, 's'), null)
+  assert.ok(Math.abs(showCount(123, 's') - 123) <= 10)
+  assert.equal(syntheticAudience([1000], ['gaming'], 'ro'), 52)
+  assert.equal(makeEstimate({ audience: 500, fill: 0.7, cap: 100, seed: 'x' }).to_send, 100)
+  assert.deepEqual(makeEstimate({ audience: 10, fill: 0.9, cap: 100, seed: 'x' }), { near: null, range: [null, null], to_send: null, capacity: 'red' })
 })

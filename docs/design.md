@@ -120,11 +120,10 @@ Reuse these before making new ones.
 
 | Component | Rules |
 | --- | --- |
-| [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
+| [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest, crowd or partner. A partner quest shows the brand, "Partner quest", the reward label and the partner's disclaimer. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
 | [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). `/tap` turns the map (`TAP_ROTATION` in `mapFrame.ts`) so it fills a tall phone screen with the main stage on top and a north arrow; `/ops` stays north-up. Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
 | [HypeStars](../src/components/HypeStars.tsx) | 0 to 5 stars in `warn`, with an `aria-label`. Cosmetic only. |
-| [PartnerOfferCard](../src/components/PartnerOfferCard.tsx) | A partner offer on `/tap`. Labelled "Partner offer", in `sea`, under the map, never over a quest card or during an emergency. |
-| [PartnerCampaigns](../src/components/PartnerCampaigns.tsx) | Ops review of partner briefs. Every campaign needs a click. |
+| [PartnerCampaigns](../src/components/PartnerCampaigns.tsx) | Ops review of partner quests. Each is approved once, then launches by itself. |
 
 Patterns:
 

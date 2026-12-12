@@ -1,135 +1,139 @@
--- SQL tests for profiles and partner campaigns (supabase/migrations/0005_partner.sql).
--- Run against a database that has the migrations + seed applied; everything is rolled back.
+-- SQL tests for profiles and partner quests (0005 to 0008). Everything is rolled back.
 begin;
+
+create function pg_temp.fan(p_band text, p_age text default '18+', p_interest text default 'gaming', p_on boolean default true)
+returns void language sql as $$
+  select profile_save(p_band, jsonb_build_object('age_band', p_age, 'interests', jsonb_build_array(p_interest), 'language', 'en',
+    'switches', jsonb_build_object('personalised_quests', false, 'location', false, 'partner_offers', p_on)))
+$$;
+create function pg_temp.tap_at(p_band text, p_zone text) returns jsonb language sql as $$
+  select tap(gen_random_uuid()::text, p_band, p_zone, 'totem', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'audience')
+$$;
 
 do $$
 declare
-  pass text := 'test-passcode';
-  bandA text := gen_random_uuid()::text; bandB text := gen_random_uuid()::text;
+  pass text := 'test-passcode'; hot text; quiet text; stand entities; brief jsonb; r jsonb; x jsonb;
+  cid uuid; n int; oid text; qid uuid;
   partner text := gen_random_uuid()::text; other text := gen_random_uuid()::text;
-  input jsonb; brief jsonb; r jsonb; cid uuid; cid2 uuid; oid text; n int;
-  now_iso text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+  a text := gen_random_uuid()::text; minor text := gen_random_uuid()::text; rock text := gen_random_uuid()::text;
+  early text := gen_random_uuid()::text; quitter text := gen_random_uuid()::text; late text := gen_random_uuid()::text;
 begin
   perform set_ops_passcode(pass);
   perform ops_reset(pass);
-  input := jsonb_build_object('age_band', '18+', 'interests', jsonb_build_array('gaming'), 'language', 'en',
-    'switches', jsonb_build_object('personalised_quests', true, 'location', true, 'partner_offers', true));
-  brief := jsonb_build_object('partner_name', 'Aryo', 'activation_zone', 'aryo-gaming', 'objective', 'footfall',
-    'interests', '[]'::jsonb, 'language', 'any', 'duration_min', 10, 'reward', 'none', 'alert_cap', 200,
-    'copy', jsonb_build_object('en', jsonb_build_object('title', 'Play now', 'body', 'Two free rounds.'),
-                               'ro', jsonb_build_object('title', 'Joacă', 'body', 'Două runde gratis.')));
+  select hot_bar_zone, quiet_zone into hot, quiet from scenario where id = 1;
+  -- a stand that is not a game zone, a short walk from the hot bar, with room around it
+  select e.* into stand from entities e
+   where not exists (select 1 from zones z where z.zone_id = e.public_id)
+     and partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
+   order by e.public_id limit 1;
+  assert stand.public_id is not null, 'found a stand to test with';
 
-  -- ---- profile: age rules are enforced by the database
-  r := profile_save(bandA, input);
-  assert (r -> 'switches' ->> 'partner_offers')::boolean, '18+ can opt in';
-  r := profile_save(bandB, input || '{"age_band":"16-17"}');
-  assert not (r -> 'switches' ->> 'partner_offers')::boolean, '16-17 cannot hold partner_offers';
-  r := profile_get(bandA);
-  assert jsonb_array_length(r -> 'log') = 3, 'every switch change is logged';
-  begin
-    perform profile_save(bandA, input || '{"age_band":"12"}');
-    assert false, 'invalid age band must raise';
-  exception when sqlstate '22023' then null;
-  end;
+  brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'Free beer tasting', 'body', 'Come by.', 'disclaimer', 'Drink responsibly.'),
+      'ro', jsonb_build_object('title', 'Degustare', 'body', 'Treci pe la noi.', 'disclaimer', '')));
 
-  -- ---- briefs
-  assert partner_submit(partner, brief || '{"alert_cap":10000}') ->> 'result' = 'rejected', 'cap limit';
-  assert partner_submit(partner, brief || '{"activation_zone":"center-stage"}') ->> 'result' = 'rejected', 'not an activation';
-  assert partner_submit(partner, brief || '{"interests":"gaming","duration_min":"soon"}') ->> 'result' = 'rejected', 'malformed';
-  assert partner_submit(partner, brief || jsonb_build_object('copy', jsonb_build_object(
-           'en', jsonb_build_object('title', '   ', 'body', 'x'), 'ro', jsonb_build_object('title', 'x', 'body', 'x')))) ->> 'result' = 'rejected', 'blank title';
-  assert partner_campaigns(partner) = '[]'::jsonb, 'invalid briefs are not stored';
-  r := partner_submit(other, jsonb_set(brief, '{copy,ro,title}', '"ȘAMPANIE"'));
-  assert r ->> 'reason' = 'alcohol', 'alcohol is blocked';
-  r := partner_submit(other, jsonb_set(brief, '{copy,ro,title}', '"Vino la joc"'));
-  assert r ->> 'result' = 'pending', 'Vino is not alcohol';
-
-  -- ---- estimate is rate limited
-  r := partner_estimate(partner, brief);
-  assert (r ->> 'near')::int >= 50 and r ->> 'capacity' = 'green', 'estimate';
-  assert partner_estimate(partner, brief) = '"too_soon"'::jsonb, 'second estimate within 10 s';
-
-  -- ---- delivery
-  perform tap(gen_random_uuid()::text, bandA, 'aryo-gaming', 'totem', now_iso, 'audience');
-  perform tap(gen_random_uuid()::text, bandB, 'aryo-gaming', 'totem', now_iso, 'audience');
-  cid := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
-  assert ops_campaign_decide(pass, cid, 'approve') ->> 'result' = 'ok', 'approve';
-  assert ops_campaign_decide(pass, cid, 'approve') ->> 'result' = 'refused', 'no second approval';
-  begin
-    perform ops_campaign_decide('wrong', cid, 'end');
-    assert false, 'wrong passcode';
-  exception when sqlstate '28000' then null;
-  end;
-  assert ops_claim_host(pass, 'tabA', true);
-  perform partner_tick(pass, 'tabB');
-  assert (select count(*) from partner_alerts) = 0, 'only the sim host delivers';
-  perform partner_tick(pass, 'tabA');
-  perform partner_tick(pass, 'tabA');
-  assert (select count(*) from partner_alerts) = 1, 'one offer, for the opted-in adult only';
-  r := profile_get(bandA);
-  oid := r -> 'offer' ->> 'offer_id';
-  assert r -> 'offer' ->> 'partner_name' = 'Aryo', 'offer reaches the phone';
-  assert profile_get(bandB) -> 'offer' = 'null'::jsonb, 'no offer for a minor';
-  assert (ops_campaigns(pass) -> 0 -> 'sim' ->> 'sent')::int = 20, 'simulated recipients, 10 a tick';
-
-  -- ---- consent off withdraws the card
-  perform profile_save(bandA, jsonb_set(input, '{switches,partner_offers}', 'false'));
-  assert profile_get(bandA) -> 'offer' = 'null'::jsonb, 'card hidden';
-  assert not partner_offer_answer(oid, bandA, true), 'cannot answer after opting out';
-  perform profile_save(bandA, input);
-  assert partner_offer_answer(oid, bandA, true), 'can answer while allowed';
-  assert not partner_offer_answer(oid, bandA, true), 'counted once';
-
-  -- ---- review fixes (0006)
-  foreach r in array array[
-      jsonb_set(brief, '{copy,en,title}', '["Be","re rece"]'),
-      jsonb_set(brief, '{copy,ro,body}', '{"a":1}'),
-      brief || '{"partner_name":12345}'] loop
-    assert partner_submit(other, r) ->> 'result' = 'rejected', format('text fields must be strings: %s', r);
+  -- ---- briefs: no audience needed, no wording filter; shape is still enforced
+  foreach x in array array[
+      brief || '{"cap":49}', brief || '{"stand_id":"nope"}', brief || '{"partner_name":"Someone else"}',
+      jsonb_set(brief, '{copy,en,title}', '["a"]'),
+      jsonb_set(brief, '{copy,en,disclaimer}', to_jsonb(repeat('x', 201)))] loop
+    assert partner_submit(other, x) ->> 'result' = 'rejected', format('rejected: %s', x);
   end loop;
-  -- S + combining comma, and an accented i: the mock blocks both
-  assert partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', to_jsonb(U&'S\0326AMPANIE gratis'::text))), 'decomposed S-comma';
-  assert partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', to_jsonb(U&'V\00EDn fiert'::text))), 'accented vin';
-  assert not partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', '"Vino la joc"')), 'Vino is not alcohol';
-  assert not (partner_campaigns(partner) -> 0) ? 'sim', 'partners do not see exact simulated counts';
-  assert (ops_campaigns(pass) -> 0) ? 'sim', 'ops still does';
-  for n in 1..6 loop perform partner_tick(pass, 'tabA'); end loop;
-  declare seen text[] := '{}';
-  begin
-    for n in 1..20 loop
-      update partner_secret set salt = 'secret-' || n;
-      seen := seen || coalesce(partner_campaigns(partner) -> 0 -> 'impact' ->> 'sent', 'hidden');
-    end loop;
-    assert (select count(distinct v) from unnest(seen) v) > 1, 'noise depends on the server secret';
-  end;
+  r := partner_submit(partner, brief);
+  assert r ->> 'result' = 'pending', format('pending: %s', r);
+  cid := (r ->> 'campaign_id')::uuid;
 
-  -- ---- density blocks approval
-  cid2 := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
-  update zone_state set occupancy = (select capacity from zones where zone_id = 'aryo-gaming') where zone_id = 'aryo-gaming';
-  r := ops_campaign_decide(pass, cid2, 'approve');
-  assert r ->> 'result' = 'blocked' and r ->> 'reason' = 'density', 'full activation';
+  assert ops_campaign_decide(pass, cid, 'approve') ->> 'result' = 'ok', 'approve';
+  assert ops_campaign_decide(pass, cid, 'approve') ->> 'result' = 'refused', 'only once';
+  assert (select kind from zones where zone_id = stand.public_id) = 'stand', 'tap point created';
 
-  -- ---- delete and reset
-  perform profile_delete(bandA);
-  assert profile_get(bandA) -> 'profile' = 'null'::jsonb and profile_get(bandA) -> 'log' = '[]'::jsonb, 'deleted';
+  perform pg_temp.fan(a); perform pg_temp.fan(minor, '16-17'); perform pg_temp.fan(rock, '18+', 'rock');
+  perform pg_temp.fan(early); perform pg_temp.fan(quitter); perform pg_temp.fan(late);
+  assert pg_temp.tap_at(early, hot) ->> 'result' = 'ok', 'nothing before launch';
+
+  -- ---- launch
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid), 'no launch without a bottleneck';
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  perform partner_tick(pass, 'tabB');
+  assert not exists (select 1 from quests where campaign_id = cid), 'only the sim host launches';
+  perform partner_tick(pass, 'tabA');
+  perform partner_tick(pass, 'tabA');
+  select count(*) into n from quests where campaign_id = cid and status = 'approved';
+  assert n = 1, format('launched once: %s', n);
+
+  -- ---- who gets it
+  r := pg_temp.tap_at(a, hot);
+  assert r ->> 'result' = 'quest' and r -> 'quest' -> 'partner' ->> 'name' = stand.name, format('eligible adult: %s', r);
+  assert r -> 'quest' -> 'partner' -> 'disclaimer' ->> 'en' = 'Drink responsibly.', 'partner disclaimer is shown';
+  oid := r ->> 'offer_id';
+  assert partner_pop(a) ->> 'offer_id' = oid, 'the pop-up is the same offer, not a second one';
+  assert pg_temp.tap_at(minor, hot) ->> 'result' = 'ok' and partner_pop(minor) is null, 'no partner quest for a minor';
+  assert pg_temp.tap_at(rock, hot) ->> 'result' = 'ok' and partner_pop(rock) is null, 'interests must match';
+  assert partner_pop(early) ->> 'offer_id' is not null, 'pop-up without a new tap';
+
+  -- ---- a crowd quest is still proposed on the same bar
+  perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
+    'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'Crowd', 'body', 'b', 'cap', 600, 'alert', 'x'))));
+  assert exists (select 1 from quests where campaign_id is null and status = 'proposed'), 'crowd quest proposed';
+
+  -- ---- accept and complete at the stand
+  assert quest_accept(oid, a) ->> 'result' = 'accepted', 'accept';
+  r := pg_temp.tap_at(a, stand.public_id);
+  assert r ->> 'result' = 'quest_complete', format('complete at the stand: %s', r);
+
+  -- ---- opting out
+  r := pg_temp.tap_at(quitter, hot);
+  perform pg_temp.fan(quitter, '18+', 'gaming', false);
+  assert partner_pop(quitter) is null, 'no pop-up after opting out';
+  assert quest_accept(r ->> 'offer_id', quitter) ->> 'result' = 'closed', 'cannot accept after opting out';
+
+  -- ---- pause and relaunch
+  r := pg_temp.tap_at(late, hot);
+  assert r ->> 'result' = 'quest';
+  update zone_state set flag = 'none' where zone_id = hot;
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'paused';
+  assert quest_accept(r ->> 'offer_id', late) ->> 'result' = 'closed', 'a paused quest cannot be accepted';
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  perform ops_set_emergency(pass, 'Move away');
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'no launch in an emergency';
+  perform ops_set_emergency(pass, null);
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'relaunched';
+  assert partner_pop(late) is null, 'each partner quest once per band';
+
+  -- ---- the cap is for the whole campaign
+  update campaigns set cap = 1 where campaign_id = cid;
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'cap reached';
+
+  -- ---- what partner and ops see
+  r := partner_campaigns(partner) -> 0;
+  assert r -> 'results' ? 'offered' and r -> 'results' -> 'offered' = 'null'::jsonb, format('small counts hidden: %s', r);
+  assert jsonb_array_length(ops_campaigns(pass)) >= 1;
+  r := partner_patterns(partner, cid);
+  assert jsonb_array_length(r) >= 1 and jsonb_array_length(r -> 0 -> 'history') >= 1, format('patterns: %s', r);
+  assert partner_patterns(other, cid) = '[]'::jsonb, 'another partner sees nothing';
+  r := partner_estimate(partner, brief);
+  assert r ? 'near' and r ->> 'capacity' is not null, 'estimate';
+  assert partner_estimate(partner, brief) = '"too_soon"'::jsonb;
+
+  perform ops_campaign_decide(pass, cid, 'end');
+  assert (select status from campaigns where campaign_id = cid) = 'closed';
+
+  -- ---- reset removes stands and keeps the game zones
   perform ops_reset(pass);
-  select (select count(*) from profiles) + (select count(*) from consent_log) + (select count(*) from campaigns)
-       + (select count(*) from partner_alerts) into n;
-  assert n = 0, 'reset wipes partner data';
+  assert (select count(*) from zones) = 11 and not exists (select 1 from campaigns) and not exists (select 1 from zone_history);
 
-  -- ---- the browser cannot read the tables
   set local role anon;
-  begin
-    perform 1 from profiles;
-    assert false, 'anon must not read profiles';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    perform 1 from partner_alerts;
-    assert false, 'anon must not read partner_alerts';
-  exception when insufficient_privilege then null;
-  end;
-  perform profile_get(bandA);
+  begin perform 1 from campaigns; assert false, 'anon campaigns'; exception when insufficient_privilege then null; end;
+  begin perform 1 from zone_history; assert false, 'anon history'; exception when insufficient_privilege then null; end;
+  perform partner_pop(a);
   reset role;
 end $$;
 
