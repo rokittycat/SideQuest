@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { distanceTo, makeFieldSet, pathDownhill, type FieldMeta } from './fields'
 
 const here = (p: string) => new URL(p, import.meta.url)
-const zw = JSON.parse(readFileSync(here('../data/zone-walk.json'), 'utf8')).editions
+const zw = JSON.parse(readFileSync(here('../data/entity-walk.json'), 'utf8')).editions
 let fails = 0
 const check = (ok: boolean, msg: string) => { if (!ok) { fails++; console.log('FAIL', msg) } }
 const ms = (t0: number) => performance.now() - t0
@@ -22,7 +22,7 @@ for (const ed of ['nibiru', 'beach-please']) {
   let n = 0, worstPath = 0, worstLookup = 0
   for (const f of meta.fields) {
     if (!(f.id in Z.metres)) continue
-    for (const [z, info] of Object.entries(Z.zones) as [string, { point: [number, number] }][]) {
+    for (const [z, info] of Object.entries(Z.entities) as [string, { point: [number, number] }][]) {
       const want = Z.metres[f.id][z] as number
       t = performance.now()
       const got = distanceTo(fs, f.id, ...info.point)
