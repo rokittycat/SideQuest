@@ -2,25 +2,18 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { CampaignView } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import { partner, usePolled } from '../lib/partnerApi'
-import {
-  BLOCK_TEXT, INTEREST_LABEL, LANGUAGE_LABEL, OBJECTIVE_LABEL, REWARD_LABEL, shownCount,
-} from '../lib/partnerLabels'
-import {
-  INTERESTS, OBJECTIVES, REWARDS, validateBrief,
-  type CampaignBrief, type Estimate, type Interest, type Language, type Objective, type Reward,
-} from '../lib/partnerRules'
+import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
+import { INTERESTS, REWARDS, validateBrief, type CampaignBrief, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
-import { ZONES, zoneName } from '../lib/zones'
+import { zoneName } from '../lib/zones'
 
 const SESSION_KEY = 'questline:partner'
 const IDS_KEY = 'questline:partner-ids'
-const ACTIVATIONS = ZONES.filter((z) => z.kind === 'activation')
 const CAPACITY = {
   green: { text: 'Room to fill', className: 'text-ok' },
   amber: { text: 'Getting busy', className: 'text-warn' },
   red: { text: 'Full', className: 'text-bad' },
 }
-const STATUS = { blocked: 'Blocked', pending: 'Waiting for ops', live: 'Live', closed: 'Closed', rejected: 'Rejected by ops' }
 const INPUT = 'min-h-11 w-full rounded-lg border border-edge bg-night px-3 text-white'
 
 interface Session {
@@ -38,7 +31,7 @@ function readJson<T>(key: string): T | null {
 
 function readSession(): Session | null {
   const s = readJson<Session>(SESSION_KEY)
-  return s && PARTNERS.includes(s.name) && s.partner_id ? s : null
+  return s && PARTNERS.some((p) => p.name === s.name) && s.partner_id ? s : null
 }
 
 // One id per partner in this browser, so switching back shows the same campaigns.
@@ -78,8 +71,8 @@ export default function PartnerPage() {
             Choose a partner
           </option>
           {PARTNERS.map((p) => (
-            <option key={p} value={p}>
-              {p}
+            <option key={p.name} value={p.name}>
+              {p.name}
             </option>
           ))}
         </select>
@@ -108,9 +101,9 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
       <div className="grid gap-4 lg:grid-cols-2">
         <BriefForm session={session} onSubmitted={refresh} />
         <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
-          <h2 className="font-semibold">My campaigns</h2>
+          <h2 className="font-semibold">My quests</h2>
           {!campaigns?.length && <p className="text-sm text-white/60">Nothing submitted yet.</p>}
-          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} campaign={c} />)}
+          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} partnerId={session.partner_id} campaign={c} />)}
         </section>
       </div>
     </main>
@@ -118,10 +111,10 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
 }
 
 function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: () => void }) {
+  const stands = PARTNERS.find((p) => p.name === session.name)!.stands
   const [brief, setBrief] = useState<CampaignBrief>({
-    partner_name: session.name, activation_zone: ACTIVATIONS[0].id, objective: 'footfall', interests: [], language: 'any',
-    duration_min: 10, reward: 'none', alert_cap: 200,
-    copy: { en: { title: '', body: '' }, ro: { title: '', body: '' } },
+    partner_name: session.name, stand_id: stands[0].id, interests: [], language: 'any', reward: 'none', cap: 200,
+    copy: { en: { title: '', body: '', disclaimer: '' }, ro: { title: '', body: '', disclaimer: '' } },
   })
   const [estimate, setEstimate] = useState<Estimate>()
   const [message, setMessage] = useState<{ text: string; bad?: boolean }>()
@@ -132,7 +125,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
     set(patch)
     setEstimate(undefined)
   }
-  const setCopy = (lang: 'en' | 'ro', field: 'title' | 'body', value: string) =>
+  const setCopy = (lang: 'en' | 'ro', field: 'title' | 'body' | 'disclaimer', value: string) =>
     setBrief((b) => ({ ...b, copy: { ...b.copy, [lang]: { ...b.copy[lang], [field]: value } } }))
 
   const run = async (action: () => Promise<void>) => {
@@ -149,8 +142,8 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
 
   const askEstimate = () =>
     run(async () => {
-      const { activation_zone, interests, language, alert_cap } = brief
-      const r = await partner.estimate(session.partner_id, { activation_zone, interests, language, alert_cap })
+      const { stand_id, interests, language, cap } = brief
+      const r = await partner.estimate(session.partner_id, { stand_id, interests, language, cap })
       if (r === 'too_soon') setMessage({ text: 'Wait 10 seconds between estimates.' })
       else setEstimate(r)
     })
@@ -161,27 +154,25 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
     if (errors.length) return setMessage({ text: errors.join(' '), bad: true })
     void run(async () => {
       const r = await partner.submit(session.partner_id, brief)
-      if (r.result === 'rejected') setMessage({ text: r.errors.join(' '), bad: true })
-      else if (r.reason) setMessage({ text: `Blocked. ${BLOCK_TEXT[r.reason]}`, bad: true })
-      else setMessage({ text: 'Sent to ops for approval.' })
+      setMessage(r.result === 'rejected' ? { text: r.errors.join(' '), bad: true } : { text: 'Sent to ops for approval.' })
       onSubmitted()
     })
   }
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
-      <h2 className="font-semibold">New campaign</h2>
-      <Field label="Activation">
-        <select className={INPUT} value={brief.activation_zone} onChange={(e) => setAudience({ activation_zone: e.target.value })}>
-          {ACTIVATIONS.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Objective">
-          <select className={INPUT} value={brief.objective} onChange={(e) => set({ objective: e.target.value as Objective })}>
-            {OBJECTIVES.map((o) => <option key={o} value={o}>{OBJECTIVE_LABEL[o]}</option>)}
+      <h2 className="font-semibold">New activation</h2>
+      <p className="text-sm text-white/70">
+        It runs as a quest: it launches by itself when a bar nearby is crowded and your stand has room.
+      </p>
+      {stands.length > 1 && (
+        <Field label="Stand">
+          <select className={INPUT} value={brief.stand_id} onChange={(e) => setAudience({ stand_id: e.target.value })}>
+            {stands.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </Field>
+      )}
+      <div className="grid grid-cols-2 gap-3">
         <Field label="Reward">
           <select className={INPUT} value={brief.reward} onChange={(e) => set({ reward: e.target.value as Reward })}>
             {REWARDS.map((r) => <option key={r} value={r}>{REWARD_LABEL[r]}</option>)}
@@ -192,11 +183,8 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
             {(['any', 'ro', 'en', 'other'] as const).map((l) => <option key={l} value={l}>{LANGUAGE_LABEL[l]}</option>)}
           </select>
         </Field>
-        <Field label="Minutes live (5–30)">
-          <input type="number" min={5} max={30} className={INPUT} value={brief.duration_min} onChange={(e) => set({ duration_min: e.target.valueAsNumber || 0 })} />
-        </Field>
-        <Field label="Alert cap (50–1000)">
-          <input type="number" min={50} max={1000} className={INPUT} value={brief.alert_cap} onChange={(e) => setAudience({ alert_cap: e.target.valueAsNumber || 0 })} />
+        <Field label="Total cap (50–1000)">
+          <input type="number" min={50} max={1000} className={INPUT} value={brief.cap} onChange={(e) => setAudience({ cap: e.target.valueAsNumber || 0 })} />
         </Field>
       </div>
       <fieldset>
@@ -225,21 +213,23 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
           <Field label={`Message (${lang.toUpperCase()}, 140 characters)`}>
             <textarea className={`${INPUT} py-2`} rows={2} maxLength={140} value={brief.copy[lang].body} onChange={(e) => setCopy(lang, 'body', e.target.value)} />
           </Field>
+          <Field label={`Your disclaimer (${lang.toUpperCase()}, optional, 200 characters)`}>
+            <textarea className={`${INPUT} py-2`} rows={2} maxLength={200} value={brief.copy[lang].disclaimer} onChange={(e) => setCopy(lang, 'disclaimer', e.target.value)} />
+          </Field>
         </div>
       ))}
-      <p className="text-sm text-white/70">Offers reach opted-in adults (18+) only.</p>
+      <p className="text-sm text-white/70">
+        App pop-ups reach opted-in adults (18+) who fit. LED screens are public.
+      </p>
 
       {estimate && (
         <div className="rounded-lg border border-sea/50 p-3 text-sm">
-          <p>
-            Matching people near now: <strong>{shownCount(estimate.near)}</strong>
-          </p>
+          <p>Matching people near your stand now: <strong>{shownCount(estimate.near)}</strong></p>
           <p>Next 30 minutes: {shownCount(estimate.range[0])} to {shownCount(estimate.range[1])}</p>
-          <p>Alerts to send: {estimate.to_send ?? 'none'}</p>
           <p>
-            Activation capacity: <strong className={CAPACITY[estimate.capacity].className}>{CAPACITY[estimate.capacity].text}</strong>
+            Area capacity: <strong className={CAPACITY[estimate.capacity].className}>{CAPACITY[estimate.capacity].text}</strong>
           </p>
-          <p className="mt-1 text-white/60">Includes a simulated audience. Counts only opted-in people, so the real crowd is larger.</p>
+          <p className="mt-1 text-white/60">Includes a simulated audience. Counts only opted-in people.</p>
         </div>
       )}
       {message && <p role="status" className={`text-sm ${message.bad ? 'text-bad' : 'text-ok'}`}>{message.text}</p>}
@@ -256,24 +246,43 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
   )
 }
 
-function CampaignRow({ campaign: c }: { campaign: CampaignView }) {
+function CampaignRow({ partnerId, campaign: c }: { partnerId: string; campaign: CampaignView }) {
   return (
     <div className="rounded-lg border border-edge p-3 text-sm">
-      <p className="flex justify-between gap-3">
-        <strong>{c.copy.en.title}</strong>
-        <span className={c.status === 'live' ? 'text-ok' : c.status === 'blocked' ? 'text-bad' : 'text-white/70'}>{STATUS[c.status]}</span>
-      </p>
-      <p className="text-white/60">{zoneName(c.activation_zone)}</p>
-      {c.status === 'blocked' && c.block_reason && <p className="text-bad">{BLOCK_TEXT[c.block_reason]}</p>}
+      <p className="font-bold">{c.copy.en.title}</p>
+      <p className={c.launched ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
       {(c.status === 'live' || c.status === 'closed') && (
-        <>
-          <p className="mt-1 tabular-nums">
-            Sent {shownCount(c.impact.sent)} · Interested {shownCount(c.impact.interested)} · Dismissed{' '}
-            {shownCount(c.impact.dismissed)} · Visited {shownCount(c.impact.visited)}
-          </p>
-          <p className="text-white/50">Includes simulated responses.</p>
-        </>
+        <p className="mt-1 tabular-nums">
+          Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}
+          {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
+        </p>
       )}
+      {c.status === 'live' && <Patterns partnerId={partnerId} campaignId={c.campaign_id} />}
+    </div>
+  )
+}
+
+// Zone totals around the stand: now, and the last 30 festival minutes of how full each was.
+function Patterns({ partnerId, campaignId }: { partnerId: string; campaignId: string }) {
+  const [patterns] = usePolled(() => partner.patterns(partnerId, campaignId), 3000)
+  if (!patterns?.length) return null
+  return (
+    <div className="mt-2 border-t border-edge pt-2">
+      <p className="text-xs text-white/60">Crowd around your stand, last 30 minutes</p>
+      {patterns.map((z) => (
+        <div key={z.zone_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
+          <span>{zoneName(z.zone_id)}</span>
+          <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-24" aria-hidden>
+            <polyline
+              fill="none"
+              strokeWidth="1.5"
+              style={{ stroke: 'var(--color-sea)' }}
+              points={z.history.map((h, i) => `${(i / Math.max(1, z.history.length - 1)) * 100},${20 - h.fill * 20}`).join(' ')}
+            />
+          </svg>
+          <span className="tabular-nums">{Math.round(z.fill * 100)}% · {Math.round(z.wait_min)} min</span>
+        </div>
+      ))}
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
-import PartnerOfferCard from '../components/PartnerOfferCard'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
 import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
@@ -9,6 +8,7 @@ import { getVirtualBand, newEventId } from '../lib/band'
 import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
 import { partner, usePolled } from '../lib/partnerApi'
+import { REWARD_LABEL } from '../lib/partnerLabels'
 import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { zoneName } from '../lib/zones'
@@ -120,7 +120,7 @@ function TapGame() {
           setCard({ quest: reply.quest, offer_id: reply.offer_id, connecting: false })
           break
         case 'quest_complete':
-          pushToast('reward', `${prefix}Quest complete, +${reply.reward_lei} lei · Hype ${reply.hype_level}★`)
+          pushToast('reward', `${prefix}Quest complete${reply.reward_lei ? `, +${reply.reward_lei} lei` : ''} · Hype ${reply.hype_level}★`)
           break
         case 'ok':
           if (reply.note === 'reward_pending_zone_full') {
@@ -140,19 +140,19 @@ function TapGame() {
 
   const outbox = useOutbox(online, tap, handleReply)
 
-  const [mine, refreshMine] = usePolled(() => partner.getMine(band_id), 4000)
-  // A safety message replaces offers, and a quest card comes first.
-  const offer = online && !card && !state.emergency && mine?.offer && mine.offer.expires_at > now ? mine.offer : null
-  const answerPartner = async (interested: boolean) => {
-    if (!offer) return
-    try {
-      const counted = await partner.answerOffer(offer.offer_id, band_id, interested)
-      pushToast('info', counted ? (interested ? 'Noted. See you there.' : 'No problem.') : 'Offer no longer available.')
-    } catch {
-      pushToast('info', 'Could not send your answer. Try again.')
-    }
-    refreshMine()
-  }
+  // The app pop-up: a launched partner quest the fan fits, without needing a new tap.
+  const seen = useRef(new Set<string>())
+  const cardOpen = useRef(false)
+  useEffect(() => {
+    cardOpen.current = !!card
+    if (card) seen.current.add(card.offer_id)
+  }, [card])
+  usePolled(async () => {
+    if (!online) return null
+    const popup = await partner.popup(band_id)
+    if (popup && !cardOpen.current && !seen.current.has(popup.offer_id)) setCard({ ...popup, connecting: false })
+    return popup
+  }, 4000)
 
   const onZoneTap = async (zone_id: string) => {
     if (card) return
@@ -164,6 +164,12 @@ function TapGame() {
   }
 
   const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
+    if (quest.partner) {
+      if (reply.result === 'accepted') pushToast('pending', `Quest accepted. Head to ${quest.partner.name}.`)
+      else if (reply.result === 'declined') pushToast('info', 'No problem.')
+      else if (reply.result !== 'already_done') pushToast('info', 'That quest has closed.')
+      return
+    }
     switch (reply.result) {
       case 'accepted':
         pushToast('pending', `Quest accepted · +${quest.reward_lei} lei pending`)
@@ -251,6 +257,7 @@ function TapGame() {
           showAudience
           ownBand={band_id}
           highlightZones={acceptedQuest ? [acceptedQuest.to_zone] : []}
+          stands={acceptedQuest?.partner ? [acceptedQuest.to_zone] : []}
           onZoneTap={onZoneTap}
           rotate={TAP_ROTATION}
           labels={TAP_LABELS}
@@ -305,12 +312,12 @@ function TapGame() {
             Head to {zoneName(acceptedQuest.to_zone)} and tap there
             <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
           </p>
-          <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
+          <p className="text-white/70">
+            {acceptedQuest.partner
+              ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
+              : `+${acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.`}
+          </p>
         </div>
-      )}
-
-      {offer && (
-        <PartnerOfferCard offer={offer} language={mine?.profile?.language === 'ro' ? 'ro' : 'en'} onAnswer={answerPartner} />
       )}
 
       {(outbox.items.length > 0 || !online) && (
@@ -339,9 +346,11 @@ function TapGame() {
       )}
 
       {card && !state.emergency && (
-        <div className="fixed inset-0 z-20 flex items-end bg-night/80 p-4 backdrop-blur-sm sm:items-center">
-          <div className="mx-auto w-full max-w-md">
-            <p className="mb-2 text-center text-sm text-white/70">Tap at {zoneName(card.quest.from_zone)} interrupted</p>
+        <div className="fixed inset-0 z-20 flex items-end overflow-y-auto bg-night/80 p-4 backdrop-blur-sm sm:items-center">
+          <div className="mx-auto max-h-full w-full max-w-md">
+            <p className="mb-2 text-center text-sm text-white/70">
+              {card.quest.partner ? 'A partner quest near you' : `Tap at ${zoneName(card.quest.from_zone)} interrupted`}
+            </p>
             <QuestCard
               quest={card.quest}
               expiresAt={card.quest.expires_at}

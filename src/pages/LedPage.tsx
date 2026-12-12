@@ -34,9 +34,13 @@ export default function LedPage() {
     )
   }
 
-  const active = state.quests.filter((q) => q.status === 'approved')
+  // one card per partner activation, however many bars it launched from
+  const active = state.quests
+    .filter((q) => q.status === 'approved')
+    .filter((q, i, all) => !q.campaign_id || all.findIndex((x) => x.campaign_id === q.campaign_id) === i)
+    .slice(0, 3)
   const recentlyClosed = state.quests.filter(
-    (q) => q.status === 'closed_full' && q.closed_at !== null && now - q.closed_at < RECENTLY_CLOSED_MS,
+    (q) => !q.campaign_id && q.status === 'closed_full' && q.closed_at !== null && now - q.closed_at < RECENTLY_CLOSED_MS,
   )
   const bars = ZONES.filter((z) => z.kind === 'bar' || z.kind === 'gate')
     .map((z) => ({ z, s: state.zones[z.id] }))

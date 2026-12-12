@@ -90,8 +90,8 @@ function OpsConsole() {
     return () => clearInterval(id)
   }, [tabId, otherHostLive])
 
-  const proposed = state.quests.filter((q) => q.status === 'proposed')
-  const active = state.quests.filter((q) => q.status === 'approved')
+  const proposed = state.quests.filter((q) => !q.campaign_id && q.status === 'proposed')
+  const active = state.quests.filter((q) => !q.campaign_id && q.status === 'approved')
   const audienceBands = new Set(state.audience.map((a) => a.band_id)).size
 
   return (
@@ -340,7 +340,7 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
 }
 
 function ImpactCard({ state }: { state: LiveState }) {
-  const completed = state.quests.reduce((n, q) => n + q.completed, 0)
+  const completed = state.quests.reduce((n, q) => n + (q.campaign_id ? 0 : q.completed), 0)
   const last = state.history[state.history.length - 1]
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">

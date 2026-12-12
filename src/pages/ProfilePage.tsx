@@ -9,7 +9,7 @@ import { INTERESTS, allowedSwitches, type AgeBand, type Interest, type Language,
 const SWITCH_NOTE: Record<SwitchName, string> = {
   personalised_quests: 'Stored only, not used in this demo yet.',
   location: 'Stored only, not used in this demo yet.',
-  partner_offers: 'Offers from activations near your last tap. At most one an hour.',
+  partner_offers: 'Partner quests that fit your profile, near your last tap.',
 }
 const NO_SWITCHES = { personalised_quests: false, location: false, partner_offers: false }
 type Draft = Omit<ProfileInput, 'age_band'> & { age_band: AgeBand | '' }
