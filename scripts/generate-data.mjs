@@ -279,7 +279,7 @@ sql.push(
     'zone_id',
   ),
 )
-sql.push(`insert into zone_state (zone_id) select zone_id from zones on conflict do nothing;\n`)
+sql.push(`insert into zone_state (zone_id) select zone_id from zones where kind <> 'stand' on conflict do nothing;\n`)
 sql.push(
   `insert into scenario (id, headliner_event_id, headliner_zone, hot_bar_zone, quiet_zone, start_clock)
 values (1, ${num(scenario.headliner_event.id)}, ${str(scenario.headliner_zone)}, ${str(scenario.hot_bar_zone)}, ${str(scenario.quiet_zone)}, ${num(scenario.start_clock)})
@@ -290,7 +290,7 @@ on conflict (id) do update set headliner_event_id = excluded.headliner_event_id,
 // Remove reference rows that disappeared from the source (children first).
 const ids = (list, f) => list.map(f).join(', ')
 sql.push(`-- sync deletions
-delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))});
+delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))}) and kind <> 'stand';
 delete from events where id not in (${ids(events, (e) => num(e.id))});
 delete from entities where id not in (${ids(entities, (e) => str(e.id))});
 delete from locations where id not in (${ids(locations, (l) => num(l.id))});
