@@ -245,7 +245,8 @@ test('the LED wall always shows crowd quests and rotates partner ones', () => {
   const at = (t) => ledQuests(all, t).map((x) => x.quest_id)
   assert.deepEqual(at(0), ['c1', 'p1'])
   assert.deepEqual(at(10_000), ['c1', 'p2'])
-  assert.equal(ledQuests(all.slice(0, 4), 0).length, 2)
+  assert.equal(ledQuests(all.slice(0, 4), 0).length, 1, 'two cards with long text do not fit the wall')
+  assert.equal(ledQuests([...all, q('c2', null)], 0).length, 2)
 })
 
 const set = (id, patch) => game.update((d) => void Object.assign(d.zones[id], patch))

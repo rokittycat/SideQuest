@@ -167,7 +167,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
     <form onSubmit={submit} className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
       <h2 className="font-semibold">New activation</h2>
       <p className="text-sm text-white/70">
-        It runs as a quest: it launches by itself when a bar nearby is crowded and your stand has room.
+        It runs as a quest: it launches by itself when a place nearby is crowded and your stand has room.
       </p>
       {stands.length > 1 && (
         <Field label="Stand">
@@ -325,7 +325,7 @@ function Patterns({ standId, campaignId }: { standId: string; campaignId: string
           <span>{zoneName(z.zone_id)}</span>
           {/* dashed: the last earlier evening, hour by hour; solid: tonight so far */}
           <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-24" aria-hidden>
-            <polyline fill="none" strokeWidth="1" strokeDasharray="3 2" style={{ stroke: 'var(--color-edge)' }} points={line(z.past)} />
+            <polyline fill="none" strokeWidth="1" strokeDasharray="3 2" stroke="rgba(255,255,255,0.35)" points={line(z.past)} />
             <polyline fill="none" strokeWidth="1.5" style={{ stroke: 'var(--color-sea)' }} points={line(z.history.map((h) => h.fill))} />
           </svg>
           <span className="tabular-nums">{Math.round(z.fill * 100)}% · {Math.round(z.wait_min)} min</span>
