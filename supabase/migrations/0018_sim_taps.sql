@@ -106,3 +106,52 @@ begin
   perform restore_demo();
 end $function$
 ;
+
+-- the made-up offers are only for a database no /admin tab has ever fed
+CREATE OR REPLACE FUNCTION public.demo_fans_step()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare f demo_fans; offer jsonb; o record; n int := 0; v_roll int;
+begin
+  if (select emergency from sim_state where id = 1) is not null then return; end if;
+  -- with /admin in use, its fans tap for real and nothing is made up here
+  if (select feeder_at from sim_state where id = 1) is not null then return; end if;
+
+  for f in select d.* from demo_fans d join profiles p using (band_id)
+            where p.partner_offers and exists (select 1 from quests q where q.campaign_id is not null
+                                                 and q.status = 'approved' and q.from_entity = d.entity_id)
+            order by md5(d.band_id::text) loop
+    exit when n >= 5;
+    insert into bands (band_id, source) values (f.band_id, 'sim') on conflict do nothing;
+    offer := partner_offer(f.band_id, array[f.entity_id]);
+    continue when offer is null;
+    n := n + 1;
+    v_roll := abs(hashtext(f.band_id::text || (offer #>> '{quest,campaign_id}'))::bigint) % 10;
+    if v_roll < 6 then
+      update quest_offers x set state = 'accepted', accepted_at = now(), deadline_at = now() + make_interval(mins => q.window_min)
+        from quests q where q.quest_id = x.quest_id and x.offer_id = (offer ->> 'offer_id')::uuid;
+      update quests set accepts = accepts + 1 where quest_id = (offer #>> '{quest,quest_id}')::uuid;
+    else
+      update quest_offers set state = 'declined' where offer_id = (offer ->> 'offer_id')::uuid;
+      update quests set declined = declined + 1 where quest_id = (offer #>> '{quest,quest_id}')::uuid;
+    end if;
+  end loop;
+
+  for o in select x.offer_id, q.quest_id, q.campaign_id
+             from quest_offers x join quests q using (quest_id) join demo_fans d on d.band_id = x.band_id
+            where x.state = 'accepted' and q.campaign_id is not null
+              and x.accepted_at <= now() - make_interval(secs => partner_walk_min(q.from_entity, q.to_entity) * 10)
+              and abs(hashtext('arrive' || x.band_id::text || q.campaign_id::text)::bigint) % 10 < 7 loop
+    if exists (select 1 from campaigns k where k.campaign_id = o.campaign_id and k.status = 'live'
+                and k.cap > (select coalesce(sum(completed), 0) from quests where campaign_id = k.campaign_id)) then
+      update quest_offers set state = 'completed', completed_at = now() where offer_id = o.offer_id;
+      update quests set completed = completed + 1 where quest_id = o.quest_id;
+    else
+      update quest_offers set state = 'expired' where offer_id = o.offer_id;
+    end if;
+  end loop;
+end $function$
+;

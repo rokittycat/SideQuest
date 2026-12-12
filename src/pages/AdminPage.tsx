@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
 import { RUN_MIN } from '../engine/engine'
+import { fanTaps, onlyRunCampaigns, resetFans } from '../engine/fans'
 import { SCENARIO, formatClock } from '../lib/entities'
 import { getPasscode, tryStoredPasscode } from '../lib/passcode'
 import { PasscodeGate } from './OpsPage'
@@ -27,6 +28,17 @@ function Simulation() {
   const state = useLiveState()
   const [sending, setSending] = useState(true)
   const { running, speed, clock } = state.sim
+  const latest = useRef(state)
+  useEffect(() => {
+    latest.current = state
+  }, [state])
+
+  // the demo fans tap once a second while the run is on
+  useEffect(() => {
+    if (!running || !sending) return
+    const id = setInterval(() => fanTaps(latest.current), 1000)
+    return () => clearInterval(id)
+  }, [running, sending])
   const done = clock >= SCENARIO.start_clock + RUN_MIN - 0.001
 
   useEffect(() => {
@@ -51,7 +63,10 @@ function Simulation() {
       <p className="font-mono text-5xl font-bold tabular-nums">{formatClock(clock)}</p>
       <Timelapse clock={clock} speed={speed} />
       <button
-        onClick={() => setRunning(!running)}
+        onClick={async () => {
+          if (!running) await onlyRunCampaigns()
+          await setRunning(!running)
+        }}
         disabled={done}
         className={`min-h-16 rounded-2xl text-xl font-bold text-night disabled:opacity-50 ${running ? 'bg-bad' : 'bg-ok'}`}
       >
@@ -74,7 +89,11 @@ function Simulation() {
           onClick={() =>
             confirm(
               `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and entities are not touched.`,
-            ) && resetState().then(() => setRunning(false))
+            ) && resetState().then(async () => {
+              resetFans()
+              await setRunning(false)
+              await onlyRunCampaigns()
+            })
           }
           className="min-h-11 rounded-xl border border-edge px-4"
         >

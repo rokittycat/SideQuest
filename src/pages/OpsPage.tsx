@@ -314,7 +314,7 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
         <div className="h-full bg-hot" style={{ width: `${Math.min(100, (quest.accepts / quest.cap) * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs text-white/60">
-        {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · {quest.declined} declined · destination{' '}
+        {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · destination{' '}
         {Math.round(destFill * 100)}% (cap 80%)
       </p>
       <button onClick={() => opsCloseQuest(quest.quest_id)} className="mt-2 text-xs text-white/60 underline">

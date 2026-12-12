@@ -82,7 +82,10 @@ export function hostTick(tab_id: string) {
 export function feedTick(tab_id: string, realSeconds: number): boolean {
   return update((d) => {
     if (d.feed && d.feed.tab_id !== tab_id && Date.now() - d.feed.at < HOST_STALE_MS) return false
-    if (!d.sim.running) return true
+    if (!d.sim.running) {
+      d.feed = { tab_id, at: Date.now(), taps: d.feed?.taps ?? {} }
+      return true
+    }
     const truth = structuredClone(d)
     const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
       advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed), carry)
