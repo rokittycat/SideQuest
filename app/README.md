@@ -1,8 +1,8 @@
 # QUESTLINE fan app (NIBIRU)
 
 The festival-goer's app: the map with live place statuses, a better option when a place is busy,
-walking routes around the crowd ("the river"), the quest loop (tap, quest, walk, tap; partner quests
-give a free item such as a sample or merch) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
+walking routes around the crowd ("the river"), missions (a partner offers a free item
+for walking from a packed queue to a quieter place: see [`docs/missions.md`](docs/missions.md)) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
 
 Design: [`docs/2026-12-12-fan-app-design.md`](docs/2026-12-12-fan-app-design.md).
 Checkpoint walkthrough: [`docs/checkpoint-script.md`](docs/checkpoint-script.md).
@@ -50,8 +50,12 @@ A first visit opens the **Link your wristband** sheet (`src/onboarding/`):
    unchanged, to the same side as the rest of the app (Live: Supabase, Local: the mock).
    Linking turns on personalised quests and location while the app is open; the backend turns
    off whatever the age band does not allow.
-3. **You're in.** Once the quests code exports the demo mission, the main button becomes
-   **Try your first mission**: three taps from opening the app to a mission.
+3. **Try your first mission** (Local mode only; in Live the button reads Done). It saves, shows
+   "You're in", and calls `startDemoMission` (`src/quests/demoMission.ts`): the festival runs ahead
+   to a busy queue, your dot moves there and taps, and the mission card pops up on the map. Three
+   taps from a cold open (Tap wristband, 18+, Try your first mission); a fourth, Partner perks,
+   makes it a partner mission with a reward. If no mission turns up, the sheet stays open and says
+   so calmly. "Save, I'll explore" saves without a mission.
 
 "Not now" (or tapping outside, or Escape) skips it. Linked or skipped, it never opens by itself
 again (`localStorage` key `sq:onboarding`). The wristband button in the top bar reopens it, with
@@ -64,11 +68,12 @@ The third tab (`src/onboarding/WristbandTab.tsx`), like the wristband screen of 
 
 - **Band:** its code and whether it is linked, with a Link button that opens the sheet.
 - **My rewards:** completed partner missions of this band (`state.offers` joined to
-  `quests[].partner.reward`). Tap one for a full-screen "Show this at {place}" pass for the stand
+  `quests[].partner.reward`), plus rewards from missions this phone finished that the server does
+  not list yet (`useQuestFlow().done`). Tap one for a full-screen "Show this at {place}" pass for the stand
   staff. **Redeemed at the stand** greys it out, with Undo for 5 s. The backend has no redeemed
   state, so that mark lives on this phone only (`sq:rewards-used`).
-- **Taps:** the band's taps from the live state, newest first, and "N taps waiting to sync" from
-  the offline outbox. The state keeps taps for a few minutes only (the mock: 90 s), so the list
+- **Taps:** the band's taps from the live state, newest first, with taps still in the offline
+  outbox (`useQuestFlow().pending`) marked "Waiting to sync". The state keeps taps for a few minutes only (the mock: 90 s), so the list
   shows recent taps; a lasting history needs a tap list from the quest code.
 - **Profile:** age and interests, a Partner perks switch saved straight away, and Edit choices.
 
@@ -80,9 +85,17 @@ Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David'
 CloudPanel reverse proxy and Cloudflare. The site is a main menu (`app/index.html`) linking to:
 this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/ops`, `/led`, `/tap`,
 `/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`), and
-David's map at `/map/web/app.html`. To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
+David's map at `/map/web/app.html`, and the Algorithms engine page at `/engine/` (`algorithms/web/engine.html`,
+served as is as `/engine/index.html`). To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
 `VITE_USE_MOCK=1` build and `map/web` + `map/data/built`, and copy everything into the container's
-web root (David has the details; deploys need his OK). Pages and the service worker are
+web root (David has the details; deploys need his OK).
+
+Every deploy: first `git fetch` and merge `origin/main`, and re-vendor Alexa's `src/` if it changed.
+Build her demo-data screens from **the same commit** as the fan app, in the same deploy: her `/ops` and
+our `/nibiru/` share Local-mode state through localStorage keys (`questline:state:vN`,
+`questline:partner:vN`), so a fan app built from one commit and `/ops` from another silently stop
+sharing one festival. Then run the two-tab walkthrough (`/ops` in one tab, `/nibiru/` in the other)
+against the local build, and again against the public URL after the upload. Pages and the service worker are
 served `no-cache`, hashed assets are cached for a year.
 
 iPhone: open the URL in Safari, Share, Add to Home Screen, open from the Home Screen.
@@ -97,7 +110,8 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
 - `src/onboarding/`: the first-run sheet, the top bar's wristband button and the Wristband tab.
-- `src/quests/`: the quest flow, card, capsule, hold-to-tap, Quests tab.
+- `src/quests/`: missions: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
+  capsule, check-in, Mission passed and reward screen, the Missions tab, and `startDemoMission`.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).
   Do not edit; re-copy, then let `npx tsc -b` and the tests list what changed. Watch string values
   tsc can't check (tap reply notes such as `reward_pending_entity_full`).

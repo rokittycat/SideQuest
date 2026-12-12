@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { QuestCard, TapReply } from '@vendor/lib/types'
-import { loadFlow, questDest, saveFlow, step, type Flow } from './questFlow'
+import { loadFlow, questDest, saveFlow, savedMin, step, type Flow } from './questFlow'
 import { entityIdOf } from '../live/entityIds'
 
 const card: QuestCard = {
@@ -58,7 +58,7 @@ describe('step', () => {
     const partner = { name: 'Burger Bros', reward: 'sample' as const, disclaimer: { en: 'One per band.', ro: 'Una pe brățară.' } }
     const pc: Flow = { ...active, card: { ...card, partner } } as Flow
     const r: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' }
-    expect(step(pc, tap(r), 0)).toEqual({ s: 'complete', reward: 'sample', partner: 'Burger Bros', place: 'aryo-gaming' })
+    expect(step(pc, tap(r), 5_000)).toEqual({ s: 'complete', reward: 'sample', partner: 'Burger Bros', place: 'aryo-gaming', title: 'Skip the line', at: 5_000 })
   })
 
   it('questFlow restores and accepts a late completion', () => {
@@ -108,5 +108,18 @@ describe('step', () => {
   it('loadFlow falls back to idle on bad data', () => {
     localStorage.setItem('sq:flow', '{nope')
     expect(loadFlow()).toEqual({ s: 'idle' })
+  })
+
+  it('carries the estimate from accept to completion and reports the minutes saved, only when positive', () => {
+    const est = { waitFrom: 21, waitTo: 3, walk: 4 }
+    const acc = step(offer, { t: 'accept', est }, 0)
+    expect(acc).toEqual({ ...accepting, est })
+    const act = step(acc, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', deadline_at: 700_000 } }, 0)
+    expect(act).toEqual({ ...active, est })
+    const done: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' }
+    expect(step(act, tap(done), 1)).toMatchObject({ s: 'complete', saved: 14 })
+    const worse = { ...active, est: { waitFrom: 5, waitTo: 4, walk: 6 } } as Flow
+    expect(step(worse, tap(done), 1)).not.toHaveProperty('saved')
+    expect(savedMin(est)).toBe(14)
   })
 })

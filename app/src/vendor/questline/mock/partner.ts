@@ -15,6 +15,8 @@ import { getState, update as updateGame } from './store'
 const KEY = 'questline:partner:v4'
 const COOLDOWN_MS = 3 * 60_000
 const LAUNCH_MS = 24 * 3_600_000
+const PROMO_MS = 10 * 60_000
+const promoting = (q: Quest) => q.status === 'approved' && (q.partner?.promo_until ?? 0) > Date.now()
 const HISTORY_MIN = 30
 
 interface PartnerState {
@@ -163,6 +165,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       for (const q of game.quests) if (q.campaign_id === c.campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'cap reached')
       continue
     }
+    const wasOn = game.quests.some((q) => q.campaign_id === c.campaign_id && q.status === 'approved')
     for (const source of ENTITIES.filter((z) => z.quest_allowed && z.id !== c.stand_id)) {
       const walk = walkMinutes(source.id, c.stand_id)
       const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_entity === source.id && x.status === 'approved')
@@ -186,6 +189,13 @@ function launchOrPause(d: PartnerState, game: LiveState) {
           status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
         })
       } else if (!ok && q) closeLaunch(game, q, 'closed_expired', 'paused')
+    }
+    // a promotion is one 10 minute slot: it starts when a campaign with nothing on screen is switched on
+    const mine = game.quests.filter((q) => q.campaign_id === c.campaign_id)
+    if (mine.some((q) => q.status === 'approved')) {
+      const last = Math.max(0, ...mine.map((q) => q.partner?.promo_until ?? 0))
+      const promo_until = last > now || (last && wasOn) ? last : now + PROMO_MS
+      for (const q of mine) q.partner = { ...q.partner!, promo_until }
     }
   }
   const clock = game.sim.clock
@@ -248,6 +258,7 @@ function view(d: PartnerState, game: LiveState, c: Campaign) {
   return {
     ...c,
     launched: quests.some((q) => q.status === 'approved'),
+    promoted: quests.some(promoting),
     trend: [...past]
       .sort((a, b) => a.day.localeCompare(b.day) || night(a.hour) - night(b.hour))
       .map((h) => ({ label: `${h.day.slice(5)} ${String(h.hour).padStart(2, '0')}`, offered: h.offered, completed: h.completed })),
@@ -311,7 +322,7 @@ export const mockPartner: PartnerBackend = {
     const me = ENTITY_BY_ID[entity]
     if (!me?.quest_allowed) return null
     const entities = state.quests
-      .filter((q) => q.campaign_id && q.status === 'approved' && nearEntities(me, [ENTITY_BY_ID[q.from_entity]]).length > 0)
+      .filter((q) => q.campaign_id && promoting(q) && nearEntities(me, [ENTITY_BY_ID[q.from_entity]]).length > 0)
       .map((q) => q.from_entity)
     return entities.length ? updateGame((game) => partnerOffer(game, band_id, entities)) : null
   },

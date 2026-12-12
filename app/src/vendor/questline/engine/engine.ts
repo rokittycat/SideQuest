@@ -1,7 +1,7 @@
 // The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
 // shared by the in-browser mock and by the sim host that publishes to Supabase.
 //   advance(): sense + predict   (entity numbers, flags, impact, simulated agents following a quest)
-//   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
+//   propose(): the v1 rule picker. ./pick.ts chooses between it and ./v2 (URL ?engine=).
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
 import { SCENARIO, ENTITIES, walkMinutes, entityName } from '../lib/entities'

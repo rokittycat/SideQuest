@@ -197,6 +197,26 @@ def barrier_layer(ctx, buildings):
     return bars
 
 
+def clear_spot_on_edge(buildings, skip_id, mid, d, L, gap):
+    """Centre of a `gap`-metre opening on an edge (midpoint `mid`, unit direction `d`, length L), as close
+    to the middle as possible without any closed building within 1.5 m of it."""
+    closed = [b["poly"] for b in buildings if not b["open"] and b["id"] != skip_id]
+
+    def near(x, y):
+        for poly in closed:
+            if geo.point_in_ring(x, y, poly) or project_on_line((x, y), poly + [poly[0]])[0] < 1.5:
+                return True
+        return False
+
+    half = (L - gap) / 2
+    offsets = sorted((k * 0.5 for k in range(-int(half * 2), int(half * 2) + 1)), key=abs)
+    for o in offsets:
+        cx, cy = mid[0] + d[0] * o, mid[1] + d[1] * o
+        if not any(near(cx + d[0] * t, cy + d[1] * t) for t in [gap * (i / 8 - 0.5) for i in range(9)]):
+            return (cx, cy)
+    return mid
+
+
 def opening_layer(ctx, bars, approach, buildings):
     ops, gates = [], []
     perim = next(b for b in bars if b["kind"] == "perimeter")
@@ -245,11 +265,13 @@ def opening_layer(ctx, bars, approach, buildings):
             vec = facing_table(buildings).get(b["id"], (None, None))[1]
             if vec:
                 mx, my, nx, ny, L = front_edge(b["poly"], vec)
+                c = clear_spot_on_edge(buildings, b["id"], (mx, my), (-ny, nx), L, GATE_GAP_M)
                 ops.append({"id": f"open-{b['id']}-front", "kind": "enclosure-gap", "status": "open",
                             "building": b["id"], "inferred": True,
-                            "line": sub_line(enc["line"], (mx, my), L * 0.4),
+                            "line": sub_line(enc["line"], c, GATE_GAP_M / 2),
                             "src": "no mapped path crosses the wall; opened on the enclosure's official front "
-                                   f"side ({b.get('face') or 'vector'}), middle 80% of that edge"})
+                                   f"side ({b.get('face') or 'vector'}), a {GATE_GAP_M:.0f} m gap at the spot "
+                                   "nearest the middle that no stand stands on"})
                 enc["openings_found"] = "0 (front side opened instead)"
     return ops, gates
 

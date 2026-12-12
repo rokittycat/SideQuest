@@ -110,6 +110,13 @@ button { font: inherit; color: inherit; }
   .attrib { font-size: 9.5px; }
   .compass { top: calc(50% + 140px); }
 }
+/* Narrow phones: brand and edition switch share the first row, search the second. */
+@media (max-width: 440px) {
+  .brand { padding: 7px 11px; }
+  .brand-sub { font-size: 10.5px; }
+  :root[data-edition="beach-please"] .brand-name { font-size: 18px; }
+  .seg button { padding: 8px 9px; font-size: 12px; }
+}
 
 /* Navigation demo: the "recenter" button shown when a gesture has taken the camera off the visitor. */
 .nav-follow { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;

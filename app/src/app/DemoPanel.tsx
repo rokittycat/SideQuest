@@ -1,11 +1,23 @@
 // The presenter's controls. Opened from the connection chip.
+import { useState } from 'react'
 import type { LiveState } from '@vendor/lib/types'
+import type { DemoMissionResult } from '../quests/demoMission'
 import { backend, mode, setMode, useDemoOffline } from '../live/mode'
 import { supabaseConfigured } from '@vendor/lib/supabase'
 import { ICON } from '../design/icons'
 
-export function DemoPanel({ state, onClose }: { state: LiveState; onClose: () => void }) {
+const TRY_LABEL: Record<DemoMissionResult | 'idle' | 'running', string> = {
+  idle: 'Try a mission', running: 'Running the festival until a place is packed…', tapped: 'Try another mission',
+  no_mission: 'No partner mission yet. Try again', not_local: 'Local mode only',
+}
+
+// Try a mission: a partner mission needs a linked wristband with partner offers on (the Onboarding sheet).
+export function DemoPanel({ state, onClose, onTryMission }: {
+  state: LiveState; onClose: () => void; onTryMission: () => Promise<DemoMissionResult>
+}) {
   const [offline, setOffline] = useDemoOffline()
+  const [tried, setTried] = useState<keyof typeof TRY_LABEL>('idle')
+
   const proposed = [...state.quests].reverse().find((q) => q.status === 'proposed')
   return (
     <div className="demo-panel glass-thick" role="dialog" aria-label="Demo controls">
@@ -47,6 +59,9 @@ export function DemoPanel({ state, onClose }: { state: LiveState; onClose: () =>
               <button onClick={() => void backend.resetState()}>Reset</button>
             </div>
           </div>
+          <button className="btn primary" disabled={tried === 'running'} onClick={async () => { setTried('running'); setTried(await onTryMission()) }}>
+            {TRY_LABEL[tried]}
+          </button>
           <button className="btn" disabled={!proposed} onClick={() => proposed && void backend.opsApprove(proposed.quest_id)}>
             {proposed ? `Approve proposed quest: ${proposed.title}` : 'No quest proposed yet'}
           </button>

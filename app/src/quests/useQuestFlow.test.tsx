@@ -1,5 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuestCard } from '@vendor/lib/types'
 
 const mocks = vi.hoisted(() => ({
@@ -22,9 +22,25 @@ const card: QuestCard = {
   window_min: 5, expires_at: Date.now() + 60_000,
 }
 
-beforeEach(() => {
+// Unsent taps from earlier tests stay in the (fake) IndexedDB outbox and would queue ahead of new ones.
+const clearOutbox = () => new Promise<void>((resolve) => {
+  const req = indexedDB.open('questline-v2', 1)
+  req.onupgradeneeded = () => req.result.createObjectStore('outbox', { keyPath: 'event.event_id' })
+  req.onsuccess = () => {
+    const db = req.result
+    if (!db.objectStoreNames.contains('outbox')) { db.close(); return resolve() }
+    const tx = db.transaction('outbox', 'readwrite')
+    tx.objectStore('outbox').clear()
+    tx.oncomplete = () => { db.close(); resolve() }
+  }
+})
+
+afterEach(() => cleanup()) // unmount: a mounted hook's outbox keeps retrying and would take the next test's taps
+
+beforeEach(async () => {
+  await clearOutbox()
   localStorage.clear()
-  mocks.questAccept.mockReset(); mocks.tap.mockReset(); mocks.online = true
+  mocks.questAccept.mockReset(); mocks.questDecline.mockReset(); mocks.tap.mockReset(); mocks.online = true
 })
 
 describe('useQuestFlow', () => {
@@ -58,5 +74,54 @@ describe('useQuestFlow', () => {
     const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => []))
     await act(async () => { await result.current.tapAt('ursus-beer-station') })
     expect(result.current.toast?.text).toMatch(/Saved on your phone/)
+  })
+
+  const partner = { name: 'Lemon Co', reward: 'sample' as const, disclaimer: { en: '', ro: '' } }
+  const offerReply = (offer_id: string, p = partner) => ({ result: 'quest', tap_id: 't', offer_id, quest: { ...card, quest_id: offer_id, partner: p, expires_at: Date.now() + 60_000 } })
+
+  it('pops up the first offer, keeps a second one within the gap quiet (Quests tab only)', async () => {
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => [], { gapMs: 60_000 }))
+    mocks.tap.mockResolvedValue(offerReply('o1'))
+    await act(async () => { await result.current.tapAt('ursus-beer-station') })
+    expect(result.current.flow.s).toBe('offer')
+    expect(result.current.showCard).toBe(true)
+    mocks.questDecline.mockResolvedValue({ result: 'declined' })
+    act(() => result.current.decline())
+    mocks.tap.mockResolvedValue(offerReply('o2', { ...partner, name: 'Ride X' }))
+    await act(async () => { await result.current.tapAt('ursus-beer-station') })
+    expect(result.current.flow.s).toBe('offer')
+    expect(result.current.showCard).toBe(false)
+  })
+
+  it('does not pop up while you are getting directions', async () => {
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => [], { busy: () => true }))
+    mocks.tap.mockResolvedValue(offerReply('o1'))
+    await act(async () => { await result.current.tapAt('ursus-beer-station') })
+    expect(result.current.flow.s).toBe('offer')
+    expect(result.current.showCard).toBe(false)
+  })
+
+  it('"Not now" declines, and that partner\'s next offer is declined for you without showing', async () => {
+    mocks.questDecline.mockResolvedValue({ result: 'declined' })
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => [], { gapMs: 0 }))
+    mocks.tap.mockResolvedValue(offerReply('o1'))
+    await act(async () => { await result.current.tapAt('ursus-beer-station') })
+    act(() => result.current.notNow())
+    expect(result.current.flow.s).toBe('idle')
+    expect(mocks.questDecline).toHaveBeenCalledWith('o1', 'band')
+    mocks.tap.mockResolvedValue(offerReply('o2'))
+    await act(async () => { await result.current.tapAt('ursus-beer-station') })
+    expect(result.current.flow.s).toBe('idle')
+    expect(result.current.showCard).toBe(false)
+    expect(mocks.questDecline).toHaveBeenCalledWith('o2', 'band')
+  })
+
+  it('a completed mission lands in Done with its reward', async () => {
+    saveFlow({ s: 'active', card: { ...card, partner }, offer_id: 'o1', deadline_at: Date.now() + 300_000 })
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => []))
+    mocks.tap.mockResolvedValue({ result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' })
+    await act(async () => { await result.current.tapAt('aryo-gaming') })
+    expect(result.current.flow).toMatchObject({ s: 'complete', reward: 'sample', partner: 'Lemon Co', place: 'aryo-gaming' })
+    expect(result.current.done).toMatchObject([{ quest_id: 'q1', reward: 'sample', partner: 'Lemon Co' }])
   })
 })

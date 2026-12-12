@@ -1,4 +1,4 @@
-// Fan-facing words for the quest loop. "Walk", never "run"; rewards are credit.
+// Fan-facing words for missions. "Walk", never "run". Rewards are real items from partners, never points or money.
 import type { QuestCard, RejectReason } from '@vendor/lib/types'
 import { REWARD_LABEL } from '@vendor/lib/partnerLabels'
 import type { Reward } from '@vendor/lib/partnerRules'
@@ -25,11 +25,11 @@ export const REJECTED: Record<RejectReason, string> = {
   bad_request: "That tap didn't go through. Try again.",
 }
 
-export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to finish the quest.`
+export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to finish the mission.`
 export const CLOSED = {
-  full: 'This quest is full. Thanks for trying.',
-  expired: 'This quest has expired.',
-  ops: 'The festival closed this quest.',
+  full: 'This mission is full. Thanks for trying.',
+  expired: 'This mission has expired.',
+  ops: 'The festival closed this mission.',
 } as const
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."
 export const SENDING = 'Sending your tap…'

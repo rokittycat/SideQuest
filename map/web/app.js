@@ -4,7 +4,8 @@ import { THEMES, CATEGORIES, applyTheme, pinColor, pinInk, fanText, accuracyLine
 import { iconSvg } from './ui/icons.js'
 import { escapeHtml, shortName } from './ui/overlay.js'
 import { buildWalkGrid } from './core/walkgrid.js'
-import { astar, pathLength } from './core/astar.js'
+import { pathLength } from './core/astar.js'
+import { findRoute } from './core/route.js'
 import { createField, demoHeat, RAMP } from './core/heat.js'
 
 const $ = (id) => document.getElementById(id)
@@ -67,9 +68,20 @@ async function mountRenderer() {
   if (state.heat) startHeat()
   if (state.route) drawRoute()
   if (state.selected) map.select(state.selected)
+  syncChrome()
   if (params.get('nav') === '1' && map.setMe) navDemo()
   void keep
 }
+
+// The page's own panels, so the map keeps its pins, labels and the mission chip out from under them.
+function syncChrome() {
+  if (!map?.setPadding) return
+  const rects = [], R = (el) => { if (!el || el.hidden || !el.offsetParent) return; const r = el.getBoundingClientRect(); if (r.width && r.height) rects.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]) }
+  for (const el of document.querySelectorAll('.bar.top > *, #rail, #compass, #legend, #card, #layers, #nav-follow')) R(el)
+  const top = Math.max(0, ...[...document.querySelectorAll('.bar.top > *')].map((el) => el.getBoundingClientRect().bottom))
+  map.setPadding({ rects, top })   // the place card only masks pins; it does not move the scene
+}
+addEventListener('resize', () => requestAnimationFrame(syncChrome))
 
 // ---------------------------------------------------------------- navigation demo (?nav=1)
 // Walks the real walking route from the main entrance to a stage's crowd (or &to=<place id>) at 4x walking
@@ -80,7 +92,7 @@ function navDemo() {
   const from = mainGate()
   const to = ed.placeById.get(params.get('to')) || ed.places.find((p) => p.cat === 'stage' && p.crowdX != null) || ed.places.find((p) => p.cat === 'stage')
   const end = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
-  const path = astar(walk(), from.entry || [from.x, from.y], end)
+  const path = findRoute(walk(), ed, from.entry || [from.x, from.y], end)
   if (!path) return
   const cum = [0]
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]))
@@ -91,7 +103,6 @@ function navDemo() {
     const k = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])
     return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * k, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * k]
   }
-  map.setPadding({ top: 170, right: 64 })   // this page's top bar (two rows at phone width) and side buttons
   map.setRoute(path)
   map.setTarget(end[0], end[1], shortName(to))
   map.setFollow('heading')
@@ -123,7 +134,7 @@ function select(id) {
   state.selected = id
   map.select(id)
   const card = $('card')
-  if (!id) { card.hidden = true; if (state.route) drawRoute(); return }
+  if (!id) { card.hidden = true; syncChrome(); if (state.route) drawRoute(); return }
   const p = ed.placeById.get(id)
   const meta = CATEGORIES[p.cat] || CATEGORIES.service
   const { desc } = fanText(p)
@@ -140,6 +151,7 @@ function select(id) {
     ${acc ? `<p class="acc">${escapeHtml(acc)}</p>` : ''}
     <div class="actions"><button class="btn primary" id="card-route">Walk here</button><button class="btn" id="card-zoom">Show on map</button></div>`
   card.hidden = false
+  requestAnimationFrame(syncChrome)
   card.querySelector('.close').onclick = () => select(null)
   $('card-zoom').onclick = () => map.flyTo(p.x, p.y, 0.18)
   $('card-route').onclick = () => { setRoute(true); drawRoute() }
@@ -156,7 +168,7 @@ function drawRoute() {
   const to = (state.selected && ed.placeById.get(state.selected)) || ed.places.find((p) => p.cat === 'stage')
   // Stages: where the audience stands. Stands: in front of the counter (entry). Else the place itself.
   const target = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
-  const path = astar(walk(), from.entry || [from.x, from.y], target)
+  const path = findRoute(walk(), ed, from.entry || [from.x, from.y], target)
   map.setRoute(path)
   if (path) toast(`Demo route: ${shortName(from)} → ${shortName(to)} · ${Math.round(pathLength(path))} m · about ${Math.max(1, Math.round(pathLength(path) / 70))} min`)
 }
