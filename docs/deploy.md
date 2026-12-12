@@ -90,3 +90,16 @@ The script refuses to deploy without the two `VITE_` variables, so you cannot sh
 | Smoke test says 401 | Previews are behind Vercel Authentication. Production is public; check Project Settings > Deployment Protection |
 | Map shows no buildings | `public/site-map.json` is missing. Run `npm run db:generate`, commit and redeploy |
 | Changed env vars have no effect | They are read at build time. Redeploy |
+
+## The sim host
+
+`api/host.js` runs the crowd engine on Vercel, so no `/ops` tab has to stay open. It needs:
+
+1. `OPS_PASSCODE` and `HOST_SECRET` in `.env.local`, then `npm run deploy:env`.
+2. The migrations applied, then the two Vault secrets and `supabase/host-cron.sql` in the Supabase SQL editor.
+
+Supabase Cron calls it while the simulation runs. `/ops` shows `HOST LIVE`, `HOST IDLE` (stopped) or `HOST DOWN`.
+Without the server host, open `/ops?host=browser` to host from that tab. Turn the cron off with
+`select cron.unschedule('questline-host');`.
+
+On Vercel Hobby the included memory covers about 180 hours of hosting a month.

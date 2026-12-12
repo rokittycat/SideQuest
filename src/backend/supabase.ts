@@ -1,24 +1,24 @@
 // Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
 // through the SQL functions in supabase/migrations/0002_functions.sql, which implement
 // docs/tap-contract.md, so every safety rule is enforced in the database.
-//   /ops, /led  subscribe to Realtime (entity_state, quests) and re-read the snapshot on change
+//   /ops, /led  re-read the snapshot on a Realtime Broadcast ping, and every 4 s in case one is missed
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
-//   /ops        also runs the simulation (the "sim host") and writes one batched update per second
+//   the sim host runs on the server (api/host.js); /ops?host=browser is the fallback
 import { useSyncExternalStore } from 'react'
 import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
-import { distill, type Move } from '../engine/distill'
-import { fromTaps, toTaps, type TapCounts, type Trend } from '../engine/crowd'
+import { toTaps } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
-import { withAllEntities } from '../lib/entityStates'
-import type { LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
+import { createHost } from '../host/hostLoop'
+import { fromSnapshot } from '../host/snapshot'
+import type { LiveState, OfferReply, OpsApproveReply, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
-import { supabasePartner } from './partnerSupabase'
 import type { Backend } from './types'
 
+const POLL_MS = 4000
 const TICK_MS = 1000 // at most one batched entity update per second keeps Realtime well under its message limit
 const HOST_STALE_MS = 5000
 
@@ -33,44 +33,13 @@ const onOpsRoute = () => typeof location !== 'undefined' && location.pathname.st
 
 // ---------------------------------------------------------------- reading
 
-type Ms = number | null
-const shift = (ms: Ms | undefined): Ms => (ms === null || ms === undefined ? null : ms + serverOffset)
+/** Database times are ISO strings in tap and offer replies. */
 export const fromIso = (iso: string): number => Date.parse(iso) + serverOffset
 
-const shiftQuest = (q: Quest): Quest => ({
-  ...q,
-  expires_at: shift(q.expires_at) as number,
-  created_at: shift(q.created_at) as number,
-  closed_at: shift(q.closed_at),
-})
-const shiftOffer = (o: QuestOffer): QuestOffer => ({
-  ...o,
-  shown_at: shift(o.shown_at) as number,
-  accepted_at: shift(o.accepted_at),
-  completed_at: shift(o.completed_at),
-  deadline_at: shift(o.deadline_at),
-  expires_at: shift(o.expires_at) as number,
-})
-
-/* The snapshot is JSON from the database; its shape is defined in 0002_functions.sql. */
-function fromSnapshot(s: any): LiveState {
-  serverOffset = Date.now() - s.server_now
-  return {
-    sim: s.sim,
-    host: s.host ? { tab_id: s.host.tab_id, heartbeat: Date.now() - s.host.age_ms } : null,
-    ...withAllEntities(s.entities),
-    quests: s.quests.map(shiftQuest),
-    offers: s.offers.map(shiftOffer),
-    bands: Object.fromEntries(
-      Object.entries(s.bands).map(([id, b]: [string, any]) => [id, { ...b, last_interrupt_at: shift(b.last_interrupt_at) }]),
-    ),
-    alerts: (s.alerts ?? []).map((a: any) => ({ ...a, ts: shift(a.ts) })),
-    audience: (s.audience ?? []).map((a: any) => ({ ...a, ts: shift(a.ts) })),
-    history: s.history ?? [],
-    impact: s.impact ?? { people_moved: 0, queue_min_saved: 0 },
-    emergency: s.emergency,
-    tap_log: [],
-  }
+function readSnapshot(data: any): LiveState {
+  const { state: next, offset } = fromSnapshot(data)
+  serverOffset = offset
+  return next
 }
 
 let inflight: Promise<void> | null = null
@@ -89,7 +58,7 @@ function refresh(): Promise<void> {
         ? await getSupabase().rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
         : await getSupabase().rpc('public_snapshot', { p_band_id: band })
       if (!error && data) {
-        const next = fromSnapshot(data)
+        const next = readSnapshot(data)
         // Ops-only parts are missing from the public snapshot: keep the last ones.
         if (!ops) Object.assign(next, { host: state.host, alerts: state.alerts, history: state.history, impact: state.impact })
         state = next
@@ -119,18 +88,17 @@ function start() {
   const live = onOpsRoute() || location.pathname.startsWith('/led')
   setInterval(() => {
     if (live || !document.hidden) void refresh()
-  }, live ? 2000 : 4000)
+  }, POLL_MS)
   if (live) {
     let timer: ReturnType<typeof setTimeout> | undefined
+    // throttled, not debounced: a stream of messages cannot put the read off forever
     const soon = () => {
-      clearTimeout(timer)
-      timer = setTimeout(() => void refresh(), 200)
+      timer ??= setTimeout(() => {
+        timer = undefined
+        void refresh()
+      }, 200)
     }
-    const channel = getSupabase().channel('questline-live')
-    for (const table of ['entity_state', 'quests']) {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
-    }
-    channel.subscribe()
+    getSupabase().channel('questline-live').on('broadcast', { event: 'changed' }, soon).subscribe()
   }
 }
 
@@ -166,58 +134,16 @@ function convertOfferReply(r: any): OfferReply {
 
 // ---------------------------------------------------------------- sim host
 
-let isHost = false
-const trend: Trend = {}
+let browserHost: ReturnType<typeof createHost> | null = null
 let ticking = false
 
-// /ops: the simulation host. It works the crowd out from the taps and decides quests.
+// /ops as the simulation host. The work itself is in ../host/hostLoop.ts.
 async function hostTick(tab_id: string) {
   if (ticking) return
   ticking = true
   try {
-    if (!loaded) await refresh()
-    if (!loaded) return
-    if (!isHost) {
-      isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: false })
-      if (!isHost) return // another tab is the live host: stay read-only
-    }
-
-    const payload: Record<string, unknown> = {}
-    const taps = state.sim.running ? await rpc<TapCounts>('sim_counts', { p_passcode: passcode() }) : {}
-    // no taps yet (the simulation was never started): leave the numbers as they are
-    if (Object.keys(taps).length) {
-      const draft: LiveState = structuredClone(state)
-      fromTaps(draft, taps, trend)
-      const point = distill(draft, await rpc<Move[]>('sim_moves', { p_passcode: passcode() }))
-      const { proposals, alerts, close } = decide(draft, Date.now())
-      // closed first, so the server accepts a replacement quest
-      for (const c of close) await rpc('ops_close_quest', { p_passcode: passcode(), p_quest_id: c.quest_id, p_reason: c.reason })
-
-      Object.assign(payload, {
-        impact: draft.impact,
-        history: point,
-        entities: Object.values(draft.entities).map((z) => ({
-          entity_id: z.entity_id,
-          occupancy: z.occupancy,
-          queue_len: z.queue_len,
-          wait_min: z.wait_min,
-          forecast_wait_10: z.forecast_wait_10,
-          flag: z.flag,
-          confidence: z.confidence,
-        })),
-        proposals,
-        alerts: alerts.map((text) => ({ level: 'warn', text })),
-      })
-    }
-    const res = await rpc<{ ok: boolean }>('sim_write_state', {
-      p_passcode: passcode(),
-      p_tab_id: tab_id,
-      p_payload: payload,
-    })
-    if (!res.ok) isHost = false
-    // Partner offers. Not awaited, so the game keeps ticking if migration 0005 is not applied yet.
-    else void supabasePartner.tick(tab_id).catch(() => {})
-    await refresh()
+    browserHost ??= createHost({ rpc, passcode, tabId: tab_id, decide })
+    if ((await browserHost.tick()) === 'hosting') await refresh()
   } catch {
     // network blip: try again on the next tick
   } finally {
@@ -277,7 +203,8 @@ async function feedTick(tab_id: string, realSeconds: number) {
 }
 
 async function takeOverHost(tab_id: string) {
-  isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: true })
+  browserHost = createHost({ rpc, passcode, tabId: tab_id, decide })
+  await browserHost.claim(true)
   await refresh()
 }
 
@@ -286,6 +213,8 @@ async function takeOverHost(tab_id: string) {
 export const supabaseBackend: Backend = {
   mode: 'supabase',
   needsPasscode: true,
+  // fallback without the server host: open /ops?host=browser
+  hostsInBrowser: typeof location !== 'undefined' && new URLSearchParams(location.search).get('host') === 'browser',
   async verifyPasscode(p) {
     const ok = await rpc<boolean>('ops_verify', { p_passcode: p })
     if (ok) savePasscode(p)

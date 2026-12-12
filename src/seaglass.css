@@ -1,4 +1,4 @@
-/* Seaglass for the web screens, after app/src/design: frosted glass over the map, one status language.
+/* Seaglass for the web screens, after app/src/design: frosted glass, one status language.
    .sea-light (/tap) and .sea-dark (/ops) re-point the Tailwind colours, so the pages keep their classes. */
 .sea-light, .sea-dark {
   --font-display: "Space Grotesk", system-ui, sans-serif;
@@ -25,29 +25,14 @@
   box-shadow: var(--shadow);
 }
 
-/* the venue map and what the game draws on it */
-/* no position here: each page places the map itself */
-.venue { overflow: hidden; background: var(--land); }
-.venue .map2d { position: absolute; inset: 0; }
-.venue .pins { display: none; }
-.venue-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.venue-routes path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.venue-routes .river { stroke: var(--accent); stroke-width: 6px; }
-.venue-routes .flow { stroke: #fff; stroke-width: 2.5px; stroke-dasharray: 3 12; animation: river 0.9s linear infinite; }
-@keyframes river { to { stroke-dashoffset: -15; } }
-
-.mark { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  border: 0; background: none; padding: 0; color: var(--ink); translate: -50% -9px; }
-button.mark { cursor: pointer; padding: 0 8px 8px; translate: -50% -9px; }
-.mark i { width: 18px; height: 18px; border-radius: 50%; background: var(--st); border: 2.5px solid #fff; box-shadow: var(--shadow); }
-.mark.busy i { background: linear-gradient(var(--st) 50%, #fff 50%); }
-.mark.packed i { border-radius: 4px; }
-.mark.minor i { width: 11px; height: 11px; border-width: 1.5px; }
-.mark.goal i { outline: 3px solid var(--accent); outline-offset: 3px; }
-.mark span { font: 700 11px/1.15 var(--font-display); text-align: center; white-space: nowrap;
-  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo); }
-.mark small { display: block; font-weight: 500; color: var(--ink-soft); }
-.mark.free { --st: var(--st-free); } .mark.busy { --st: var(--st-busy); } .mark.packed { --st: var(--st-packed); }
-.fan { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--accent); pointer-events: none; }
-.fan.own { width: 11px; height: 11px; margin: -5.5px; border: 2px solid #fff; }
-@media (prefers-reduced-motion: reduce) { .venue-routes .flow { animation: none; } }
+/* the site map: the colours of map/web's NIBIRU theme, day on /tap and night on /ops */
+.sea-light {
+  --map-land: #f1efe8; --map-green: #b4e39a; --map-sand: #f5e6bd; --map-terrace: #f1e5cc; --map-path: #faf4e6;
+  --map-square: #f6ecd6; --map-concrete: #ece7dd; --map-rail: #d3cec4; --map-roof: #ffffff; --map-edge: #c9bfd2;
+}
+.sea-dark {
+  --map-land: #121419; --map-green: #18211b; --map-sand: #423e35; --map-terrace: #393b46; --map-path: #3b3e4a;
+  --map-square: #424553; --map-concrete: #33363f; --map-rail: #2e3038; --map-roof: #5b5e6b; --map-edge: #8a8ea0;
+}
+/* Free, Busy, Packed */
+.sitemap.sea-light, .sea-dark .sitemap { --color-ok: var(--st-free); --color-warn: var(--st-busy); --color-bad: var(--st-packed); }

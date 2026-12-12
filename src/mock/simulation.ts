@@ -5,7 +5,7 @@ import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engi
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
 import { distill } from '../engine/distill'
-import { fromTaps, toTaps, type Trend } from '../engine/crowd'
+import { FAN_PEOPLE, FAN_WINDOW_MIN, fromTaps, toTaps, type FanCounts, type Trend } from '../engine/crowd'
 import { type LiveState, type Quest } from '../lib/types'
 import { entityName } from '../lib/entities'
 import { mockPartner } from './partner'
@@ -18,11 +18,21 @@ export const HOST_STALE_MS = 5000
 const carry: CarryRef = { v: 0 }
 const trend: Trend = {}
 
+// each band counts once, at its latest tap inside the window (fan_counts in the database)
+function fanCounts(d: LiveState, now: number): FanCounts {
+  const windowMs = (FAN_WINDOW_MIN / (SIM_MIN_PER_SEC * d.sim.speed)) * 1000
+  const counts: Record<string, number> = {}
+  for (const b of Object.values(d.bands)) {
+    if (b.last_tap && now - b.last_tap.at < windowMs) counts[b.last_tap.entity_id] = (counts[b.last_tap.entity_id] ?? 0) + 1
+  }
+  return { source: 'sim', people_per_fan: FAN_PEOPLE, counts }
+}
+
 // /ops: crowd numbers from the latest taps, then the quest lifecycle and new quests
 function step(d: LiveState) {
   const now = Date.now()
   if (d.feed && Object.keys(d.feed.taps).length) {
-    fromTaps(d, d.feed.taps, trend)
+    fromTaps(d, d.feed.taps, trend, fanCounts(d, now))
     distill(
       d,
       d.offers.filter((o) => o.state === 'completed').flatMap((o) => {

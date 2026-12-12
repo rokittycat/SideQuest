@@ -2,16 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
-import VenueMap from '../components/VenueMap'
+import SiteMap from '../components/SiteMap'
 import { questAccept, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
+import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
 import { partner, usePolled } from '../lib/partnerApi'
 import { REWARD_LABEL } from '../lib/partnerLabels'
 import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { ENTITIES, entityLevel, entityName } from '../lib/entities'
-import { STATUS, metricOf } from '../lib/venue'
+import { entityId, entityName } from '../lib/entities'
 
 const JOINED_KEY = 'questline:joined'
 
@@ -19,6 +19,15 @@ type Toast = { id: number; tone: 'ok' | 'pending' | 'reward' | 'info'; text: str
 
 // Side padding that also clears the notch and rounded corners.
 const SAFE_X = 'pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]'
+
+// Label sides that do not collide once the map is turned (the data's sides are for north-up).
+const TAP_LABELS = {
+  [entityId('ursus-remix')]: 'right',
+  [entityId('ursus-beer-station')]: 'right',
+  [entityId('aryo-gaming')]: 'left',
+  [entityId('beer-garden')]: 'above',
+  [entityId('energy-games-roller-rink')]: 'below',
+} as const
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -147,9 +156,6 @@ function TapGame() {
     return popup
   }, 4000)
 
-  const [selected, setSelected] = useState<string | null>(null)
-  const place = selected ? ENTITIES.find((z) => z.id === selected) : undefined
-
   const onEntityTap = async (entity_id: string) => {
     if (card) return
     // Spec 5.1: audience map taps are always type "totem"
@@ -209,27 +215,12 @@ function TapGame() {
   }
 
   return (
-    // The map is the canvas; everything else floats on it as glass.
-    <main className="sea-light mx-auto flex h-dvh max-w-md flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      {state.emergency && (
-        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
-          ⚠ {state.emergency}
-        </div>
-      )}
-
-      <section className="relative min-h-0 flex-1">
-        <VenueMap
-          state={state}
-          showAudience
-          ownBand={band_id}
-          highlightEntities={acceptedQuest ? [acceptedQuest.to_entity] : []}
-          onEntitySelect={setSelected}
-          className="absolute inset-0"
-        />
-      <header className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 rounded-full bg-panel px-4 py-1">
+    // One screen, no scrolling: the map takes whatever height the other rows leave.
+    <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
         <Link to="/profile" className="flex min-h-11 flex-col justify-center">
           <span className="font-display text-lg leading-none">QUESTLINE</span>
-          <span className="whitespace-nowrap font-mono text-[11px] text-white/60">
+          <span className="font-mono text-xs text-white/60">
             band {band_id.slice(0, 8)} · <span className="text-sea underline">profile</span>
           </span>
         </Link>
@@ -244,39 +235,88 @@ function TapGame() {
           />
         </label>
         <div className="text-right">
-          <HypeStars level={band?.hype_level ?? 0} className="text-xs" />
+          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
         </div>
       </header>
-        <p className="pointer-events-none absolute inset-x-0 top-20 text-center text-sm font-semibold text-white/80">
-          {online ? 'Pick a place to tap your wristband there.' : <span className="text-warn">Offline: taps saved on this phone.</span>}
-        </p>
 
-        {place && !card && (
-          <div className="absolute inset-x-0 bottom-0 z-10 rounded-t-3xl border border-edge bg-panel p-5">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-bold">{place.name}</h2>
-                <p className="text-sm text-white/70">
-                  {STATUS[entityLevel(state.entities[place.id])][1]} · {metricOf(place, state)}
-                </p>
-              </div>
-              <button onClick={() => setSelected(null)} aria-label="Close" className="min-h-11 min-w-11 text-xl text-white/60">
-                ×
-              </button>
-            </div>
-            <button
-              onClick={() => {
-                setSelected(null)
-                void onEntityTap(place.id)
-              }}
-              className="min-h-12 w-full rounded-2xl bg-hot font-bold text-night active:scale-95"
-            >
-              Tap wristband here
-            </button>
+      <section className="relative min-h-[26rem] flex-1">
+        <SiteMap
+          state={state}
+          showAudience
+          ownBand={band_id}
+          highlightEntities={acceptedQuest ? [acceptedQuest.to_entity] : []}
+          onEntityTap={onEntityTap}
+          rotate={TAP_ROTATION}
+          labels={TAP_LABELS}
+          className="sea-light absolute inset-0 h-full w-full"
+        />
+        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-[#1c1824] ${SAFE_X}`}>
+          {online ? (
+            <>
+              Tap an entity like you'd
+              <br />
+              tap your wristband.
+            </>
+          ) : (
+            <span className="text-[#b45309]">
+              Offline: taps saved
+              <br />
+              on this phone.
+            </span>
+          )}
+        </p>
+        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-[#6c6677]">
+          <span className="text-lg leading-none" style={{ transform: `rotate(${TAP_ROTATION}deg)` }}>
+            ↑
+          </span>
+          N
+        </div>
+
+        {state.emergency && (
+          <div role="alert" className="absolute inset-x-3 top-2 z-10 rounded-2xl bg-bad px-4 py-3 text-lg font-bold text-night shadow-lg">
+            ⚠ {state.emergency}
           </div>
         )}
 
         <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col gap-2 ${SAFE_X}`}>
+        {acceptedQuest && accepted && (
+          <div className="rounded-2xl bg-panel px-4 py-3 text-sm shadow-lg ring-1 ring-hot">
+            <p className="flex justify-between gap-3 font-bold">
+              Head to {entityName(acceptedQuest.to_entity)} and tap there
+              <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
+            </p>
+            <p className="text-white/70">
+              {acceptedQuest.partner
+                ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
+                : 'Tap there to complete it.'}
+            </p>
+          </div>
+        )}
+
+        {(outbox.items.length > 0 || !online) && (
+          <section className="max-h-28 overflow-hidden rounded-2xl bg-panel px-4 py-2 text-sm shadow-lg ring-1 ring-edge">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold">Outbox</p>
+              <p className="text-white/70">
+                {outbox.items.length} pending · {outbox.synced} synced
+              </p>
+            </div>
+            <ul className="mt-1 space-y-1">
+              {outbox.items.map((item) => (
+                <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
+                  <span>{entityName(item.event.entity_id)}</span>
+                  <span>
+                    {!online
+                      ? 'waiting for signal'
+                      : item.next_at > now
+                        ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
+                        : 'sending…'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
           {toasts.map((t) => (
             <div
               key={t.id}
@@ -295,46 +335,6 @@ function TapGame() {
           ))}
         </div>
       </section>
-
-      {/* Lasting panels sit under the map, not over it, so they never hide an entity you need to tap. */}
-      {acceptedQuest && accepted && (
-        <div className={`border-t border-hot bg-hot/15 py-3 text-sm ${SAFE_X}`}>
-          <p className="flex justify-between gap-3 font-bold">
-            Head to {entityName(acceptedQuest.to_entity)} and tap there
-            <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
-          </p>
-          <p className="text-white/70">
-            {acceptedQuest.partner
-              ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
-              : 'Tap there to complete it.'}
-          </p>
-        </div>
-      )}
-
-      {(outbox.items.length > 0 || !online) && (
-        <section className={`max-h-28 shrink-0 overflow-y-auto border-t border-edge bg-panel py-2 text-sm ${SAFE_X}`}>
-          <div className="flex items-center justify-between">
-            <p className="font-semibold">Outbox</p>
-            <p className="text-white/70">
-              {outbox.items.length} pending · {outbox.synced} synced
-            </p>
-          </div>
-          <ul className="mt-1 space-y-1">
-            {outbox.items.map((item) => (
-              <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
-                <span>{entityName(item.event.entity_id)}</span>
-                <span>
-                  {!online
-                    ? 'waiting for signal'
-                    : item.next_at > now
-                      ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
-                      : 'sending…'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {card && !state.emergency && (
         <div className="fixed inset-0 z-20 flex items-end overflow-y-auto bg-night/80 p-4 backdrop-blur-sm sm:items-center">

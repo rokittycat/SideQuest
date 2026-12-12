@@ -10,18 +10,24 @@ import type { LiveState } from '../lib/types'
 import { SIM_MIN_PER_SEC } from './engine'
 
 export const ACCEPT_RATE = 0.5
-/** The only seed campaigns a run promotes. */
-const RUN_CAMPAIGNS = ['KAF sample', 'Enterprise challenge', 'Burgr Factory merch']
+/** The only seed campaigns a run promotes, each in its category's turn (engine.ts). */
+export const RUN_CAMPAIGNS = [
+  { name: 'KAF sample', from: 0 },
+  { name: 'Enterprise challenge', from: 10 },
+  { name: 'Burgr Factory merch', from: 20 },
+]
+/** Which of them is on, t minutes into the night. */
+export const turnOf = (t: number) => RUN_CAMPAIGNS.reduce((n, c, i) => (t >= c.from ? i : n), 0)
 
 const FANS = mocks.fans.filter((f) => f.partner_offers && f.age_band === '18+')
 const used = new Set<string>() // a fan is offered one thing per run
 const walking = new Set<ReturnType<typeof setTimeout>>()
 
-/** Switches the run's campaigns on and every other demo campaign off. */
-export async function onlyRunCampaigns() {
+/** Switches this turn's campaign on and every other demo campaign off. */
+export async function onlyRunCampaigns(turn = 0) {
   for (const c of await partner.opsCampaigns()) {
     if (!c.demo || (c.status !== 'live' && c.status !== 'paused')) continue
-    const wanted = RUN_CAMPAIGNS.includes(`${c.partner_name} ${c.type}`)
+    const wanted = RUN_CAMPAIGNS[turn].name === `${c.partner_name} ${c.type}`
     if (wanted !== (c.status === 'live')) await partner.setEnabled(c.stand_id, c.campaign_id, wanted)
   }
 }

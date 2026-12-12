@@ -26,7 +26,7 @@ Out of scope: the simulation and engine internals (separate brief), screen layou
 | `/tap`, `/ops`, `/led` | Vercel (React + Vite + Tailwind, in this repo) | The three screens |
 | `tap()` and the other calls in section 5 | Supabase (Postgres functions, called over RPC) | All rules and state changes |
 | Simulation and engine | `/ops` tab on the presenter laptop ("sim host") | Generates simulated taps, writes entity state, proposes quests |
-| Live updates | Supabase Realtime | `/ops` and `/led` subscribe; audience phones do not |
+| Live updates | Supabase Realtime Broadcast | `/ops` and `/led` subscribe; audience phones do not |
 
 Audience phones do not open Realtime: the quest arrives as the reply to the tap. Reason: Supabase Realtime allows 200 concurrent connections and 100 messages per second on Free, 500 and 500 on Pro ([Supabase](https://supabase.com/docs/guides/realtime/limits)).
 
@@ -130,7 +130,7 @@ All calls are Supabase RPC: `POST /rest/v1/rpc/<name>` with a JSON body, using t
 | `ops_approve` | `/ops` | Approve a proposed quest. **(built)** Returns `approved`, or `refused` with a reason (`not_proposed`, `expired`, `density`) |
 | `ops_close_quest` | `/ops` | Kill switch for one quest. **(built)** Also used to reject a proposal |
 | `sim_write_state` | sim host | Write `entity_state` rows and propose quests. **(built)** One batched call per second |
-| Read `entity_state`, `quests` | `/ops`, `/led` | Via table reads and Realtime |
+| Read `entity_state`, `quests` | `/ops`, `/led` | Via snapshot reads and a Broadcast ping |
 | `public_snapshot` | all screens | **(built, extra)** One read for what the spec leaves open: sim clock, the emergency message, and the caller's own band, offers and rewards. Never other bands |
 | `ops_snapshot`, `ops_verify`, `ops_claim_host`, `ops_set_emergency`, `ops_set_speed`, `ops_set_running`, `ops_reset` | `/ops` | **(built, extra)** Passcode-protected: alert feed and impact history, passcode check, the sim-host lock, the emergency broadcast, speed and pause, and the reset between rehearsals |
 

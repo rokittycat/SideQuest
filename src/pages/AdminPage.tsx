@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import RunScript from '../components/RunScript'
 import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
 import { RUN_MIN } from '../engine/engine'
-import { fanTaps, onlyRunCampaigns, resetFans } from '../engine/fans'
+import { fanTaps, onlyRunCampaigns, resetFans, turnOf } from '../engine/fans'
 import { SCENARIO, formatClock } from '../lib/entities'
 import { getPasscode, tryStoredPasscode } from '../lib/passcode'
 import { PasscodeGate } from './OpsPage'
@@ -45,6 +46,12 @@ function Simulation() {
     if (done && running) void setRunning(false)
   }, [done, running])
 
+  // switch over to the next category's campaign
+  const turn = turnOf(clock - SCENARIO.start_clock)
+  useEffect(() => {
+    if (running) void onlyRunCampaigns(turn)
+  }, [turn, running])
+
   // the simulation only ever runs after a press on START: opening this page stops it
   useEffect(() => {
     void setRunning(false)
@@ -58,13 +65,13 @@ function Simulation() {
   }, [tabId])
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-4 p-6 text-center">
       <p className="font-display text-2xl">QUESTLINE · Admin</p>
       <p className="font-mono text-5xl font-bold tabular-nums">{formatClock(clock)}</p>
       <Timelapse clock={clock} speed={speed} />
       <button
         onClick={async () => {
-          if (!running) await onlyRunCampaigns()
+          if (!running) await onlyRunCampaigns(turn)
           await setRunning(!running)
         }}
         disabled={done}
@@ -100,6 +107,7 @@ function Simulation() {
           Reset
         </button>
       </div>
+      <RunScript clock={clock} speed={speed} />
       <Link to="/ops" className="text-sm text-sea underline">
         Open the control room
       </Link>
