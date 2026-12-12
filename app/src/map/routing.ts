@@ -5,6 +5,7 @@ import { astar, pathLength } from '@map/core/astar.js'
 import type { Field } from '@map/core/heat.js'
 import { walkGridOf } from './grid'
 import { blockedBy, footprintsAt, footprintsOf, insidePoly, type Footprints } from './footprints'
+import { surfaceOf, type SurfaceLayer } from './surface'
 
 type XY = [number, number]
 export const WALK_M_PER_MIN = 60 // 1.0 m/s, same as algorithms/data/entity-walk.json
@@ -16,20 +17,32 @@ export interface Router { grid: WalkGrid; routeTo(from: XY, to: XY, field?: Fiel
 
 const CLEAR_M = 1.5 // a cell centre closer than this to a stand or stage: a 2.8 m grid step from it could clip the stand
 const NEAR_COST = 20 // walk there only when there is no other way (narrow alleys, the stand you are going to)
+const CROWD_MAX_DETOUR = 1.2 // a route around crowds may be at most 20% longer than the plain one
 
 /**
- * `footprints` defaults to the edition's own when the grid is too; pass a grid alone (tests) for open ground.
+ * `footprints` and `surface` default to the edition's own when the grid is too; pass a grid alone (tests) for
+ * open, paved ground. Surface (surface.ts) makes grass and sand cost more, so routes keep to the walkways.
  * Workaround, app side: the map's walk grid marks a cell walkable when its centre is, and some closed stands
  * are painted walkable by a later open area or gate (reported to the map owners), so routes here also
  * respect the exact footprints (footprints.ts).
  */
-export function createRouter(ed: Edition, grid?: WalkGrid, footprints?: Footprints): Router {
+export function createRouter(ed: Edition, grid?: WalkGrid, footprints?: Footprints, surface?: SurfaceLayer): Router {
   const g = grid ?? walkGridOf(ed)
   const fp = footprints ?? (grid ? { polys: [], walls: [], gates: [] } : footprintsOf(ed))
+  const ground = surface ?? (grid ? null : surfaceOf(ed, g))
   const { owner, near } = footprintCells(g, fp)
   return {
     grid: g,
     routeTo(from, to, field) {
+      const plain = plan(from, to, null)
+      if (!field || !plain) return plain
+      // Light crowd avoidance: take the way round a busy area only when it is not much longer.
+      const around = plan(from, to, field)
+      return around && around.metres <= plain.metres * CROWD_MAX_DETOUR ? around : plain
+    },
+  }
+
+  function plan(from: XY, to: XY, field: Field | null): Route | null {
       if (idx(g, from[0], from[1]) < 0 || idx(g, to[0], to[1]) < 0) return null
       // The stand or stage you start or end in may be walked through; every other one is solid.
       const inside = new Set([...footprintsAt(fp, from), ...footprintsAt(fp, to)])
@@ -46,7 +59,7 @@ export function createRouter(ed: Edition, grid?: WalkGrid, footprints?: Footprin
       }
       const cost = (i: number) => {
         if (owner[i] && !ownIdx.has(owner[i])) return Infinity
-        return (crowd ? crowd(i) : 1) * (near[i] && !ownIdx.has(near[i]) ? NEAR_COST : 1)
+        return (crowd ? crowd(i) : 1) * (ground ? ground.cost[i] : 1) * (near[i] && !ownIdx.has(near[i]) ? NEAR_COST : 1)
       }
       const path = astar(g, from, to, cost)
       if (!path || path.length === 0) return null
@@ -60,7 +73,6 @@ export function createRouter(ed: Edition, grid?: WalkGrid, footprints?: Footprin
       const pulled = pullString(g, path, cost, (a, b) => !blockedBy(fp, a, b, inside))
       const metres = pathLength(pulled)
       return { path: pulled, metres, minutes: metres / WALK_M_PER_MIN }
-    },
   }
 }
 

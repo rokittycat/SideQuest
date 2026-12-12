@@ -81,7 +81,7 @@ describe('<Onboarding>', () => {
     expect(p?.switches.partner_offers).toBe(true)
     expect(eligible(p ?? undefined, anyActivation)).toBe(true)
     expect(outcome()).toBe('linked')
-  })
+  }, 15_000) // real link and done-step pauses; a loaded full run can pass 5 s
 
   it('skips with Not now and does not open again on the next visit', async () => {
     const first = render(<Onboarding band={BAND} backend={mockPartner} />)
@@ -116,5 +116,5 @@ describe('<Onboarding>', () => {
     await screen.findByText(/No mission right now/, {}, { timeout: 3000 })
     expect(screen.getByRole('button', { name: 'Explore the map' })).toBeTruthy()
     expect(outcome()).toBe('linked')
-  })
+  }, 15_000)
 })

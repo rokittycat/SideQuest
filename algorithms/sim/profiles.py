@@ -13,7 +13,7 @@ ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-w
 NIBIRU_BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar entities
 # Beach, Please! poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena, by walk
 # time (walkgraph.py bp_bars). Order = walkgraph's roles["bar"].
-BP_BARS = ["bp-bar-669x725", "bp-bar-678x700", "bp-bar-896x683", "bp-bar-859x940", "bp-bar-985x995", "bp-bar-889x881"]
+BP_BARS = ["bp-bar-669x725", "bp-bar-678x700", "bp-bar-896x683", "bp-bar-889x820", "bp-bar-859x940", "bp-bar-889x881"]
 
 NIBIRU = {
     "name": "nibiru",
@@ -48,8 +48,8 @@ BEACH_PLEASE = {
     },
     "drink_share": 0.15,          # [EST; no report has it]
     # share of Main Stage drinkers who pick one of the 6 modelled bars rather than the other 13 poster
-    # bars: logit on walk minutes over all 19 (beta 0.3 -> 0.54; truth range beta 0.2-0.4 -> 0.46-0.61)
-    "modelled_bar_share": 0.54,
+    # bars: logit on walk minutes over all 19 (beta 0.3 -> 0.56; truth range beta 0.2-0.4 -> 0.48-0.63)
+    "modelled_bar_share": 0.56,
     "pos_per_bar": 14,            # big festival bar entity [EST] -> ~20/min
     "bar_capacity": {b: 600 for b in BP_BARS},  # entity around a big bar; density guard uses it [EST]
     "activation_capacity": {"aryo-gaming": 1_500, "hype-play": 2_500, "energy-games-roller-rink": 800, "ferris-wheel": 400},

@@ -51,12 +51,15 @@ export function demoHeat(ed, field, t = 0) {
 }
 
 // Density ramp (people per m²). Clear ground stays clear, a light wash where people gather, amber when
-// busy (>= 1, the app's "Busy"), deep red only where packed (>= 2, "Packed"). Alpha tops out near 0.55
-// so the map always reads through. One ramp for 2D and 3D and the legends: [density, [r, g, b, alpha 0-255]].
-export const RAMP = [[0.15, [253, 230, 138, 0]], [0.5, [253, 224, 120, 56]], [1.0, [245, 158, 11, 92]], [2.0, [220, 38, 38, 122]], [3.0, [153, 27, 27, 140]]]
-// On dark ground the same hues need more light to read at the same opacity (a translucent deep red
-// over navy turns to mud): brighter amber and red, same stops and alphas.
-export const RAMP_DARK = [[0.15, [253, 230, 138, 0]], [0.5, [253, 230, 138, 52]], [1.0, [251, 176, 36, 92]], [2.0, [248, 72, 60, 124]], [3.0, [230, 40, 50, 140]]]
+// busy (>= 1, the app's "Busy"), red where packed (>= 2, "Packed"), deepening up to 4 so a packed core
+// keeps a gradient instead of a flat plateau. The wash and amber stay at or under 0.36 opacity so the
+// map reads through. The packed reds are pure (almost no green or blue) and rise to 0.82: a translucent
+// red over a pale lavender or sand floor otherwise mixes to a dull mauve. One ramp for 2D, 3D and the
+// legends: [density, [r, g, b, alpha 0-255]].
+export const RAMP = [[0.15, [253, 230, 138, 0]], [0.5, [253, 224, 120, 56]], [1.0, [245, 158, 11, 92]], [2.0, [222, 32, 28, 150]], [3.0, [200, 14, 16, 188]], [4.0, [168, 8, 14, 210]]]
+// On dark ground the same hues need more light to read (a translucent deep red over navy turns to
+// mud): brighter amber and red, same stops.
+export const RAMP_DARK = [[0.15, [253, 230, 138, 0]], [0.5, [253, 230, 138, 52]], [1.0, [251, 176, 36, 92]], [2.0, [248, 72, 60, 124]], [3.0, [236, 44, 48, 144]], [4.0, [214, 28, 40, 160]]]
 // The legend's three steps, matching the app's Free / Busy / Packed words.
 export const HEAT_STEPS = [['Free', '#fde68a'], ['Busy', '#f59e0b'], ['Packed', '#dc2626']]
 

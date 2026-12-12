@@ -1,13 +1,13 @@
 # algorithms/
 
-Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit a8858bb): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
+Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit 8d78c4c): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
 
 ## TL;DR
 
 1. **Result (simulated, held-out seeds, `11-simulation-results.md`).**
-   - Tuned V2 cuts Beach, Please! bar queue time by **9.1%** on a nominal night, against the current rule's 8.3%.
-   - It pays **30% less** in rewards (1,701 vs 2,431 lei) and makes **~5× fewer flag flips**; it has **zero density breaches** on every held-out night.
-   - Caveats. The edge over the current rule is modest on the real map, since two bars sit 0.1–0.3 min from the Main Stage crowd. The current rule wins when sensors are noisy (by flipping flags constantly). And the exit bottleneck is one gate (67% through Faleza) unless the unverified camping connector or Lidl gap is real (doc 03).
+   - Tuned V2 cuts Beach, Please! bar queue time by **12.0%** on a nominal night, against the current rule's 8.0%, with **~5× fewer flag flips** (6 vs 28) and **zero density breaches** on every held-out night. The current rule breaches on noisy sensors.
+   - It does not always pay less: nominal reward cost is 2,975 vs 2,501 lei.
+   - Caveats. The gap moves with the map (9.1% vs 8.3% on the previous map version), so don't read one number as a measurement. The current rule wins queue time on noisy sensors. And the exit bottleneck is one gate (67% through Faleza) unless the unverified camping connector or Lidl gap is real (doc 03).
 2. **Peak wait does not drop.** It stays ~15 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
 3. **Physics first, ML later.** There's no historical tap data, so V2 uses a schedule-driven fluid queue with walk times from the real map, corrected online from taps (`pos` = service rate, queue-entrance reader = join rate).
 4. **Quest size is computed, not fixed.** Equalisation sizing plus an in-flight ledger. Two quest kinds:
@@ -60,7 +60,7 @@ npx tsx algorithms/engine/fields.test.ts                   # app fields == Pytho
 
 | Piece | State |
 |---|---|
-| Walking graph on the rebuilt map | Done (a8858bb); gridCheck matched; 6 correctness checks pass |
+| Walking graph on the rebuilt map | Done (8d78c4c); gridCheck matched; 6 correctness checks pass |
 | Simulator + tuning + held-out eval | Done; tuned V2 +0.052, zero breaches; current rule and untuned V2 disqualified (breach) |
 | TS planner + adapter | Done; parity 0/320 mismatches, plan() p99 4–7 ms (Node 24). **Not yet type-checked with `tsc`, not wired into `src/`** (left to the app owner; one call site, see `engine/README.md`) |
 | Reward bandit, causal holdout | Designed (06, 07); needs live data |

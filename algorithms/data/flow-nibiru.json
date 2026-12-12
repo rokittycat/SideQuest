@@ -53,14 +53,14 @@
    "from": "nibiru-arena",
    "to": "town (Faleza gate)",
    "people": 5400,
-   "metres": 372,
+   "metres": 394,
    "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "town (Faleza gate)",
    "people": 2025,
-   "metres": 299,
+   "metres": 311,
    "enters_enclosure": false
   },
   {
@@ -74,14 +74,14 @@
    "from": "nibiru-arena",
    "to": "camping",
    "people": 1200,
-   "metres": 1365,
+   "metres": 1387,
    "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "camping",
    "people": 450,
-   "metres": 1292,
+   "metres": 1304,
    "enters_enclosure": false
   },
   {
@@ -95,14 +95,14 @@
    "from": "nibiru-arena",
    "to": "train station",
    "people": 1800,
-   "metres": 1433,
+   "metres": 1442,
    "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "train station",
    "people": 675,
-   "metres": 1360,
+   "metres": 1373,
    "enters_enclosure": false
   },
   {
@@ -116,7 +116,7 @@
    "from": "nibiru-arena",
    "to": "Parking 1",
    "people": 2400,
-   "metres": 2438,
+   "metres": 2442,
    "enters_enclosure": true
   },
   {
@@ -137,7 +137,7 @@
    "from": "nibiru-arena",
    "to": "Parking 2",
    "people": 1200,
-   "metres": 2699,
+   "metres": 2703,
    "enters_enclosure": true
   },
   {
@@ -153,9 +153,17 @@
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
-   "people": 21000,
-   "share": 0.7,
-   "minutes_per_10m_width": 29.2
+   "people": 19200,
+   "share": 0.64,
+   "minutes_per_10m_width": 26.7
+  },
+  {
+   "opening": "open-gate-general-access-parcare",
+   "kind": "gate",
+   "status": "open",
+   "people": 10800,
+   "share": 0.36,
+   "minutes_per_10m_width": 15.0
   },
   {
    "opening": "open-rail-2406320011",
@@ -166,28 +174,20 @@
    "minutes_per_10m_width": 12.5
   },
   {
-   "opening": "open-gate-general-access-parcare",
-   "kind": "gate",
-   "status": "open",
-   "people": 9000,
-   "share": 0.3,
-   "minutes_per_10m_width": 12.5
-  },
-  {
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 8400,
-   "share": 0.28,
-   "minutes_per_10m_width": 11.7
+   "people": 6600,
+   "share": 0.22,
+   "minutes_per_10m_width": 9.2
   },
   {
    "opening": "open-nib-155-5",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 3600,
-   "share": 0.12,
-   "minutes_per_10m_width": 5.0
+   "people": 5400,
+   "share": 0.18,
+   "minutes_per_10m_width": 7.5
   }
  ],
  "unverified_connectors": [
@@ -209,24 +209,24 @@
    "near_m": 16,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 18000,
-   "share": 0.6
+   "people": 16200,
+   "share": 0.54
   },
   {
-   "x": -245,
-   "y": 203,
-   "near": "opening open-gate-general-access-parcare (gate)",
-   "near_m": 32,
+   "x": -269,
+   "y": 153,
+   "near": "Medical tent (nib-cort-medical)",
+   "near_m": 38,
    "width_m": 5.7,
    "width_src": "geometry",
-   "people": 9000,
-   "share": 0.3
+   "people": 10800,
+   "share": 0.36
   },
   {
-   "x": -621,
-   "y": -629,
+   "x": -615,
+   "y": -611,
    "near": "Costinești train station (costinesti-station)",
-   "near_m": 25,
+   "near_m": 10,
    "width_m": 5.7,
    "width_src": "geometry",
    "people": 4500,

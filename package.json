@@ -23,6 +23,7 @@
     "check": "tsc -b && oxlint src scripts && npm test && npm run test:db && vite build"
   },
   "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

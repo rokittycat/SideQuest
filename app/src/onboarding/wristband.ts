@@ -11,17 +11,32 @@ export interface TapRow {
   place_id: string
   at: number
   waiting: boolean // still in the offline outbox
+  note?: string // what the tap did, when the phone's log knows
 }
 
-/** This band's taps, newest first: the ones waiting to sync, then the ones the backend has. */
-export function myTaps(state: Pick<LiveState, 'audience'>, band: string, pending: TapEvent[] = [], max = 12): TapRow[] {
+/** The quest code's tap log (app/src/quests/tapLog.ts), as far as we need it. */
+export interface LoggedTap {
+  place: string
+  at: number
+  result: string
+}
+
+const NOTE: Record<string, string> = { quest: 'Mission offered', quest_complete: 'Mission passed', rejected: "Didn't go through" }
+
+/**
+ * This band's taps, newest first: the ones waiting to sync, then the answered ones. The phone's
+ * tap log keeps them all; without it, the live state has only the last few minutes.
+ */
+export function myTaps(state: Pick<LiveState, 'audience'>, band: string, pending: TapEvent[] = [], log?: LoggedTap[], max = 12): TapRow[] {
   const waiting = pending
     .filter((e) => e.band_id === band)
     .map((e) => ({ key: e.event_id, place_id: placeIdOf(e.entity_id), at: e.ts, waiting: true }))
-  const synced = state.audience
+  const answered: TapRow[] = log
+    ? log.map((t, i) => ({ key: `log-${t.at}-${i}`, place_id: t.place, at: t.at, waiting: false, note: NOTE[t.result] }))
+    : state.audience
     .filter((a) => a.own === true || a.band_id === band) // Live hashes band ids and marks yours with `own`
     .map((a, i) => ({ key: `${a.entity_id}-${a.ts}-${i}`, place_id: placeIdOf(a.entity_id), at: a.ts, waiting: false }))
-  return [...waiting, ...synced].sort((a, b) => b.at - a.at).slice(0, max)
+  return [...waiting, ...answered].sort((a, b) => b.at - a.at).slice(0, max)
 }
 
 export type Item = Exclude<Reward, 'none'>
