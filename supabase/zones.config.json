@@ -19,7 +19,8 @@
       "id": "nibiru-arena",
       "short": "Arena",
       "kind": "stage",
-      "capacity": 1500,
+      "capacity": 30000,
+      "idle_fill": 0.05,
       "label": "below",
       "quest_allowed": false
     },

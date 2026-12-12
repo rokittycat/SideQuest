@@ -25,6 +25,7 @@ export interface Zone {
   service_rate: number | null // people served per minute (bars, gates)
   linked_activation: string
   quest_allowed: boolean
+  idle_fill?: number | null // share of capacity present when nothing is on there
   polygon: string // SVG path of the building footprint
   lat: number
   lng: number

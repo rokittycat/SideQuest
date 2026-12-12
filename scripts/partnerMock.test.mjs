@@ -130,3 +130,31 @@ test('corrupt storage does not crash', async () => {
   store.set('questline:partner:v1', '{')
   assert.deepEqual(await p.partnerCampaigns('partner-1'), [])
 })
+
+test('partners do not see exact simulated counts, ops does', async () => {
+  await live()
+  await p.tick('t')
+  assert.equal('sim' in (await p.partnerCampaigns('partner-1'))[0], false)
+  assert.equal((await p.opsCampaigns())[0].sim.sent, 10)
+})
+
+test('order and repeats of interests do not give a new noise draw', async () => {
+  const q = { activation_zone: 'aryo-gaming', language: 'any', alert_cap: 1000 }
+  const near = []
+  for (const [i, interests] of [['art', 'rock'], ['rock', 'art'], ['art', 'art', 'rock']].entries()) {
+    near.push((await p.estimate('p' + i, { ...q, interests })).near)
+  }
+  assert.equal(new Set(near).size, 1, near.join())
+})
+
+test('noise depends on a secret the partner does not have', async () => {
+  const id = await live({ alert_cap: 85 }) // 85 sits on a rounding boundary, so the noise shows
+  for (let i = 0; i < 9; i++) await p.tick('t')
+  const seen = new Set()
+  for (let i = 0; i < 20; i++) {
+    const d = JSON.parse(store.get('questline:partner:v1'))
+    store.set('questline:partner:v1', JSON.stringify({ ...d, secret: 'secret-' + i }))
+    seen.add((await p.partnerCampaigns('partner-1')).find((c) => c.campaign_id === id).impact.sent)
+  }
+  assert.ok(seen.size > 1)
+})

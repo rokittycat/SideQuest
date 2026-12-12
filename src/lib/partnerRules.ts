@@ -132,7 +132,7 @@ export function hasAlcohol(b: CampaignBrief): boolean {
 
 // Stand-in for opted-in adults in the simulated crowd, which has no individual agents.
 export function syntheticAudience(occupancies: number[], interests: Interest[], language: Language | 'any'): number {
-  const byInterest = interests.length === 0 ? 1 : 1 - 0.75 ** interests.length
+  const byInterest = interests.length === 0 ? 1 : 1 - 0.75 ** new Set(interests).size
   const byLanguage = { any: 1, ro: 0.7, en: 0.25, other: 0.05 }[language]
   return occupancies.reduce((n, people) => n + Math.floor(people * 0.3 * byInterest * byLanguage), 0)
 }

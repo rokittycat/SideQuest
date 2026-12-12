@@ -63,6 +63,7 @@ flowchart TD
 | **Aryo Gaming** (the quiet zone) | `fill = 0.22 + people_moved/900`. Starts quiet and fills as the quest works. |
 | **Center Stage** (headliner zone) | 92% full until `t=7`, then drops 5 points per minute. |
 | **Other bars** (Ursus Remix, Cooler, Beer Garden) | Wait rises slightly after the headliner, plus small wobble. |
+| **NIBIRU Arena** | About 5% full (`idle_fill`): nothing is on there that night. |
 | **Other stages and activations** | About 45% full with wobble. |
 
 ## 5. Agents and impact

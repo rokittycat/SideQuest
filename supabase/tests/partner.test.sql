@@ -80,6 +80,29 @@ begin
   assert partner_offer_answer(oid, bandA, true), 'can answer while allowed';
   assert not partner_offer_answer(oid, bandA, true), 'counted once';
 
+  -- ---- review fixes (0006)
+  foreach r in array array[
+      jsonb_set(brief, '{copy,en,title}', '["Be","re rece"]'),
+      jsonb_set(brief, '{copy,ro,body}', '{"a":1}'),
+      brief || '{"partner_name":12345}'] loop
+    assert partner_submit(other, r) ->> 'result' = 'rejected', format('text fields must be strings: %s', r);
+  end loop;
+  -- S + combining comma, and an accented i: the mock blocks both
+  assert partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', to_jsonb(U&'S\0326AMPANIE gratis'::text))), 'decomposed S-comma';
+  assert partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', to_jsonb(U&'V\00EDn fiert'::text))), 'accented vin';
+  assert not partner_has_alcohol(jsonb_set(brief, '{copy,ro,title}', '"Vino la joc"')), 'Vino is not alcohol';
+  assert not (partner_campaigns(partner) -> 0) ? 'sim', 'partners do not see exact simulated counts';
+  assert (ops_campaigns(pass) -> 0) ? 'sim', 'ops still does';
+  for n in 1..6 loop perform partner_tick(pass, 'tabA'); end loop;
+  declare seen text[] := '{}';
+  begin
+    for n in 1..20 loop
+      update partner_secret set salt = 'secret-' || n;
+      seen := seen || coalesce(partner_campaigns(partner) -> 0 -> 'impact' ->> 'sent', 'hidden');
+    end loop;
+    assert (select count(distinct v) from unnest(seen) v) > 1, 'noise depends on the server secret';
+  end;
+
   -- ---- density blocks approval
   cid2 := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
   update zone_state set occupancy = (select capacity from zones where zone_id = 'aryo-gaming') where zone_id = 'aryo-gaming';

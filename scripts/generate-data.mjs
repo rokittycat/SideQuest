@@ -81,6 +81,7 @@ const zones = config.zones.map((z, i) => {
     entity_public_id: e.public_id,
     sort_order: i,
     service_rate: z.service_rate ?? null,
+    idle_fill: z.idle_fill ?? null,
     quest_allowed: z.quest_allowed ?? true,
     linked_activation: z.linked_activation ?? e.name,
     feature_id: (e.venue_feature_ids ?? [])[0] ?? null,
@@ -259,10 +260,10 @@ sql.push(
 sql.push(
   upsert(
     'zones',
-    ['zone_id', 'entity_public_id', 'name', 'short_name', 'kind', 'capacity', 'service_rate', 'linked_activation', 'quest_allowed', 'polygon', 'lat', 'lng', 'sort_order'],
+    ['zone_id', 'entity_public_id', 'name', 'short_name', 'kind', 'capacity', 'service_rate', 'linked_activation', 'quest_allowed', 'polygon', 'lat', 'lng', 'sort_order', 'idle_fill'],
     zones.map((z) => [
       str(z.id), str(z.entity_public_id), str(z.name), str(z.short), str(z.kind), num(z.capacity), num(z.service_rate),
-      str(z.linked_activation), bool(z.quest_allowed), str(z.polygon), num(z.lat), num(z.lng), num(z.sort_order),
+      str(z.linked_activation), bool(z.quest_allowed), str(z.polygon), num(z.lat), num(z.lng), num(z.sort_order), num(z.idle_fill),
     ]),
     'zone_id',
   ),

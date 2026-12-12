@@ -24,6 +24,7 @@
    "entity_public_id": "center-stage",
    "sort_order": 0,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": false,
    "linked_activation": "Nibiru Central Stage",
    "polygon": "M250.4 -22.9L234.9 -12.3L260.5 24.6L276.1 13.8Z"
@@ -33,7 +34,7 @@
    "name": "Nibiru Arena",
    "short": "Arena",
    "kind": "stage",
-   "capacity": 1500,
+   "capacity": 30000,
    "lat": 43.963524,
    "lng": 28.643019,
    "x": 1.5,
@@ -42,6 +43,7 @@
    "entity_public_id": "nibiru-arena",
    "sort_order": 1,
    "service_rate": null,
+   "idle_fill": 0.05,
    "quest_allowed": false,
    "linked_activation": "Nibiru Arena",
    "polygon": "M-26.6 97.8L-45.4 147.5L-83.9 133.6L-97.9 173.7L48.7 229.9L56.7 212.1L86.3 137.5Z"
@@ -60,6 +62,7 @@
    "entity_public_id": "the-fool",
    "sort_order": 2,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": false,
    "linked_activation": "The Fool",
    "polygon": "M106.1 106L100 122.8L126.5 132.2L132.5 115.4Z"
@@ -78,6 +81,7 @@
    "entity_public_id": "ursus-beer-station",
    "sort_order": 3,
    "service_rate": 8,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Ursus Beer Station",
    "polygon": "M164.2 105.3L182.9 112.1L185 106.5L166.2 99.7Z"
@@ -96,6 +100,7 @@
    "entity_public_id": "ursus-remix",
    "sort_order": 4,
    "service_rate": 8,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Ursus Remix",
    "polygon": "M226 104.1L222.5 113.3L231.4 116.7L234.9 107.5Z"
@@ -114,6 +119,7 @@
    "entity_public_id": "ursus-cooler",
    "sort_order": 5,
    "service_rate": 8,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Ursus Cooler",
    "polygon": "M-13.7 -64.3L-1.9 -60.2L2.5 -72.8L-9.2 -76.9Z"
@@ -132,6 +138,7 @@
    "entity_public_id": "beer-garden",
    "sort_order": 6,
    "service_rate": 8,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Beer Garden",
    "polygon": "M-129.1 -154.2L-150.4 -96.3L-105.2 -79.9L-83.9 -138Z"
@@ -150,6 +157,7 @@
    "entity_public_id": "aryo-gaming",
    "sort_order": 7,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Aryo Gaming / No Name Lounge",
    "polygon": "M175.8 66.3L171.7 76.8L177 78.8L181.1 68.3Z"
@@ -168,6 +176,7 @@
    "entity_public_id": "hype-play",
    "sort_order": 8,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Hype Play",
    "polygon": "M113.4 148.7L83.6 214.9L122.3 230.6L113.5 256L124.8 261.6L134.6 235.3L140.2 232.9L150.9 179.4L142 159.8Z"
@@ -186,6 +195,7 @@
    "entity_public_id": "energy-games-roller-rink",
    "sort_order": 9,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Energy Games Roller Rink",
    "polygon": "M-158.4 -75.5L-124.2 -63.1L-133 -39.1L-167.2 -51.5Z"
@@ -204,6 +214,7 @@
    "entity_public_id": "ferris-wheel",
    "sort_order": 10,
    "service_rate": null,
+   "idle_fill": null,
    "quest_allowed": true,
    "linked_activation": "Roata Panoramică",
    "polygon": "M-83.6 -71L-88.8 -56.8L-67.6 -49.1L-62.4 -63.3Z"

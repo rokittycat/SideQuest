@@ -19,9 +19,10 @@ interface PartnerState {
   campaigns: Campaign[]
   offers: Offer[]
   estimated: Record<string, number> // partner_id -> last estimate
+  secret: string // seeds the noise, so a partner cannot work it out
 }
 
-const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], offers: [], estimated: {} })
+const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], offers: [], estimated: {}, secret: uuid() })
 
 function load(): PartnerState {
   try {
@@ -84,7 +85,7 @@ function impact(d: PartnerState, c: Campaign): Impact {
     dismissed: c.sim.dismissed + mine.filter((o) => o.state === 'dismissed').length,
     visited: c.sim.visited + mine.filter((o) => o.visited_at !== null).length,
   }
-  const show = (k: keyof Counts) => showCount(counts[k], c.campaign_id + k)
+  const show = (k: keyof Counts) => showCount(counts[k], d.secret + c.campaign_id + k)
   return { sent: show('sent'), interested: show('interested'), dismissed: show('dismissed'), visited: show('visited') }
 }
 
@@ -174,7 +175,8 @@ export const mockPartner: PartnerBackend = {
       const game = getState()
       return makeEstimate({
         audience: audience(d, game, input), fill: fillOf(game, input.activation_zone),
-        alert_cap: input.alert_cap, seed: input.activation_zone + input.interests.join() + input.language,
+        alert_cap: input.alert_cap,
+        seed: d.secret + input.activation_zone + [...new Set(input.interests)].sort().join() + input.language,
       })
     })
   },
@@ -197,7 +199,10 @@ export const mockPartner: PartnerBackend = {
   },
   async partnerCampaigns(partner_id) {
     const d = load()
-    return d.campaigns.filter((c) => c.partner_id === partner_id).map((c) => ({ ...c, impact: impact(d, c) })).reverse()
+    return d.campaigns
+      .filter((c) => c.partner_id === partner_id)
+      .map(({ sim, ...c }) => ({ ...c, impact: impact(d, { ...c, sim }) }))
+      .reverse()
   },
   async opsCampaigns() {
     const d = load()
@@ -207,7 +212,7 @@ export const mockPartner: PartnerBackend = {
         ...c,
         impact: impact(d, c),
         estimate: makeEstimate({
-          audience: audience(d, game, c), fill: fillOf(game, c.activation_zone), alert_cap: c.alert_cap, seed: c.campaign_id,
+          audience: audience(d, game, c), fill: fillOf(game, c.activation_zone), alert_cap: c.alert_cap, seed: d.secret + c.campaign_id,
         }),
       }))
       .reverse()

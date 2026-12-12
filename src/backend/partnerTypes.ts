@@ -2,8 +2,9 @@
 // in-browser mock (src/mock/partner.ts) and by Supabase (src/backend/partnerSupabase.ts).
 import type { BlockReason, Campaign, CampaignBrief, ConsentEntry, Estimate, Impact, Offer, Profile } from '../lib/partnerRules'
 
-export type CampaignView = Campaign & { impact: Impact }
-export type OpsCampaignView = CampaignView & { estimate: Estimate }
+// Partners never get the exact simulated counts; ops does.
+export type CampaignView = Omit<Campaign, 'sim'> & { impact: Impact }
+export type OpsCampaignView = CampaignView & Pick<Campaign, 'sim'> & { estimate: Estimate }
 export interface Mine {
   profile: Profile | null
   log: ConsentEntry[]

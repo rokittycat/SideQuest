@@ -4,7 +4,7 @@
 import type { LiveState, ZoneState } from '../lib/types'
 import { SCENARIO, ZONES } from '../lib/zones'
 
-const KEY = 'questline:state:v3'
+const KEY = 'questline:state:v4'
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
@@ -13,7 +13,7 @@ export function initialState(): LiveState {
   const zones: Record<string, ZoneState> = {}
   for (const z of ZONES) {
     const bar = z.kind === 'bar'
-    const fill = z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : 0.45
+    const fill = z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : (z.idle_fill ?? 0.45)
     zones[z.id] = {
       zone_id: z.id,
       occupancy: Math.round(fill * z.capacity),

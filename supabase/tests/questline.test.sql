@@ -33,6 +33,10 @@ begin
   select zone_id into nonquest from zones where quest_allowed = false limit 1;
   assert nonquest is not null, 'there are no-quest zones (stages)';
 
+  -- ---- outside a show the arena is about 5% full, also after a reset
+  assert abs(zone_fill('nibiru-arena') - 0.05) < 0.001, format('arena fill %s', zone_fill('nibiru-arena'));
+  assert abs(zone_fill('the-fool') - 0.45) < 0.01, 'other stages are unchanged';
+
   -- ---- ops passcode
   begin
     perform ops_approve('wrong', gen_random_uuid());

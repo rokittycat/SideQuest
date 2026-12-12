@@ -103,6 +103,10 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     } else if (z.kind === 'bar') {
       s.wait_min = 6 + Math.min(3, afterHeadliner * 0.4) + wobble(t, i, 0.6)
       s.fill = clamp(s.wait_min / 22, 0.1, 1)
+    } else if (z.idle_fill != null) {
+      // Nothing on: a few people around, unaffected by the headliner ending elsewhere
+      s.fill = clamp(z.idle_fill + wobble(t, i, 0.005), 0, 1)
+      s.wait_min = 1
     } else {
       s.fill = clamp(0.45 + Math.min(0.15, afterHeadliner * 0.02) + wobble(t, i, 0.04), 0, 1)
       s.wait_min = 1

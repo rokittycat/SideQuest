@@ -46,5 +46,4 @@ Supabase mode (`src/backend/supabase.ts`) is the same, with `rpc('ops_close_ques
 1. **Quest life is global** (`game_config.quest_duration_s = 600`). The planner wants short quests (a few minutes), so the adapter closes them itself through `ops_close_quest`. A per-quest `expires_at` in `sim_write_state` proposals would be cleaner.
 2. **No offer pacing in `tap()`.** It offers to every eligible tap until the cap. The planner compensates with small caps and short lives. A `max_offers_per_min` column would let it pace properly.
 3. **The quest-triggering reader must sit at the queue entrance.** A POS tap comes after the wait (see `../04-sensing-and-forecasting.md`).
-4. **`nibiru-arena` capacity is 1,500 in `supabase/zones.config.json`; the official figure is 30,000.**
-5. **The confidence shown on `/ops`** is still a margin-over-threshold ramp. The proper version is the share of a forecast ensemble crossing `T_on` (doc 04).
+4. **The confidence shown on `/ops`** is still a margin-over-threshold ramp. The proper version is the share of a forecast ensemble crossing `T_on` (doc 04).

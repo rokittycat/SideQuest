@@ -338,7 +338,7 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 
 ## 16. Profiles and partner offers
 
-Added by `0005_partner.sql`. The rules come from [campaign-flow.md](campaign-flow.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock. `tap()` and quests are unchanged.
+Added by `0005_partner.sql` and `0006_partner_fixes.sql`. The rules come from [campaign-flow.md](campaign-flow.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock. `tap()` and quests are unchanged.
 
 | Call | Caller | Purpose |
 | --- | --- | --- |
