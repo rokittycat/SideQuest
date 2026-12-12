@@ -1,6 +1,6 @@
-# QUESTLINE: technical spec, tap and quest contract (v0.1, 2026-12-12)
+# QUESTLINE: technical spec, tap and quest contract (v0.2, 2026-12-12)
 
-Status: draft for the hour-0 schema freeze. Plan doc (source of truth for scope): https://claude.ai/artifact/MBpEqHFhBTT19fXoSh1wtn. Items marked **(assumption)** are my proposals, not facts from the plan; decide them at hour 0.
+Status: **implemented** in `supabase/migrations/` (schema, `tap()` and the other calls) and in the app (`src/backend/`, `src/mock/`). v0.2 records what was built; changes from v0.1 are marked **(built)**. The decisions in section 14 are settled. Run `npm run db:test` for the acceptance tests in section 13 (test 12, the load test, is not scripted yet). Plan doc (source of truth for scope): https://claude.ai/artifact/MBpEqHFhBTT19fXoSh1wtn. Items marked **(assumption)** are proposals, not facts from the plan.
 
 ## 1. Purpose and scope
 
@@ -21,7 +21,7 @@ Out of scope: the simulation and engine internals (separate brief), screen layou
 
 | Component | Runs on | Role |
 | --- | --- | --- |
-| `/tap`, `/ops`, `/led` | Vercel (built in Lovable) | The three screens |
+| `/tap`, `/ops`, `/led` | Vercel (React + Vite + Tailwind, in this repo) | The three screens |
 | `tap()` and the other calls in section 5 | Supabase (Postgres functions, called over RPC) | All rules and state changes |
 | Simulation and engine | `/ops` tab on the presenter laptop ("sim host") | Generates simulated taps, writes zone state, proposes quests |
 | Live updates | Supabase Realtime | `/ops` and `/led` subscribe; audience phones do not |
@@ -36,14 +36,15 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `zone_id` | text, primary key | e.g. `bar_b`, `gaming`, `stage_main` (examples; frozen with the zone map brief) |
+| `zone_id` | text, primary key | **(built)** The real NIBIRU entity id, e.g. `ursus-beer-station`, `aryo-gaming`, `center-stage`. The 11 zones are listed in `supabase/zones.config.json`. Examples elsewhere in this spec (`bar_b`, `gaming`) are illustrative |
 | `name` | text | Display name |
-| `kind` | enum | `bar`, `stage`, `gate`, `activation`, `rest` |
+| `kind` | enum | `bar`, `stage`, `gate`, `activation`, `rest` (the build uses `bar`, `stage`, `activation`) |
 | `capacity` | integer | People the zone holds comfortably |
 | `service_rate` | number | People served per minute (bars, gates); null otherwise |
 | `linked_activation` | text | Name of the real on-site activity this zone represents |
-| `quest_allowed` | boolean | False for front-of-stage and other no-quest zones |
-| `polygon` | text | SVG path for the map |
+| `quest_allowed` | boolean | False for front-of-stage and other no-quest zones. **(built)** False for every `stage`: such a zone never sends or receives a quest |
+| `polygon` | text | SVG path for the map. **(built)** The building footprint from `venue-geometry.geojson`, in site-map metres |
+| `short_name`, `lat`, `lng`, `entity_public_id`, `sort_order` | | **(built, extra)** Map label, real coordinates and the link to `entities` |
 
 ### 4.2 `bands` (virtual bands)
 
@@ -52,7 +53,7 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 | `band_id` | uuid, primary key | Created on the phone, stored in browser storage |
 | `created_at` | timestamp | Server time |
 | `source` | enum | `audience`, `sim` |
-| `hype_level` | integer 0–5 | Cosmetic |
+| `hype_level` | integer 0–5 | Cosmetic. Starts at 0 |
 | `last_interrupt_at` | timestamp | For the cooldown rule |
 
 ### 4.3 `taps` (append-only log)
@@ -67,6 +68,8 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 | `ts_client` | timestamp | When the sender says the tap happened |
 | `received_at` | timestamp | Server time; **the ordering truth (assumption)** |
 | `outcome` | enum | `ok`, `interrupted`, `rejected` |
+| `tap_id` | uuid, primary key | **(built)** Returned in every reply. `event_id` stays unique |
+| `result` | jsonb | **(built, extra)** The reply, returned again with `duplicate: true` on a resend |
 | `quest_id` | uuid, nullable | Quest shown, if interrupted |
 
 ### 4.4 `zone_state` (live numbers, one row per zone)
@@ -79,9 +82,10 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 | `wait_min` | number | Estimated wait (Little's Law: people in line ÷ service rate) |
 | `forecast_wait_10` | number | 10-minute forecast |
 | `flag` | enum | `none`, `bottleneck`, `quiet` |
+| `confidence`, `audience_taps` | | **(built, extra)** Flag confidence and taps from real phones, for the ops table |
 | `updated_at` | timestamp | |
 
-Density is `occupancy / capacity`.
+Density is `occupancy / capacity`. **(built)** `wait_min` is scripted by the demo engine, and `queue_len` is `wait_min × service_rate`; neither is estimated from taps yet.
 
 ### 4.5 `quests`
 
@@ -97,7 +101,8 @@ Density is `occupancy / capacity`.
 | `accepts` | integer | Counter, updated inside the same transaction |
 | `status` | enum | `proposed`, `approved`, `closed_full`, `closed_expired`, `closed_by_ops` |
 | `risk_tier` | enum | `low`, `medium`, `high` (from the plan) |
-| `expires_at` | timestamp | |
+| `expires_at` | timestamp | **(built)** Proposed: the approval deadline (2 minutes). Approved: the end of the quest (10 minutes after approval) |
+| `sim_accepts`, `completed`, `declined`, `closed_reason`, `closed_at` | | **(built, extra)** Accepts by simulated agents (the cap counts `accepts + sim_accepts`), ops counters, and the text shown on `/ops` and `/led` |
 
 ### 4.6 `quest_offers` (one per band per quest shown)
 
@@ -108,20 +113,25 @@ Density is `occupancy / capacity`.
 | `state` | enum | `shown`, `accepted`, `declined`, `completed`, `expired` |
 | `shown_at`, `accepted_at`, `completed_at` | timestamp | |
 | `deadline_at` | timestamp | `accepted_at` + `window_min` |
+| `expires_at` | timestamp | **(built, extra)** How long the card can be answered: the smaller of `shown_at + window_min` and the quest's `expires_at` |
 
 ## 5. Calls
 
 All calls are Supabase RPC: `POST /rest/v1/rpc/<name>` with a JSON body, using the project's anonymous key. Writes to tables are blocked for that key (section 10).
+
+**(built)** Parameters are prefixed `p_` and ids and `ts` are sent as text (uuid and ISO 8601 strings), so that a malformed value comes back as `rejected` / `bad_request` instead of a database error. For example `tap(p_event_id, p_band_id, p_zone_id, p_type, p_ts, p_source)`. Timestamps in replies are ISO 8601 strings.
 
 | Call | Caller | Purpose |
 | --- | --- | --- |
 | `tap` | `/tap`, sim host, (stretch) USB reader | Record a tap; maybe return a quest |
 | `quest_accept` | `/tap` | Accept a shown quest |
 | `quest_decline` | `/tap` | Decline a shown quest |
-| `ops_approve` | `/ops` | Approve a proposed quest |
-| `ops_close_quest` | `/ops` | Kill switch for one quest |
-| `sim_write_state` | sim host | Write `zone_state` rows and propose quests |
+| `ops_approve` | `/ops` | Approve a proposed quest. **(built)** Returns `approved`, or `refused` with a reason (`not_proposed`, `expired`, `density`) |
+| `ops_close_quest` | `/ops` | Kill switch for one quest. **(built)** Also used to reject a proposal |
+| `sim_write_state` | sim host | Write `zone_state` rows and propose quests. **(built)** One batched call per second |
 | Read `zone_state`, `quests` | `/ops`, `/led` | Via table reads and Realtime |
+| `public_snapshot` | all screens | **(built, extra)** One read for what the spec leaves open: sim clock, the emergency message, and the caller's own band, offers and rewards. Never other bands |
+| `ops_snapshot`, `ops_verify`, `ops_claim_host`, `ops_set_emergency`, `ops_set_speed`, `ops_set_running`, `ops_reset` | `/ops` | **(built, extra)** Passcode-protected: alert feed and impact history, passcode check, the sim-host lock, the emergency broadcast, speed and pause, and the reset between rehearsals |
 
 ### 5.1 `tap` request
 
@@ -179,24 +189,30 @@ Always HTTP 200 for a valid request; the body says what happened.
 
 **Variant C: duplicate event**: the stored result of the first call, plus `"duplicate": true`. It never re-runs the rules and never counts again.
 
+**Variant E: quest complete** (see 5.4): `{ "result": "quest_complete", "tap_id": "…", "quest_id": "…", "reward_lei": 10, "hype_level": 1 }`.
+
+**(built)** Variant A can carry `"note": "reward_pending_zone_full"` when a band taps the destination of an accepted offer while that zone is over density: the tap is plain, the reward stays pending. Variant B also carries `quest.copy` (`{ en: {title, body}, ro: {title, body} }`) next to `title` and `body`, and its `expires_at` is the card's deadline.
+
 **Variant D: rejected**
 
 ```json
 { "result": "rejected", "reason": "unknown_zone" }
 ```
 
-Reasons: `unknown_zone`, `bad_request`, `clock_skew`, `rate_limited`. The tap is not stored for `bad_request` and `unknown_zone`.
+Reasons: `unknown_zone`, `bad_request`, `clock_skew`, `rate_limited`. The tap is not stored for `bad_request` and `unknown_zone`. **(built)** It is stored with outcome `rejected` for `clock_skew` and `rate_limited`, and a resend returns that stored rejection.
 
 ### 5.3 `quest_accept` and `quest_decline`
 
-Request: `{ "offer_id": "…", "band_id": "…" }`.
+Request: `{ "offer_id": "…", "band_id": "…" }` (sent as `p_offer_id`, `p_band_id`). **(built)** `accepted` returns `{ offer_id, reward_lei, deadline_at }`.
 
 | Result | Meaning |
 | --- | --- |
 | `accepted` | Offer moves to `accepted`; deadline set; reward is **pending**, not paid |
 | `declined` | Offer moves to `declined`; the original tap stays logged; the engine records the ignore |
-| `closed` with `reason` `full` | The quest reached its cap before the accept; shows "Gaming zone is full now" |
+| `closed` with `reason` `full` | The quest reached its cap (or its destination filled up) before the accept; shows "Aryo Gaming is full now" |
 | `closed` with `reason` `expired` | Past `expires_at` |
+| `closed` with `reason` `ops` | **(built)** Ops closed the quest, or the kill switch was used |
+| `rejected` with `reason` `bad_request` | **(built)** Malformed ids, or no such offer for that band |
 | `already_done` | Offer was already accepted, declined or completed (idempotent) |
 
 ### 5.4 Completion
@@ -208,21 +224,22 @@ There is no separate call. When a band with an `accepted` offer taps the quest's
 Runs as one transaction. Steps in order; the first matching step decides.
 
 1. **Validate** fields and that `zone_id` exists. Else `rejected`.
-2. **Clock check:** if `ts` is more than 10 minutes from server time, reject with `clock_skew` unless `source` is `sim` **(assumption; value to confirm)**.
-3. **Deduplicate** on `event_id`. If it exists, return the stored result with `duplicate: true`.
-4. **Rate limit:** more than 5 taps from one band in 10 seconds returns `rate_limited` **(assumption)**.
+2. **Deduplicate** on `event_id`. If it exists, return the stored result with `duplicate: true`. **(built)** This runs before the clock check, so a late resend of an accepted tap is still just a duplicate, never a `clock_skew`.
+3. **Clock check:** if `ts` is more than 10 minutes from server time, reject with `clock_skew` unless `source` is `sim`.
+4. **Rate limit:** more than 5 taps from one band in 10 seconds returns `rate_limited`. Rejected taps do not count towards the limit; `sim` is exempt.
 5. **Insert** the tap with `received_at = now()`.
-6. **Completion check:** if the band has an `accepted` offer whose `to_zone` equals this zone and the deadline has not passed, complete it and return `quest_complete`.
+6. **Completion check:** if the band has an `accepted` offer whose `to_zone` equals this zone and the deadline has not passed, complete it and return `quest_complete`. Accepted offers past their deadline become `expired` here. **(built)** If the destination is at or above 80% density the offer is not completed: the reply is a plain `ok` with `note: reward_pending_zone_full`.
 7. **Interrupt check.** Return a quest only if all of these hold:
    - an `approved` quest exists with `from_zone` equal to this zone;
    - the quest is not expired and `accepts < cap`;
    - the band's `last_interrupt_at` is more than 3 minutes ago;
    - the band has no existing offer for this quest;
    - the destination zone is allowed (`quest_allowed`) and its density is below 80% of capacity;
-   - the source is `audience` or `sim`.
+   - the source is `audience` or `sim`;
+   - **(built)** no emergency message is active, the tapped zone itself has `quest_allowed`, and the tap is not older than 2 minutes (so an offline replay never shows a late quest, test 9).
 8. If the interrupt check passes: create the offer (`shown`), set `last_interrupt_at`, return Variant B. Otherwise return Variant A.
 
-`accepts` is incremented in `quest_accept`, in the same transaction that checks `accepts < cap`, so two simultaneous accepts cannot exceed the cap.
+`accepts` is incremented in `quest_accept`, in the same transaction that checks `accepts < cap`, so two simultaneous accepts cannot exceed the cap. **(built)** The check runs under a row lock on the quest and counts simulated accepts too.
 
 ## 7. Quest lifecycle
 
@@ -234,6 +251,7 @@ proposed ──(ops approves)──> approved ──> closed_full      (accepts 
 ```
 
 - The engine creates `proposed` quests when a zone flag is `bottleneck` and a destination with spare capacity exists.
+- **(built)** `ops_approve` refuses a high-risk quest, a destination at or above 80% density and a no-quest destination, closes the quest as `closed_by_ops` and raises a critical alert. A quest that fills up or whose destination fills up closes as `closed_full` with the reason text ("cap reached", "Aryo Gaming is full now"). Rejecting a proposal and the kill switch close it as `closed_by_ops`. The database enforces expiry, cap and density on every `sim_write_state` call and every `tap`.
 - Risk tiers from the plan: **low** auto-approves; **medium** (a quest that could move more than 500 people) needs one-click approval and expires after 2 minutes if not approved; **high** (anything near a zone above 80% density) is never approved and only raises an alert. For the demo the presenter approves on `/ops`.
 - Closing a quest does not cancel offers already `accepted`; those can still complete until their deadline unless the destination is over density (then the reward stays pending and the card says so) **(assumption)**.
 
@@ -254,20 +272,20 @@ Not modeled in the demo: age gating (the audience is anonymous). In the real sys
 
 - Each tap is written to the browser's local storage (IndexedDB) with its `event_id` **before** any network call.
 - When offline (a real drop, or the demo's offline switch), taps stay in the outbox and the UI shows "Saved, will sync" and a pending count.
-- On reconnect, the outbox sends taps in order through the same `tap` call, one at a time, with exponential backoff and random jitter. The retry delay starts at 1 second and doubles up to 30 seconds **(assumption)**.
+- On reconnect, the outbox sends taps in order through the same `tap` call, one at a time, with exponential backoff and random jitter. The retry delay starts at 1 second and doubles up to 30 seconds. **(built)** The demo's offline switch also makes the first two replays fail half the time, so the backoff is visible.
 - Replayed taps use the original `ts`. The rules in section 6 run against server time, so a tap replayed after its quest expired is logged as a plain tap and returns Variant A, never a late quest.
-- A quest accepted offline is not possible in the demo: accept and decline need the network. The quest card shows "Connecting…" and retries. **(assumption; the plan's offline accept applies to the real app, not this demo.)**
+- A quest accepted offline is not possible in the demo: accept and decline need the network. The quest card shows "Connecting…" and retries until the card expires. **(built; the plan's offline accept applies to the real app, not this demo.)**
 - Rewards show **pending** until the destination tap is confirmed by the server.
 
 ## 10. Security and access
 
 | Item | Rule |
 | --- | --- |
-| Anonymous key | Can call only `tap`, `quest_accept`, `quest_decline`, and read `zone_state` and `quests` |
+| Anonymous key | Can call `tap`, `quest_accept`, `quest_decline`, and read `zone_state` and `quests`. **(built)** Plus `public_snapshot` and the passcode-protected `ops_*` calls from section 5. It cannot read `taps`, `bands`, `quest_offers`, the host lock or the passcode hash |
 | Direct table writes | Blocked by Row Level Security for the anonymous key |
-| `ops_approve`, `ops_close_quest`, `sim_write_state` | Require an ops passcode sent in the request, checked inside the function **(assumption)**; the passcode is set as a secret, not stored in the repo |
-| Sim host | One at a time; a lock row in the database; a second `/ops` tab opens read-only |
-| Data | No names, emails or accounts; `band_id` is random; raw taps wiped by a reset call between rehearsals |
+| `ops_approve`, `ops_close_quest`, `sim_write_state` | Require an ops passcode sent in the request, checked inside the function. **(built)** The hash lives in `ops_config` and is set once with `select set_ops_passcode('…')` in the SQL editor; there is no default and nothing in the repo |
+| Sim host | One at a time; a lock row (`sim_host`) in the database, taken with `ops_claim_host`; a second `/ops` tab opens read-only and takes over if the host stops for 5 seconds |
+| Data | No names, emails or accounts; `band_id` is random; raw taps wiped by `ops_reset` between rehearsals |
 
 ## 11. Limits and performance targets
 
@@ -299,11 +317,19 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 | 11 | Direct insert into `taps` with the anonymous key | Refused |
 | 12 | 200 scripted clients tap for 2 minutes | No error above 1%, cap never exceeded, no duplicate rows |
 
-## 14. Open decisions for hour 0
+## 14. Decisions (settled)
 
-1. Final zone list and ids (zone map brief).
-2. Is the audience tap `type` always `totem`, or does the map offer `pos` for bars?
-3. Clock-skew limit (10 minutes proposed) and rate limit (5 taps in 10 seconds proposed).
-4. Reward display: lei credit in the card, or a generic "reward"?
-5. Ops passcode approach: shared secret, or Supabase auth for the `/ops` user?
-6. Are accepted offers still honored after the quest closes full?
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Final zone list and ids | 11 real NIBIRU zones in `supabase/zones.config.json`; ids are entity ids (for example `ursus-beer-station`). The demo scenario is "Smiley @ NIBIRU Center Stage" ending at 23:45, a clogged Ursus Beer Station and a quiet Aryo Gaming |
+| 2 | Audience tap `type` | Always `totem` |
+| 3 | Clock-skew and rate limits | 10 minutes; 5 taps in 10 seconds (both in `game_config`) |
+| 4 | Reward display | Lei credit in the card (demo value only) |
+| 5 | Ops passcode | A shared secret, hashed in the database and set from the SQL editor |
+| 6 | Accepted offers after the quest closes | Still honoured until their deadline; if the destination is then over 80% the reward stays pending |
+
+## 15. Not done yet
+
+- Test 12: the 200-client load test (k6) is not written.
+- `wait_min` and the forecast are scripted by the demo engine, not estimated from taps.
+- The stretch items in section 12 (USB NFC reader) and squads.

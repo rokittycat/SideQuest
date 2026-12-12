@@ -1,10 +1,10 @@
 # QUESTLINE design brief
 
-v0.1, 2026-12-12. Read this before adding or changing any screen, component or user-facing string.
+v0.2, 2026-12-12 (updated to match the build). Read this before adding or changing any screen, component or user-facing string.
 
 This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tech spec tap contract.md](tech%20spec%20tap%20contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [persona briefs.md](../persona%20briefs.md). If a rule here conflicts with a safety rule there, the safety rule wins.
 
-Rules marked **(gap)** are not yet true in the code. See section 10.
+Rules marked **(gap)** are not yet true in the code. See section 10. Gaps 1, 2, 4, 6, 7 and 8 are now closed; gaps 3 and 5 remain.
 
 ## 1. Product in one paragraph
 
@@ -57,7 +57,7 @@ Defined in [src/index.css](../src/index.css). Use the Tailwind token names, not 
 
 Body text is `#f4f2ff`. Secondary text is `white/70`, tertiary `white/60`. `white/50` is the floor for anything that must be read.
 
-In SVG, where tokens are awkward, use `var(--color-*)` **(gap)**.
+In SVG use `var(--color-*)` through the `style` prop (`SiteMap` does). The map's building and path fills are the venue map palette (section 9) and stay as hex.
 
 ### 4.2 Status levels
 
@@ -80,7 +80,7 @@ Aim for WCAG AA: 4.5:1 for normal text, 3:1 for large text (24px, or 18.7px bold
 | `night` on `ok` / `warn` / `sea` | 10.2 / 11.7 / 7.8 | Good |
 | `night` on `hot` / `bad` | 5.9 / 5.3 | Good: use this for buttons and banners |
 | `hot` text on `panel` | 5.4 | Good |
-| White on `hot` / `bad` | about 3.3 | Large text only **(gap)** |
+| White on `hot` / `bad` | about 3.3 | Large text only. Buttons and banners now use `night` text; the LED emergency headline stays white on `bad` because it is large |
 
 So: **text on a solid bright fill is `night`**. White on `bad` is acceptable only for large headlines such as the LED emergency screen.
 
@@ -93,7 +93,7 @@ So: **text on a solid bright fill is `night`**. White on `bad` is acceptable onl
 | Data (`font-mono` + `tabular-nums`) | System monospace | Clocks, countdowns, waits, stats, IDs |
 
 - Display text is short. Never set a sentence in it.
-- Eyebrow style: display, uppercase, `tracking-[0.3em]`, `hot`. Used for "Beach, Please! × NIBIRU".
+- Eyebrow style: display, uppercase, `tracking-[0.3em]`, `hot`. Used for "NIBIRU · Costinești" (the site the data and zones come from).
 - Every changing number uses `tabular-nums` so it does not jitter.
 - Wordmark is `QUESTLINE`, all caps, one word.
 
@@ -108,7 +108,7 @@ So: **text on a solid bright fill is `night`**. White on `bad` is acceptable onl
 | Tinted state box | State colour at 10–15% fill with a 50% or solid border |
 | Glow | Quest card only |
 
-Motion is limited to two signals: the dashed quest route (`.quest-route`) and the pulse on a bottleneck zone (`.flag-pulse`). Both must stop under `prefers-reduced-motion: reduce` **(gap)**. Nothing flashes faster than 3 times a second.
+Motion is limited to two signals: the dashed quest route (`.quest-route`) and the pulse on a bottleneck zone (`.flag-pulse`). Both stop under `prefers-reduced-motion: reduce`. Nothing flashes faster than 3 times a second.
 
 ## 5. Components
 
@@ -117,7 +117,7 @@ Reuse these before making new ones.
 | Component | Rules |
 | --- | --- |
 | [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
-| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones show name plus wait (bar, toilet, top-up) or fill %. Own dot is larger with a white ring. |
+| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
 | [HypeStars](../src/components/HypeStars.tsx) | 0 to 5 stars in `warn`, with an `aria-label`. Cosmetic only. |
 
 Patterns:
@@ -136,11 +136,11 @@ Patterns:
 
 Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
-- Lead with the fact, then the offer: "Bar B: ~18 min wait. The Gaming Zone bar is 2 min away: tap there within 5 min for 10 lei credit."
+- Lead with the fact, then the offer: "Ursus Beer Station: ~18 min wait. Aryo Gaming is 1 min away: tap there within 5 min for 10 lei drink credit." (walking time is computed from the real coordinates)
 - Always give the destination, walk time, deadline and reward.
 - Say "wristband" or "band", "tap", "quest", "zone". Use the zone names from `zones.ts` exactly.
 - Emergency copy is one calm instruction: what to do and where. No game words, no emoji other than ⚠.
-- Ops copy states cause and number: "Gaming Zone is full now", not "Oops!".
+- Ops copy states cause and number: "Aryo Gaming is full now", not "Oops!".
 - No exclamation marks on ops. At most one per fan message.
 
 **Language:** UI chrome is English for the demo. Quest copy exists in RO and EN and both are written with diacritics. Today the card shows both at once; a real release should show the fan's chosen language. Do not let a generated variant change a number, place or deadline.
@@ -163,8 +163,8 @@ Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
 ## 8. Accessibility and performance
 
-- Touch targets at least 44 × 44px. Small map zones such as Gate and Top-up are under this on a narrow phone **(gap)**; enlarge the hit area rather than the drawing.
-- Every action works with keyboard and screen reader: real `button` elements, visible focus, labelled controls. SVG map zones are currently click-only **(gap)**.
+- Touch targets at least 44 × 44px. Map zones have an invisible hit area of about 44 px on a narrow phone, bigger than the drawing.
+- Every action works with keyboard and screen reader: real `button` elements, visible focus, labelled controls. SVG map zones are `role="button"` with `tabIndex`, an `aria-label` and Enter/Space handling.
 - `/tap` stays under 200 KB page weight, uses no map tiles, and works offline once loaded (the outbox covers taps; loading the page offline is not built).
 - Target `tap()` response under 300 ms.
 
@@ -180,16 +180,16 @@ Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
 Suggested order of work.
 
-| # | Gap | Fix |
+| # | Gap | Status |
 | --- | --- | --- |
-| 1 | White text on `hot` and `bad` (join, accept, emergency buttons and banners) | Switch to `text-night` |
-| 2 | SVG map zones are not keyboard accessible; small hit areas | Add `role="button"`, `tabIndex`, key handler and larger invisible hit rects |
-| 3 | Archivo Black is named but never loaded, so devices fall back to different fonts | Self-host a subset `woff2`, or drop the name |
-| 4 | No reduced-motion handling | Add a media query in `index.css` |
-| 5 | `public/favicon.svg` is a purple bolt (`#863bff`), outside the palette | Replace with a `hot`-on-`night` mark |
-| 6 | Hex colours repeated in `SiteMap`, `OpsPage` and `zones.ts`; wait thresholds repeated in `LedPage` | Use CSS variables and `zoneLevel()` |
-| 7 | `SiteMap` uses `#1b1838` where the app uses `panel` | Pick `panel` |
-| 8 | Contract and code differ (zone ids `bar_b` / `barB`, zone kinds, offer states) | Settle at the schema freeze |
+| 1 | White text on `hot` and `bad` (join, accept, emergency buttons and banners) | **Done**: `text-night`; the LED headline is large text |
+| 2 | SVG map zones not keyboard accessible; small hit areas | **Done**: `role="button"`, `tabIndex`, key handler, larger hit circle |
+| 3 | Archivo Black is named but never loaded, so devices fall back to different fonts | Open: self-host a subset `woff2`, or drop the name |
+| 4 | No reduced-motion handling | **Done**: media query in `index.css` |
+| 5 | `public/favicon.svg` is a purple bolt (`#863bff`), outside the palette | Open: replace with a `hot`-on-`night` mark |
+| 6 | Hex colours repeated; wait thresholds repeated in `LedPage` | **Done**: `LEVEL_COLOR`, `LEVEL_TEXT_CLASS` and `zoneLevel()` in `zones.ts`, CSS variables in `SiteMap` |
+| 7 | `SiteMap` uses `#1b1838` where the app uses `panel` | **Done**: `var(--color-panel)` |
+| 8 | Contract and code differ (zone ids, zone kinds, offer states) | **Done**: the app and database follow the tap contract spec; zone ids are real entity ids, kinds are `bar`/`stage`/`activation`, offer states are `shown`/`accepted`/`declined`/`completed`/`expired` |
 
 ## 11. Checklist for a new screen or feature
 
