@@ -28,7 +28,7 @@ export function initialState(): LiveState {
     }
   }
   return {
-    sim: { clock: START_CLOCK, speed: 1, running: true, agents: 5000 },
+    sim: { clock: START_CLOCK, speed: 1, running: false, agents: 5000 },
     host: null,
     entities,
     quests: [],

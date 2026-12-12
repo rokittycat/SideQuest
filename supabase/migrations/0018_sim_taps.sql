@@ -68,6 +68,9 @@ end $$;
 revoke execute on function sim_feed(text, text, jsonb), sim_counts(text) from public, anon, authenticated;
 grant execute on function sim_feed(text, text, jsonb), sim_counts(text) to anon, authenticated;
 
+-- The simulation is stopped until START is pressed on /admin.
+update sim_state set running = false where id = 1;
+
 -- a reset also empties the simulated taps
 CREATE OR REPLACE FUNCTION public.reset_live_data()
  RETURNS void

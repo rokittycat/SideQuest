@@ -26,6 +26,11 @@ function Simulation() {
   const [sending, setSending] = useState(true)
   const { running, speed, clock } = state.sim
 
+  // the simulation only ever runs after a press on START: opening this page stops it
+  useEffect(() => {
+    void setRunning(false)
+  }, [])
+
   useEffect(() => {
     const id = setInterval(() => {
       feedTick(tabId, TICK_MS / 1000).then(setSending)
@@ -60,7 +65,7 @@ function Simulation() {
           onClick={() =>
             confirm(
               `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and entities are not touched.`,
-            ) && resetState()
+            ) && resetState().then(() => setRunning(false))
           }
           className="min-h-11 rounded-xl border border-edge px-4"
         >
