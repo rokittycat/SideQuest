@@ -1,5 +1,5 @@
 // Press and hold 600 ms to tap your wristband. A ring fills while you hold.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ICON } from '../design/icons'
 
 const HOLD_MS = 600
@@ -7,6 +7,7 @@ const HOLD_MS = 600
 export function HoldToTap({ label, onTap, disabled }: { label: string; onTap: () => void; disabled?: boolean }) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), []) // never fire after the button is gone
   const start = () => {
     if (disabled) return
     setHolding(true)

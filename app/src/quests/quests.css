@@ -50,3 +50,4 @@
 .muted { color: var(--ink-soft); }
 .small { font-size: 12px; margin: 0 4px; }
 .good { color: var(--ink); font-weight: 650; }
+.pending-note { top: calc(var(--top) + 98px); }

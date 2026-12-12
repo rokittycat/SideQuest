@@ -17,13 +17,14 @@ export const REJECTED: Record<RejectReason, string> = {
   bad_request: "That tap didn't go through. Try again.",
 }
 
-export const pendingText = (place: string) => `${place} is full right now. Your reward is saved and confirms when there's room.`
+export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to get your credit.`
 export const CLOSED = {
   full: 'This quest is full. Thanks for trying.',
   expired: 'This quest has expired.',
   ops: 'The festival closed this quest.',
 } as const
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."
+export const SENDING = 'Sending your tap…'
 
 export function countdown(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))

@@ -2,16 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOutbox } from '@vendor/lib/outbox'
 import { newEventId } from '@vendor/lib/band'
-import type { OfferReply, TapEvent, TapReply } from '@vendor/lib/types'
+import type { OfferReply, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
 import { backend, useOnline } from '../live/mode'
 import { loadFlow, saveFlow, step, type Flow, type FlowEvent } from './questFlow'
-import { REJECTED, SAVED_OFFLINE, credit } from './copy'
+import { REJECTED, SAVED_OFFLINE, SENDING, credit } from './copy'
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
 const RETRY_MS = 2000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function useQuestFlow(band: string, placeName: (id: string) => string) {
+/** offers(): this band's offers from the live snapshot (for the server's deadline). */
+export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[]) {
   const online = useOnline()
   const [flow, setFlow] = useState<Flow>(() => loadFlow())
   const flowRef = useRef(flow)
@@ -50,28 +51,42 @@ export function useQuestFlow(band: string, placeName: (id: string) => string) {
     const event: TapEvent = { event_id: newEventId(), band_id: band, zone_id, type: 'totem', ts: Date.now(), source: 'audience' }
     const reply = await outbox.submit(event)
     if (reply) onReply(reply, event)
-    else say(SAVED_OFFLINE, 'info')
-  }, [band, outbox, onReply, say])
+    else say(online ? SENDING : SAVED_OFFLINE, 'info') // online: held behind a retry, it goes in a moment
+  }, [band, outbox, onReply, say, online])
 
   // Accept and decline retry through a weak connection until the card expires.
-  const answer = useCallback(async (kind: 'accept' | 'decline') => {
-    const f = flowRef.current
-    if (f.s !== 'offer') return
-    const { card, offer_id } = f
-    dispatch({ t: kind })
+  const offersRef = useRef(offers)
+  offersRef.current = offers
+  const send = useCallback(async (kind: 'accept' | 'decline', card: QuestCard, offer_id: string) => {
     for (;;) {
       if (Date.now() > card.expires_at) { dispatch({ t: 'tick' }); return }
       try {
         const reply: OfferReply = kind === 'accept'
           ? await backend.questAccept(offer_id, band)
           : await backend.questDecline(offer_id, band)
-        if (kind === 'accept') dispatch({ t: 'offerReply', reply })
+        if (kind === 'accept') {
+          const known = offersRef.current().find((o) => o.offer_id === offer_id)?.deadline_at ?? undefined
+          dispatch({ t: 'offerReply', reply, deadline_at: known })
+        }
         return
       } catch {
         await sleep(RETRY_MS)
       }
     }
   }, [band, dispatch])
+
+  const answer = useCallback((kind: 'accept' | 'decline') => {
+    const f = flowRef.current
+    if (f.s !== 'offer') return
+    dispatch({ t: kind })
+    void send(kind, f.card, f.offer_id)
+  }, [dispatch, send])
+
+  // An accept that was in flight when the app was closed or reloaded: send it again (safe to repeat).
+  useEffect(() => {
+    const f = flowRef.current
+    if (f.s === 'accepting') void send('accept', f.card, f.offer_id)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const id = setInterval(() => dispatch({ t: 'tick' }), 1000)

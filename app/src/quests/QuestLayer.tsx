@@ -11,7 +11,7 @@ import type { useQuestFlow } from './useQuestFlow'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
-import { CLOSED, credit, pendingText } from './copy'
+import { CLOSED, countdown, credit, pendingText } from './copy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -45,18 +45,16 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
           />
         )}
       </AnimatePresence>
-      {flow.s === 'active' && (
+      {(flow.s === 'active' || flow.s === 'pending') && (
         <>
           <QuestCapsule toName={nameOf(flow.card.to_zone)} deadline={flow.deadline_at} now={now} onClick={() => onGo(flow.card.to_zone)} />
+          {flow.s === 'pending' && (
+            <div className="toast glass-thick warn pending-note" role="status">
+              {pendingText(nameOf(flow.card.to_zone), countdown(flow.deadline_at - now))}
+            </div>
+          )}
           <ArrivalTap ed={ed} zoneId={flow.card.to_zone} name={nameOf(flow.card.to_zone)} onTap={() => quest.tapAt(flow.card.to_zone)} />
         </>
-      )}
-      {flow.s === 'pending' && (
-        <div className="float-panel glass-thick result-warn" role="status">
-          <h3>Reward saved</h3>
-          <p>{pendingText(nameOf(flow.card.to_zone))}</p>
-          <button className="btn block" onClick={quest.dismiss}>OK</button>
-        </div>
       )}
       {flow.s === 'complete' && (
         <div className="float-panel glass-thick result-good" role="status">

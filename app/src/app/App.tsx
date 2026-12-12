@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Place } from '@map/core/data.js'
 import { loadEditionData, type EditionData } from './edition'
 import { MapView } from '../map/MapView'
@@ -66,7 +66,9 @@ function Shell({ data }: { data: EditionData }) {
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const nameOf = (id: string) => data.ed.placeById.get(id)?.name ?? zoneName(id)
-  const quest = useQuestFlow(live.band, nameOf)
+  const offersRef = useRef(live.state.offers)
+  offersRef.current = live.state.offers
+  const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band))
   const goTo = (id: string) => {
     const p = data.ed.placeById.get(id)
     if (!p) return
@@ -93,7 +95,7 @@ function Shell({ data }: { data: EditionData }) {
         clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
         chips={<ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} />}
       />
-      {tab === 'map' && <Legend />}
+      {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab flow={quest.flow} band={live.state.bands[live.band]} toName={nameOf} now={now}

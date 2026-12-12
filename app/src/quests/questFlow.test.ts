@@ -29,7 +29,16 @@ describe('step', () => {
 
   it('reward_pending_zone_full in active gives pending', () => {
     const r: TapReply = { result: 'ok', tap_id: 't', zone: { zone_id: 'aryo-gaming', wait_min: 9 }, note: 'reward_pending_zone_full' }
-    expect(step(active, tap(r), 0)).toEqual({ s: 'pending', card, reason: 'zone_full' })
+    expect(step(active, tap(r), 0)).toEqual({ ...active, s: 'pending', reason: 'zone_full' })
+  })
+
+  it('pending keeps the quest: a later tap completes it, the deadline still expires it, dismiss does not drop it', () => {
+    const pending: Flow = { ...active, s: 'pending', reason: 'zone_full' } as Flow
+    const done: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 2, quest_id: 'q1' }
+    expect(step(pending, tap(done), 300_000)).toMatchObject({ s: 'complete', reward_lei: 15 })
+    expect(step(pending, { t: 'tick' }, 700_001)).toEqual({ s: 'closed', reason: 'expired' })
+    expect(step(pending, { t: 'tick' }, 600_000)).toBe(pending)
+    expect(step(pending, { t: 'dismiss' }, 0)).toBe(pending)
   })
 
   it('quest_complete gives complete with the reward', () => {
@@ -71,7 +80,12 @@ describe('step', () => {
     expect(step({ s: 'closed', reason: 'full' }, { t: 'dismiss' }, 0)).toEqual({ s: 'idle' })
   })
 
-  it('a retried accept that already went through still becomes active', () => {
+  it('a retried accept that already went through becomes active with the server deadline', () => {
+    const f = step(accepting, { t: 'offerReply', reply: { result: 'already_done', state: 'accepted' }, deadline_at: 640_000 }, 50_000)
+    expect(f).toEqual({ ...active, deadline_at: 640_000 })
+  })
+
+  it('without a known server deadline it falls back to the card window', () => {
     const f = step(accepting, { t: 'offerReply', reply: { result: 'already_done', state: 'accepted' } }, 50_000)
     expect(f).toEqual({ ...active, deadline_at: 50_000 + 10 * 60_000 })
   })

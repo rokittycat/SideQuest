@@ -8,12 +8,13 @@ export type Flow =
   | { s: 'accepting'; card: QuestCard; offer_id: string }
   | { s: 'active'; card: QuestCard; offer_id: string; deadline_at: number }
   | { s: 'complete'; reward_lei: number; hype_level?: number }
-  | { s: 'pending'; card: QuestCard; reason: 'zone_full' }
+  // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
+  | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'zone_full' }
   | { s: 'closed'; reason: 'full' | 'expired' | 'ops' }
 
 export type FlowEvent =
   | { t: 'tapReply'; reply: TapReply; zone_id: string }
-  | { t: 'offerReply'; reply: OfferReply }
+  | { t: 'offerReply'; reply: OfferReply; deadline_at?: number } // deadline_at: the server's, when known from the snapshot
   | { t: 'accept' }
   | { t: 'decline' }
   | { t: 'tick' }
@@ -33,7 +34,7 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
         return { s: 'offer', card: r.quest, offer_id: r.offer_id }
       }
       if (r.result === 'ok' && r.note === 'reward_pending_zone_full' && flow.s === 'active') {
-        return { s: 'pending', card: flow.card, reason: 'zone_full' }
+        return { ...flow, s: 'pending', reason: 'zone_full' }
       }
       return flow // ok elsewhere, or rejected: nothing changes
     }
@@ -43,7 +44,7 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
       if (r.result === 'accepted') return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: r.deadline_at }
       if (r.result === 'closed') return { s: 'closed', reason: r.reason }
       if (r.result === 'already_done' && r.state === 'accepted') {
-        return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: now + flow.card.window_min * 60_000 }
+        return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: ev.deadline_at ?? now + flow.card.window_min * 60_000 }
       }
       if (r.result === 'already_done' && r.state === 'expired') return { s: 'closed', reason: 'expired' }
       return IDLE // declined, already done otherwise, or a bad request
@@ -54,10 +55,10 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
       return flow.s === 'offer' || flow.s === 'accepting' ? IDLE : flow
     case 'tick':
       if ((flow.s === 'offer' || flow.s === 'accepting') && now > flow.card.expires_at) return { s: 'closed', reason: 'expired' }
-      if (flow.s === 'active' && now > flow.deadline_at) return { s: 'closed', reason: 'expired' }
+      if ((flow.s === 'active' || flow.s === 'pending') && now > flow.deadline_at) return { s: 'closed', reason: 'expired' }
       return flow
     case 'dismiss':
-      return flow.s === 'complete' || flow.s === 'closed' || flow.s === 'pending' ? IDLE : flow
+      return flow.s === 'complete' || flow.s === 'closed' ? IDLE : flow
   }
 }
 
