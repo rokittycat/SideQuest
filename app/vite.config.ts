@@ -1,0 +1,39 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
+
+const here = fileURLToPath(new URL('.', import.meta.url))
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: false,
+      injectRegister: 'auto',
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,json,woff2,png,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 3_000_000,
+        navigateFallback: null,
+      },
+    }),
+  ],
+  resolve: {
+    alias: {
+      '@map': resolve(here, '../map/web'),
+      '@vendor': resolve(here, 'src/vendor/questline'),
+    },
+  },
+  server: { fs: { allow: [resolve(here, '..')] } },
+  build: {
+    rollupOptions: {
+      input: { index: resolve(here, 'index.html'), nibiru: resolve(here, 'nibiru/index.html') },
+    },
+  },
+  test: {
+    environment: 'happy-dom',
+    setupFiles: ['./src/test-setup.ts'],
+  },
+})

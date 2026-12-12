@@ -1,0 +1,32 @@
+{
+  "name": "questline-fan-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource/inter": "latest",
+    "@fontsource/space-grotesk": "latest",
+    "@supabase/supabase-js": "^2.120.0",
+    "motion": "latest",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "fake-indexeddb": "latest",
+    "happy-dom": "latest",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "latest",
+    "vitest": "latest"
+  }
+}

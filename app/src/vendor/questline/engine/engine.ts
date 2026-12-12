@@ -1,0 +1,179 @@
+// The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
+// shared by the in-browser mock and by the sim host that publishes to Supabase.
+//   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
+//   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
+// Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
+import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
+import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
+
+export const AGENTS_PER_SIM_MIN = 60
+export const FLAG_FORECAST_MIN = 17
+export const QUEST_CAP = 600
+export const REWARD_LEI = 10
+export const REPROPOSE_AFTER_MS = 60_000
+// Simulated minutes per real second at 1×
+export const SIM_MIN_PER_SEC = 0.1
+
+const HEADLINER = SCENARIO.headliner_zone
+const HOT_BAR = SCENARIO.hot_bar_zone
+const QUIET = SCENARIO.quiet_zone
+const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // minutes after the night starts
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed) * amp
+
+export interface Proposal {
+  from_zone: string
+  to_zone: string
+  reward_lei: number
+  title: string
+  body: string
+  copy: Quest['copy']
+  risk_tier: Quest['risk_tier']
+  window_min: number
+  cap: number
+  alert: string
+}
+
+export interface CarryRef {
+  v: number
+}
+
+function hotBarBaseline(t: number) {
+  const rising = t >= 2 && t < 10.2
+  const wait = 4 + clamp((t - 2) * 2.2, 0, 18) - clamp((t - 25) * 0.8, 0, 14)
+  // Forecast confidence builds over the first minutes of the trend
+  const ramp = clamp((t - 2) / 3, 0, 1)
+  return { wait, slope: rising ? 2.2 * ramp : 0 }
+}
+
+export function questCopy(from: string, to: string, wait: number, reward: number) {
+  const f = zoneName(from)
+  const t = zoneName(to)
+  const walk = walkMinutes(from, to)
+  const en = {
+    title: `Side quest: ${t}`,
+    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
+  }
+  const ro = {
+    title: `Misiune: ${t}`,
+    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+  }
+  return { title: en.title, body: en.body, copy: { en, ro } }
+}
+
+function movedFromHotBar(d: LiveState) {
+  return d.quests.filter((q) => !q.campaign_id && q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
+}
+
+export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
+  d.sim.clock += dtSimMin
+  const t = d.sim.clock - SCENARIO.start_clock
+  const afterHeadliner = Math.max(0, t - HEADLINER_END)
+
+  // Simulated agents follow an active quest away from the bottleneck
+  for (const q of d.quests) {
+    if (q.campaign_id || q.status !== 'approved' || q.from_zone !== HOT_BAR) continue
+    carry.v += AGENTS_PER_SIM_MIN * dtSimMin
+    const whole = Math.floor(carry.v)
+    carry.v -= whole
+    q.accepts = Math.min(q.cap, q.accepts + whole)
+    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+  }
+
+  const moved = movedFromHotBar(d)
+  const base = hotBarBaseline(t)
+  const hotWait = Math.max(3, base.wait - moved * 0.03)
+  const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_zone === HOT_BAR)
+  const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
+  const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
+
+  ZONES.forEach((z, i) => {
+    const s = d.zones[z.id]
+    if (z.id === HEADLINER) {
+      s.fill = clamp(t < HEADLINER_END ? 0.92 : 0.92 - afterHeadliner * 0.05, 0.4, 1)
+      s.wait_min = 1
+    } else if (z.id === HOT_BAR) {
+      s.wait_min = hotWait
+      s.forecast_wait_10 = hotForecast
+      s.fill = clamp(hotWait / 22, 0.1, 1)
+    } else if (z.id === QUIET) {
+      s.fill = quietFill
+      s.wait_min = 1 + quietFill * 3
+    } else if (z.kind === 'bar') {
+      s.wait_min = 6 + Math.min(3, afterHeadliner * 0.4) + wobble(t, i, 0.6)
+      s.fill = clamp(s.wait_min / 22, 0.1, 1)
+    } else if (z.idle_fill != null) {
+      // Nothing on: a few people around, unaffected by the headliner ending elsewhere
+      s.fill = clamp(z.idle_fill + wobble(t, i, 0.005), 0, 1)
+      s.wait_min = 1
+    } else {
+      s.fill = clamp(0.45 + Math.min(0.15, afterHeadliner * 0.02) + wobble(t, i, 0.04), 0, 1)
+      s.wait_min = 1
+    }
+    if (z.id !== HOT_BAR) s.forecast_wait_10 = s.wait_min + (z.kind === 'bar' && t > 6 && t < 12 ? 2 : 0)
+
+    if (s.forecast_wait_10 >= FLAG_FORECAST_MIN) {
+      s.flag = 'bottleneck'
+      s.confidence = clamp(0.5 + (s.forecast_wait_10 - FLAG_FORECAST_MIN) / 20, 0.5, 0.95)
+    } else if ((z.kind === 'activation' || z.kind === 'stage') && s.fill < 0.3) {
+      s.flag = 'quiet'
+      s.confidence = 0.7
+    } else {
+      s.flag = 'none'
+      s.confidence = 0
+    }
+    // Spec 4.4: density = occupancy / capacity; queue length from wait and service rate (Little's Law)
+    s.occupancy = Math.round(s.fill * z.capacity)
+    s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
+  })
+
+  // Impact: each person moved saves the gap between the two queues
+  const gained = moved - d.impact.people_moved
+  if (gained > 0) {
+    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.zones[QUIET].wait_min)
+    d.impact.people_moved = moved
+  }
+
+  const last = d.history[d.history.length - 1]
+  if (!last || d.sim.clock - last.clock >= 0.5) {
+    d.history = [
+      ...d.history,
+      { clock: d.sim.clock, actual: hotWait, forecast_no_quest: clamp(base.wait, 0, 30) },
+    ].slice(-120)
+  }
+}
+
+// Rule-based quest picker: for each bottleneck with no open or recent quest, send people to the
+// emptiest activation zone below 50% full. The LLM (when added) only writes the copy, never the destination.
+export function propose(d: LiveState, now: number): { proposals: Proposal[]; alerts: string[] } {
+  const proposals: Proposal[] = []
+  const alerts: string[] = []
+  if (d.emergency) return { proposals, alerts }
+  for (const z of ZONES) {
+    const s = d.zones[z.id]
+    if (s.flag !== 'bottleneck') continue
+    const open = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && isOpenQuest(q))
+    const recent = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
+    if (open || recent) continue
+    const dest = ZONES.filter((c) => c.kind === 'activation' && c.quest_allowed && d.zones[c.id].fill < 0.5).sort(
+      (a, b) => d.zones[a.id].fill - d.zones[b.id].fill,
+    )[0]
+    if (!dest) {
+      alerts.push(`Bottleneck at ${z.name}, no destination below density cap`)
+      continue
+    }
+    const wait = Math.round(Math.min(s.forecast_wait_10, 25))
+    proposals.push({
+      from_zone: z.id,
+      to_zone: dest.id,
+      reward_lei: REWARD_LEI,
+      ...questCopy(z.id, dest.id, wait, REWARD_LEI),
+      risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
+      window_min: 5,
+      cap: QUEST_CAP,
+      alert: `Bottleneck forming at ${z.name}: forecast ${Math.round(s.forecast_wait_10)} min (confidence ${s.confidence.toFixed(2)}). Quest proposed → ${dest.name}.`,
+    })
+  }
+  return { proposals, alerts }
+}

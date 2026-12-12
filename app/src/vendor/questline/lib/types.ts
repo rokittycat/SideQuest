@@ -1,0 +1,203 @@
+// Shared contract between the screens and the backend. Names follow
+// docs/tap-contract.md (sections 4 to 6); times are epoch milliseconds in the app
+// (the database sends ISO strings on the wire for tap(), the Supabase adapter converts).
+
+export type TapType = 'pos' | 'gate' | 'totem' | 'redeem'
+export type TapSource = 'audience' | 'sim' | 'nfc'
+
+export interface TapEvent {
+  event_id: string // uuid, generated once per tap and reused on every resend
+  band_id: string // uuid
+  zone_id: string
+  type: TapType
+  ts: number
+  source: TapSource
+}
+
+export type ZoneKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest'
+
+export interface Zone {
+  id: string // zone_id
+  name: string
+  short: string
+  kind: ZoneKind
+  capacity: number
+  service_rate: number | null // people served per minute (bars, gates)
+  linked_activation: string
+  quest_allowed: boolean
+  idle_fill?: number | null // share of capacity present when nothing is on there
+  polygon: string // SVG path of the building footprint
+  lat: number
+  lng: number
+  entity_public_id: string
+  // Metres east / south of the site centre (same projection as scripts/build-map.py)
+  x: number
+  y: number
+  label: 'above' | 'below' | 'left' | 'right'
+}
+
+export type ZoneFlag = 'none' | 'bottleneck' | 'quiet'
+
+export interface ZoneState {
+  zone_id: string
+  occupancy: number // people in the zone
+  queue_len: number // people waiting
+  wait_min: number
+  forecast_wait_10: number
+  flag: ZoneFlag
+  confidence: number
+  audience_taps: number
+  fill: number // density = occupancy / capacity
+}
+
+export type QuestStatus = 'proposed' | 'approved' | 'closed_full' | 'closed_expired' | 'closed_by_ops'
+export type RiskTier = 'low' | 'medium' | 'high'
+
+export const isOpenQuest = (q: Pick<Quest, 'status'>) => q.status === 'proposed' || q.status === 'approved'
+
+export interface QuestCopy {
+  title: string
+  body: string
+}
+
+// Set on a partner's activation; crowd quests have neither.
+export interface QuestPartner {
+  name: string
+  reward: 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+  disclaimer: { en: string; ro: string } // the partner's own words
+}
+
+export interface Quest {
+  campaign_id?: string | null
+  partner?: QuestPartner | null
+  quest_id: string
+  from_zone: string
+  to_zone: string
+  title: string
+  body: string
+  copy: { en?: QuestCopy; ro?: QuestCopy }
+  reward_lei: number
+  window_min: number
+  cap: number
+  accepts: number // includes simulated agents
+  completed: number
+  declined: number
+  status: QuestStatus
+  risk_tier: RiskTier
+  expires_at: number // proposed: approval deadline; approved: end of the quest
+  created_at: number
+  closed_at: number | null
+  closed_reason: string | null
+}
+
+// The quest as shown on a card (tap reply, variant B)
+export interface QuestCard {
+  campaign_id?: string | null
+  partner?: QuestPartner | null
+  quest_id: string
+  title: string
+  body: string
+  copy?: Quest['copy']
+  from_zone: string
+  to_zone: string
+  reward_lei: number
+  window_min: number
+  expires_at: number
+}
+
+export type OfferState = 'shown' | 'accepted' | 'declined' | 'completed' | 'expired'
+
+export interface QuestOffer {
+  offer_id: string
+  quest_id: string
+  band_id: string
+  state: OfferState
+  shown_at: number
+  accepted_at: number | null
+  completed_at: number | null
+  deadline_at: number | null // accepted_at + window_min
+  expires_at: number // how long the card can be answered
+}
+
+export interface Band {
+  band_id: string
+  hype_level: number // 0 to 5, cosmetic
+  last_interrupt_at: number | null
+  credit_lei: number // sum of completed offers
+  pending_lei: number // accepted, not yet confirmed by a destination tap
+  last_tap?: { zone_id: string; at: number } // mock only: who is near a partner activation
+}
+
+export type AlertLevel = 'info' | 'warn' | 'critical'
+
+export interface Alert {
+  id: string
+  ts: number
+  sim_clock: number
+  level: AlertLevel
+  text: string
+  quest_id?: string | null
+}
+
+export interface AudienceTap {
+  band_id: string // hashed in Supabase mode
+  zone_id: string
+  ts: number
+  own?: boolean
+}
+
+export interface HistoryPoint {
+  clock: number
+  actual: number
+  forecast_no_quest: number
+}
+
+// What the mock keeps per tap so a resend returns the stored reply (spec 6, step 3)
+export interface TapLogEntry {
+  event_id: string
+  band_id: string
+  at: number
+  reply: TapReply
+}
+
+export interface LiveState {
+  sim: {
+    clock: number // simulated minutes since 00:00 of the festival day
+    speed: 1 | 10
+    running: boolean
+    agents: number
+    epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
+  }
+  host: { tab_id: string; heartbeat: number } | null
+  zones: Record<string, ZoneState>
+  quests: Quest[]
+  offers: QuestOffer[]
+  bands: Record<string, Band>
+  alerts: Alert[]
+  audience: AudienceTap[]
+  history: HistoryPoint[]
+  impact: { people_moved: number; queue_min_saved: number }
+  emergency: string | null
+  tap_log: TapLogEntry[] // mock only
+}
+
+export type RejectReason = 'unknown_zone' | 'bad_request' | 'clock_skew' | 'rate_limited'
+
+// tap() reply (spec 5.2). Always returned, never thrown, for a valid request.
+export type TapReply =
+  | { result: 'ok'; tap_id: string; zone: { zone_id: string; wait_min: number }; note?: string; duplicate?: boolean }
+  | { result: 'quest'; tap_id: string; offer_id: string; quest: QuestCard; duplicate?: boolean }
+  | { result: 'quest_complete'; tap_id: string; reward_lei: number; hype_level: number; quest_id: string; duplicate?: boolean }
+  | { result: 'rejected'; reason: RejectReason; duplicate?: boolean }
+
+// quest_accept / quest_decline reply (spec 5.3)
+export type OfferReply =
+  | { result: 'accepted'; offer_id: string; reward_lei: number; deadline_at: number }
+  | { result: 'declined'; offer_id: string }
+  | { result: 'closed'; reason: 'full' | 'expired' | 'ops' }
+  | { result: 'already_done'; state: OfferState }
+  | { result: 'rejected'; reason: 'bad_request' }
+
+export type OpsApproveReply =
+  | { result: 'approved'; quest_id: string }
+  | { result: 'refused'; reason: 'not_proposed' | 'expired' | 'density' }

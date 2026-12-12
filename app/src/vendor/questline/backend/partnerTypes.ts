@@ -1,0 +1,41 @@
+// What the /profile, /partner, /ops and /tap screens need for partner quests. Implemented by the
+// in-browser mock (src/mock/partner.ts) and by Supabase (src/backend/partnerSupabase.ts).
+import type { Campaign, CampaignBrief, ConsentEntry, Estimate, Profile, Results } from '../lib/partnerRules'
+import type { QuestCard } from '../lib/types'
+
+export type CampaignView = Campaign & { launched: boolean; results: Results }
+export type OpsCampaignView = CampaignView & { estimate: Estimate }
+export interface Mine {
+  profile: Profile | null
+  log: ConsentEntry[]
+}
+export type ProfileInput = Pick<Profile, 'age_band' | 'interests' | 'language' | 'switches'>
+export type EstimateInput = Pick<CampaignBrief, 'stand_id' | 'interests' | 'language' | 'cap'>
+export type SubmitReply = { result: 'pending'; campaign_id: string } | { result: 'rejected'; errors: string[] }
+/** The app pop-up for a launched partner quest. */
+export interface Popup {
+  offer_id: string
+  quest: QuestCard
+}
+export interface Pattern {
+  zone_id: string
+  fill: number
+  wait_min: number
+  history: { clock: number; fill: number; wait_min: number }[]
+}
+
+export interface PartnerBackend {
+  getMine(band_id: string): Promise<Mine>
+  /** Throws on invalid input. Switches the age band does not allow are forced off. */
+  saveProfile(band_id: string, input: ProfileInput): Promise<Profile>
+  deleteProfile(band_id: string): Promise<void>
+  popup(band_id: string): Promise<Popup | null>
+  estimate(partner_id: string, input: EstimateInput): Promise<Estimate | 'too_soon'>
+  submit(partner_id: string, brief: CampaignBrief): Promise<SubmitReply>
+  partnerCampaigns(partner_id: string): Promise<CampaignView[]>
+  patterns(partner_id: string, campaign_id: string): Promise<Pattern[]>
+  opsCampaigns(): Promise<OpsCampaignView[]>
+  opsDecide(campaign_id: string, action: 'approve' | 'reject' | 'end'): Promise<{ result: 'ok' | 'refused' }>
+  /** Launches and pauses partner quests. Only the sim host calls it. */
+  tick(tab_id: string): Promise<void>
+}

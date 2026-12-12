@@ -1,0 +1,33 @@
+// Partner features on Supabase: one call per function in supabase/migrations/0005 to 0008.
+import { PASSCODE_KEY, getSupabase } from '../lib/supabase'
+import type { PartnerBackend, Popup } from './partnerTypes'
+import { fromIso } from './supabase'
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await getSupabase().rpc(fn, args)
+  if (error) throw new Error(error.message)
+  return data as T
+}
+
+const passcode = () => ({ p_passcode: sessionStorage.getItem(PASSCODE_KEY) ?? '' })
+
+export const supabasePartner: PartnerBackend = {
+  getMine: (p_band_id) => rpc('profile_get', { p_band_id }),
+  saveProfile: (p_band_id, p_input) => rpc('profile_save', { p_band_id, p_input }),
+  async deleteProfile(p_band_id) {
+    await rpc('profile_delete', { p_band_id })
+  },
+  async popup(p_band_id) {
+    const r = await rpc<any>('partner_pop', { p_band_id })
+    return r ? ({ offer_id: r.offer_id, quest: { ...r.quest, expires_at: fromIso(r.quest.expires_at) } } as Popup) : null
+  },
+  estimate: (p_partner_id, p_input) => rpc('partner_estimate', { p_partner_id, p_input }),
+  submit: (p_partner_id, p_brief) => rpc('partner_submit', { p_partner_id, p_brief }),
+  partnerCampaigns: (p_partner_id) => rpc('partner_campaigns', { p_partner_id }),
+  patterns: (p_partner_id, p_campaign_id) => rpc('partner_patterns', { p_partner_id, p_campaign_id }),
+  opsCampaigns: () => rpc('ops_campaigns', passcode()),
+  opsDecide: (p_campaign_id, p_action) => rpc('ops_campaign_decide', { ...passcode(), p_campaign_id, p_action }),
+  async tick(p_tab_id) {
+    await rpc('partner_tick', { ...passcode(), p_tab_id })
+  },
+}
