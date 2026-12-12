@@ -1,8 +1,8 @@
 import { centroid } from './project.js'
 
 // Which way a stage faces, from the data: towards where its audience stands (crowdX/Y), else the
-// place's official facing vector (`face` as [dx, dy]; for some stages that is the official camera's
-// default view, which can be 50° off). The result is snapped to the nearest side of the footprint's
+// place's `face` ([dx, dy], the stage front; its entry_src says where it came from, and the
+// 'official-camera' ones are a camera direction, not a surveyed front). The result is snapped to the nearest side of the footprint's
 // own axes, so the stage house always sits square on its deck. Null when neither is known.
 export function stageFront(ed, b) {
   const p = ed.places.find((q) => q.building === b.id && q.cat === 'stage') || ed.places.find((q) => q.building === b.id)
