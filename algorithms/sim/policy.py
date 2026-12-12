@@ -14,7 +14,7 @@ from pathlib import Path
 
 from profiles import ACTIVATIONS, BARS
 
-WALK = json.loads((Path(__file__).resolve().parent.parent / "data" / "zone-walk.json")
+WALK = json.loads((Path(__file__).resolve().parent.parent / "data" / "entity-walk.json")
                   .read_text(encoding="utf8"))["minutes"]
 DENSITY_CAP = 0.8  # the database rule (tap contract section 8)
 STEP = 0.5         # forecast resolution, minutes
@@ -29,9 +29,9 @@ _QUEST_IDS = itertools.count(1)
 
 
 class Quest:
-    def __init__(self, from_zone, to_zone, kind, reward, cap, t, active_from, duration=10.0):
+    def __init__(self, from_entity, to_entity, kind, reward, cap, t, active_from, duration=10.0):
         self.uid = next(_QUEST_IDS)  # stable id (Python id() is reused after garbage collection)
-        self.from_zone, self.to_zone, self.kind, self.reward = from_zone, to_zone, kind, reward
+        self.from_entity, self.to_entity, self.kind, self.reward = from_entity, to_entity, kind, reward
         self.cap, self.accepts, self.created = cap, 0.0, t
         self.active_from, self.expires = active_from, active_from + duration
         self.closed, self.now = False, t
@@ -48,7 +48,7 @@ class Quest:
         self.now = t
         if t > self.expires or self.accepts >= self.cap - 1e-9:
             self.closed = True
-        d = self.to_zone
+        d = self.to_entity
         fill = (obs["bars"][d]["wait"] * obs["bars"][d]["mu"] / cap[d]) if d in obs["bars"] else obs["activations"][d]["fill"]
         if fill >= DENSITY_CAP:
             self.closed = True
@@ -82,7 +82,7 @@ class BaselinePolicy:
             self.flag[b] = on
             if not on:
                 continue
-            if any(q.from_zone == b for q in quests) or any(q.from_zone == b and t - q.created < 1 for q in self.all):
+            if any(q.from_entity == b for q in quests) or any(q.from_entity == b and t - q.created < 1 for q in self.all):
                 continue
             cands = [a for a in ACTIVATIONS if obs["activations"][a]["fill"] < 0.5]
             if not cands:
@@ -133,7 +133,7 @@ class V2Policy:
         self.lam, self.bg = {}, {}
         self.flag = {b: False for b in BARS}
         self.flips = self.created = 0
-        self.ledger = []        # (arrival_t, zone, n): expected arrivals caused by our quests
+        self.ledger = []        # (arrival_t, entity, n): expected arrivals caused by our quests
         self.prev_accepts = {}
 
     # engine's own nominal model of the set-end surge (doc 04); the World draws different values
@@ -259,11 +259,11 @@ class V2Policy:
             new = q.accepts - self.prev_accepts.get(q.uid, 0.0)
             self.prev_accepts[q.uid] = q.accepts
             if new > 0:
-                walk = WALK[q.from_zone][q.to_zone]
+                walk = WALK[q.from_entity][q.to_entity]
                 if q.kind == "bar":
-                    self.ledger.append((t + walk, q.to_zone, new * k["complete"]))
+                    self.ledger.append((t + walk, q.to_entity, new * k["complete"]))
                 else:
-                    self.ledger.append((t + 2 * walk + k["dwell"], q.from_zone, new * k["complete"] * k["ret"]))
+                    self.ledger.append((t + 2 * walk + k["dwell"], q.from_entity, new * k["complete"] * k["ret"]))
         self.ledger = [x for x in self.ledger if x[0] > t]
 
         F = {b: self.forecast(obs, b, t, profile) for b in BARS}
@@ -278,7 +278,7 @@ class V2Policy:
                 self.flag[b] = False
 
         for q in quests:  # done early: the source cleared
-            if not self.flag[q.from_zone]:
+            if not self.flag[q.from_entity]:
                 q.closed = True
         quests = [q for q in quests if not q.closed]
 
@@ -299,9 +299,9 @@ class V2Policy:
             score, c, reward, p = best
             if score <= 0:
                 continue
-            cur = next((q for q in quests if q.from_zone == s), None)
-            if cur is not None and cur.to_zone != c["to"]:
-                keep = [x for x in cands if x["to"] == cur.to_zone]
+            cur = next((q for q in quests if q.from_entity == s), None)
+            if cur is not None and cur.to_entity != c["to"]:
+                keep = [x for x in cands if x["to"] == cur.to_entity]
                 if keep:  # destination hysteresis: re-score the current one, switch only if clearly worse
                     kc = keep[0]
                     ks = max((min(kc["n"], self.p_accept_belief(r, kc["walk"], kc["net"]) * offers_pm * k["pace"])
@@ -311,9 +311,9 @@ class V2Policy:
                         p = self.p_accept_belief(reward, c["walk"], c["net"])
             n, d = c["n"], c["to"]
             reserved[d] = reserved.get(d, 0.0) + n
-            existing = next((q for q in quests if q.from_zone == s), None)
+            existing = next((q for q in quests if q.from_entity == s), None)
             if k["db_compat"]:
-                if existing and existing.to_zone == d:
+                if existing and existing.to_entity == d:
                     continue  # can't resize a live quest; it closes at its cap or after `pace` min
                 if existing:
                     existing.closed = True  # ops_close_quest, then propose the better destination
@@ -326,7 +326,7 @@ class V2Policy:
                 quests.append(q)
                 self.created += 1
                 continue
-            if existing and existing.to_zone == d:
+            if existing and existing.to_entity == d:
                 q = existing
                 q.cap, q.reward = q.accepts + n, reward
                 q.expires = max(q.expires, t + 10)

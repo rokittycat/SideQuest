@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Turns demo-data/ (plus the map geometry in nibiru-data/) into everything the app needs:
-//   supabase/seed.sql        idempotent upserts for locations, entities, events, zones, scenario
-//   src/data/zones.json      game zones with projected map coordinates (used by the screens)
-//   src/data/scenario.json   the scripted demo night (headliner, hot bar, quiet zone, start clock)
+//   supabase/seed.sql        idempotent upserts for locations, entities, events, entities, scenario
+//   src/data/entities.json      game entities with projected map coordinates (used by the screens)
+//   src/data/scenario.json   the scripted demo night (headliner, hot bar, quiet entity, start clock)
 //   public/site-map.json     slim, projected site map (buildings + surfaces) for the SVG map
 //
 // Re-run after changing demo-data/:  npm run db:generate
@@ -27,7 +27,7 @@ const entities = allEntities.filter((e) => !e.is_dummy) // real stands only
 const events = readJson(join(DATA, 'events.json'))
 const locationsTree = readJson(join(DATA, 'locations.json'))
 const geometry = readJson(join(ROOT, 'nibiru-data', 'venue-geometry.geojson'))
-const config = readJson(join(DATA, 'zones.json'))
+const config = readJson(join(DATA, 'settings.json'))
 
 // locations.json nests children; flatten with parents first so foreign keys resolve.
 const locations = []
@@ -45,7 +45,7 @@ const num = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? '
 const bool = (v) => (v ? 'true' : 'false')
 const textArr = (a) => (a?.length ? `array[${a.map(str).join(',')}]::text[]` : `'{}'::text[]`)
 const json = (v) => `${str(JSON.stringify(v ?? null))}::jsonb`
-// Event times are local Bucharest time without a zone in the source files.
+// Event times are local Bucharest time without an entity in the source files.
 const localTs = (s) => `(${str(s)}::timestamp at time zone 'Europe/Bucharest')`
 
 function upsert(table, cols, rows, key, updatable = cols.filter((c) => c !== key)) {
@@ -62,35 +62,39 @@ const KX = 111320 * Math.cos((LAT0 * Math.PI) / 180)
 const KY = 110540
 const project = (lng, lat) => [(lng - LNG0) * KX, -(lat - LAT0) * KY]
 
-// ---------- zones + scenario ----------------------------------------------
+// ---------- entity settings + scenario ------------------------------------
+// settings.json picks entities by public_id (readable); everything generated refers to them by UUID.
 const byPublicId = new Map(entities.map((e) => [e.public_id, e]))
-const zones = config.zones.map((z, i) => {
-  const e = byPublicId.get(z.id)
-  if (!e) throw new Error(`demo-data/zones.json: no real entity with public_id "${z.id}"`)
+const places = config.entities.map((s, i) => {
+  const e = byPublicId.get(s.public_id)
+  if (!e) throw new Error(`demo-data/settings.json: no real entity with public_id "${s.public_id}"`)
   const [x, y] = project(e.lng, e.lat)
   return {
-    id: z.id,
-    name: z.name ?? e.name,
-    short: z.short ?? z.name ?? e.name,
-    kind: z.kind,
-    capacity: z.capacity,
+    id: e.id,
+    public_id: e.public_id,
+    name: s.name ?? e.name,
+    short: s.short ?? s.name ?? e.name,
+    kind: s.kind,
+    capacity: s.capacity,
     lat: e.lat,
     lng: e.lng,
     x: Math.round(x * 10) / 10,
     y: Math.round(y * 10) / 10,
-    label: z.label ?? 'below',
-    entity_public_id: e.public_id,
+    label: s.label ?? 'below',
     sort_order: i,
-    service_rate: z.service_rate ?? null,
-    idle_fill: z.idle_fill ?? null,
-    wave: z.wave ?? null,
-    quest_allowed: z.quest_allowed ?? true,
-    linked_activation: z.linked_activation ?? e.name,
+    service_rate: s.service_rate ?? null,
+    idle_fill: s.idle_fill ?? null,
+    wave: s.wave ?? null,
+    quest_allowed: s.quest_allowed ?? true,
+    display_name: s.name ?? null,
     feature_id: (e.venue_feature_ids ?? [])[0] ?? null,
   }
 })
-for (const k of ['headliner_zone', 'hot_bar_zone', 'quiet_zone']) {
-  if (!zones.some((z) => z.id === config.scenario[k])) throw new Error(`scenario.${k} is not a configured zone`)
+if (places.length !== entities.length) throw new Error('every demo entity needs an entry in demo-data/settings.json')
+const scenarioEntity = (key) => {
+  const found = places.find((p) => p.public_id === config.scenario[key])
+  if (!found) throw new Error(`scenario.${key} is not a configured entity`)
+  return found.id
 }
 const headliner = events.find((e) => e.id === config.scenario.headliner_event_id)
 if (!headliner) throw new Error('scenario.headliner_event_id not found in events.json')
@@ -98,20 +102,20 @@ const endTime = headliner.end.split(' ')[1].split(':')
 const endMin = Number(endTime[0]) * 60 + Number(endTime[1])
 const scenario = {
   headliner_event: { id: headliner.id, title: headliner.title, start: headliner.start, end: headliner.end },
-  headliner_zone: config.scenario.headliner_zone,
-  hot_bar_zone: config.scenario.hot_bar_zone,
-  quiet_zone: config.scenario.quiet_zone,
+  headliner_entity: scenarioEntity('headliner_entity'),
+  hot_bar_entity: scenarioEntity('hot_bar_entity'),
+  quiet_entity: scenarioEntity('quiet_entity'),
   headliner_end_clock: endMin,
   start_clock: endMin - config.scenario.minutes_before_headliner_end,
 }
 
 // ---------- partners: the demo brands, one entry per name --------------------
-const brandIds = new Set(config.zones.filter((z) => z.kind === 'stand').map((z) => z.id))
+const brandIds = new Set(places.filter((p) => p.kind === 'stand').map((p) => p.id))
 const byName = new Map()
-for (const e of entities.filter((x) => brandIds.has(x.public_id))) {
+for (const e of entities.filter((x) => brandIds.has(x.id))) {
   const [x, y] = project(e.lng, e.lat)
   const stands = byName.get(e.name) ?? byName.set(e.name, []).get(e.name)
-  stands.push({ id: e.public_id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: e.lat, lng: e.lng })
+  stands.push({ id: e.id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: e.lat, lng: e.lng })
 }
 const partners = [...byName]
   .sort(([a], [b]) => a.localeCompare(b, 'ro'))
@@ -119,8 +123,8 @@ const partners = [...byName]
 
 // ---------- slim site map ---------------------------------------------------
 const pad = 45
-const xs = zones.map((z) => z.x)
-const ys = zones.map((z) => z.y)
+const xs = places.map((p) => p.x)
+const ys = places.map((p) => p.y)
 const bounds = {
   x0: Math.floor(Math.min(...xs) - pad),
   y0: Math.floor(Math.min(...ys) - pad),
@@ -182,8 +186,8 @@ for (const f of geometry.features) {
   }
 }
 const siteMap = { bounds, surfaces, buildings }
-// Spec field zones.polygon: the zone's building footprint as an SVG path (a small circle if it has none).
-for (const z of zones) {
+// Spec field entities.polygon: the entity's building footprint as an SVG path (a small circle if it has none).
+for (const z of places) {
   const r = 8
   z.polygon =
     footprints.get(z.feature_id) || `M${z.x - r} ${z.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
@@ -218,29 +222,24 @@ sql.push(
   ),
 )
 
+const placeById = new Map(places.map((p) => [p.id, p]))
 sql.push(
   upsert(
     'entities',
     [
       'id', 'public_id', 'name', 'description', 'category', 'type', 'lat', 'lng', 'logo_url', 'banner_url',
-      'allow_public_chat', 'verified', 'venue_feature_ids', 'parent_public_ids',
+      'allow_public_chat', 'verified', 'venue_feature_ids', 'parent_public_ids', 'kind', 'capacity', 'service_rate',
+      'quest_allowed', 'polygon', 'display_name', 'short_name', 'sort_order', 'idle_fill',
     ],
-    entities.map((e) => [
-      str(e.id),
-      str(e.public_id),
-      str(e.name),
-      str(e.description),
-      str(e.category),
-      str(e.type),
-      num(e.lat),
-      num(e.lng),
-      str(e.logo_url),
-      str(e.banner_url),
-      bool(e.allow_public_chat),
-      bool(e.verified),
-      textArr(e.venue_feature_ids),
-      textArr((e.parents ?? []).map((p) => p.public_id)),
-    ]),
+    entities.map((e) => {
+      const p = placeById.get(e.id)
+      return [
+        str(e.id), str(e.public_id), str(e.name), str(e.description), str(e.category), str(e.type), num(e.lat), num(e.lng),
+        str(e.logo_url), str(e.banner_url), bool(e.allow_public_chat), bool(e.verified), textArr(e.venue_feature_ids),
+        textArr((e.parents ?? []).map((x) => x.public_id)), str(p.kind), num(p.capacity), num(p.service_rate),
+        bool(p.quest_allowed), str(p.polygon), str(p.display_name), str(p.short), num(p.sort_order), num(p.idle_fill),
+      ]
+    }),
     'id',
   ),
 )
@@ -271,29 +270,17 @@ sql.push(
   ),
 )
 
+sql.push(`insert into entity_state (entity_id) select id from entities on conflict do nothing;\n`)
 sql.push(
-  upsert(
-    'zones',
-    ['zone_id', 'entity_public_id', 'name', 'short_name', 'kind', 'capacity', 'service_rate', 'linked_activation', 'quest_allowed', 'polygon', 'lat', 'lng', 'sort_order', 'idle_fill'],
-    zones.map((z) => [
-      str(z.id), str(z.entity_public_id), str(z.name), str(z.short), str(z.kind), num(z.capacity), num(z.service_rate),
-      str(z.linked_activation), bool(z.quest_allowed), str(z.polygon), num(z.lat), num(z.lng), num(z.sort_order), num(z.idle_fill),
-    ]),
-    'zone_id',
-  ),
-)
-sql.push(`insert into zone_state (zone_id) select zone_id from zones on conflict do nothing;\n`)
-sql.push(
-  `insert into scenario (id, headliner_event_id, headliner_zone, hot_bar_zone, quiet_zone, start_clock)
-values (1, ${num(scenario.headliner_event.id)}, ${str(scenario.headliner_zone)}, ${str(scenario.hot_bar_zone)}, ${str(scenario.quiet_zone)}, ${num(scenario.start_clock)})
-on conflict (id) do update set headliner_event_id = excluded.headliner_event_id, headliner_zone = excluded.headliner_zone,
-  hot_bar_zone = excluded.hot_bar_zone, quiet_zone = excluded.quiet_zone, start_clock = excluded.start_clock;\n`,
+  `insert into scenario (id, headliner_event_id, headliner_entity, hot_bar_entity, quiet_entity, start_clock)
+values (1, ${num(scenario.headliner_event.id)}, ${str(scenario.headliner_entity)}, ${str(scenario.hot_bar_entity)}, ${str(scenario.quiet_entity)}, ${num(scenario.start_clock)})
+on conflict (id) do update set headliner_event_id = excluded.headliner_event_id, headliner_entity = excluded.headliner_entity,
+  hot_bar_entity = excluded.hot_bar_entity, quiet_entity = excluded.quiet_entity, start_clock = excluded.start_clock;\n`,
 )
 
 // Remove reference rows that disappeared from the source (children first).
 const ids = (list, f) => list.map(f).join(', ')
 sql.push(`-- sync deletions
-delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))});
 delete from events where id not in (${ids(events, (e) => num(e.id))});
 delete from entities where id not in (${ids(entities, (e) => str(e.id))});
 delete from locations where id not in (${ids(locations, (l) => num(l.id))});
@@ -306,26 +293,26 @@ const mocks = {
 }
 const plain = (table, cols, rows) => `insert into ${table} (${cols.join(', ')}) values\n${rows.map((r) => `  (${r.join(', ')})`).join(',\n')};\n`
 sql.push('delete from demo_fans;\ndelete from demo_campaigns;\ndelete from campaign_history;\ndelete from place_history;\n')
-sql.push(plain('demo_fans', ['band_id', 'age_band', 'interests', 'language', 'partner_offers', 'zone_id'],
-  mocks.fans.map((f) => [str(f.band_id), str(f.age_band), textArr(f.interests), str(f.language), bool(f.partner_offers), str(f.zone_id)])))
+sql.push(plain('demo_fans', ['band_id', 'age_band', 'interests', 'language', 'partner_offers', 'entity_id'],
+  mocks.fans.map((f) => [str(f.band_id), str(f.age_band), textArr(f.interests), str(f.language), bool(f.partner_offers), str(f.entity_id)])))
 sql.push(plain('demo_campaigns', ['campaign_id', 'brief'],
   mocks.campaigns.map(({ campaign_id, ...brief }) => [str(campaign_id), json(brief)])))
 sql.push(plain('campaign_history', ['campaign_id', 'day', 'hour', 'offered', 'accepted', 'declined', 'completed'],
   mocks.history.map((h) => [str(h.campaign_id), str(h.day), num(h.hour), num(h.offered), num(h.accepted), num(h.declined), num(h.completed)])))
-sql.push(plain('place_history', ['zone_id', 'day', 'hour', 'fill'], mocks.crowds.map((h) => [str(h.zone_id), str(h.day), num(h.hour), num(h.fill)])))
+sql.push(plain('place_history', ['entity_id', 'day', 'hour', 'fill'], mocks.crowds.map((h) => [str(h.entity_id), str(h.day), num(h.hour), num(h.fill)])))
 sql.push('select restore_demo();\n')
 
 sql.push('commit;\n')
 
 write('supabase/seed.sql', sql.join('\n'))
-write('src/data/zones.json', JSON.stringify({ projection: { lat0: LAT0, lng0: LNG0 }, bounds, zones }, null, 1) + '\n')
+write('src/data/entities.json', JSON.stringify({ projection: { lat0: LAT0, lng0: LNG0 }, bounds, entities: places }, null, 1) + '\n')
 write('src/data/scenario.json', JSON.stringify(scenario, null, 1) + '\n')
 write('public/site-map.json', JSON.stringify(siteMap))
 write('src/data/mocks.json', JSON.stringify(mocks) + '\n')
 write('src/data/partners.json', JSON.stringify(partners) + '\n')
 
 console.log(
-  `\n${entities.length}/${allEntities.length} entities (real only), ${events.length} events, ${locations.length} locations, ${zones.length} zones`,
+  `\n${entities.length}/${allEntities.length} entities (real only), ${events.length} events, ${locations.length} locations`,
 )
 console.log(`site map: ${surfaces.length} surfaces, ${buildings.length} buildings in view`)
 console.log(`scenario: "${headliner.title}" ends ${headliner.end}, sim starts at clock ${scenario.start_clock}`)

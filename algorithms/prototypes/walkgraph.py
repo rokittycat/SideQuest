@@ -27,8 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GEO = ROOT / "nibiru-data" / "venue-geometry.geojson"  # partner-owned copy of the official geometry
 OUT = ROOT / "algorithms" / "data" / "walk-matrix.json"
-APP_ZONES = ROOT / "src" / "data" / "zones.json"          # the 11 zones the demo app uses
-OUT_APP = ROOT / "algorithms" / "data" / "zone-walk.json"
+APP_ENTITIES = ROOT / "src" / "data" / "entities.json"          # the 11 entities the demo app uses
+OUT_APP = ROOT / "algorithms" / "data" / "entity-walk.json"
 
 LAT0, LON0 = 43.964672, 28.643956  # same origin as map/web/core/project.js
 MY = 111_320.0
@@ -39,7 +39,7 @@ OPEN_FLOOR = {"Nibiru Arena", "Camping", "Parking 1", "Parking 2", "Bus Stop",
               "Beer Garden", "Hype Play", "Parc de distracții", "Mina Square",
               "Ultra VIP", "Energy Games Roller Rink", "Basketball Court"}
 GAP_PENALTY = 2.0
-MAIN_STAGE_CROWD_XY = (-179.0, 15.0)  # see app_zone_matrix
+MAIN_STAGE_CROWD_XY = (-179.0, 15.0)  # see app_entity_matrix
 WALK_SPEED_MS = 1.0  # festival crowd, not free-flow 1.34 m/s; see 03-routing.md
 
 POIS = ["Poarta Acces 1", "Poarta Acces 2", "Nibiru Arena", "Center Stage", "Scena 01",
@@ -271,15 +271,15 @@ def main():
                     for a, row in matrix.items()},
     }, ensure_ascii=False, indent=1), encoding="utf8")
     print("  wrote", OUT.relative_to(ROOT))
-    app_zone_matrix(grid, fill_gaps)
+    app_entity_matrix(grid, fill_gaps)
 
 
-def app_zone_matrix(grid, fill_gaps):
-    """Walk minutes between the app's zones (src/data/zones.json), keyed by zone id.
-    Each zone is snapped from its lat/lng to the nearest walkable cell."""
-    zones = json.loads(APP_ZONES.read_text(encoding="utf8"))["zones"]
-    pts = [(z["id"], proj(z["lng"], z["lat"])) for z in zones]
-    # Beach, Please! Main Stage is not an app zone. The old 2026 layout file (since replaced by
+def app_entity_matrix(grid, fill_gaps):
+    """Walk minutes between the app's entities (src/data/entities.json), keyed by entity id.
+    Each entity is snapped from its lat/lng to the nearest walkable cell."""
+    entities = json.loads(APP_ENTITIES.read_text(encoding="utf8"))["entities"]
+    pts = [(z["id"], proj(z["lng"], z["lat"])) for z in entities]
+    # Beach, Please! Main Stage is not an app entity. The old 2026 layout file (since replaced by
     # map/data/built/beach-please.json, place bp-main-stage)
     # puts the stage on the SW lawn at map (x=-232, z=86) facing NNE; its crowd fills the
     # Golden Circle (-202, 11) and GA lawn (-156, -42). Leavers start from the crowd, so
@@ -290,7 +290,7 @@ def app_zone_matrix(grid, fill_gaps):
         i = grid.idx(x, y)
         j = nearest_walkable(grid, i, fill_gaps) if i is not None else None
         if j is None:
-            print("  app zone not on the walkable grid:", zid)
+            print("  app entity not on the walkable grid:", zid)
             continue
         if i != j:
             print(f"  {zid}: snapped {math.dist(grid.xy(i), grid.xy(j)):.0f} m to the walkable network")
@@ -301,13 +301,13 @@ def app_zone_matrix(grid, fill_gaps):
         out[a] = {b: (None if dist.get(cb) is None else round(dist[cb])) for b, cb in cells.items()}
     OUT_APP.write_text(json.dumps({
         "generated_by": "algorithms/prototypes/walkgraph.py",
-        "source": "nibiru-data/venue-geometry.geojson + src/data/zones.json",
+        "source": "nibiru-data/venue-geometry.geojson + src/data/entities.json",
         "walk_speed_m_s": WALK_SPEED_MS,
         "metres": out,
         "minutes": {a: {b: (None if d is None else round(d / WALK_SPEED_MS / 60, 2)) for b, d in row.items()}
                     for a, row in out.items()},
     }, indent=1), encoding="utf8")
-    print("  wrote", OUT_APP.relative_to(ROOT), f"({len(cells)} app zones)")
+    print("  wrote", OUT_APP.relative_to(ROOT), f"({len(cells)} app entities)")
 
 
 if __name__ == "__main__":

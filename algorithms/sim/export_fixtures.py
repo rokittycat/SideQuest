@@ -33,7 +33,7 @@ def record(profile_name, seed, params):
                 if q.uid not in ids:
                     nid += 1
                     ids[q.uid] = f"q{nid}"
-            before = [{"id": ids[q.uid], "from_zone": q.from_zone, "to_zone": q.to_zone, "kind": q.kind,
+            before = [{"id": ids[q.uid], "from_entity": q.from_entity, "to_entity": q.to_entity, "kind": q.kind,
                        "accepts": q.accepts} for q in quests]
             obs_in = copy.deepcopy(obs)
             after = pol.decide(obs, t, quests, prof)
@@ -44,7 +44,7 @@ def record(profile_name, seed, params):
                 "expect": {
                     "flags": dict(pol.flag),
                     "closed": sorted(ids[q.uid] for q in quests if q.uid not in kept),
-                    "create": [{"from_zone": q.from_zone, "to_zone": q.to_zone, "kind": q.kind, "reward_lei": q.reward,
+                    "create": [{"from_entity": q.from_entity, "to_entity": q.to_entity, "kind": q.kind, "reward_lei": q.reward,
                                 "cap": q.cap, "window_min": q.window} for q in created],
                 },
             })
@@ -52,7 +52,7 @@ def record(profile_name, seed, params):
         w.step(k, quests)
     return {
         "profile": {"name": profile_name, "bars": BARS, "activations": ACTIVATIONS,
-                    "stages": [{"zone": z, **v} for z, v in prof["stages"].items()],
+                    "stages": [{"entity": z, **v} for z, v in prof["stages"].items()],
                     **{kk: prof[kk] for kk in TS_PROFILE_KEYS if kk != "stages"}},
         "params": {kk: (list(v) if isinstance(v, tuple) else v) for kk, v in pol.k.items() if kk != "db_compat"},
         "steps": steps,

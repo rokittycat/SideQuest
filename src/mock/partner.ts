@@ -3,16 +3,16 @@ import type { OpsCampaignView, PartnerBackend, Popup } from '../backend/partnerT
 import mocks from '../data/mocks.json'
 import { uuid } from '../lib/band'
 import {
-  ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearZones,
+  ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearEntities,
   showCount, syntheticAudience, validateBrief, validateProfile,
   type Campaign, type CampaignBrief, type ConsentEntry, type Profile, type SwitchName,
 } from '../lib/partnerRules'
 import { PARTNERS, STAND_BY_ID } from '../lib/partners'
 import type { LiveState, Quest, QuestOffer } from '../lib/types'
-import { ZONES, ZONE_BY_ID, walkMinutes } from '../lib/zones'
+import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { getState, update as updateGame } from './store'
 
-const KEY = 'questline:partner:v3'
+const KEY = 'questline:partner:v4'
 const COOLDOWN_MS = 3 * 60_000
 const LAUNCH_MS = 24 * 3_600_000
 const HISTORY_MIN = 30
@@ -22,7 +22,7 @@ interface PartnerState {
   log: Record<string, ConsentEntry[]>
   campaigns: Campaign[]
   estimated: Record<string, number> // partner_id -> last estimate
-  history: { zone_id: string; clock: number; fill: number; wait_min: number }[]
+  history: { entity_id: string; clock: number; fill: number; wait_min: number }[]
   secret: string // seeds the noise, so a partner cannot work it out
 }
 
@@ -71,28 +71,28 @@ function update<T>(fn: (d: PartnerState) => T): T {
 export const resetPartner = () => localStorage.removeItem(KEY)
 
 // game places around a stand; other brands do not count
-const GAME_ZONES = ZONES.filter((z) => z.kind !== 'stand')
-const near = (stand_id: string) => (STAND_BY_ID[stand_id] ? nearZones(STAND_BY_ID[stand_id], GAME_ZONES) : [])
+const GAME_ENTITIES = ENTITIES.filter((z) => z.kind !== 'stand')
+const near = (stand_id: string) => (STAND_BY_ID[stand_id] ? nearEntities(STAND_BY_ID[stand_id], GAME_ENTITIES) : [])
 
-function lastZone(game: LiveState, band_id: string) {
+function lastEntity(game: LiveState, band_id: string) {
   const last = game.bands[band_id]?.last_tap
-  return last && Date.now() - last.at <= NEAR_MS ? last.zone_id : null
+  return last && Date.now() - last.at <= NEAR_MS ? last.entity_id : null
 }
 
-const fillOf = (game: LiveState, zone: string) => game.zones[zone]?.fill ?? 0
+const fillOf = (game: LiveState, entity: string) => game.entities[entity]?.fill ?? 0
 const maxFill = (game: LiveState, stand_id: string) => Math.max(0, ...near(stand_id).map((z) => fillOf(game, z.id)))
 
 function audience(d: PartnerState, game: LiveState, t: Pick<CampaignBrief, 'stand_id' | 'interests' | 'language'>) {
   const ids = near(t.stand_id).map((z) => z.id)
-  const real = Object.values(d.profiles).filter((p) => eligible(p, t) && ids.includes(lastZone(game, p.band_id) ?? '')).length
-  return real + syntheticAudience(ids.map((id) => game.zones[id]?.occupancy ?? 0), t.interests, t.language)
+  const real = Object.values(d.profiles).filter((p) => eligible(p, t) && ids.includes(lastEntity(game, p.band_id) ?? '')).length
+  return real + syntheticAudience(ids.map((id) => game.entities[id]?.occupancy ?? 0), t.interests, t.language)
 }
 
 const arrivals = (game: LiveState, campaign_id: string) =>
   game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.completed, 0)
 
 export const card = (q: Quest, expires_at: number): Popup['quest'] => ({
-  quest_id: q.quest_id, title: q.title, body: q.body, copy: q.copy, from_zone: q.from_zone, to_zone: q.to_zone,
+  quest_id: q.quest_id, title: q.title, body: q.body, copy: q.copy, from_entity: q.from_entity, to_entity: q.to_entity,
   window_min: q.window_min, expires_at, campaign_id: q.campaign_id, partner: q.partner,
 })
 
@@ -116,18 +116,18 @@ export function inStock(game: LiveState, campaign_id: string): boolean {
   return c?.status === 'live' && c.cap > arrivals(game, campaign_id)
 }
 
-/** Offers a launched partner quest reachable from one of the zones: fewest accepts first, once per campaign. */
-export function partnerOffer(game: LiveState, band_id: string, zones: string[]): Popup | null {
-  return offerFrom(load(), game, band_id, zones)
+/** Offers a launched partner quest reachable from one of the entities: fewest accepts first, once per campaign. */
+export function partnerOffer(game: LiveState, band_id: string, entities: string[]): Popup | null {
+  return offerFrom(load(), game, band_id, entities)
 }
 
-function offerFrom(d: PartnerState, game: LiveState, band_id: string, zones: string[]): Popup | null {
+function offerFrom(d: PartnerState, game: LiveState, band_id: string, entities: string[]): Popup | null {
   const band = game.bands[band_id]
   const now = Date.now()
   if (game.emergency || !band || (band.last_interrupt_at !== null && now - band.last_interrupt_at < COOLDOWN_MS)) return null
   const had = new Set(game.offers.filter((o) => o.band_id === band_id).map((o) => game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id))
   const q = game.quests
-    .filter((x) => x.campaign_id && x.status === 'approved' && zones.includes(x.from_zone) && !had.has(x.campaign_id))
+    .filter((x) => x.campaign_id && x.status === 'approved' && entities.includes(x.from_entity) && !had.has(x.campaign_id))
     .filter((x) => d.campaigns.some((c) => c.campaign_id === x.campaign_id && c.status === 'live'))
     .filter((x) => {
       const c = d.campaigns.find((y) => y.campaign_id === x.campaign_id)
@@ -163,23 +163,23 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       for (const q of game.quests) if (q.campaign_id === c.campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'cap reached')
       continue
     }
-    for (const source of ZONES.filter((z) => z.quest_allowed && z.id !== c.stand_id)) {
+    for (const source of ENTITIES.filter((z) => z.quest_allowed && z.id !== c.stand_id)) {
       const walk = walkMinutes(source.id, c.stand_id)
-      const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === source.id && x.status === 'approved')
+      const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_entity === source.id && x.status === 'approved')
       const ok = canLaunch({
-        crowded: isCrowded(game.zones[source.id], !!q), walkMin: walk, standFill: fillOf(game, c.stand_id), live: !!q,
+        crowded: isCrowded(game.entities[source.id], !!q), walkMin: walk, standFill: fillOf(game, c.stand_id), live: !!q,
         nearFills: near(c.stand_id).filter((z) => z.id !== source.id).map((z) => fillOf(game, z.id)),
         emergency: !!game.emergency,
       })
       // relaunching reopens the same record, so the list does not grow however often the crowd moves
       const paused = ok && !q
-        ? game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_zone === source.id && x.status !== 'approved')
+        ? game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_entity === source.id && x.status !== 'approved')
         : undefined
       if (paused) {
         Object.assign(paused, { status: 'approved', closed_at: null, closed_reason: null, expires_at: now + LAUNCH_MS })
       } else if (ok && !q) {
         game.quests.push({
-          quest_id: uuid(), from_zone: source.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
+          quest_id: uuid(), from_entity: source.id, to_entity: c.stand_id, campaign_id: c.campaign_id,
           partner: { name: c.partner_name, demo: c.demo, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
           title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
           window_min: Math.ceil(walk * 1.5) + 2, cap: 1_000_000, accepts: 0, completed: 0, declined: 0,
@@ -192,7 +192,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
   if (!d.history.some((h) => h.clock > clock - 1 && h.clock <= clock)) {
     // one sample per festival minute; samples from before a reset are dropped
     d.history = d.history.filter((h) => h.clock <= clock && h.clock > clock - 120)
-    for (const z of Object.values(game.zones)) d.history.push({ zone_id: z.zone_id, clock, fill: z.fill, wait_min: z.wait_min })
+    for (const z of Object.values(game.entities)) d.history.push({ entity_id: z.entity_id, clock, fill: z.fill, wait_min: z.wait_min })
   }
 }
 
@@ -203,13 +203,13 @@ const roll = (s: string) => Math.abs([...s].reduce((h, ch) => (h * 31 + ch.charC
 // to the stand (10 real seconds per walking minute). The others never arrive.
 function demoFans(d: PartnerState, game: LiveState) {
   if (game.emergency) return
-  const sources = new Set(game.quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => q.from_zone))
+  const sources = new Set(game.quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => q.from_entity))
   let offered = 0
   for (const f of mocks.fans) {
     if (offered >= 5) break
-    if (!sources.has(f.zone_id) || !d.profiles[f.band_id]?.switches.partner_offers) continue
+    if (!sources.has(f.entity_id) || !d.profiles[f.band_id]?.switches.partner_offers) continue
     game.bands[f.band_id] ??= { band_id: f.band_id, hype_level: 0, last_interrupt_at: null }
-    const popup = offerFrom(d, game, f.band_id, [f.zone_id])
+    const popup = offerFrom(d, game, f.band_id, [f.entity_id])
     if (!popup) continue
     offered++
     const offer = game.offers.find((o) => o.offer_id === popup.offer_id)!
@@ -228,7 +228,7 @@ function demoFans(d: PartnerState, game: LiveState) {
   for (const o of game.offers) {
     if (o.state !== 'accepted' || !fans.has(o.band_id)) continue
     const q = game.quests.find((x) => x.quest_id === o.quest_id)!
-    if (!q.campaign_id || Date.now() - (o.accepted_at ?? 0) < walkMinutes(q.from_zone, q.to_zone) * 10_000) continue
+    if (!q.campaign_id || Date.now() - (o.accepted_at ?? 0) < walkMinutes(q.from_entity, q.to_entity) * 10_000) continue
     if (roll('arrive' + o.band_id + q.campaign_id) >= 7) continue // never gets there
     const c = d.campaigns.find((x) => x.campaign_id === q.campaign_id)
     if (c?.status === 'live' && c.cap > arrivals(game, c.campaign_id)) {
@@ -305,15 +305,15 @@ export const mockPartner: PartnerBackend = {
         return { offer_id: o.offer_id, quest: card(q, o.expires_at) }
       }
     }
-    const zone = lastZone(state, band_id)
-    if (!zone || !d.profiles[band_id]) return null
-    // near: at the crowded bar or within 150 m of it; never from a no-quest zone
-    const me = ZONE_BY_ID[zone]
+    const entity = lastEntity(state, band_id)
+    if (!entity || !d.profiles[band_id]) return null
+    // near: at the crowded bar or within 150 m of it; never from a no-quest entity
+    const me = ENTITY_BY_ID[entity]
     if (!me?.quest_allowed) return null
-    const zones = state.quests
-      .filter((q) => q.campaign_id && q.status === 'approved' && nearZones(me, [ZONE_BY_ID[q.from_zone]]).length > 0)
-      .map((q) => q.from_zone)
-    return zones.length ? updateGame((game) => partnerOffer(game, band_id, zones)) : null
+    const entities = state.quests
+      .filter((q) => q.campaign_id && q.status === 'approved' && nearEntities(me, [ENTITY_BY_ID[q.from_entity]]).length > 0)
+      .map((q) => q.from_entity)
+    return entities.length ? updateGame((game) => partnerOffer(game, band_id, entities)) : null
   },
   async estimate(partner_id, input) {
     return update((d) => {
@@ -328,7 +328,7 @@ export const mockPartner: PartnerBackend = {
     if (!PARTNERS.some((x) => x.name === brief.partner_name && x.stands.some((s) => s.id === brief.stand_id))) {
       errors.push('Choose a partner and a stand.')
     }
-    if (ZONE_BY_ID[brief.stand_id]?.quest_allowed === false) errors.push('No quest can send people to that place (no-quest zone).')
+    if (ENTITY_BY_ID[brief.stand_id]?.quest_allowed === false) errors.push('No quest can send people to that place (no-quest entity).')
     if (errors.length) return { result: 'rejected', errors }
     return update((d) => {
       const c: Campaign = {
@@ -363,10 +363,10 @@ export const mockPartner: PartnerBackend = {
     const c = d.campaigns.find((x) => x.campaign_id === campaign_id && x.stand_id === stand_id)
     if (!c) return []
     return near(c.stand_id).map((z) => ({
-      zone_id: z.id, fill: fillOf(game, z.id), wait_min: game.zones[z.id]?.wait_min ?? 0,
-      past: mocks.crowds.filter((h) => h.zone_id === z.id && h.day === LAST_DAY).sort((a, b) => night(a.hour) - night(b.hour)).map((h) => h.fill),
+      entity_id: z.id, fill: fillOf(game, z.id), wait_min: game.entities[z.id]?.wait_min ?? 0,
+      past: mocks.crowds.filter((h) => h.entity_id === z.id && h.day === LAST_DAY).sort((a, b) => night(a.hour) - night(b.hour)).map((h) => h.fill),
       history: d.history
-        .filter((h) => h.zone_id === z.id && h.clock >= game.sim.clock - HISTORY_MIN)
+        .filter((h) => h.entity_id === z.id && h.clock >= game.sim.clock - HISTORY_MIN)
         .map(({ clock, fill, wait_min }) => ({ clock, fill, wait_min })),
     }))
   },

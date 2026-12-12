@@ -29,7 +29,7 @@ for (const c of close) {
   if (q) closeQuest(d, q, 'closed_by_ops', c.reason)
 }
 // ...after creating each quest from a proposal:
-registerCreated(v2, quest.quest_id, quest.from_zone, quest.to_zone, d.sim.clock)
+registerCreated(v2, quest.quest_id, quest.from_entity, quest.to_entity, d.sim.clock)
 ```
 
 Supabase mode (`src/backend/supabase.ts`) is the same, with `rpc('ops_close_quest', …)` for each `close` entry. `tsconfig.app.json` only `include`s `src`, but Vite and `tsc` follow imports, so importing from `../../algorithms/engine` works. Moving the folder under `src/` is a one-line change if preferred.

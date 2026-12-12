@@ -1,7 +1,7 @@
 // Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
 // through the SQL functions in supabase/migrations/0002_functions.sql, which implement
 // docs/tap-contract.md, so every safety rule is enforced in the database.
-//   /ops, /led  subscribe to Realtime (zone_state, quests) and re-read the snapshot on change
+//   /ops, /led  subscribe to Realtime (entity_state, quests) and re-read the snapshot on change
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
@@ -9,13 +9,13 @@ import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engi
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
-import { withAllZones } from '../lib/zoneStates'
+import { withAllEntities } from '../lib/entityStates'
 import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
 import { supabasePartner } from './partnerSupabase'
 import type { Backend } from './types'
 
-const TICK_MS = 1000 // at most one batched zone update per second keeps Realtime well under its message limit
+const TICK_MS = 1000 // at most one batched entity update per second keeps Realtime well under its message limit
 const HOST_STALE_MS = 5000
 
 let state: LiveState = initialState()
@@ -54,7 +54,7 @@ function fromSnapshot(s: any): LiveState {
   return {
     sim: s.sim,
     host: s.host ? { tab_id: s.host.tab_id, heartbeat: Date.now() - s.host.age_ms } : null,
-    ...withAllZones(s.zones),
+    ...withAllEntities(s.entities),
     quests: s.quests.map(shiftQuest),
     offers: s.offers.map(shiftOffer),
     bands: Object.fromEntries(
@@ -123,7 +123,7 @@ function start() {
       timer = setTimeout(() => void refresh(), 200)
     }
     const channel = getSupabase().channel('questline-live')
-    for (const table of ['zone_state', 'quests']) {
+    for (const table of ['entity_state', 'quests']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
     }
     channel.subscribe()
@@ -212,8 +212,8 @@ async function hostTick(tab_id: string, realSeconds: number) {
       Object.assign(payload, {
         clock: draft.sim.clock,
         impact: draft.impact,
-        zones: Object.values(draft.zones).map((z) => ({
-          zone_id: z.zone_id,
+        entities: Object.values(draft.entities).map((z) => ({
+          entity_id: z.entity_id,
           occupancy: z.occupancy,
           queue_len: z.queue_len,
           wait_min: z.wait_min,
@@ -270,7 +270,7 @@ export const supabaseBackend: Backend = {
     const r = await rpc('tap', {
       p_event_id: event.event_id,
       p_band_id: event.band_id,
-      p_zone_id: event.zone_id,
+      p_entity_id: event.entity_id,
       p_type: event.type,
       p_ts: new Date(event.ts).toISOString(),
       p_source: event.source,

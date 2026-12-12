@@ -1,7 +1,7 @@
 // Run: node --test scripts/partnerRules.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INTERESTS, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearZones, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
+import { INTERESTS, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearEntities, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
 
 const text = (over = {}) => ({ title: 'Free rounds', body: 'Come and play.', disclaimer: '', ...over })
 const brief = ({ en = {}, ...over } = {}) => ({
@@ -63,9 +63,9 @@ test('crowded: the red level, held a little once launched', () => {
   assert.ok(!isCrowded(at(0.69, 10), true))
 })
 
-test('near zones', () => {
-  const zones = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 150, y: 0 }, { id: 'c', x: 151, y: 0 }]
-  assert.deepEqual(nearZones({ x: 0, y: 0 }, zones).map((z) => z.id), ['a', 'b'])
+test('near entities', () => {
+  const entities = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 150, y: 0 }, { id: 'c', x: 151, y: 0 }]
+  assert.deepEqual(nearEntities({ x: 0, y: 0 }, entities).map((z) => z.id), ['a', 'b'])
 })
 
 test('counts and estimate', () => {

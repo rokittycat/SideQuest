@@ -6,10 +6,10 @@
 //   const v2 = createV2State('nibiru')            // once, module level ('beach-please' for the worst case)
 //   const { proposals, alerts, close } = proposeV2(draft, now, v2)
 //   for (const c of close) closeQuest(...) / rpc('ops_close_quest', ...)
-// The planner also writes forecast_wait_10 / flag / confidence into draft.zones for the bars.
+// The planner also writes forecast_wait_10 / flag / confidence into draft.entities for the bars.
 import type { Proposal } from '../../src/engine/engine'
 import { isOpenQuest, type LiveState } from '../../src/lib/types'
-import { SCENARIO, ZONE_BY_ID, zoneName } from '../../src/lib/zones'
+import { SCENARIO, ENTITY_BY_ID, entityId, entityName } from '../../src/lib/entities'
 import { newMemory, plan, type NewQuest, type PlannerMemory, type PlannerObs, type PlannerParams } from './planner'
 import { PROFILES, type EventProfile } from './profiles'
 import { TUNED_PARAMS } from './tuned'
@@ -48,8 +48,8 @@ function joinRate(st: V2State, b: string, clock: number, L: number, mu: number) 
 }
 
 function copy(q: NewQuest, waitNow: number) {
-  const f = zoneName(q.from_zone)
-  const t = zoneName(q.to_zone)
+  const f = entityName(q.from_entity)
+  const t = entityName(q.to_entity)
   const walk = Math.max(1, Math.round(q.walk_min))
   const reward = q.reward_lei > 0 ? ` for ${q.reward_lei} lei drink credit` : ''
   const rewardRo = q.reward_lei > 0 ? ` pentru ${q.reward_lei} lei credit la băuturi` : ''
@@ -84,24 +84,27 @@ export function proposeV2(d: LiveState, now: number, st: V2State): { proposals: 
   st.lastPlanClock = clock
 
   const obs: PlannerObs = { t: clock, set_end: st.setEndClock, bars: {}, activations: {} }
+  // The planner and its walk matrix use public_id; the live state uses UUIDs.
+  const publicId = (id: string) => ENTITY_BY_ID[id]?.public_id ?? id
   for (const b of p.bars) {
-    const z = ZONE_BY_ID[b]
-    const s = d.zones[b]
+    const id = entityId(b)
+    const z = ENTITY_BY_ID[id]
+    const s = d.entities[id]
     const mu = p.service_rate[b] ?? z?.service_rate ?? 8
     obs.bars[b] = { wait: s.wait_min, mu, join_rate: joinRate(st, b, clock, s.wait_min * mu, mu), cap: p.bar_capacity[b] ?? z.capacity }
   }
-  for (const a of p.activations) obs.activations[a] = { fill: d.zones[a]?.fill ?? 0 }
+  for (const a of p.activations) obs.activations[a] = { fill: d.entities[entityId(a)]?.fill ?? 0 }
 
   const closing = new Set(close.map((c) => c.quest_id))
   const open = d.quests
-    .filter((q) => isOpenQuest(q) && !closing.has(q.quest_id) && p.bars.includes(q.from_zone))
-    .map((q) => ({ id: q.quest_id, from_zone: q.from_zone, to_zone: q.to_zone, accepts: q.accepts,
-      kind: (ZONE_BY_ID[q.to_zone]?.kind === 'bar' ? 'bar' : 'activation') as 'bar' | 'activation' }))
+    .filter((q) => isOpenQuest(q) && !closing.has(q.quest_id) && p.bars.includes(publicId(q.from_entity)))
+    .map((q) => ({ id: q.quest_id, from_entity: publicId(q.from_entity), to_entity: publicId(q.to_entity), accepts: q.accepts,
+      kind: (ENTITY_BY_ID[q.to_entity]?.kind === 'bar' ? 'bar' : 'activation') as 'bar' | 'activation' }))
 
   const res = plan(obs, open, p, st.mem, st.params)
 
   for (const b of p.bars) {
-    const s = d.zones[b]
+    const s = d.entities[entityId(b)]
     s.forecast_wait_10 = res.peak[b]
     s.flag = res.flags[b] ? 'bottleneck' : 'none'
     // confidence: share of a surge-scaled ensemble that crosses T_on would be better (doc 04);
@@ -111,11 +114,12 @@ export function proposeV2(d: LiveState, now: number, st: V2State): { proposals: 
   for (const c of res.close) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
 
   for (const q of res.create) {
-    const waitNow = Math.round(d.zones[q.from_zone].wait_min)
-    const c = copy(q, waitNow)
+    const ids = { ...q, from_entity: entityId(q.from_entity), to_entity: entityId(q.to_entity) }
+    const waitNow = Math.round(d.entities[ids.from_entity].wait_min)
+    const c = copy(ids, waitNow)
     proposals.push({
-      from_zone: q.from_zone,
-      to_zone: q.to_zone,
+      from_entity: ids.from_entity,
+      to_entity: ids.to_entity,
       reward_lei: q.reward_lei,
       title: c.en.title,
       body: c.en.body,
@@ -123,12 +127,12 @@ export function proposeV2(d: LiveState, now: number, st: V2State): { proposals: 
       risk_tier: q.risk_tier,
       window_min: q.window_min,
       cap: q.cap,
-      alert: `${zoneName(q.from_zone)} forecast to reach ${Math.round(res.peak[q.from_zone])} min. ` +
-        `Move ${q.cap} people → ${zoneName(q.to_zone)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
+      alert: `${entityName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
+        `Move ${q.cap} people → ${entityName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
         `${q.reward_lei ? q.reward_lei + ' lei' : 'info only'}, ${q.risk_tier} risk.`,
     })
     // created clock is keyed later by the caller's quest_id; we key by from->to until then
-    st.created[`${q.from_zone}->${q.to_zone}@${clock}`] = { clock, life: q.life_min }
+    st.created[`${ids.from_entity}->${ids.to_entity}@${clock}`] = { clock, life: q.life_min }
   }
   return { proposals, alerts, close }
 }

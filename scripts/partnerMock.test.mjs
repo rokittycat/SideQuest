@@ -20,16 +20,16 @@ const rules = await load('/src/mock/tapRules.ts')
 const game = await load('/src/mock/store.ts')
 const engine = await load('/src/engine/engine.ts')
 const { PARTNERS } = await load('/src/lib/partners.ts')
-const { ZONES, ZONE_BY_ID, walkMinutes } = await load('/src/lib/zones.ts')
-const { nearZones } = await load('/src/lib/partnerRules.ts')
+const { ENTITIES, ENTITY_BY_ID, entityId, walkMinutes } = await load('/src/lib/entities.ts')
+const { nearEntities } = await load('/src/lib/partnerRules.ts')
 const { ledQuests } = await load('/src/lib/ledQuests.ts')
 
-const HOT = 'ursus-beer-station'
+const HOT = entityId('ursus-beer-station')
 // a brand a short walk from the hot bar, away from the full main stage
 const [partnerName, stand] = PARTNERS.flatMap((x) => x.stands.map((s) => [x.name, s])).find(
   ([, s]) =>
-    Math.hypot(s.x - ZONE_BY_ID[HOT].x, s.y - ZONE_BY_ID[HOT].y) <= 300 &&
-    nearZones(s, ZONES.filter((z) => z.kind !== 'stand')).every((z) => z.id !== 'center-stage'),
+    Math.hypot(s.x - ENTITY_BY_ID[HOT].x, s.y - ENTITY_BY_ID[HOT].y) <= 300 &&
+    nearEntities(s, ENTITIES.filter((z) => z.kind !== 'stand')).every((z) => z.id !== entityId('center-stage')),
 )
 
 const text = (title, disclaimer = '') => ({ title, body: 'Come by.', disclaimer })
@@ -40,9 +40,9 @@ const brief = (over = {}) => ({
 })
 const fan = (band, age = '18+', interest = 'gaming', on = true) =>
   p.saveProfile(band, { age_band: age, interests: [interest], language: 'en', switches: { personalised_quests: false, location: false, partner_offers: on } })
-const tapAt = (band, zone) =>
-  rules.tap({ event_id: crypto.randomUUID(), band_id: band, zone_id: zone, type: 'totem', ts: Date.now(), source: 'audience' })
-const flag = (value) => game.update((d) => void (d.zones[HOT].flag = value))
+const tapAt = (band, entity) =>
+  rules.tap({ event_id: crypto.randomUUID(), band_id: band, entity_id: entity, type: 'totem', ts: Date.now(), source: 'audience' })
+const flag = (value) => game.update((d) => void (d.entities[HOT].flag = value))
 const open = () => game.getState().quests.filter((q) => q.campaign_id && q.status === 'approved')
 const live = async (over) => {
   const r = await p.submit('partner-1', brief(over))
@@ -60,9 +60,9 @@ const launched = async () => {
 beforeEach(() => {
   store.clear()
   resetPartner()
-  store.set('questline:partner:v3', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
+  store.set('questline:partner:v4', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
   game.resetState()
-  game.update((d) => void (d.zones[stand.id].fill = 0.3)) // room at the stand
+  game.update((d) => void (d.entities[stand.id].fill = 0.3)) // room at the stand
 })
 
 test('no wording filter, shape still checked, approve once', async () => {
@@ -138,7 +138,7 @@ test('a paused quest cannot be accepted, and a relaunch is not offered twice', a
 test('a partner quest does not disturb the crowd engine', async () => {
   await launched()
   game.update((d) => {
-    d.zones[HOT].flag = 'bottleneck'
+    d.entities[HOT].flag = 'bottleneck'
     assert.equal(engine.propose(d, Date.now()).proposals.length, 1)
     engine.advance(d, 3, { v: 0 })
   })
@@ -162,19 +162,19 @@ test('partners see hidden small counts and crowd patterns for their own stand on
 })
 
 test('corrupt storage does not crash', async () => {
-  store.set('questline:partner:v3', '{"campaigns":null}')
+  store.set('questline:partner:v4', '{"campaigns":null}')
   assert.ok(Array.isArray(await p.partnerCampaigns(stand.id)))
 })
 
 test('a stage cannot be a partner stand', async () => {
-  assert.equal((await p.submit('x', brief({ partner_name: 'The Fool', stand_id: 'the-fool' }))).result, 'rejected')
+  assert.equal((await p.submit('x', brief({ partner_name: 'The Fool', stand_id: entityId('the-fool') }))).result, 'rejected')
 })
 
-test('the pop-up is near the crowded bar, never in a no-quest zone', async () => {
+test('the pop-up is near the crowded bar, never in a no-quest entity', async () => {
   await fan('beside')
   await fan('front')
-  tapAt('beside', 'ursus-remix')
-  tapAt('front', 'the-fool')
+  tapAt('beside', entityId('ursus-remix'))
+  tapAt('front', entityId('the-fool'))
   await launched()
   assert.equal(await p.popup('front'), null)
   assert.ok(await p.popup('beside'))
@@ -190,9 +190,9 @@ test('no completion once the fan is no longer eligible', async () => {
 })
 
 const capTo = (n) => {
-  const d = JSON.parse(store.get('questline:partner:v3'))
+  const d = JSON.parse(store.get('questline:partner:v4'))
   d.campaigns[0].cap = n
-  store.set('questline:partner:v3', JSON.stringify(d))
+  store.set('questline:partner:v4', JSON.stringify(d))
 }
 const accepted = async (band) => {
   const r = tapAt(band, HOT)
@@ -249,7 +249,7 @@ test('the LED wall always shows crowd quests and rotates partner ones', () => {
   assert.equal(ledQuests([...all, q('c2', null)], 0).length, 2)
 })
 
-const set = (id, patch) => game.update((d) => void Object.assign(d.zones[id], patch))
+const set = (id, patch) => game.update((d) => void Object.assign(d.entities[id], patch))
 
 test('brand crowds rise and fall', () => {
   const wave = { base: 0.6, amp: 0.33, period_min: 12, phase: 0 }
@@ -261,11 +261,11 @@ test('a crowded brand launches another brand, a stage never does', async () => {
   await live()
   const source = PARTNERS.flatMap((x) => x.stands).find((s) => s.id !== stand.id && walkMinutes(s.id, stand.id) <= 5)
   set(source.id, { fill: 0.85 })
-  set('center-stage', { fill: 0.99 })
+  set(entityId('center-stage'), { fill: 0.99 })
   set(stand.id, { fill: 0.5 })
   await p.tick('t')
-  assert.ok(open().some((q) => q.from_zone === source.id))
-  assert.ok(!open().some((q) => q.from_zone === 'center-stage'))
+  assert.ok(open().some((q) => q.from_entity === source.id))
+  assert.ok(!open().some((q) => q.from_entity === entityId('center-stage')))
 })
 
 test('launched quests hold between 70% and 80%, and the crowd engine leaves them alone', async () => {
@@ -283,24 +283,24 @@ const demo = () => resetPartner()
 
 test('the demo set is there after a reset, with history', async () => {
   demo()
-  const list = await p.partnerCampaigns('kaf')
+  const list = await p.partnerCampaigns(entityId('kaf'))
   assert.equal(list.length, 3)
   assert.ok(list.every((c) => c.demo && c.status === 'live' && c.results.offered >= 50 && c.results.completed >= 50))
   assert.equal(list[0].trend.length, 16)
-  assert.equal((await p.patterns('kaf', list[0].campaign_id))[0].past.length, 8)
-  await p.setEnabled('kaf', list[0].campaign_id, false)
+  assert.equal((await p.patterns(entityId('kaf'), list[0].campaign_id))[0].past.length, 8)
+  await p.setEnabled(entityId('kaf'), list[0].campaign_id, false)
   demo()
-  assert.ok((await p.partnerCampaigns('kaf')).every((c) => c.status === 'live'))
+  assert.ok((await p.partnerCampaigns(entityId('kaf'))).every((c) => c.status === 'live'))
 })
 
 test('simulated fans are offered quests, and only some arrive', async () => {
   demo()
   flag('bottleneck')
   game.update((d) => {
-    for (const z of ZONES) {
-      if (z.kind === 'stand') d.zones[z.id].fill = 0.3
-      if (z.kind === 'bar') d.zones[z.id].flag = 'bottleneck'
-      if (z.kind === 'activation') d.zones[z.id].fill = 0.85
+    for (const z of ENTITIES) {
+      if (z.kind === 'stand') d.entities[z.id].fill = 0.3
+      if (z.kind === 'bar') d.entities[z.id].flag = 'bottleneck'
+      if (z.kind === 'activation') d.entities[z.id].fill = 0.85
     }
   })
   const state = () => game.getState()

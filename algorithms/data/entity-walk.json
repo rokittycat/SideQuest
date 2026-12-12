@@ -1,6 +1,6 @@
 {
  "generated_by": "algorithms/prototypes/walkgraph.py",
- "source": "nibiru-data/venue-geometry.geojson + src/data/zones.json",
+ "source": "nibiru-data/venue-geometry.geojson + src/data/entities.json",
  "walk_speed_m_s": 1.0,
  "metres": {
   "center-stage": {

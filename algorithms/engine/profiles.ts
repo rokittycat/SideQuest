@@ -7,8 +7,8 @@ const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'fe
 
 export interface EventProfile extends PlannerProfile {
   label: string
-  bar_capacity: Record<string, number> // density guard denominator per bar zone
-  service_rate: Record<string, number> // people/min; falls back to the zone's service_rate
+  bar_capacity: Record<string, number> // density guard denominator per bar entity
+  service_rate: Record<string, number> // people/min; falls back to the entity's service_rate
 }
 
 export const NIBIRU: EventProfile = {
@@ -16,7 +16,7 @@ export const NIBIRU: EventProfile = {
   label: 'NIBIRU night: Smiley @ Center Stage ends 23:45',
   bars: BARS,
   activations: ACTIVATIONS,
-  stages: [{ zone: 'center-stage', crowd: 3000, leave_share: 0.65 }],
+  stages: [{ entity: 'center-stage', crowd: 3000, leave_share: 0.65 }],
   drink_share: 0.3,
   modelled_bar_share: 1,
   activation_capacity: { 'aryo-gaming': 600, 'hype-play': 500, 'energy-games-roller-rink': 300, 'ferris-wheel': 200 },
@@ -25,15 +25,15 @@ export const NIBIRU: EventProfile = {
 }
 
 // Worst case: 155k on site (Sat 11 Jul 2026), ~100k in front of the Main Stage when Future ends.
-// 'main-stage' is not an app zone; the walk matrix has it (SW lawn crowd anchor, map x -179 z -15; see map/data/built/beach-please.json, bp-main-stage).
+// 'main-stage' is not an app entity; the walk matrix has it (SW lawn crowd anchor, map x -179 z -15; see map/data/built/beach-please.json, bp-main-stage).
 export const BEACH_PLEASE: EventProfile = {
   name: 'beach-please',
   label: 'Beach, Please! Sat 11 Jul 2026: Future ends on the Main Stage',
   bars: BARS,
   activations: ACTIVATIONS,
   stages: [
-    { zone: 'main-stage', crowd: 100_000, leave_share: 0.35 },
-    { zone: 'nibiru-arena', crowd: 20_000, leave_share: 0.25 },
+    { entity: 'main-stage', crowd: 100_000, leave_share: 0.35 },
+    { entity: 'nibiru-arena', crowd: 20_000, leave_share: 0.25 },
   ],
   drink_share: 0.15,
   modelled_bar_share: 4 / 15,

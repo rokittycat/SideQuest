@@ -23,7 +23,7 @@ export interface Popup {
   quest: QuestCard
 }
 export interface Pattern {
-  zone_id: string
+  entity_id: string
   fill: number
   wait_min: number
   history: { clock: number; fill: number; wait_min: number }[]

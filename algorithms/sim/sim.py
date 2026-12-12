@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 from profiles import ACTIVATIONS, BARS, POS_RATE, PROFILES  # noqa: E402
 from policy import BaselinePolicy, V2Policy, Quest  # noqa: E402
 
-WALK = json.loads((HERE.parent / "data" / "zone-walk.json").read_text(encoding="utf8"))["minutes"]
+WALK = json.loads((HERE.parent / "data" / "entity-walk.json").read_text(encoding="utf8"))["minutes"]
 
 DT = 0.25          # sim minutes per step
 T_SET = 20.0       # set ends 20 min into the run
@@ -79,7 +79,7 @@ class World:
         for b in BARS:  # warm start: a short queue already exists
             self.L[b] = self.bg[b] * 2.0
         self.act = {a: profile["activation_base_fill"][a] * self.cap[a] for a in ACTIVATIONS}
-        self.arrivals = {}  # step -> list of (zone, n, kind, origin)
+        self.arrivals = {}  # step -> list of (entity, n, kind, origin)
         self.joins_window = {b: 0.0 for b in BARS}
         self.stats = {"queue_pmin": 0.0, "peak_wait": 0.0, "peak_bar": None, "reneged": 0.0, "moved": 0.0,
                       "lei": 0.0, "breach_min": 0.0, "accepted": 0.0, "offers": 0.0}
@@ -110,27 +110,27 @@ class World:
                 total += rate * share
         return out
 
-    def schedule(self, step, zone, n, kind, origin):
-        self.arrivals.setdefault(step, []).append((zone, n, kind, origin))
+    def schedule(self, step, entity, n, kind, origin):
+        self.arrivals.setdefault(step, []).append((entity, n, kind, origin))
 
     def step(self, k, quests):
         t = k * DT
         # 1. people arriving (surge walkers, quest movers, activation returners)
-        for zone, n, kind, origin in self.arrivals.pop(k, []):
-            if zone in self.L:
-                self.L[zone] += n
-                self.joins_window[zone] += n
+        for entity, n, kind, origin in self.arrivals.pop(k, []):
+            if entity in self.L:
+                self.L[entity] += n
+                self.joins_window[entity] += n
                 if kind == "mover":
-                    self.last_dest_arrival[zone] = t
+                    self.last_dest_arrival[entity] = t
             elif kind == "mover":
-                self.act[zone] += n
-                self.last_dest_arrival[zone] = t
+                self.act[entity] += n
+                self.last_dest_arrival[entity] = t
                 back = k + round(self.truth.dwell / DT)
                 self.act_leave = getattr(self, "act_leave", {})
-                self.act_leave.setdefault(back, []).append((zone, n))
-                self.schedule(back + max(1, round(WALK[zone][origin] / DT)), origin, n * self.truth.p_return, "return", zone)
-        for zone, n in getattr(self, "act_leave", {}).pop(k, []):
-            self.act[zone] -= n
+                self.act_leave.setdefault(back, []).append((entity, n))
+                self.schedule(back + max(1, round(WALK[entity][origin] / DT)), origin, n * self.truth.p_return, "return", entity)
+        for entity, n in getattr(self, "act_leave", {}).pop(k, []):
+            self.act[entity] -= n
 
         # 2. new demand heading for each bar: background (local) + surge (walks there first)
         for b in BARS:
@@ -153,23 +153,23 @@ class World:
                 self.stats["peak_wait"], self.stats["peak_bar"] = w, b
             self.wait_trace[b].append(round(w, 2))
 
-        # 4. density breaches attributable to quests: a zone that received movers in the last
+        # 4. density breaches attributable to quests: an entity that received movers in the last
         #    10 min sitting at >= 80% of its capacity
-        for zone, ta in self.last_dest_arrival.items():
+        for entity, ta in self.last_dest_arrival.items():
             if t - ta <= 10:
-                occ = self.L[zone] if zone in self.L else self.act[zone]
-                if occ / self.cap[zone] >= 0.8:
+                occ = self.L[entity] if entity in self.L else self.act[entity]
+                if occ / self.cap[entity] >= 0.8:
                     self.stats["breach_min"] += DT
 
     def join(self, b, n, k, quests, walked_from):
         """n people about to join bar b's queue. An active quest from b may intercept some."""
-        q = next((q for q in quests if q.from_zone == b and q.live), None)
+        q = next((q for q in quests if q.from_entity == b and q.live), None)
         if q is not None and n > 0:
             reach = n * self.reach
             offers = min(reach, q.offer_budget)  # pacing: engine only offers so many per minute
             q.offer_budget -= offers
-            walk = WALK[b][q.to_zone]
-            dest_w = self.wait(q.to_zone) if q.to_zone in self.L else 0.0
+            walk = WALK[b][q.to_entity]
+            dest_w = self.wait(q.to_entity) if q.to_entity in self.L else 0.0
             p = self.truth.p_accept(q.reward, walk, self.wait(b) - dest_w - walk)
             acc = offers * p
             acc = min(acc, max(0.0, q.cap - q.accepts))
@@ -179,7 +179,7 @@ class World:
             go = acc * self.truth.complete
             self.stats["moved"] += go
             self.stats["lei"] += go * q.reward
-            self.schedule(k + max(1, round(walk / DT)), q.to_zone, go, "mover", b)
+            self.schedule(k + max(1, round(walk / DT)), q.to_entity, go, "mover", b)
             n -= acc  # accepted people don't join here (non-completers drift off)
         self.L[b] += n
         self.joins_window[b] += n

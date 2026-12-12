@@ -7,7 +7,7 @@ Logistics / Density). [EST] = an estimate, ours or the report's.
 
 POS_RATE = 1.45  # customers/min per cashless POS (RES-F: 2000trees 40 s; Handel & Borrmann 41.6 s)
 
-BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar zones
+BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar entities
 ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]
 
 NIBIRU = {
@@ -18,7 +18,7 @@ NIBIRU = {
     "drink_share": 0.30,          # of leavers who head for a bar [EST; not in any report]
     "modelled_bar_share": 1.0,    # the 4 app bars are the bars near this stage
     "pos_per_bar": 5.5,           # app service_rate 8/min / 1.45 per POS
-    "bar_capacity": {b: c for b, c in zip(BARS, [250, 200, 200, 400])},  # app zones.json
+    "bar_capacity": {b: c for b, c in zip(BARS, [250, 200, 200, 400])},  # app entities.json
     "activation_capacity": {"aryo-gaming": 600, "hype-play": 500, "energy-games-roller-rink": 300, "ferris-wheel": 200},
     "activation_base_fill": {"aryo-gaming": 0.22, "hype-play": 0.45, "energy-games-roller-rink": 0.45, "ferris-wheel": 0.45},
     "base_utilisation": 0.75,     # bars run at 75% before the surge (RES-F target 75-80%)
@@ -34,9 +34,9 @@ BEACH_PLEASE = {
         "nibiru-arena": {"crowd": 20_000, "leave_share": 0.25},  # official cap 30k (RES-L), part full [EST]
     },
     "drink_share": 0.15,          # [EST]
-    "modelled_bar_share": 4 / 15, # app models 4 of ~15 bar zones (RES-L: 13 in 2024, 15-20 est.)
-    "pos_per_bar": 14,            # big festival bar zone [EST] -> ~20/min
-    "bar_capacity": {b: 600 for b in BARS},  # zone around a big bar; density guard uses it [EST]
+    "modelled_bar_share": 4 / 15, # app models 4 of ~15 bar entities (RES-L: 13 in 2024, 15-20 est.)
+    "pos_per_bar": 14,            # big festival bar entity [EST] -> ~20/min
+    "bar_capacity": {b: 600 for b in BARS},  # entity around a big bar; density guard uses it [EST]
     "activation_capacity": {"aryo-gaming": 1_500, "hype-play": 2_500, "energy-games-roller-rink": 800, "ferris-wheel": 400},
     "activation_base_fill": {"aryo-gaming": 0.35, "hype-play": 0.55, "energy-games-roller-rink": 0.5, "ferris-wheel": 0.6},
     "base_utilisation": 0.78,

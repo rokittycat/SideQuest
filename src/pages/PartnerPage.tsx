@@ -5,7 +5,7 @@ import { partner, usePolled } from '../lib/partnerApi'
 import { INTEREST_LABEL, DEMO_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
-import { zoneName } from '../lib/zones'
+import { entityName } from '../lib/entities'
 
 const SESSION_KEY = 'questline:partner'
 const IDS_KEY = 'questline:partner-ids'
@@ -313,7 +313,7 @@ function Trend({ rows }: { rows: CampaignView['trend'] }) {
   )
 }
 
-// Zone totals around the stand: now, and the last 30 festival minutes of how full each was.
+// Entity totals around the stand: now, and the last 30 festival minutes of how full each was.
 function Patterns({ standId, campaignId }: { standId: string; campaignId: string }) {
   const [patterns] = usePolled(() => partner.patterns(standId, campaignId), 3000)
   if (!patterns?.length) return null
@@ -321,8 +321,8 @@ function Patterns({ standId, campaignId }: { standId: string; campaignId: string
     <div className="mt-2 border-t border-edge pt-2">
       <p className="text-xs text-white/60">Crowd around your stand, last 30 minutes</p>
       {patterns.map((z) => (
-        <div key={z.zone_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
-          <span>{zoneName(z.zone_id)}</span>
+        <div key={z.entity_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
+          <span>{entityName(z.entity_id)}</span>
           {/* dashed: the last earlier evening, hour by hour; solid: tonight so far */}
           <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-24" aria-hidden>
             <polyline fill="none" strokeWidth="1" strokeDasharray="3 2" stroke="rgba(255,255,255,0.35)" points={line(z.past)} />
