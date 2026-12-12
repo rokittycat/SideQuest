@@ -110,3 +110,10 @@ button { font: inherit; color: inherit; }
   .attrib { font-size: 9.5px; }
   .compass { top: calc(50% + 140px); }
 }
+
+/* Navigation demo: the "recenter" button shown when a gesture has taken the camera off the visitor. */
+.nav-follow { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14px;
+  color: var(--ink); cursor: pointer; }
+.nav-follow svg { color: #2f80ff; }
+.nav-follow[hidden] { display: none; }

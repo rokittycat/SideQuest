@@ -11,7 +11,8 @@ const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
 const state = {
   edition: EDITIONS.includes(params.get('edition')) ? params.get('edition') : 'nibiru',
-  view: ['2d', 'tilt', '3d'].includes(params.get('view')) ? params.get('view') : '2d',
+  // ?nav=1: the navigation demo (3D, heading-up follow, walking a real route). &time=day|night, &to=<place id>.
+  view: params.get('nav') === '1' ? (params.get('view') === 'tilt' ? 'tilt' : '3d') : ['2d', 'tilt', '3d'].includes(params.get('view')) ? params.get('view') : '2d',
   heat: params.get('heat') === '1', route: false, accuracy: params.get('acc') === '1',
   hiddenCats: new Set(), selected: null,
 }
@@ -48,18 +49,63 @@ async function mountRenderer() {
   if (state.view !== '2d') {
     // 'tilt': the semi-3D map; '3d': the detailed 3D scene.
     const { createMap3D } = await import('./render3d/map3d.js')
-    map = createMap3D(container, ed, theme, { detail: state.view === '3d' ? 'full' : 'tilt' })
+    try {
+      map = createMap3D(container, ed, theme, { detail: state.view === '3d' ? 'full' : 'tilt', time: params.get('time') || undefined })
+    } catch (e) {
+      if (e.code !== 'NO_WEBGL') throw e
+      toast('3D needs WebGL, which this browser lacks: showing the 2D map'); state.view = '2d'
+      return mountRenderer()
+    }
   } else {
     const { createMap2D } = await import('./render2d/map2d.js')
     map = createMap2D(container, ed, theme)
   }
+  if (params.get('perf') === '1') Object.assign(window, { __map: map, __ed: ed })   // performance probes
   map.on('select', (p) => select(p?.id || null))
   map.on('view', onView)
   map.setLayers({ accuracy: state.accuracy, hiddenCats: state.hiddenCats })
   if (state.heat) startHeat()
   if (state.route) drawRoute()
   if (state.selected) map.select(state.selected)
+  if (params.get('nav') === '1' && map.setMe) navDemo()
   void keep
+}
+
+// ---------------------------------------------------------------- navigation demo (?nav=1)
+// Walks the real walking route from the main entrance to a stage's crowd (or &to=<place id>) at 4x walking
+// pace, feeding the map a position and compass heading four times a second, like a phone's GPS would.
+let navTimer = 0
+function navDemo() {
+  clearInterval(navTimer)
+  const from = mainGate()
+  const to = ed.placeById.get(params.get('to')) || ed.places.find((p) => p.cat === 'stage' && p.crowdX != null) || ed.places.find((p) => p.cat === 'stage')
+  const end = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
+  const path = astar(walk(), from.entry || [from.x, from.y], end)
+  if (!path) return
+  const cum = [0]
+  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]))
+  const total = cum[cum.length - 1]
+  const at = (s) => {
+    s = Math.max(0, Math.min(total, s))
+    let i = 1; while (i < cum.length - 1 && cum[i] < s) i++
+    const k = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])
+    return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * k, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * k]
+  }
+  map.setPadding({ top: 170, right: 64 })   // this page's top bar (two rows at phone width) and side buttons
+  map.setRoute(path)
+  map.setTarget(end[0], end[1], shortName(to))
+  map.setFollow('heading')
+  let s = (Number(params.get('navAt')) || 0) * total
+  const tick = () => {
+    const [x, y] = at(s), [ax, ay] = at(s + 8)        // heading: towards the route 8 m ahead
+    const h = (Math.atan2(ax - x, ay - y) * 180) / Math.PI
+    map.setMe(x, y, s >= total ? null : h, 5)
+  }
+  tick()
+  if (/[?&]shot=1/.test(location.search)) return
+  navTimer = setInterval(() => { s = s >= total ? 0 : s + 1.4 * 4 * 0.25; tick() }, 250)
+  map.on('follow', (m) => { $('nav-follow').hidden = m !== 'off' })
+  $('nav-follow').onclick = () => map.setFollow('heading')
 }
 
 function onView(v) {
@@ -190,7 +236,7 @@ function syncUrl() {
   const u = new URLSearchParams({ edition: state.edition, view: state.view })
   if (state.heat) u.set('heat', '1')
   if (state.accuracy) u.set('acc', '1')
-  for (const k of ['shot', 'place', 'z']) if (params.get(k)) u.set(k, params.get(k))
+  for (const k of ['shot', 'place', 'z', 'nav', 'time', 'to', 'navAt']) if (params.get(k)) u.set(k, params.get(k))
   history.replaceState(null, '', `?${u}`)
 }
 
