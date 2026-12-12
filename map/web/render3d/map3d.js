@@ -1,6 +1,6 @@
 // 3D map, same API as render2d, in two presets:
 //   tilt (default)  the semi-3D map: a tilted map camera over simplified blocks
-//   full            the detailed 3D map: night scene, stand kiosks, rides, fences and gates, and a free
+//   full            the detailed 3D map: stand kiosks, rides, fences and gates, and a free
 //                   camera that can come down to street level (createMap3D(el, ed, theme, { detail: 'full' }))
 // Navigation (render3d/nav.js): setMe(x, y, headingDeg|null, accuracyM), setFollow('off'|'north'|'heading'),
 // setRoute(path) as a glowing ribbon, setTarget(x, y, label|null) as a mission beacon; on('follow', fn).
@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
+import { isFanPlace } from '../editions/themes.js'
 import { heatValues, heatMask, heatLut, heatOpacity } from '../core/heat.js'
 import { stageSymbol } from '../core/stage.js'
 import { buildRibbon, createMe, createBeacon, navColors } from './nav.js'
@@ -32,14 +33,13 @@ export function hasWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
 }
 
-// opts.detail: 'tilt' (default) | 'full'.  opts.time: 'day' | 'night' (default: night in the full preset
-// when the edition has a night palette, else the edition's own look).
+// opts.detail: 'tilt' (default) | 'full'.  opts.time: 'day' (default) | 'night' (the edition's night palette).
 export function createMap3D(container, ed, theme, opts = {}) {
   if (!hasWebGL()) { const e = new Error('3D map unavailable: this browser has no WebGL'); e.code = 'NO_WEBGL'; throw e }
   const full = opts.detail === 'full'
   const P = full ? PRESETS.full : PRESETS.tilt
   const FOV = P.fov, MAX_TILT = P.maxTilt, DEFAULT_TILT = P.tilt
-  const time = opts.time || (full && theme.night ? 'night' : (theme.mode === 'dark' ? 'night' : 'day'))
+  const time = opts.time === 'night' ? 'night' : 'day'
   // The scene's palette; the pins keep the edition theme.
   const world3 = time === 'night' ? (theme.mode === 'dark' ? theme : theme.night || theme) : (theme.mode === 'dark' ? theme.day || theme : theme)
   container.classList.add('map3d')
@@ -304,17 +304,20 @@ export function createMap3D(container, ed, theme, opts = {}) {
   }
   const distForMpp = (m) => (m * Math.max(1, size.H)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
 
-  // Frame the venue as the camera sees it: rotate its box by the bearing and allow for the tilt.
-  function fit() {
-    const [x0, y0, x1, y1] = ed.focus
-    const W = container.clientWidth, H = container.clientHeight
+  // Frame a box (default: the venue) as the camera sees it: rotate it by the bearing and allow for the
+  // tilt, inside the area the page's UI leaves free (setPadding), pad px in from its edges.
+  function fit(box = ed.focus, padPx) {
+    const [x0, y0, x1, y1] = box
+    const fw = Math.max(40, size.W - pad.left - pad.right), fh = Math.max(40, size.H - pad.top - pad.bottom)
     const c = Math.cos(DEFAULT_BEARING), s = Math.sin(DEFAULT_BEARING)
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity
     for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) {
       const u = x * c - y * s, v = x * s + y * c
       u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v)
     }
-    const m = Math.max((u1 - u0) / (W * 0.94), ((v1 - v0) * Math.cos(DEFAULT_TILT)) / (H * 0.62))
+    // 1.08: the rotated box's corners are empty, so the box may run a little past the screen's sides.
+    const kw = padPx == null ? fw * 1.08 : fw - 2 * padPx, kh = padPx == null ? fh * 0.62 : (fh - 2 * padPx) * 0.7
+    const m = Math.max((u1 - u0) / Math.max(20, kw), ((v1 - v0) * Math.cos(DEFAULT_TILT)) / Math.max(20, kh))
     animateTo((x0 + x1) / 2, (y0 + y1) / 2, distForMpp(m), DEFAULT_TILT, DEFAULT_BEARING)
   }
 
@@ -327,7 +330,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     const t0 = performance.now()
     animating++
     const step = (t) => {
-      const u = Math.min(1, (t - t0) / ms), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
+      const u = ms > 0 ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
       controls.target.set(a.tx + (b.tx - a.tx) * e, 0, a.tz + (b.tz - a.tz) * e)
       const d = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * e)
       camera.position.setFromSpherical(new THREE.Spherical(d, a.phi + (b.phi - a.phi) * e, a.th + dth * e)).add(controls.target)
@@ -350,7 +353,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     const bm = world.getObjectByName('buildings')
     const hit = ray.intersectObject(bm, false)[0]
     const id = hit ? bm.userData.faceToBuilding(hit.faceIndex) : null
-    const p = id && ed.places.find((q) => q.building === id)
+    const p = id && ed.places.find((q) => q.building === id && isFanPlace(q))   // staff buildings select nothing
     emit('select', p || null)
   })
 
@@ -370,18 +373,19 @@ export function createMap3D(container, ed, theme, opts = {}) {
   return {
     kind: '3d',
     on(k, f) { handlers[k].push(f) },
-    fit() { setFollowMode('off'); fit() }, project,
+    fit(box, padPx) { setFollowMode('off'); fit(box || undefined, padPx) }, project,
+    mode: world3.mode,   // the scene's light: 'light' (day) or 'dark' (night)
     get view() { return { mpp: mpp(), bearing: bearingDeg() } },
     // Flying to a stage in the detailed map turns the camera to the crowd's side, so the stage is seen
     // from the front (from behind, all you see is the back wall).
-    flyTo(x, y, m = mpp()) {
+    flyTo(x, y, m = mpp(), ms) {
       setFollowMode('off')
       let bearing
       const p = full && ed.places.find((q) => q.cat === 'stage' && q.x === x && q.y === y && q.building)
       const b = p && ed.buildings.find((q) => q.id === p.building && q.model === 'stage')
       const f = b && stageSymbol(ed, b).house?.frame
       if (f) bearing = Math.atan2(f.fx, -f.fy)
-      animateTo(x, y, distForMpp(m), f ? THREE.MathUtils.degToRad(66) : undefined, bearing)
+      animateTo(x, y, distForMpp(m), f ? THREE.MathUtils.degToRad(66) : undefined, bearing, SHOT ? 0 : ms ?? 650)
     },
     zoomBy(k) {
       const off = camera.position.clone().sub(controls.target).multiplyScalar(k)
