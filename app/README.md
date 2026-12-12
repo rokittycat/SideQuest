@@ -64,7 +64,8 @@ Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David'
 CloudPanel reverse proxy and Cloudflare. The site is a main menu (`app/index.html`) linking to:
 this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/ops`, `/led`, `/tap`,
 `/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`), and
-David's map at `/map/web/app.html`. To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
+David's map at `/map/web/app.html`, and the Algorithms engine page at `/engine/` (`algorithms/web/engine.html`,
+served as is as `/engine/index.html`). To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
 `VITE_USE_MOCK=1` build and `map/web` + `map/data/built`, and copy everything into the container's
 web root (David has the details; deploys need his OK).
 
