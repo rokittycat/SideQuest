@@ -61,7 +61,7 @@ What's left in 2D: a fly-to still re-rasterizes the SVG about every 150 ms (roug
 Before these fixes the 4x run gave 14 fps under tracing. With 4x CPU, three.js itself takes about 15 ms a frame (62 draw calls), so the cap holds 30.
 
 What made the difference:
-- **2D:** during a gesture or a fly-to the SVG layers move by CSS transform, and the `viewBox` is written once the view is still. The layers are drawn with half a screen of margin, so pans show map, not blank edges. Pins write to the DOM only what changed. The map no longer reads the container size per pin, which forced a layout for every pin.
+- **2D:** during a gesture or a fly-to the SVG layers move by CSS transform, and the `viewBox` is written once the view is still. The layers are drawn with half a screen of margin, so pans show map, not blank edges. Pins write to the DOM only what changed. The map caches its container size (a ResizeObserver) instead of reading it per pin or per frame, which forced a layout.
 - **3D:** the container size is cached, which removed the same per-pin layout (about 20 ms a frame). Other changes:
   - the shadow map renders once;
   - shadows use PCF instead of soft PCF;
@@ -70,6 +70,26 @@ What made the difference:
   - the food, bar and shop pins hide while navigating heading-up.
 
   A frame governor caps slow devices at a steady 30 fps rather than an uneven 25–45. It lowers the pixel ratio only if frames still take over 40 ms.
+
+## Crowd heat
+
+`setHeat(field)` (2D and 3D) draws a crowd field from `core/heat.js` (`createField`, values in people per m²). Both renderers use the same pipeline, so a colour means the same thing in 2D, 3D and the legends:
+- **Smoothed:** a 5-tap blur on the 4 m grid, normalized by the walkable mask, so a busy spot by a wall keeps its level. Then a bilinear upscale to the walk grid's 2 m cells.
+- **Masked:** heat shows on walkable ground only, never on roofs, stands or off site. The mask edge is feathered by one cell, and the heat fades out over the outer 40 m of the field, so a cropped field has no hard edge.
+- **Ramp** (`RAMP`, with `RAMP_DARK` for dark themes): below 0.15 p/m² nothing; then a light wash; amber from 1 p/m² (the app's *Busy*); red from 2 p/m² (*Packed*). Opacity tops out at 0.55. `HEAT_STEPS` gives the legend's Free/Busy/Packed colours.
+- **Zoom:** opacity goes from 100% at the site overview down to 60% close in (`heatOpacity(mpp)`).
+
+2D paints a canvas (`fieldToCanvas`): it only repaints 4 m blocks that are lit or were lit, and uploads only the changed rectangle. 3D uploads one byte per 4 m cell and applies the same ramp and mask in a shader (`heatValues`, `heatMask`, `heatLut`). The mask is built once per field shape. Fields that share a `mask` array share it: the fan app refills a copy of one cropped template each second.
+
+Cost per repaint, on the whole 1.8 × 1.75 km field with demo heat at every place (the worst case; the app's site crop is smaller):
+
+| | 1x | 4x CPU |
+| --- | --- | --- |
+| 2D repaint | 8–15 ms | 9–36 ms (median about 20) |
+| 3D, with heat on: long tasks over 10 s | – | 0 (before: 50–107 ms at every repaint) |
+| Mask build, once per field shape | 130 ms | about 0.5 s |
+
+Before/after: the old ramp went blue, then green, yellow, red, up to 0.9 opacity. It was blurred by CSS and blended additively at night, so it spread over roofs as a rainbow haze.
 
 ## Rebuild the data
 
