@@ -1,0 +1,864 @@
+/* ==========================================================================
+   NIBIRU Resort — Official 3D Map Edition Theme
+   Derived from live https://nibiru.net design tokens:
+   Obsidian #000000/#111111 + Cosmic Pastel Pink #FFA0D1/#FF93D9 +
+   Electric Magenta #FF3DB8 + Cosmic Lavender #C1A5FC + Ice Blue #BCE7FF +
+   Solar Gold #DDBB63 · Typography: Syne (Display) + Space Grotesk (UI)
+   ========================================================================== */
+
+:root {
+  --bg: #000000;
+  --surface: rgba(17, 17, 17, 0.88);
+  --surface-deep: rgba(10, 10, 10, 0.94);
+  --surface-elevated: rgba(17, 17, 17, 0.94);
+
+  --accent: #ffa0d1;
+  --accent-pink: #ffa0d1;
+  --accent-border: #ff93d9;
+  --accent-magenta: #ff3db8;
+  --accent-2: #c1a5fc;
+  --cosmic-blue: #bce7ff;
+  --gold: #ddbb63;
+  --coral: #ffafaf;
+  --warm-sand: #f7ede2;
+  --success: #74ca3b;
+  --danger: #ff6a6a;
+
+  --text: #ffffff;
+  --text-ink: #f4f4f5;
+  --text-muted: rgba(255, 255, 255, 0.64);
+  --border: rgba(255, 147, 217, 0.28);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+
+  --font-display: 'Syne', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --radius: 22px;
+  --topbar-h: 62px;
+
+  --nibiru-aurora: linear-gradient(135deg, var(--accent) 0%, #c1a5fc 55%, #bce7ff 100%);
+  --nibiru-ramp: linear-gradient(90deg, #f8a7d3 0%, #ed4b9b 54%, #bd145c 100%);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Custom sleek NIBIRU scrollbars */
+.edition-nibiru * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 160, 209, 0.32) transparent;
+}
+
+.edition-nibiru ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.edition-nibiru ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.edition-nibiru ::-webkit-scrollbar-thumb {
+  background: rgba(255, 160, 209, 0.34);
+  border-radius: 999px;
+}
+
+.edition-nibiru ::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* ==================== Top Navigation Bar ==================== */
+.edition-nibiru .hud-topbar {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 16, 28, 0.9) 0%,
+    rgba(12, 12, 16, 0.88) 100%
+  );
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 8px 14px 8px 16px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.62),
+    0 0 36px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: visible;
+}
+
+.edition-nibiru .hud-topbar::before {
+  content: '';
+  position: absolute;
+  inset: -1px 28% auto 28%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--accent) 32%,
+    var(--accent-2) 65%,
+    transparent 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* ==================== NIBIRU Brand Lockup ==================== */
+.nibiru-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.nibiru-emblem {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 55%, transparent));
+  transition: transform 0.35s var(--ease-expo);
+}
+
+.nibiru-brand-lockup:hover .nibiru-emblem {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.nibiru-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nibiru-brand-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nibiru-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  background: linear-gradient(100deg, #ffffff 15%, var(--accent) 68%, var(--cosmic-blue) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nibiru-season-pill {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, rgba(17, 17, 17, 0.8));
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  white-space: nowrap;
+}
+
+.nibiru-brand-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ==================== Segmented Controls & Pill Buttons ==================== */
+.edition-nibiru .hud-seg {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 147, 217, 0.22);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.edition-nibiru .hud-btn {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: rgba(255, 255, 255, 0.74);
+  transition: all 0.22s var(--ease-expo);
+}
+
+.edition-nibiru .hud-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 160, 209, 0.12);
+}
+
+.edition-nibiru .hud-btn.active {
+  background: var(--nibiru-aurora);
+  color: #000000;
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow:
+    0 4px 18px color-mix(in srgb, var(--accent) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.edition-nibiru .hud-btn.outline {
+  border-color: rgba(255, 147, 217, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-ink);
+}
+
+.edition-nibiru .hud-btn.outline:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.edition-nibiru .hud-btn.outline.active {
+  background: var(--nibiru-aurora);
+  color: #000000;
+  border-color: transparent;
+}
+
+/* Cross-Edition Switcher: Subtle Beach, Please! Acid-Green Hover Accent */
+.edition-nibiru .hud-btn.switch-edition {
+  border-color: rgba(0, 255, 0, 0.34);
+  color: #dcffe0;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 255, 0, 0.11) 0%,
+    rgba(193, 165, 252, 0.1) 100%
+  );
+  font-weight: 700;
+}
+
+.edition-nibiru .hud-btn.switch-edition:hover {
+  background: #00ff00;
+  border-color: #00ff00;
+  color: #000000;
+  box-shadow: 0 0 22px rgba(0, 255, 0, 0.45);
+  transform: translateY(-1px);
+}
+
+/* ==================== NIBIRU 7 Weekly Universes Trigger & Popover ==================== */
+.nibiru-uni-trigger {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+  background: color-mix(in srgb, var(--accent) 12%, rgba(17, 17, 17, 0.72)) !important;
+  color: #ffffff !important;
+}
+
+.nibiru-uni-trigger:hover {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.nibiru-uni-trigger.open {
+  background: var(--nibiru-aurora) !important;
+  color: #000000 !important;
+  border-color: transparent !important;
+}
+
+.nibiru-uni-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  flex-shrink: 0;
+}
+
+.nibiru-uni-trigger.open .nibiru-uni-dot {
+  background: #000000;
+  box-shadow: none;
+}
+
+.nibiru-universes-panel {
+  position: absolute;
+  top: calc(var(--topbar-h) + 22px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px) scale(0.98);
+  width: min(760px, calc(100vw - 28px));
+  z-index: 34;
+  background: rgba(12, 10, 18, 0.93);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 14px 16px 15px;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.75),
+    0 0 42px color-mix(in srgb, var(--accent) 20%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.24s var(--ease-expo),
+    transform 0.28s var(--ease-expo),
+    visibility 0.24s ease;
+}
+
+.nibiru-universes-panel.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.nibiru-uni-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.nibiru-uni-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nibiru-uni-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.nibiru-uni-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nibiru-uni-reset {
+  border: 1px solid rgba(255, 147, 217, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.nibiru-uni-reset:hover {
+  border-color: var(--accent-pink);
+  color: var(--accent-pink);
+}
+
+.nibiru-uni-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.nibiru-uni-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-expo);
+}
+
+.nibiru-uni-chip:hover {
+  border-color: var(--uni-color, var(--accent));
+  background: color-mix(in srgb, var(--uni-color, var(--accent)) 14%, rgba(20, 20, 24, 0.9));
+  transform: translateY(-2px);
+}
+
+.nibiru-uni-chip.active {
+  border-color: var(--uni-color, var(--accent));
+  background: color-mix(in srgb, var(--uni-color, var(--accent)) 22%, rgba(16, 14, 24, 0.96));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--uni-color, var(--accent)) 32%, transparent);
+}
+
+.nibiru-uni-day {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--uni-color, var(--accent));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nibiru-uni-day::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--uni-color, var(--accent));
+  box-shadow: 0 0 8px var(--uni-color, var(--accent));
+}
+
+.nibiru-uni-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.nibiru-uni-detail {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nibiru-uni-detail-copy {
+  flex: 1;
+  min-width: 220px;
+}
+
+.nibiru-uni-detail-heading {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.nibiru-uni-detail-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.nibiru-uni-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==================== Collapsible Explorer Drawer ==================== */
+.edition-nibiru .hud-drawer {
+  background: rgba(14, 12, 20, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transition:
+    transform 0.28s var(--ease-expo),
+    opacity 0.24s ease;
+}
+
+.edition-nibiru .hud-drawer-toggle {
+  background: rgba(17, 15, 24, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 10px 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s var(--ease-expo);
+}
+
+.edition-nibiru .hud-drawer-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.edition-nibiru .hud-drawer-head {
+  padding: 14px 14px 11px;
+  border-bottom: 1px solid rgba(255, 147, 217, 0.16);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 8%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.edition-nibiru .hud-search-row {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 147, 217, 0.24);
+  border-radius: 999px;
+  padding: 7px 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.edition-nibiru .hud-search-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.edition-nibiru .hud-count-badge {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  padding: 2px 8px;
+}
+
+.edition-nibiru .hud-cat-chip {
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 5px 10px;
+}
+
+.edition-nibiru .hud-cat-chip:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: #ffffff;
+}
+
+.edition-nibiru .hud-cat-chip.active {
+  background: var(--nibiru-aurora);
+  color: #000000;
+  border-color: transparent;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.edition-nibiru .hud-poi-list {
+  padding: 8px;
+  gap: 4px;
+}
+
+.edition-nibiru .hud-poi-item {
+  border-radius: 14px;
+  padding: 9px 11px;
+  transition: all 0.18s var(--ease-quart);
+}
+
+.edition-nibiru .hud-poi-item:hover {
+  background: rgba(255, 160, 209, 0.08);
+  border-color: rgba(255, 147, 217, 0.26);
+}
+
+.edition-nibiru .hud-poi-item.selected {
+  background: color-mix(in srgb, var(--accent) 16%, rgba(17, 17, 17, 0.8));
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.edition-nibiru .hud-poi-item-name {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* ==================== Floating 3D Category Pins ==================== */
+.edition-nibiru .hud-pin {
+  background: rgba(14, 12, 22, 0.9);
+  border: 1px solid rgba(255, 147, 217, 0.34);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  padding: 4px 11px 4px 6px;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.55),
+    0 0 14px color-mix(in srgb, var(--accent) 16%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.edition-nibiru .hud-pin::after {
+  border-right-color: rgba(255, 147, 217, 0.34);
+  border-bottom-color: rgba(255, 147, 217, 0.34);
+}
+
+.edition-nibiru .hud-pin:hover,
+.edition-nibiru .hud-pin.selected {
+  background: rgba(22, 16, 32, 0.96);
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 46%, transparent),
+    0 0 24px rgba(255, 61, 184, 0.42),
+    0 12px 28px rgba(0, 0, 0, 0.68);
+}
+
+.edition-nibiru .hud-pin:hover::after,
+.edition-nibiru .hud-pin.selected::after {
+  border-right-color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ==================== Glassmorphic POI Detail Card ==================== */
+.edition-nibiru .hud-detail-card {
+  width: 356px;
+  border-radius: 24px;
+  background: linear-gradient(
+    165deg,
+    rgba(22, 16, 30, 0.94) 0%,
+    rgba(11, 11, 15, 0.95) 100%
+  );
+  border: 1px solid rgba(255, 147, 217, 0.36);
+  padding: 18px;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    0 0 40px color-mix(in srgb, var(--accent) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: nibiruCardIn 0.26s var(--ease-expo);
+}
+
+@keyframes nibiruCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.edition-nibiru .hud-detail-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.edition-nibiru .hud-detail-sub {
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.edition-nibiru .hud-detail-desc {
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.edition-nibiru .hud-pill {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.edition-nibiru .hud-pill.accent {
+  background: color-mix(in srgb, var(--accent-magenta) 18%, transparent);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.edition-nibiru .hud-pill.gold {
+  background: rgba(221, 187, 99, 0.16);
+  border-color: rgba(221, 187, 99, 0.52);
+  color: var(--gold);
+}
+
+.edition-nibiru .hud-detail-tag {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(255, 160, 209, 0.08);
+  border: 1px solid rgba(255, 147, 217, 0.22);
+  color: var(--text-ink);
+}
+
+.edition-nibiru .hud-detail-gps {
+  border-top-color: rgba(255, 147, 217, 0.18);
+  color: rgba(188, 231, 255, 0.76);
+}
+
+.edition-nibiru .hud-close-btn {
+  border-color: rgba(255, 147, 217, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  transition: all 0.18s ease;
+}
+
+.edition-nibiru .hud-close-btn:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ==================== Bottom Cinematic POV Dock ==================== */
+.edition-nibiru .hud-camera-dock {
+  background: rgba(14, 12, 20, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 8px;
+  gap: 5px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.65),
+    0 0 28px color-mix(in srgb, var(--accent) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.edition-nibiru .hud-cam-btn {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  transition: all 0.2s var(--ease-expo);
+}
+
+.edition-nibiru .hud-cam-btn:hover {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: #ffffff;
+}
+
+.edition-nibiru .hud-cam-btn.active {
+  background: var(--nibiru-aurora);
+  color: #000000;
+  font-weight: 700;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+.edition-nibiru .hud-cam-key {
+  border-radius: 999px;
+  padding: 1px 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.edition-nibiru .hud-cam-btn.active .hud-cam-key {
+  background: rgba(0, 0, 0, 0.22);
+  color: #000000;
+}
+
+/* ==================== Minimap Radar & Compass ==================== */
+.edition-nibiru .hud-compass {
+  background: rgba(14, 12, 22, 0.92);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.58),
+    0 0 18px color-mix(in srgb, var(--accent) 16%, transparent);
+  transition: all 0.2s var(--ease-expo);
+}
+
+.edition-nibiru .hud-compass:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.edition-nibiru .hud-compass-n {
+  color: var(--accent-magenta);
+}
+
+.edition-nibiru .hud-compass-needle {
+  background: linear-gradient(to bottom, var(--accent-magenta) 50%, var(--cosmic-blue) 50%);
+}
+
+.edition-nibiru .hud-minimap-box {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: #0a0914;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.65),
+    0 0 24px color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.edition-nibiru .hud-minimap-box:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.7),
+    0 0 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.edition-nibiru .hud-minimap-label {
+  color: var(--accent);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
+/* ==================== 2D Map Overlay ==================== */
+.edition-nibiru .map-2d-overlay {
+  background: radial-gradient(circle at 50% 35%, #160c24 0%, #050508 68%, #000000 100%);
+}
+
+.edition-nibiru .map-2d-stage img {
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow:
+    0 28px 90px rgba(0, 0, 0, 0.85),
+    0 0 48px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.edition-nibiru .map-2d-controls {
+  background: rgba(14, 12, 22, 0.92);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+}
+
+.edition-nibiru .map-2d-controls button {
+  font-family: var(--font-body);
+  border-color: rgba(255, 147, 217, 0.26);
+  transition: all 0.18s ease;
+}
+
+.edition-nibiru .map-2d-controls button:hover {
+  background: var(--nibiru-aurora);
+  color: #000000;
+  border-color: transparent;
+}
+
+/* ==================== Cosmic Loader Overlay ==================== */
+.edition-nibiru .hud-loader {
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255, 160, 209, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 72% 62%, rgba(193, 165, 252, 0.14) 0%, transparent 48%),
+    #000000;
+}
+
+.edition-nibiru .hud-loader-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  background: var(--nibiru-aurora);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.edition-nibiru .hud-loader-bar-wrap {
+  width: 280px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 147, 217, 0.22);
+}
+
+.edition-nibiru .hud-loader-bar {
+  background: var(--nibiru-ramp);
+  box-shadow: 0 0 18px rgba(255, 61, 184, 0.65);
+}
+
+.edition-nibiru .hud-loader-status {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ==================== Responsive Refinements ==================== */
+@media (max-width: 960px) {
+  .nibiru-brand-sub {
+    display: none;
+  }
+
+  .nibiru-uni-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .edition-nibiru .hud-camera-dock {
+    border-radius: 20px;
+  }
+}

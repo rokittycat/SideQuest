@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05070A" />
+    <meta
+      name="description"
+      content="Explore the official interactive 3D festival map of BEACH, PLEASE! in Costinești on the Black Sea — Main Stage, Essence Stage, Tram Stage, Rapstalgia, Ultra VIP, Camping, and 180+ venues."
+    />
+    <title>BEACH, PLEASE! Official 3D Festival Map — Costinești, Black Sea</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../shared/hud-base.css" />
+    <link rel="stylesheet" href="./beach-please-theme.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./beach-please-app.js"></script>
+  </body>
+</html>

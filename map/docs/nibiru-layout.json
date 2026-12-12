@@ -1,0 +1,960 @@
+{
+  "metadata": {
+    "name": "NIBIRU Resort",
+    "location": "Costinești–Tuzla, Constanța County, Romania",
+    "season2026": "2026-07-16 to 2026-09-06",
+    "season2027": "2027-06-24 to 2027-09-05",
+    "officialWebsite": "https://nibiru.net",
+    "officialMapUrl": "https://nibiru.net/en/map",
+    "lastVerified": "2026-12-12",
+    "coordinateSystem": {
+      "units": "meters",
+      "originLat": 43.964672,
+      "originLon": 28.643956,
+      "axes": {
+        "+X": "East (toward Str. Emil Costinescu, Black Sea & Epava Evangelia)",
+        "-X": "West (toward CFR Railway, Bus Hub, Heliport, Parking 1 & 2, and DN39)",
+        "-Z": "North (toward NIBIRU Camping, Tuzla & Tuzla Aerodrome)",
+        "+Z": "South (toward Costinești, Str. Henri Coandă & Gara Costinești)",
+        "+Y": "Up (elevation in meters above ground)"
+      },
+      "realWorldOrientationNote": "Verified by official GPS polygons and Harta Oficiala 2026: Tuzla (44.0016 N) is NORTH (-Z) of NIBIRU (43.9647 N), and Costinești (43.9488 N) is SOUTH (+Z)."
+    }
+  },
+  "brand": {
+    "colors": {
+      "backgroundDark": "#000000",
+      "backgroundLight": "#FFFFFF",
+      "surface": "#111111",
+      "surfaceDeep": "#0A0A0A",
+      "separator": "#242424",
+      "foreground": "#FFFFFF",
+      "ink": "#F4F4F5",
+      "mutedText": "#FFFFFF99",
+      "primary": "#FFA0D1",
+      "primaryText": "#FFA4D7",
+      "primaryForeground": "#000000",
+      "borderPink": "#FF93D9",
+      "routeMagenta": "#FF3DB8",
+      "secondaryAccentCoral": "#FFAFAF",
+      "cosmicBlue": "#BCE7FF",
+      "cosmicPurple": "#C1A5FC",
+      "solarGold": "#DDBB63",
+      "warmSand": "#F7EDE2",
+      "softPinkTint": "#FFF2FB",
+      "pavingStone": "#D9D0C9",
+      "neonDomeMagenta": "#F353E6",
+      "success": "#74CA3B",
+      "danger": "#FF6A6A",
+      "destructive": "#E40014",
+      "brandRamp": [
+        "#F8A7D3",
+        "#F872B7",
+        "#ED4B9B",
+        "#DB2475",
+        "#BD145C"
+      ]
+    },
+    "fonts": {
+      "body": "Space Grotesk",
+      "display": "Helvetica Now Display",
+      "mapWidgetDisplay": "NibiruSyne (Syne ExtraBold 800)",
+      "script": "Lobster",
+      "playful": "Comic Relief",
+      "mono": "Geist Mono"
+    },
+    "styleNotes": {
+      "aesthetic": "Cosmic futuristic seaside festival-city: obsidian black canvas (#000000/#111111) paired with luminous pastel pink (#FFA0D1/#FF93D9) and electric magenta (#FF3DB8), accented by cosmic ice blue (#BCE7FF), lavender (#C1A5FC), and champagne gold (#DDBB63).",
+      "ui": "Dark translucent glass HUD overlays (~92% opacity #111111) with 16% ink hairline borders, generous 24px border-radius cards, pill CTAs, and crisp Swiss-grotesk typography.",
+      "defaultLightingMood": "18:00 golden-hour sunset transitioning into high-contrast neon night lighting.",
+      "motion": {
+        "easeOutQuart": "cubic-bezier(0.25, 1, 0.5, 1)",
+        "easeOutExpo": "cubic-bezier(0.16, 1, 0.3, 1)"
+      }
+    }
+  },
+  "geography": {
+    "center": {
+      "lat": 43.964672,
+      "lon": 28.643956
+    },
+    "officialWazePin": {
+      "lat": 43.961771,
+      "lon": 28.645756,
+      "url": "https://waze.com/ul/hsxu65fgpy",
+      "label": "Southeast / Costinești Entrance (Str. Henri Coandă)"
+    },
+    "officialGoogleMapsUrl": "https://maps.app.goo.gl/naiGK9dFFoncGNcJ6",
+    "boundsFullOperational": {
+      "northLat": 43.973207,
+      "southLat": 43.958568,
+      "westLon": 28.633474,
+      "eastLon": 28.648691
+    },
+    "boundsCoreResort": {
+      "northLat": 43.966647,
+      "southLat": 43.962634,
+      "westLon": 28.640391,
+      "eastLon": 28.646860
+    },
+    "dimensionsMeters": {
+      "coreResortWidthEW": 518,
+      "coreResortDepthNS": 447,
+      "coreResortAreaHa": 23.2,
+      "fullOperationalWidthEW": 1220,
+      "fullOperationalDepthNS": 1628,
+      "fullOperationalAreaHa": 56.0,
+      "longTermMasterplanAreaHa": 160.0,
+      "longTermMasterplanAreaSqm": 1600000
+    },
+    "coastline": {
+      "sea": "Black Sea (Marea Neagră)",
+      "directionFromSite": "East (+X)",
+      "shorelineApproxX": 265,
+      "waterEdgeApproxX": 310,
+      "easternCoastalRoad": "Str. Emil Costinescu",
+      "epavaEvangelia": {
+        "lat": 43.96068,
+        "lon": 28.65068,
+        "x": 538.8,
+        "z": 444.4
+      }
+    },
+    "regionalContext": {
+      "north": "NIBIRU Camping (immediate), Tuzla (~4.1 km N), Tuzla Aerodrome LRTZ (~3.5 km NW)",
+      "south": "Str. Henri Coandă (immediate), Costinești resort (~1.8 km S), Gara Costinești (SW)",
+      "west": "CFR Costinești–Constanța Railway (x ≈ -342m), Bus Stop & Heliport, Parking 1 & 2, DN39 / E87 (x ≈ -820m)",
+      "east": "Str. Emil Costinescu, Black Sea cliff/beach, Epava Evangelia shipwreck (SE offshore)",
+      "beachPleaseRelationship": "Beach, Please! 2026 (600,000 attendees, July 2026) launched directly on the NIBIRU coastal grounds/ecosystem (2.6M combined season visits), sharing the same Costinești–Tuzla mega-venue perimeter, Str. Henri Coandă / DN39 access, and concert infrastructure."
+    }
+  },
+  "existingMapFindings": {
+    "hasOfficialPublic3DMap": true,
+    "hasOfficialPublic2DMap": true,
+    "urls": {
+      "mapRo": "https://nibiru.net/harta",
+      "mapEn": "https://nibiru.net/en/map",
+      "static2DImage": "https://nibiru.net/harta/harta-oficiala-2026-v2.webp",
+      "vendorPlatform": "https://myomni.ai"
+    },
+    "techStack": {
+      "renderer": "Three.js (THREE.WebGLRenderer, PerspectiveCamera) — procedural 3D meshes, no Mapbox/MapLibre/Unity",
+      "widgetProvider": "OMNIS (NibiruFestivalWidget / NibiruFestivalMap)",
+      "dataSource": "Embedded 749-feature GeoJSON (221 buildings, 159 surfaces, 369 3D props) + OSM binary context (railway, sea, Epava Evangelia) + live metadata from /omni proxy (api.myomni.ai)",
+      "twoDViewer": "react-zoom-pan-pinch over static WebP map",
+      "publicOpenGlbOrGeoJsonApi": false
+    },
+    "reusePolicy": "Proprietary third-party widget, copyrighted 2D artwork, and site-scoped OMNIS key must NOT be hotlinked, redistributed, or directly called. Build an original Three.js 3D map in map/ using the verified layout, coordinates, inventory, and brand system documented here."
+  },
+  "zones": [
+    {
+      "id": "nibiru-arena",
+      "name": "NIBIRU Arena",
+      "category": "nightlife-music",
+      "description": "World's largest open-air nightclub and flagship festival arena, anchored by a 66m curved LED stage (Scena 02) and flanked by elevated Ultra VIP and VIP decks.",
+      "capacity": 30000,
+      "x": -82.4,
+      "z": 128.5,
+      "width": 184.2,
+      "depth": 133.0,
+      "height": 18.0,
+      "color": "#FF3DB8",
+      "architectureStyle": "Open-air stadium-club enclosure with towering curved LED stage wall, truss lighting rigs, and twin 2-tier VIP platforms (6.4m)",
+      "highlights": [
+        "30,000 capacity under the open sky",
+        "66m wide mega-stage (Scena 02) with giant LED screens",
+        "2 elevated VIP platforms (Ultra VIP West & BAR 16 VIP East)",
+        "Host of Galaxia, Nebula X, Retrograde, Rock Days, K-Pop Days, Stardust"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "nibiru-center-stage",
+      "name": "NIBIRU Center Stage",
+      "category": "stage-concerts",
+      "description": "Primary Promenade live-concert stage on the northeast cliffside overlooking the Black Sea, hosting daily national/international acts and 7 weekly themed shows.",
+      "capacity": 12000,
+      "x": 178.9,
+      "z": -35.7,
+      "width": 41.2,
+      "depth": 47.9,
+      "height": 14.0,
+      "color": "#FFA0D1",
+      "architectureStyle": "Angled open-air concert stage facing the central promenade plaza with panoramic seaside backdrop and pyrotechnic rigging",
+      "highlights": [
+        "Included in daily Promenade ticket",
+        "Daily live concerts + 7 weekly thematic productions (Răzvan Dincă)",
+        "Seaside fireworks vista over the Black Sea"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "promenada-nibiru",
+      "name": "Promenada NIBIRU (Open-Air Mall, Food Corner & Fashion Street)",
+      "category": "promenade-retail-dining",
+      "description": "The 50,000+ sqm landscaped social heart of NIBIRU featuring 5,000+ trees & plants, 48+ Food Corner concepts, 27 Fashion Street retail boutiques, cafés, bars, and street performances.",
+      "capacity": 42000,
+      "x": 26.0,
+      "z": -16.0,
+      "width": 346.8,
+      "depth": 269.8,
+      "height": 6.4,
+      "color": "#F7EDE2",
+      "architectureStyle": "Mediterranean-futuristic temporary urbanism: sandstone plazas (#D9D0C9), modular glass/louvre/arch pavilions (3.5–6.4m), palm & tree-lined boulevards",
+      "highlights": [
+        "48+ Food Corner concepts (KFC, Taco Bell, Domino's, Nikos, Burgr Factory, etc.)",
+        "27 Fashion Street brands (PORC, Made by Society, Bogas, Miniso, Noriel, etc.)",
+        "5,000+ trees & plants, Book Zone Library, cafés & 16 bars",
+        "Daily street artists, parades, and 7 themed universes"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "beraria-nibiru",
+      "name": "Berăria NIBIRU by URSUS",
+      "category": "dining-nightlife",
+      "description": "Sprawling 1,000-seat open-air beer garden inside the northwest entrance featuring dedicated live-music stage (Scena 01) and six Ursus Beer Garden bars.",
+      "capacity": 1000,
+      "x": -193.7,
+      "z": -154.4,
+      "width": 66.5,
+      "depth": 74.9,
+      "height": 7.5,
+      "color": "#DDBB63",
+      "architectureStyle": "Warm timber-and-steel open-air beer hall pavilion with communal long tables, string-lit canopy, and dedicated concert stage",
+      "highlights": [
+        "1,000 seats with free entry inside complex",
+        "Dedicated live stage (Scena 01) with nightly Balkan, Greek, folk & pop acts",
+        "6 Ursus Beer Garden bar pavilions & grill counters"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "hype-play",
+      "name": "Hype Play",
+      "category": "family-kids",
+      "description": "The largest children's and family playground on the Romanian Black Sea coast (3,500–5,000 sqm), located in the southeast zone beside NIBIRU Arena and Gate 2.",
+      "capacity": 2500,
+      "x": 40.7,
+      "z": 170.1,
+      "width": 67.4,
+      "depth": 113.6,
+      "height": 9.6,
+      "color": "#C1A5FC",
+      "architectureStyle": "Bright futuristic family entertainment hall and outdoor activity park with neon HYPE facade, climbing walls, interactive floor, slides, and VR bays",
+      "highlights": [
+        "3,500–5,000 sqm family mega-playground",
+        "Interactive LED floor, VR simulators, climbing walls, slides & arcade",
+        "Safe family hub steps from Gate 2 and Promenade"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "parc-de-distractii",
+      "name": "Parc de Distracții (Nighttime Funfair)",
+      "category": "amusement-thrills",
+      "description": "High-energy seaside nighttime amusement park in the northwest sector featuring adrenaline rides (Pendul, Fly Tower, Enterprise, Alibaba), electric bumper cars, and carnival games.",
+      "capacity": 4000,
+      "x": -112.0,
+      "z": -180.0,
+      "width": 85.0,
+      "depth": 58.0,
+      "height": 26.0,
+      "color": "#FF6A6A",
+      "architectureStyle": "Illuminated carnival thrill rides with neon kinetic lighting, track attractions, and midway game stalls",
+      "highlights": [
+        "Pendul, Fly Tower, Enterprise, Alibaba & bumper cars",
+        "Rebound Island & classic midway skill games",
+        "Nighttime music-synced carnival lighting"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "muzeul-planetelor",
+      "name": "Muzeul Planetelor (Planets Park)",
+      "category": "culture-immersive",
+      "description": "Signature cosmic green lawn in the southwest sector featuring 21 individually illuminated reproductions of Solar System planets (2m–7m spheres) along meandering night-lit walkways.",
+      "capacity": 3000,
+      "x": -173.9,
+      "z": 10.6,
+      "width": 155.0,
+      "depth": 85.0,
+      "height": 7.0,
+      "color": "#BCE7FF",
+      "architectureStyle": "Open landscaped park punctuated by monumental glowing planetary spheres, curved white walkways, and cosmic ambient uplighting",
+      "highlights": [
+        "21 individually lit Solar System spheres (up to 7m diameter)",
+        "Most photographed night walk in NIBIRU",
+        "Adjacent to Expo Reptile (TaranTerra) & Roller Rink"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "space-theater-mina",
+      "name": "NIBIRU Space Theater & MINA Square",
+      "category": "culture-immersive",
+      "description": "East-central cultural and immersive new-media hub combining MINA open-air 360° visual projections, NIBIRU Space Theater performances, and Piațeta Nibiru.",
+      "capacity": 2000,
+      "x": 46.3,
+      "z": 45.8,
+      "width": 44.0,
+      "depth": 48.0,
+      "height": 10.0,
+      "color": "#9B7BFF",
+      "architectureStyle": "Architectural dark-box projection pavilion and circular open-air plaza surrounded by glowing neon domes (#F353E6)",
+      "highlights": [
+        "MINA Museum of Immersive New Art projections ('În Inima Oceanului')",
+        "NIBIRU Space Theater cinema, theatre & musicals",
+        "Connected to Piațeta Nibiru & Kent pavilion"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "the-fool-comedy",
+      "name": "The Fool — Summer Comedy Club",
+      "category": "comedy-shows",
+      "description": "Romania's only open-air seaside stand-up comedy amphitheater, hosting weekly headliners, Roast Battles, Improv Nights, and Open Mic with sand underfoot.",
+      "capacity": 500,
+      "x": 39.7,
+      "z": 83.4,
+      "width": 32.6,
+      "depth": 26.4,
+      "height": 5.0,
+      "color": "#FFD268",
+      "architectureStyle": "Intimate curved open-air summer amphitheater with stage backdrop, warm club lighting, and sandy floor",
+      "highlights": [
+        "Top Romanian stand-up comedians weekly (Micutzu, Bordea, Cortea, etc.)",
+        "Roast Battle, Improv Nights & Open Mic",
+        "Central east promenade position south of Space Theater"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "sports-district",
+      "name": "Sports & Active Zone (BT Basketball & LIDL Padel)",
+      "category": "sports-leisure",
+      "description": "Dedicated outdoor sports hub in the north-central promenade with 1 official full-size basketball court (BT) and 2 professional glass-walled padel courts (LIDL).",
+      "capacity": 400,
+      "x": -50.0,
+      "z": -76.0,
+      "width": 65.0,
+      "depth": 35.0,
+      "height": 5.0,
+      "color": "#2E90FA",
+      "architectureStyle": "Bright blue tournament acrylic courts with transparent panoramic glass walls, LED floodlights, and spectator seating",
+      "highlights": [
+        "1 full-size outdoor Basketball Court by BT",
+        "2 bookable Padel Courts by LIDL (Court 1 Central & Court 2 Panoramic)",
+        "Equipment rental on site; linked to Roller Rink on the west"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "roller-rink-zone",
+      "name": "Energy Games Roller Rink",
+      "category": "sports-leisure",
+      "description": "Neon-lit open-air roller skating rink on the western promenade edge between the Ferris Wheel, Planets Park, and Medical Hub.",
+      "capacity": 350,
+      "x": -222.3,
+      "z": -94.2,
+      "width": 43.0,
+      "depth": 36.6,
+      "height": 4.0,
+      "color": "#F353E6",
+      "architectureStyle": "Retro-futuristic illuminated skating rink with perimeter dasher boards and DJ booth",
+      "highlights": [
+        "Open-air rollerskating arena powered by Energy Games",
+        "Close to Ferris Wheel, Berăria Nibiru & Cort Medical"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "lidl-coastal-hub",
+      "name": "LIDL Supermarket & East Coastal Strip",
+      "category": "retail-services",
+      "description": "Full-scale on-site LIDL festival supermarket and eastern cliffside promenade bordering Str. Emil Costinescu and the Black Sea.",
+      "capacity": 1200,
+      "x": 210.3,
+      "z": 22.5,
+      "width": 44.9,
+      "depth": 39.0,
+      "height": 6.4,
+      "color": "#0050AA",
+      "architectureStyle": "Modern modular retail pavilion with signature LIDL blue/yellow branding and shaded plaza",
+      "highlights": [
+        "Full supermarket at everyday prices inside the resort",
+        "Immediate access to Center Stage, Help Desk & coastal cliff views"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "nibiru-camping-lunr",
+      "name": "NIBIRU Camping (Operated by Lun.R Camp)",
+      "category": "accommodation",
+      "description": "Official 12.5-hectare seaside camping and glamping village immediately north of the festival grounds toward Tuzla, offering 6 accommodation types from tents to AC bungalows.",
+      "capacity": 8000,
+      "x": 113.7,
+      "z": -341.2,
+      "width": 531.4,
+      "depth": 235.7,
+      "height": 4.0,
+      "color": "#74CA3B",
+      "architectureStyle": "Grid-organized glamping tents, shade canopies, modular cabins, and landscaped walkways directly north of Gate 1",
+      "highlights": [
+        "Operated by official partner Lun.R Camp",
+        "6 accommodation tiers bookable directly with tickets",
+        "Direct pedestrian link to Poarta Acces 1 & Black Sea beach"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "transport-parking-hub",
+      "name": "Parking 1 & 2, Bus Station & Heliport",
+      "category": "infrastructure-transport",
+      "description": "Massive multi-hectare western transport gateway across the CFR railway from the main resort, connecting directly to DN39 with Parking 1, Parking 2, dedicated coastal Bus Stop, and Heliport.",
+      "capacity": 15000,
+      "x": -450.0,
+      "z": -510.0,
+      "width": 580.0,
+      "depth": 430.0,
+      "height": 4.0,
+      "color": "#5A5E66",
+      "architectureStyle": "Gravel/paved mega-parking fields, bus drop-off bays, circular helipad, and guarded pedestrian rail crossing into Gate 1",
+      "highlights": [
+        "Parking 1 (294x321m) & Parking 2 (284x257m) directly off DN39",
+        "Dedicated NIBIRU coastal shuttle hub (20 RON fare, every 30–45 min until 03:00)",
+        "On-site Heliport pad & proximity to Gara Costinești"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "black-sea-beach",
+      "name": "Black Sea Coastline & Beach Strip",
+      "category": "beach-nature",
+      "description": "Eastern Black Sea waterfront along Str. Emil Costinescu with sandy beach coves below the coastal cliff and panoramic views of the iconic Epava Evangelia shipwreck to the southeast.",
+      "capacity": 10000,
+      "x": 310.0,
+      "z": 20.0,
+      "width": 120.0,
+      "depth": 900.0,
+      "height": 1.0,
+      "color": "#38BDF8",
+      "architectureStyle": "Natural Romanian Black Sea sandy coastline, gentle coastal escarpment, and turquoise-deep blue sea horizon",
+      "highlights": [
+        "Direct eastern coastal edge of NIBIRU",
+        "Iconic Epava Evangelia shipwreck offshore to the SE",
+        "Golden-hour sunrise over the Black Sea"
+      ],
+      "confidence": "confirmed"
+    },
+    {
+      "id": "arena-festival-expansion",
+      "name": "Arena Festival Grounds / Future Thrill & Masterplan Expansion",
+      "category": "festival-masterplan",
+      "description": "Multi-phase festival expansion perimeter (up to 150,000 capacity for mega-festivals like Beach, Please! and future 30,000 sqm VMAX Karting / Thrill District within the 160 ha long-term vision).",
+      "capacity": 150000,
+      "x": -240.0,
+      "z": 210.0,
+      "width": 320.0,
+      "depth": 220.0,
+      "height": 15.0,
+      "color": "#DB2475",
+      "architectureStyle": "Open festival meadow & modular mega-stage infrastructure scalable for 150,000 attendees",
+      "highlights": [
+        "Hosts Beach, Please! mega-festival ecosystem (600,000 festival visits)",
+        "Planned VMAX Karting (30,000 sqm) & Phase II coastal expansion",
+        "Part of the 1.6 million sqm (160 ha) 15-year NIBIRU masterplan"
+      ],
+      "confidence": "estimated"
+    }
+  ],
+  "pois": [
+    {
+      "id": "poi-nibiru-arena-stage",
+      "name": "NIBIRU Arena — Main Mega Stage (Scena 02)",
+      "zoneId": "nibiru-arena",
+      "category": "stage",
+      "x": -70.1,
+      "y": 0,
+      "z": 165.7,
+      "lat": 43.963183,
+      "lon": 28.643081,
+      "description": "66m-wide flagship open-air nightclub and festival stage with giant LED screens, lasers, and world-class sound.",
+      "confidence": "confirmed",
+      "cameraPos": [-82, 42, 35],
+      "lookAt": [-70, 10, 165]
+    },
+    {
+      "id": "poi-ultra-vip",
+      "name": "NIBIRU Arena — Ultra VIP Platform",
+      "zoneId": "nibiru-arena",
+      "category": "vip",
+      "x": -114.8,
+      "y": 6.4,
+      "z": 115.8,
+      "lat": 43.963632,
+      "lon": 28.642523,
+      "description": "Elevated 2-tier western Ultra VIP hospitality deck overlooking NIBIRU Arena and Scena 02.",
+      "confidence": "confirmed",
+      "cameraPos": [-155, 28, 85],
+      "lookAt": [-90, 6, 140]
+    },
+    {
+      "id": "poi-vip-east",
+      "name": "NIBIRU Arena — BAR 16 VIP Platform",
+      "zoneId": "nibiru-arena",
+      "category": "vip",
+      "x": -17.5,
+      "y": 6.4,
+      "z": 142.1,
+      "lat": 43.963395,
+      "lon": 28.643738,
+      "description": "Elevated eastern VIP deck and bottle-service bar flanking the NIBIRU Arena dancefloor.",
+      "confidence": "confirmed",
+      "cameraPos": [25, 26, 110],
+      "lookAt": [-65, 6, 148]
+    },
+    {
+      "id": "poi-center-stage",
+      "name": "NIBIRU Center Stage",
+      "zoneId": "nibiru-center-stage",
+      "category": "stage",
+      "x": 178.9,
+      "y": 0,
+      "z": -35.7,
+      "lat": 43.964992,
+      "lon": 28.646189,
+      "description": "Daily Promenade concert stage hosting Romanian headliners and the 7 weekly thematic productions beside the sea.",
+      "confidence": "confirmed",
+      "cameraPos": [95, 36, 35],
+      "lookAt": [178, 8, -35]
+    },
+    {
+      "id": "poi-beraria-nibiru",
+      "name": "Berăria NIBIRU by URSUS & Scena 01",
+      "zoneId": "beraria-nibiru",
+      "category": "dining-music",
+      "x": -193.7,
+      "y": 0,
+      "z": -154.4,
+      "lat": 43.966059,
+      "lon": 28.641538,
+      "description": "1,000-seat beer garden with live stage (Scena 01 at -202.4, -130.8) and six Ursus bars.",
+      "confidence": "confirmed",
+      "cameraPos": [-120, 48, -210],
+      "lookAt": [-194, 4, -150]
+    },
+    {
+      "id": "poi-the-fool",
+      "name": "The Fool — Open-Air Comedy Club",
+      "zoneId": "the-fool-comedy",
+      "category": "comedy",
+      "x": 39.7,
+      "y": 0,
+      "z": 83.4,
+      "lat": 43.963922,
+      "lon": 28.644451,
+      "description": "Romania's flagship seaside stand-up comedy amphitheater hosting nightly shows and Roast Battles.",
+      "confidence": "confirmed",
+      "cameraPos": [95, 30, 125],
+      "lookAt": [40, 3, 83]
+    },
+    {
+      "id": "poi-hype-play",
+      "name": "Hype Play Family Playground",
+      "zoneId": "hype-play",
+      "category": "family",
+      "x": 40.7,
+      "y": 0,
+      "z": 170.1,
+      "lat": 43.963144,
+      "lon": 28.644463,
+      "description": "3,500–5,000 sqm family playground with interactive floors, climbing walls, slides, arcade, and VR.",
+      "confidence": "confirmed",
+      "cameraPos": [125, 45, 220],
+      "lookAt": [41, 6, 170]
+    },
+    {
+      "id": "poi-ferris-wheel",
+      "name": "Roata Panoramică (40m NIBIRU Ferris Wheel)",
+      "zoneId": "parc-de-distractii",
+      "category": "landmark-ride",
+      "x": -152.2,
+      "y": 0,
+      "z": -97.0,
+      "lat": 43.965543,
+      "lon": 28.642056,
+      "description": "Iconic 40-meter illuminated Ferris wheel offering sweeping views over NIBIRU, Costinești, and the Black Sea.",
+      "confidence": "confirmed",
+      "cameraPos": [-75, 45, -45],
+      "lookAt": [-152, 20, -97]
+    },
+    {
+      "id": "poi-pendul-flytower",
+      "name": "Funfair Thrill Rides (Pendul, Fly Tower, Enterprise)",
+      "zoneId": "parc-de-distractii",
+      "category": "ride",
+      "x": -115.0,
+      "y": 0,
+      "z": -180.0,
+      "lat": 43.966289,
+      "lon": 28.642521,
+      "description": "Cluster of high-adrenaline rides (Pendul at -121,-174; Fly Tower at -107,-167; Enterprise at -94,-186; Track at -119,-199).",
+      "confidence": "confirmed",
+      "cameraPos": [-40, 50, -235],
+      "lookAt": [-115, 10, -180]
+    },
+    {
+      "id": "poi-muzeul-planetelor",
+      "name": "Muzeul Planetelor (Solar System Park)",
+      "zoneId": "muzeul-planetelor",
+      "category": "culture",
+      "x": -173.9,
+      "y": 0,
+      "z": 10.6,
+      "lat": 43.964577,
+      "lon": 28.641786,
+      "description": "21 glowing Solar System planet sculptures (2m–7m) spread across the illuminated western lawn.",
+      "confidence": "confirmed",
+      "cameraPos": [-100, 55, 85],
+      "lookAt": [-174, 4, 11]
+    },
+    {
+      "id": "poi-space-theater",
+      "name": "NIBIRU Space Theater & MINA Square",
+      "zoneId": "space-theater-mina",
+      "category": "culture",
+      "x": 46.3,
+      "y": 0,
+      "z": 45.8,
+      "lat": 43.964261,
+      "lon": 28.644534,
+      "description": "MINA immersive new-media projections, Space Theater performances, and twin neon magenta domes.",
+      "confidence": "confirmed",
+      "cameraPos": [110, 38, 10],
+      "lookAt": [46, 6, 46]
+    },
+    {
+      "id": "poi-zipline-tower-1",
+      "name": "Tiroliana LIDL (Zipline Launch Tower #1)",
+      "zoneId": "promenada-nibiru",
+      "category": "ride",
+      "x": -68.7,
+      "y": 0,
+      "z": 22.5,
+      "lat": 43.964470,
+      "lon": 28.643098,
+      "description": "Aerial zipline tower launching riders over the central Promenade toward LIDL Tower #2 (-115.0, -58.4).",
+      "confidence": "confirmed",
+      "cameraPos": [-20, 32, 65],
+      "lookAt": [-90, 9, -15]
+    },
+    {
+      "id": "poi-padel-courts",
+      "name": "Terenuri de Padel by LIDL (2 Courts)",
+      "zoneId": "sports-district",
+      "category": "sport",
+      "x": -40.5,
+      "y": 0,
+      "z": -72.2,
+      "lat": 43.965321,
+      "lon": 28.643451,
+      "description": "Two bookable glass-walled padel courts (Court 1 Central & Court 2 Panoramic) built with LIDL.",
+      "confidence": "confirmed",
+      "cameraPos": [5, 28, -30],
+      "lookAt": [-45, 2, -74]
+    },
+    {
+      "id": "poi-basketball-court",
+      "name": "Teren de Basket by BT",
+      "zoneId": "sports-district",
+      "category": "sport",
+      "x": -66.2,
+      "y": 0,
+      "z": -82.4,
+      "lat": 43.965413,
+      "lon": 28.643129,
+      "description": "Full-size illuminated outdoor basketball court adjacent to the Padel Courts.",
+      "confidence": "confirmed",
+      "cameraPos": [-20, 28, -40],
+      "lookAt": [-66, 2, -82]
+    },
+    {
+      "id": "poi-roller-rink",
+      "name": "Energy Games Roller Rink",
+      "zoneId": "roller-rink-zone",
+      "category": "sport",
+      "x": -222.3,
+      "y": 0,
+      "z": -94.2,
+      "lat": 43.965518,
+      "lon": 28.641181,
+      "description": "Open-air neon roller-skating rink in the western recreation sector.",
+      "confidence": "confirmed",
+      "cameraPos": [-165, 34, -55],
+      "lookAt": [-222, 2, -94]
+    },
+    {
+      "id": "poi-food-corner",
+      "name": "Food Corner Central Plaza (48+ Vendors)",
+      "zoneId": "promenada-nibiru",
+      "category": "dining",
+      "x": -15.0,
+      "y": 0,
+      "z": -95.0,
+      "lat": 43.965525,
+      "lon": 28.643769,
+      "description": "Main culinary boulevard featuring 48+ restaurants, street-food concepts, and terraces.",
+      "confidence": "confirmed",
+      "cameraPos": [45, 42, -145],
+      "lookAt": [-15, 3, -95]
+    },
+    {
+      "id": "poi-fashion-street",
+      "name": "Fashion Street & Open-Air Mall (27 Brands)",
+      "zoneId": "promenada-nibiru",
+      "category": "shopping",
+      "x": 20.0,
+      "y": 0,
+      "z": -15.0,
+      "lat": 43.964807,
+      "lon": 28.644206,
+      "description": "Curated coastal fashion boulevard with Romanian streetwear, lifestyle boutiques, Noriel, Miniso, and Art Area.",
+      "confidence": "confirmed",
+      "cameraPos": [75, 32, 35],
+      "lookAt": [20, 3, -15]
+    },
+    {
+      "id": "poi-lidl-store",
+      "name": "Magazin LIDL (On-Site Supermarket)",
+      "zoneId": "lidl-coastal-hub",
+      "category": "retail",
+      "x": 210.3,
+      "y": 0,
+      "z": 22.5,
+      "lat": 43.964470,
+      "lon": 28.646580,
+      "description": "Full-service festival supermarket on the eastern cliffside near Center Stage.",
+      "confidence": "confirmed",
+      "cameraPos": [140, 36, 70],
+      "lookAt": [210, 4, 22]
+    },
+    {
+      "id": "poi-bookzone",
+      "name": "Book Zone Library & Café",
+      "zoneId": "promenada-nibiru",
+      "category": "culture-retail",
+      "x": -8.7,
+      "y": 0,
+      "z": -76.0,
+      "lat": 43.965355,
+      "lon": 28.643847,
+      "description": "Open-air bookshop, reading lounge, and educational children's workshop hub.",
+      "confidence": "confirmed",
+      "cameraPos": [25, 22, -45],
+      "lookAt": [-9, 3, -76]
+    },
+    {
+      "id": "poi-aryo-gaming",
+      "name": "Aryo Gaming / No Name Lounge & VR Café",
+      "zoneId": "promenada-nibiru",
+      "category": "gaming",
+      "x": 99.8,
+      "y": 0,
+      "z": 36.6,
+      "lat": 43.964343,
+      "lon": 28.645202,
+      "description": "Dedicated esports/gaming internet café and VR simulator lounge on the eastern promenade.",
+      "confidence": "confirmed",
+      "cameraPos": [145, 26, 65],
+      "lookAt": [100, 3, 37]
+    },
+    {
+      "id": "poi-gate-1",
+      "name": "Poarta Acces 1 (NW Main Gate — Parking / Bus / Camping)",
+      "zoneId": "parc-de-distractii",
+      "category": "entrance",
+      "x": -145.3,
+      "y": 0,
+      "z": -183.4,
+      "lat": 43.966319,
+      "lon": 28.642143,
+      "description": "Primary northwest entry portal with Fast Lane (Acces Rapid), ticketing, check-in, and pedestrian bridge from Parking/Bus/Camping.",
+      "confidence": "confirmed",
+      "cameraPos": [-210, 42, -245],
+      "lookAt": [-145, 4, -183]
+    },
+    {
+      "id": "poi-gate-2",
+      "name": "Poarta Acces 2 (SE Costinești Gate — Str. Henri Coandă)",
+      "zoneId": "hype-play",
+      "category": "entrance",
+      "x": 77.1,
+      "y": 0,
+      "z": 207.2,
+      "lat": 43.962811,
+      "lon": 28.644919,
+      "description": "Southeast entry portal with Fast Lane facing Costinești, Str. Henri Coandă, and Str. Emil Costinescu.",
+      "confidence": "confirmed",
+      "cameraPos": [140, 42, 275],
+      "lookAt": [77, 4, 207]
+    },
+    {
+      "id": "poi-cort-medical",
+      "name": "Spital / Cort Medical (Main Field Hospital)",
+      "zoneId": "roller-rink-zone",
+      "category": "medical",
+      "x": -261.7,
+      "y": 0,
+      "z": -115.2,
+      "lat": 43.965707,
+      "lon": 28.640690,
+      "description": "Primary on-site medical facility and emergency triage hospital on the western perimeter.",
+      "confidence": "confirmed",
+      "cameraPos": [-200, 40, -165],
+      "lookAt": [-262, 3, -115]
+    },
+    {
+      "id": "poi-help-desk",
+      "name": "Help Desk & Visitor Info",
+      "zoneId": "lidl-coastal-hub",
+      "category": "info",
+      "x": 160.5,
+      "y": 0,
+      "z": 50.4,
+      "lat": 43.964219,
+      "lon": 28.645959,
+      "description": "Central visitor assistance, lost & found, and accessibility desk near the eastern promenade.",
+      "confidence": "confirmed",
+      "cameraPos": [125, 24, 85],
+      "lookAt": [160, 2, 50]
+    },
+    {
+      "id": "poi-camping-lunr",
+      "name": "NIBIRU Camping (Lun.R Camp)",
+      "zoneId": "nibiru-camping-lunr",
+      "category": "camping",
+      "x": 113.7,
+      "y": 0,
+      "z": -341.2,
+      "lat": 43.967737,
+      "lon": 28.645375,
+      "description": "12.5 ha official camping & glamping grounds directly north of the resort toward Tuzla.",
+      "confidence": "confirmed",
+      "cameraPos": [-80, 120, -490],
+      "lookAt": [114, 2, -341]
+    },
+    {
+      "id": "poi-bus-parking",
+      "name": "Bus Hub, Heliport & Parking 1/2 (DN39 Gateway)",
+      "zoneId": "transport-parking-hub",
+      "category": "transport",
+      "x": -277.6,
+      "y": 0,
+      "z": -378.0,
+      "lat": 43.968067,
+      "lon": 28.640491,
+      "description": "Coastal shuttle terminal, Heliport, and mega-parking lots west of the CFR Costinești–Constanța railway.",
+      "confidence": "confirmed",
+      "cameraPos": [-140, 160, -560],
+      "lookAt": [-360, 2, -450]
+    },
+    {
+      "id": "poi-epava-evangelia",
+      "name": "Epava Evangelia (Costinești Shipwreck Landmark)",
+      "zoneId": "black-sea-beach",
+      "category": "coastal-landmark",
+      "x": 538.8,
+      "y": 0,
+      "z": 444.4,
+      "lat": 43.960680,
+      "lon": 28.650680,
+      "description": "Iconic 1968 shipwreck resting offshore in the Black Sea just southeast of NIBIRU, featured on the official 2D and 3D maps.",
+      "confidence": "confirmed",
+      "cameraPos": [380, 75, 540],
+      "lookAt": [539, 4, 444]
+    }
+  ],
+  "thematicNights": [
+    {
+      "day": "Monday",
+      "title": "Summer Disco Love",
+      "accentColor": "#DDBB63",
+      "description": "Gold lighting, giant disco ball energy, and retro summer classics."
+    },
+    {
+      "day": "Tuesday",
+      "title": "American Soul System",
+      "accentColor": "#FF6A6A",
+      "description": "Three-act production blending blues, Broadway spectacle, and hip-hop."
+    },
+    {
+      "day": "Wednesday",
+      "title": "Worlds of NIBIRU",
+      "accentColor": "#FFA0D1",
+      "description": "All-universe crossover spectacle uniting characters and music from every themed night."
+    },
+    {
+      "day": "Thursday",
+      "title": "Circus of Wonders",
+      "accentColor": "#C1A5FC",
+      "description": "International circus acrobatics, exotic vocals, and bold theatrical choreography."
+    },
+    {
+      "day": "Friday",
+      "title": "Neon Asia",
+      "accentColor": "#BCE7FF",
+      "description": "Electric-blue promenade glow with glowing lanterns, light dragons, and Asian night-market beats."
+    },
+    {
+      "day": "Saturday",
+      "title": "Velvet Cabaret",
+      "accentColor": "#DB2475",
+      "description": "Glamour, mystery, couture costumes, and grand cabaret choreography."
+    },
+    {
+      "day": "Sunday",
+      "title": "Barrio Carnaval",
+      "accentColor": "#FFD268",
+      "description": "Vibrant Latin percussion, street parades, and full-promenade carnival energy."
+    }
+  ],
+  "cameraPresets": [
+    {
+      "id": "overview-hero",
+      "label": "NIBIRU Master Aerial",
+      "cameraPos": [-310, 255, 330],
+      "lookAt": [-25, 0, -10]
+    },
+    {
+      "id": "arena-night",
+      "label": "NIBIRU Arena",
+      "cameraPos": [-82, 48, 25],
+      "lookAt": [-75, 10, 155]
+    },
+    {
+      "id": "promenade-sunset",
+      "label": "Promenada & Center Stage",
+      "cameraPos": [-20, 42, 45],
+      "lookAt": [155, 8, -30]
+    },
+    {
+      "id": "planets-ferris",
+      "label": "Planets Park & 40m Ferris Wheel",
+      "cameraPos": [-85, 58, 95],
+      "lookAt": [-168, 12, -35]
+    },
+    {
+      "id": "coastal-panorama",
+      "label": "Black Sea & Epava Evangelia",
+      "cameraPos": [470, 150, 290],
+      "lookAt": [30, 5, 20]
+    },
+    {
+      "id": "nw-arrival",
+      "label": "Gate 1, Funfair & Berăria",
+      "cameraPos": [-235, 75, -275],
+      "lookAt": [-145, 6, -155]
+    }
+  ]
+}
