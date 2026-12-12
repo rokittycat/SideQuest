@@ -2,9 +2,36 @@
 // cost(i) optional per-cell multiplier >= 1 (e.g. crowd density); Infinity blocks the cell.
 import { WALK, idx, cellXY } from './walkgrid.js'
 
+// Connected walkable areas (4-connected, which is what A* can reach without cutting corners), cached per
+// grid: label per cell and the size of each label.
+const comps = new WeakMap()
+function components(g) {
+  if (comps.has(g)) return comps.get(g)
+  const lab = new Int32Array(g.w * g.h), size = [0], stack = []
+  for (let s = 0; s < lab.length; s++) {
+    if (g.cells[s] !== WALK || lab[s]) continue
+    const L = size.length; size.push(0); lab[s] = L; stack.push(s)
+    while (stack.length) {
+      const i = stack.pop(); size[L]++
+      const r = Math.floor(i / g.w), c = i % g.w
+      for (const j of [c > 0 ? i - 1 : -1, c < g.w - 1 ? i + 1 : -1, r > 0 ? i - g.w : -1, r < g.h - 1 ? i + g.w : -1]) {
+        if (j >= 0 && !lab[j] && g.cells[j] === WALK) { lab[j] = L; stack.push(j) }
+      }
+    }
+  }
+  const out = { lab, size }
+  comps.set(g, out)
+  return out
+}
+const POCKET = 200   // cells (800 m²): a walkable area smaller than this is a gap between buildings, not a way
+
+// The endpoint's cell, or the nearest walkable cell that belongs to a real walkable area (not a sealed
+// pocket between buildings, where a route could neither start nor end).
 export function nearestWalkable(g, i, maxR = 40) {
-  if (i >= 0 && g.cells[i] === WALK) return i
   if (i < 0) return -1
+  const { lab, size } = components(g)
+  const ok = (j) => g.cells[j] === WALK && size[lab[j]] >= POCKET
+  if (ok(i)) return i
   const r0 = Math.floor(i / g.w), c0 = i % g.w
   for (let rad = 1; rad <= maxR; rad++) {
     let best = -1, bd = Infinity
@@ -13,7 +40,7 @@ export function nearestWalkable(g, i, maxR = 40) {
       const r = r0 + dr, c = c0 + dc
       if (r < 0 || c < 0 || r >= g.h || c >= g.w) continue
       const j = r * g.w + c, d = dr * dr + dc * dc
-      if (g.cells[j] === WALK && d < bd) { bd = d; best = j }
+      if (ok(j) && d < bd) { bd = d; best = j }
     }
     if (best >= 0) return best
   }

@@ -33,7 +33,7 @@ Places also carry `lon` and `lat`.
   "bounds": [x0, y0, x1, y1],          // all venue features, including the 1.6 km rail strip
   "ground":    [{"id": "surf-053", "type": "alee", "walk": true, "poly": [[x, y], ...]}],
   "buildings": [{"id": "nib-002", "name": "Hype Play", "h": 9.6, "cls": "P+2", "model": null,
-                 "poly": [...], "open": true, "entity": "hype-play", "staff": false, "sketch": false,
+                 "poly": [...], "open": false, "entity": "hype-play", "staff": false, "sketch": false,
                  "tiers": [{"h": 6.4, "poly": [...]}],   // upper floors with their own footprint (from 0 to h)
                  "src": "nibiru-bundle-model"}],          // only on the two bundle-only models (model: "box")
   "props":     [{"id": "p3-020", "kind": "tree|tree2|sphere|dome", "x": 0, "y": 0, "h": 6, "color": "#f353e6"}],
@@ -94,7 +94,7 @@ The reference implementation is `map/tools/walkgrid.py`; `map/web/core/walkgrid.
 1. Approach: `approach` lines stroked `width` metres wide, polygons filled. Walkable.
 2. Ground: walkable if `walk`, otherwise blocked.
 3. Zones with `walk`: walkable.
-4. Buildings: open floors (arena floor, Hype Play, roller rink and so on) painted walkable first, then closed buildings blocked, so a stand inside an open enclosure stays blocked whatever the list order. Stages, the catwalk and the B-stage are blocked.
+4. Buildings: open floors painted walkable first, then closed buildings blocked, so a stand inside an open enclosure stays blocked whatever the list order. Only open-air grounds are open floors: the Arena and Beer Garden floors (behind their walls and gaps), the camping and the car parks. Attractions with boards, fences or equipment (roller rink, courts, car track, Hype Play), the VIP Zone, Mina Square and the stages are blocked; fans reach them at their `entry`.
 5. Zones with `block`: blocked (the BP VIP platform for general-admission routes).
 6. Barriers: stroked so a diagonal step cannot slip through.
 7. Openings with `status: "open"`: stroked walkable, one cell of padding. `unverified` and `inferred` openings stay closed unless you ask for them (`include_unverified` / `includeUnverified`). The same goes for approach features with a `status` other than `open` (the camping → Parcare gate link, `connector-camping-parcare`).

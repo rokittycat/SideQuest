@@ -4,7 +4,8 @@ import { THEMES, CATEGORIES, applyTheme, pinColor, pinInk, fanText, accuracyLine
 import { iconSvg } from './ui/icons.js'
 import { escapeHtml, shortName } from './ui/overlay.js'
 import { buildWalkGrid } from './core/walkgrid.js'
-import { astar, pathLength } from './core/astar.js'
+import { pathLength } from './core/astar.js'
+import { findRoute } from './core/route.js'
 import { createField, demoHeat, RAMP } from './core/heat.js'
 
 const $ = (id) => document.getElementById(id)
@@ -80,7 +81,7 @@ function navDemo() {
   const from = mainGate()
   const to = ed.placeById.get(params.get('to')) || ed.places.find((p) => p.cat === 'stage' && p.crowdX != null) || ed.places.find((p) => p.cat === 'stage')
   const end = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
-  const path = astar(walk(), from.entry || [from.x, from.y], end)
+  const path = findRoute(walk(), ed, from.entry || [from.x, from.y], end)
   if (!path) return
   const cum = [0]
   for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]))
@@ -156,7 +157,7 @@ function drawRoute() {
   const to = (state.selected && ed.placeById.get(state.selected)) || ed.places.find((p) => p.cat === 'stage')
   // Stages: where the audience stands. Stands: in front of the counter (entry). Else the place itself.
   const target = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
-  const path = astar(walk(), from.entry || [from.x, from.y], target)
+  const path = findRoute(walk(), ed, from.entry || [from.x, from.y], target)
   map.setRoute(path)
   if (path) toast(`Demo route: ${shortName(from)} → ${shortName(to)} · ${Math.round(pathLength(path))} m · about ${Math.max(1, Math.round(pathLength(path) / 70))} min`)
 }

@@ -23,10 +23,12 @@ SRC = ROOT / "map" / "data" / "src"
 DIST = ROOT / "map" / "data" / "built"
 
 WALKABLE_SURFACES = {"alee", "piațetă", "beton", "terasă", "nisip", "iarbă"}
-# Building footprints people walk across rather than around (same list as algorithms/prototypes/walkgraph.py).
-OPEN_FLOOR_NAMES = {"Nibiru Arena", "Camping", "Parking 1", "Parking 2", "Bus Stop", "Beer Garden",
-                    "Hype Play", "Parc de distracții", "Mina Square", "Ultra VIP",
-                    "Energy Games Roller Rink", "Basketball Court"}
+# Building footprints people walk ACROSS rather than around. Only open-air grounds: the walled Arena and
+# Beer Garden floors (their walls and gaps are barriers/openings), the camping and the car parks.
+# Not walk-through, even though fans go there: attractions with boards, fences or equipment (Roller Rink,
+# courts, Parc de distracții car track, Hype Play playground), the restricted VIP Zone, and Mina Square,
+# which is a P+2 landmark structure in the square, not the square. They get an entry on their side.
+OPEN_FLOOR_NAMES = {"Nibiru Arena", "Camping", "Parking 1", "Parking 2", "Bus Stop", "Beer Garden"}
 # NIBIRU's own map marks these as hand-drawn ("adaugat vizual v143"); OSM and imagery put the real
 # parking 200-650 m away (map/docs/sources-and-accuracy.md). Kept out of the venue layer.
 SKETCH_BUILDINGS = {"nib-401", "nib-402", "nib-403"}
