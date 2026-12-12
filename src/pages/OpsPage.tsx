@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
-import VenueMap from '../components/VenueMap'
+import SiteMap from '../components/SiteMap'
 import Timelapse from '../components/Timelapse'
 import {
   HOST_STALE_MS,
   TICK_MS,
   hostTick,
+  hostsInBrowser,
   needsPasscode,
   opsApprove,
   opsCloseQuest,
@@ -86,12 +87,21 @@ function OpsConsole() {
   const [tabId] = useState(() => `ops_${Math.random().toString(36).slice(2, 8)}`)
   const state = useLiveState()
   const now = useNow(500)
+  const [showSim, setShowSim] = useState(true)
   const [showAudience, setShowAudience] = useState(true)
 
   const otherHostLive = !!state.host && state.host.tab_id !== tabId && now - state.host.heartbeat < HOST_STALE_MS
   const isHost = state.host?.tab_id === tabId
 
+  // on the server the heartbeat is only seen as often as this screen re-reads
+  const serverLive = !!state.host && now - state.host.heartbeat < 10_000
+  const badge = hostsInBrowser
+    ? isHost ? 'SIM HOST' : 'READ-ONLY'
+    : serverLive ? 'HOST LIVE' : state.sim.running ? 'HOST DOWN' : 'HOST IDLE'
+  const badgeOk = hostsInBrowser ? isHost : serverLive
+
   useEffect(() => {
+    if (!hostsInBrowser) return
     const id = setInterval(() => {
       if (otherHostLive) return
       hostTick(tabId)
@@ -135,11 +145,11 @@ function OpsConsole() {
           </button>
         )}
         <span
-          className={`rounded-full px-3 py-1 text-xs font-bold ${isHost ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
+          className={`rounded-full px-3 py-1 text-xs font-bold ${badgeOk ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
         >
-          {isHost ? 'SIM HOST' : 'READ-ONLY'}
+          {badge}
         </span>
-        {otherHostLive && (
+        {hostsInBrowser && otherHostLive && (
           <button onClick={() => takeOverHost(tabId)} className="text-xs text-sea underline">
             Take over
           </button>
@@ -165,11 +175,15 @@ function OpsConsole() {
             <div className="mb-2 flex items-center gap-4 text-sm">
               <p className="mr-auto font-semibold">Live heatmap</p>
               <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
+                <span className="inline-block h-2 w-2 rounded-full bg-white/70" /> Simulated
+              </label>
+              <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
                 <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Audience
               </label>
             </div>
-            <VenueMap dark state={state} showAudience={showAudience} className="relative h-[34rem] w-full rounded-2xl" />
+            <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
           </div>
           <EntityTable state={state} />
         </section>

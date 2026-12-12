@@ -7,6 +7,8 @@ export interface Backend {
   mode: 'mock' | 'supabase'
   /** Ops calls need the ops passcode (Supabase only). */
   needsPasscode: boolean
+  /** True when an /ops tab is the sim host; false when the server is (api/host.js). */
+  hostsInBrowser: boolean
   verifyPasscode(passcode: string): Promise<boolean>
   useLiveState(): LiveState
   /** Throws on a network error; a rejected tap comes back as { result: 'rejected' }. */

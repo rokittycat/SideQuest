@@ -15,7 +15,7 @@ import { offerHold } from './offerHold'
 
 const ed = loadEditionFromDisk('nibiru')
 const BAND = 'band-hold-test'
-const tick = () => mockBackend.hostTick('test', 0.5)
+const tick = async () => { await mockBackend.feedTick('test', 0.5); await mockBackend.hostTick('test') }
 
 async function offered(): Promise<Extract<TapReply, { result: 'quest' }>> {
   await mockBackend.resetState()

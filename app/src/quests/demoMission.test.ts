@@ -16,7 +16,7 @@ describe('startDemoMission', () => {
     expect(partnerMissionSource(ed)).toBeNull()
     const tapAt = vi.fn(async () => {})
     // Stand-in for the app's sim host: each wait advances the festival.
-    const sleep = async () => { await mockBackend.hostTick('test', 0.5) }
+    const sleep = async () => { await (await mockBackend.feedTick('test', 0.5), mockBackend.hostTick('test')) }
     const r = await startDemoMission({ tapAt }, ed, { sleep, timeoutMs: 20_000 })
     expect(r).toBe('tapped')
     const at = (tapAt.mock.calls[0] as unknown as [string])[0]

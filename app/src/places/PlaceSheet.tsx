@@ -29,9 +29,11 @@ export function PlaceHeader({ place, status }: { place: Place; status: Status | 
   )
 }
 
-export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router, field, nav, onDirections, onWalk, onSelect, onTap }: {
+export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router, field, nav, mission, onDirections, onWalk, onSelect, onTap }: {
   place: Place; ed: Edition; statuses: Record<string, Status>; entities: Record<string, EntityState>; crowdAt: number; now: number
   router: Router; field: Field | null; nav: { route: Route | null } | null
+  /** This place is where your active mission goes: one clear action (walk), and the check-in is automatic. */
+  mission?: boolean
   onDirections: (p: Place) => void; onWalk: () => void; onSelect: (p: Place) => void; onTap: (placeId: string) => void
 }) {
   const game = isGameZone(place)
@@ -71,11 +73,18 @@ export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router,
 
       {nav && !nav.route && <p className="note">No walking route from your position.</p>}
       {nav?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(nav.route.minutes))} min walk</strong> · {Math.round(nav.route.metres)} m</p>}
-      <div className="row">
-        <button className="btn" onClick={() => onDirections(place)}>Directions</button>
-        {nav?.route && <button className="btn primary" onClick={onWalk}>Walk me there</button>}
-      </div>
-      {game && <HoldToTap label="Tap wristband here" onTap={() => onTap(place.id)} />}
+      {mission && nav?.route ? (
+        <>
+          <p className="note">Your mission ends here. Walk there and your wristband checks in when you arrive.</p>
+          <button className="btn primary block" onClick={onWalk}>Walk me there</button>
+        </>
+      ) : (
+        <div className="row">
+          <button className="btn" onClick={() => onDirections(place)}>Directions</button>
+          {nav?.route && <button className="btn primary" onClick={onWalk}>Walk me there</button>}
+        </div>
+      )}
+      {game && !mission && <HoldToTap label="Tap wristband here" onTap={() => onTap(place.id)} />}
       <button className="btn ghost" onClick={() => position.setPos(destinationOf(place))}>Move me here <span className="muted">(simulated)</span></button>
       {place.desc && <p className="desc">{place.desc}</p>}
     </div>

@@ -8,6 +8,8 @@ import type { Est } from './questFlow'
 export interface Spot { name: string; cat?: string }
 
 export interface MissionText {
+  /** Why this card is here: "You're in the Ursus Beer Station queue: 11 min." (null when the wait is unknown). */
+  lead: string | null
   title: string
   why: string
   /** "Fast Lane at Enterprise": the item and where it's valid; null for a crowd mission. */
@@ -46,11 +48,13 @@ const min = (m: number | undefined) => (m == null ? '—' : `${Math.max(0, Math.
 export function missionText(card: QuestCard, from: Spot, to: Spot, est: Partial<Est>): MissionText {
   const f = shortName(from.name), t = shortName(to.name)
   const walk = { label: 'Walk', value: min(est.walk) }
+  const lead = est.waitFrom == null ? null : `You're in the ${f} queue: ${Math.round(est.waitFrom)} min. Here's a better use of the time.`
   const p = card.partner
   if (p) {
     const gain = p.reward !== 'none' ? PARTNER_GAIN[p.reward] : null
     const queue = est.waitTo == null ? '' : Math.round(est.waitTo) < 1 ? `${t} has no queue right now. ` : `${t} has a ${Math.round(est.waitTo)} min queue right now. `
     return {
+      lead,
       title: gain ? `${action(to.cat, t)} now, ${gain[0]}` : `${action(to.cat, t)} now`,
       why: (queue + (gain ? `${GO[to.cat ?? ''] ?? 'Go'} now and ${gain[1]}.` : '')).trim(),
       reward: p.reward !== 'none' ? rewardAt(p.reward, t) : null,
@@ -60,6 +64,7 @@ export function missionText(card: QuestCard, from: Spot, to: Spot, est: Partial<
   }
   if (from.cat && from.cat === to.cat) {
     return {
+      lead: est.waitFrom == null ? null : `You're in the ${f} queue: ${Math.round(est.waitFrom)} min. Here's a quicker one.`,
       title: (INSTEAD[to.cat] ?? ((x: string) => `Go to ${x} instead`))(t),
       why: `Same kind of place, shorter queue.`,
       reward: null,
@@ -68,6 +73,7 @@ export function missionText(card: QuestCard, from: Spot, to: Spot, est: Partial<
     }
   }
   return {
+    lead: null, // the line below already says it
     title: `${action(to.cat, t)} while ${f} is busy`,
     why: `${est.waitFrom == null ? `${f} is busy right now.` : `${f} has a ${Math.round(est.waitFrom)} min queue right now.`} It should be shorter when you're back.`,
     reward: null,

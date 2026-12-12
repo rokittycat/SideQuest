@@ -16,7 +16,7 @@ flowchart LR
   DB --> PH
 ```
 
-Keep `/admin` and `/ops` both open and visible. Without `/admin` no taps arrive; without `/ops` nothing is calculated or promoted. Only one tab of each is active at a time.
+Keep `/admin` open and visible: without it no taps arrive. On the database the host runs on the server ([deploy.md](deploy.md)); in the mock, or with `/ops?host=browser`, keep `/ops` open too. Only one tab of each is active at a time.
 
 ## 2. A run
 
@@ -24,14 +24,15 @@ Keep `/admin` and `/ops` both open and visible. Without `/admin` no taps arrive;
 - From **22:00** to 22:30 festival time: **1 real minute at 1×**, 6 seconds at 10×. Then it stops.
 - **Reset** wipes what the run and the phones created, keeps the seed data, and leaves the run stopped.
 
-| Festival time | Ursus Beer Station wait, before quests |
-| --- | --- |
-| 22:00–22:02 | 4 min |
-| 22:02–22:10 | climbs to about 22 min |
-| 22:10–22:25 | stays about 22 min |
-| 22:25–22:30 | eases to about 18 min |
+Each entity category takes a turn to get crowded, and `/admin` switches on one seed campaign for it:
 
-The Main Stage stays full: its set ends at 23:45, after the run.
+| Festival time | Crowded | Campaign |
+| --- | --- | --- |
+| 22:00–22:10 | A stand (Cartofisserie) | KAF sample |
+| 22:10–22:20 | An activation (Ferris Wheel) | Enterprise challenge |
+| 22:20–22:30 | The bar (Ursus Beer Station, up to about 22 min) | Burgr Factory merch |
+
+The Main Stage stays full throughout; stages never send people.
 
 ## 3. The two kinds of tap
 
@@ -43,7 +44,7 @@ The Main Stage stays full: its set ends at 23:45, after the run.
 
 **Demo fans.** While a run is on, `/admin` sends one fan a second to each promoted campaign's crowded place. About half of those offered accept, then tap the stand after the walk. There is no declining: an unwanted offer runs out. Code: `src/engine/fans.ts`.
 
-A run uses three seed campaigns and switches the other demo campaigns off: **KAF sample**, **Enterprise challenge**, **Burgr Factory merch**.
+A run uses three seed campaigns, one at a time, and switches the other demo campaigns off.
 
 ## 4. What the engine does
 
@@ -64,6 +65,6 @@ On every `/ops` tick:
 ## 6. Known limits
 
 - Quest, offer and promotion timers are real minutes, so they outlast a 1-minute run.
-- Phone taps are stored but do not change fill or wait.
+- Each phone (and demo fan) tap counts as 10 people at that place for 10 festival minutes: 20 real seconds at 1×, 2 at 10×. A band counts once, at its latest tap. `game_config.crowd_source = 'fans'` (database only) drops the simulated crowd for a real event.
 - Demo fans show on the map as live phones, because only phone taps get campaign offers.
 - The mock works in one browser only; Supabase works across devices.

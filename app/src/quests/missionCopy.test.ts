@@ -16,6 +16,7 @@ describe('mission wording', () => {
   it('a partner mission says the action and the reward, why now, and where the reward is valid', () => {
     const t = missionText(partner, ursus, enterprise, { waitFrom: 11, waitTo: 0.4, walk: 6 })
     expect(t.title).toBe('Ride Enterprise now, skip the line later')
+    expect(t.lead).toBe("You're in the Ursus Beer Station queue: 11 min. Here's a better use of the time.")
     expect(t.why).toBe('Enterprise has no queue right now. Ride now and get a Fast Lane pass for later.')
     expect(t.reward).toBe('Fast Lane at Enterprise')
     // No beer queue against a ride: only the place you go to, and the walk.
