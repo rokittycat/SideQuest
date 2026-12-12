@@ -1,0 +1,41 @@
+baseline   score=-0.0133
+v2-default score=-0.0159
+  new best cfg0 score=+0.0445 {'T_on': 11.266829353832136, 'T_off': 4.75424586962251, 'h': 2.778270655639488, 'pace': 2.4346177200052566, 'stick': 1.5358820043066892, 'auto_low': 153, 'guard_mult': 1.8741820088550327, 'rewards': (0, 5, 10)}
+  new best cfg9 score=+0.0456 {'T_on': 13.879294474788498, 'T_off': 4.324999878580474, 'h': 3.0590576712431163, 'pace': 3.8576442590562485, 'stick': 1.5779462307177181, 'auto_low': 234, 'guard_mult': 2.2328871799145724, 'rewards': (0, 10)}
+  new best cfg28 score=+0.0475 {'T_on': 14.203468975630246, 'T_off': 4.424596247255752, 'h': 1.0559961765632986, 'pace': 7.958674138503001, 'stick': 1.0275488507088326, 'auto_low': 211, 'guard_mult': 2.357278143599859, 'rewards': (0, 5, 10)}
+  new best cfg31 score=+0.0482 {'T_on': 9.19595607938501, 'T_off': 5.063898961729059, 'h': 2.254066719426869, 'pace': 6.582078706611864, 'stick': 1.3259893079054712, 'auto_low': 199, 'guard_mult': 1.6285188291318153, 'rewards': (0, 5, 10)}
+  new best cfg46 score=+0.0500 {'T_on': 11.977219285570058, 'T_off': 4.362070473615953, 'h': 3.7842239816405696, 'pace': 5.806637037779357, 'stick': 1.8016285915713897, 'auto_low': 81, 'guard_mult': 1.912266133608989, 'rewards': (0, 5, 10)}
+  new best cfg63 score=+0.0597 {'T_on': 12.425060204018282, 'T_off': 4.01657163563924, 'h': 3.291941432247984, 'pace': 6.489592221342234, 'stick': 1.5029710523624538, 'auto_low': 197, 'guard_mult': 1.1379128917228372, 'rewards': (0, 5, 10, 15)}
+wrote C:\Users\dvdga\orca\workspaces\SideQuest\Algorithms\algorithms\data\tuning-results.json
+
+policy      profile/scenario              saved%  peakW  moved     lei flips quests breach
+baseline    beach-please/nominal             8.7   14.2    216    2158  18.0    9.0    0.0
+baseline    beach-please/big-crowd           7.0   16.8    286    2856  20.7   11.0    0.0
+baseline    beach-please/low-acceptance      3.5   14.5     90     902  19.0    9.5    0.0
+baseline    beach-please/noisy-sensors      11.8   14.3    254    2544  32.2   15.5    0.0
+baseline    beach-please/low-reach           4.1   14.4    109    1088  18.3    9.2    0.0
+baseline    nibiru/nominal                   9.7   13.6     78     783  14.7    8.0    0.0
+baseline    nibiru/big-crowd                 7.5   16.8    101    1013  18.0    9.8    0.0
+baseline    nibiru/low-acceptance            4.2   14.1     34     340  15.5    8.5    0.0
+baseline    nibiru/noisy-sensors            12.8   13.6     96     958  27.3   11.2    0.0
+baseline    nibiru/low-reach                 4.9   14.0     40     404  15.0    8.2    0.0
+v2-default  beach-please/nominal             8.5   14.6    146    2030   4.2   14.7    0.0
+v2-default  beach-please/big-crowd           7.1   17.8    156    2197   4.0   12.2    0.0
+v2-default  beach-please/low-acceptance      4.0   14.6     70    1005   4.0   14.2    0.0
+v2-default  beach-please/noisy-sensors       5.4   14.4    143    2011   9.0   23.3    0.0
+v2-default  beach-please/low-reach           5.0   14.6     85    1212   4.0   14.2    0.0
+v2-default  nibiru/nominal                   8.2   14.1     53     744   3.7   12.3    0.0
+v2-default  nibiru/big-crowd                 8.0   17.2     64     894   4.2   13.0    0.0
+v2-default  nibiru/low-acceptance            4.0   14.3     25     355   3.7   14.7    0.0
+v2-default  nibiru/noisy-sensors             4.5   13.9     48     665   8.2   21.2    0.0
+v2-default  nibiru/low-reach                 5.0   14.3     31     446   3.7   14.0    0.0
+v2-tuned    beach-please/nominal            13.2   14.6    180    2325   4.0   16.5    0.0
+v2-tuned    beach-please/big-crowd          10.4   17.8    184    2388   4.0   15.5    0.0
+v2-tuned    beach-please/low-acceptance      6.8   14.7     95    1292   4.0   19.2    0.0
+v2-tuned    beach-please/noisy-sensors       9.8   14.6    164    2050   4.8   23.7    0.0
+v2-tuned    beach-please/low-reach           8.2   14.6    112    1499   4.0   17.5    0.0
+v2-tuned    nibiru/nominal                  12.9   14.3     65     819   3.5   12.5    0.0
+v2-tuned    nibiru/big-crowd                11.9   17.4     78    1000   4.0   16.2    0.0
+v2-tuned    nibiru/low-acceptance            6.8   14.4     33     450   3.5   15.2    0.0
+v2-tuned    nibiru/noisy-sensors             9.5   14.2     58     733   4.3   20.2    0.0
+v2-tuned    nibiru/low-reach                 8.1   14.4     40     527   3.5   15.5    0.0
