@@ -219,7 +219,7 @@ function buildLegend() {
   const items = LEGEND.filter(([g]) => present.has(g) || (g === 'Top-up' && present.has('Money')))
   const grad = `linear-gradient(90deg, ${RAMP.slice(1).map(([, c]) => `rgba(${c[0]},${c[1]},${c[2]},1)`).join(',')})`
   $('legend').innerHTML = items.map(([n, cat]) => `<div class="li"><span class="sw" style="--pin:${pinColor(theme, cat)};--pin-ink:${pinInk(theme, cat)}">${iconSvg(CATEGORIES[cat].icon, 11)}</span>${n}</div>`).join('') +
-    `<div class="heatbar"><b style="background:${grad}"></b><span><em>quiet</em><em>busy</em><em>packed</em></span></div>`
+    `<div class="heatbar"><b style="background:${grad}"></b><span><em>Free</em><em>Busy</em><em>Packed</em></span></div>`
   $('legend').classList.toggle('heat', state.heat)
 }
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

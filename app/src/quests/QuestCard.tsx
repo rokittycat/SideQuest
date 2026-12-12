@@ -3,15 +3,14 @@
 import { motion } from 'motion/react'
 import type { QuestCard as Card } from '@vendor/lib/types'
 import type { Est } from './questFlow'
-import { LANG, cardText, countdown, rewardLabel } from './copy'
+import { LANG, countdown } from './copy'
+import { missionText, type Spot } from './missionCopy'
 
-export function QuestCard({ card, fromName, toName, est, busy, now, onAccept, onNotNow }: {
-  card: Card; fromName: string; toName: string; est: Partial<Est>; busy: boolean; now: number
+export function QuestCard({ card, from, to, est, busy, now, onAccept, onNotNow }: {
+  card: Card; from: Spot; to: Spot; est: Partial<Est>; busy: boolean; now: number
   onAccept: () => void; onNotNow: () => void
 }) {
-  const { title, body } = cardText(card)
-  const reward = card.partner && card.partner.reward !== 'none' ? rewardLabel(card.partner.reward) : null // the partner is named above
-  const min = (m: number | undefined) => (m == null ? '—' : `${Math.max(1, Math.round(m))} min`)
+  const text = missionText(card, from, to, est)
   return (
     <motion.section
       className="quest-card glass-thick"
@@ -27,14 +26,11 @@ export function QuestCard({ card, fromName, toName, est, busy, now, onAccept, on
         {card.partner ? <>Mission · {card.partner.name}</> : <>Crowd mission</>}
         <span className="mission-left">{countdown(card.expires_at - now)}</span>
       </div>
-      <h2 id="quest-title">{title}</h2>
-      {reward && <div className="quest-reward">{reward}</div>}
-      {/* A partner's own words say why; the engine's crowd text quotes old numbers, so crowd missions get a plain line. */}
-      <p className="quest-body">{card.partner ? body : `It's quieter at ${toName} right now.`}</p>
-      <dl className="mission-numbers">
-        <div><dt>Queue at {fromName}</dt><dd>{min(est.waitFrom)}</dd></div>
-        <div><dt>At {toName}</dt><dd>{min(est.waitTo)}</dd></div>
-        <div><dt>Walk</dt><dd>{min(est.walk)}</dd></div>
+      <h2 id="quest-title">{text.title}</h2>
+      {text.reward && <div className="quest-reward">{text.reward}</div>}
+      <p className="quest-body">{text.why}</p>
+      <dl className={`mission-numbers n${text.numbers.length}${card.partner ? '' : ' crowd'}`}>
+        {text.numbers.map((n) => <div key={n.label}><dt>{n.label}</dt><dd>{n.value}</dd></div>)}
       </dl>
       {card.partner && <p className="quest-disclaimer">{card.partner.disclaimer[LANG]}</p>}
       <div className="row">

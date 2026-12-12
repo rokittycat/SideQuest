@@ -2,16 +2,16 @@
 
 ## Setup
 
-**Site.** The rebuilt map (`map/data/built/`, commit a8858bb: Golden Circle on both sides of the catwalk; Main Stage crowd point on the audience lawn surf-125; the map's own enclosure mask), with walk times from `data/entity-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
+**Site.** The rebuilt map (`map/data/built/`, commit 8d78c4c: Golden Circle on both sides of the catwalk; Main Stage crowd point on the audience lawn surf-125; the map's own enclosure mask), with walk times from `data/entity-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
 - **NIBIRU** uses the app's 11 entities.
-- **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 0.1–4.7 min from the crowd (3 of them inside the Arena). The same 4 activations serve as time-shift destinations.
+- **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 0.1–3.4 min from the crowd (2 of them inside the Arena). The same 4 activations serve as time-shift destinations.
 
 **Night.** A set ends at minute 20. Leavers walk to bars, chosen by a logit on walk time plus the queues they can see. Background demand keeps the bars at 75–78% utilisation before the surge. Runs last 80 min.
 
 | Event | Surge source | Bars |
 |---|---|---|
 | NIBIRU | 3,000 at Center Stage, 65% leave, 30% of them want a drink | 5.5 POS each (app's 8/min) |
-| Beach, Please! (Sat 11 Jul, 155k on site) | ~81,500 at the Main Stage at the Future → Che changeover (02:50). This is an ASSUMPTION from the mapped area × density: lawn 15,436 m² × 3 + overflow 12,184 m² × 2 + Golden Circle 3,609 m² × 3 p/m². The 2025 "100k in front" figure is not used. 35% leave, 15% want a drink. The Arena (03:00) and Essence (04:00) change over later, so they are not in this surge | 14 POS each; the 6 modelled bars get 54% of the drinkers (logit on walk over all 19 poster bars) |
+| Beach, Please! (Sat 11 Jul, 155k on site) | ~81,500 at the Main Stage at the Future → Che changeover (02:50). This is an ASSUMPTION from the mapped area × density: lawn 15,436 m² × 3 + overflow 12,184 m² × 2 + Golden Circle 3,609 m² × 3 p/m². The 2025 "100k in front" figure is not used. 35% leave, 15% want a drink. The Arena (03:00) and Essence (04:00) change over later, so they are not in this surge | 14 POS each; the 6 modelled bars get 56% of the drinkers (logit on walk over all 19 poster bars) |
 
 **Truth vs engine (`sim/sim.py`).** The simulated crowd draws its own parameters every night:
 - crowd ±20%
@@ -59,56 +59,56 @@ The engine only sees noisy per-minute observations (±15%) and plans with fixed 
 | Routes cut through the Arena (rebuilt map) | 57% of the Beach, Please! exit flow, and some planner routes, used the walled, separately ticketed Arena as a shortcut | Enclosures are usable only by routes that start or end inside (doc 03) |
 | TS `surgeModel` recomputed the choice logit at every forecast point | `plan()` p99 20 ms with 6 Beach, Please! bars (the new timing assertion caught it) | Shares cached per plan() call, as in Python: p99 4–7 ms, parity unchanged |
 
-## Held-out results (map a8858bb + 07d68f9, seeds 500–511, `python -I -X utf8 algorithms/sim/holdout.py 12`)
+## Held-out results (map 8d78c4c, seeds 500–511, `python -I -X utf8 algorithms/sim/holdout.py 12`)
 
 Robustness score (mean relative J gain + worst scenario; > 0 beats sending no quests; any density breach disqualifies):
 
 | Policy | Score |
 |---|---|
-| Current rule (`engine.ts`) | −0.015 (never beats no-quests in the worst scenario; no breach on these seeds) |
-| V2, hand-set defaults | **disqualified** (breach, Beach, Please!, big crowd) |
-| V2, tuned (`engine/tuned.ts`) | **+0.047**, zero breaches in all 144 nights (12 scenarios × 12 seeds) |
+| Current rule (`engine.ts`) | **disqualified**: 0.9 breach-minutes (Beach, Please!, noisy sensors) |
+| V2, hand-set defaults | −0.015 |
+| V2, tuned (`engine/tuned.ts`) | **+0.056**, zero breaches in all 144 nights |
 
 **Beach, Please!** (Sat 11 Jul, Main Stage changeover; ~81,500 at the stage, an area × density ASSUMPTION; values per night over the 6 modelled bars):
 
-| Scenario | Saved, current | Saved, **V2 tuned** | Lei, current | Lei, V2 | Flips, current | Flips, V2 | Peak wait, current | Peak wait, V2 |
-|---|---|---|---|---|---|---|---|---|
-| nominal | 8.3% | **9.1%** | 2431 | 1701 | 27 | 6 | 14.9 | 15.2 |
-| big crowd | 6.3% | **7.5%** | 3029 | 1733 | 29 | 6 | 17.9 | 18.3 |
-| huge crowd | 5.6% | **7.1%** | 3361 | 1804 | 30 | 6 | 19.8 | 20.2 |
-| low acceptance | 3.4% | **3.9%** | 1029 | 761 | 28 | 6 | 15.2 | 15.2 |
-| noisy sensors | 11.1% | **5.0%** | 3167 | 1415 | 47 | 10 | 14.8 | 15.1 |
-| low reach | 4.2% | **4.9%** | 1268 | 936 | 28 | 6 | 15.1 | 15.2 |
+| Scenario | Saved, current | Saved, **V2 tuned** | Lei, current | Lei, V2 | Flips, current | Flips, V2 | Breach, current | Breach, V2 | Peak wait, current | Peak wait, V2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nominal | 8.0% | **12.0%** | 2501 | 2975 | 28 | 6 | 0.0 | 0.0 | 15.2 | 15.5 |
+| big crowd | 6.0% | **10.4%** | 3105 | 3129 | 30 | 6 | 0.0 | 0.0 | 17.9 | 18.3 |
+| huge crowd | 5.3% | **9.6%** | 3429 | 3160 | 30 | 6 | 0.0 | 0.0 | 19.6 | 20.0 |
+| low acceptance | 3.4% | **6.0%** | 1079 | 1609 | 30 | 6 | 0.0 | 0.0 | 15.4 | 15.5 |
+| noisy sensors | 10.6% | **7.6%** | 3220 | 2567 | 49 | 9 | 0.9 | 0.0 | 15.1 | 15.4 |
+| low reach | 4.2% | **7.3%** | 1325 | 1885 | 30 | 6 | 0.0 | 0.0 | 15.4 | 15.5 |
 
-- V2 saves more queue time in 5 of 6 Beach, Please! scenarios, with 22–46% less reward spend and ~5× fewer flag flips.
-- **The current rule wins on noisy sensors** (11.1% vs 5.0%). It does so by firing about 3× the flips. It is not a better policy, and V2 gives up that scenario for stability.
+- V2 saves more queue time than the current rule in 5 of 6 Beach, Please! scenarios (12.0% vs 8.0% nominal) with ~5× fewer flag flips, and has no breach on any night. It pays *more* than the current rule in the nominal, low-acceptance and low-reach scenarios (nominal 2,975 vs 2,501 lei), and less in the big-crowd, huge-crowd and noisy ones.
+- **The current rule wins on noisy sensors** (10.6% vs 7.6%) but breaches density there (0.9 min). It does so by firing ~5× the flips. It is not a better policy.
 - **No quest lowers the peak wait.** It is ~15 min with any policy (V2 is ~0.3 min higher).
 
-**NIBIRU:** nominal 9.1% (V2 tuned) vs 9.2% (current rule): a tie; V2 pays 451 vs 723 lei (−38%) with 4 vs 14 flips. V2 wins big-crowd (8.5% vs 7.4%) and huge-crowd (7.5% vs 6.6%); the current rule wins noisy sensors (12.4% vs 5.8%).
+**NIBIRU:** nominal 12.1% (V2 tuned) vs 9.2% (current rule); 733 vs 722 lei; 3 vs 14 flips. V2 wins every scenario except noisy sensors (8.7% vs 12.5%).
 
 The full table is in `data/holdout-results.json`.
 
-**Tuned parameters** (80 configs × 8 seeds × 6 scenarios, `data/tuning-results.json`): `T_on` 11.3, `T_off` 4.8 min, `h` 2.8 min, `pace` 2.4 min quest life, `stick` 1.54, `auto_low` 153, `guard_mult` 1.87, rewards {0, 5, 10} lei.
+**Tuned parameters** (80 configs × 8 seeds × 6 scenarios, `data/tuning-results.json`): `T_on` 12.4, `T_off` 4.0 min, `h` 3.3 min, `pace` 6.5 min quest life, `stick` 1.50, `auto_low` 197, `guard_mult` 1.14, rewards {0, 5, 10, 15} lei.
 
-**Why a 1.5× crowd scenario.** The first tuned setting (6 seeds, scenarios up to 1.3×) breached 0.1 min on held-out big-crowd nights and was disqualified. The tuner now also runs a 1.5× crowd and 8 seeds; the setting it picks is more cautious (`guard_mult` 1.87 against 1.14) and has no breach on any held-out night.
+**The numbers move with the map.** The same method gave +9.1% vs 8.3% (zero breaches for both) on map a8858bb and +12.0% vs 8.0% on 8d78c4c, where closing the rink, courts and Hype Play and re-picking one poster bar changed walk times. Treat any single headline number as one draw from the model, not a measurement. Run history, in order: a first setting tuned on 6 seeds breached 0.1 min on held-out big-crowd nights, so the tuner got a 1.5× crowd scenario and 8 seeds.
 
 ### Versus before the map rebuild
 
-| | Old map (centroids, no fence; BP: 4 NIBIRU bars, 2 stages ending together) | Rebuilt map (a8858bb) |
+| | Old map (centroids, no fence; BP: 4 NIBIRU bars, 2 stages ending together) | Rebuilt map (8d78c4c) |
 |---|---|---|
-| BP nominal, V2 tuned vs current rule | 12.0% vs 7.9% | 9.1% vs 8.3% |
+| BP nominal, V2 tuned vs current rule | 12.0% vs 7.9% | 12.0% vs 8.0% |
 | BP peak wait (no quests) | ~15 min | ~15.7 min |
-| NIBIRU nominal, V2 tuned vs current rule | 12.3% vs 9.3% | 9.1% vs 9.2% |
-| Density breaches | none for any policy | untuned V2 breaches; the current rule and tuned V2 do not on these seeds |
-| Score (tuned / current rule) | +0.055 / −0.012 | +0.047 / −0.015 |
+| NIBIRU nominal, V2 tuned vs current rule | 12.3% vs 9.3% | 12.1% vs 9.2% |
+| Density breaches | none for any policy | current rule breaches (noisy sensors); tuned V2 does not |
+| Score (tuned / current rule) | +0.055 / −0.012 | +0.056 / disqualified |
 
 Why Beach, Please! got harder: on the real map two poster bars sit 0.1–0.3 min from the Main Stage crowd, so the 6 modelled bars catch 54% of drinkers (27% on the old map), queues build faster than a quest can drain them, and the substitutes are Arena bars (3–5 min, inside the wall) or further. The edge over the current rule shrank; the reward saving and the stability (6 flips against 27) did not.
 
 ## What this does and does not show
 
-- **Tuned V2 beats the current rule in 5 of 6 Beach, Please! scenarios** with 22–46% less reward spend and ~5× fewer flag flips, and has no breach on any held-out night. The margin is modest (9.1% vs 8.3% nominal).
+- **Tuned V2 beats the current rule in 5 of 6 Beach, Please! scenarios** with ~5× fewer flag flips, and has no breach on any held-out night; the current rule breaches on noisy sensors. Its reward spend is not always lower (nominal: 2,975 vs 2,501 lei).
 - **Neither policy lowers the *peak* wait.** It stays ~15 min at Beach, Please!. The surge arrives within ~10 minutes, and a quest only catches people as they join a queue, so the peak is already locked in. The saving is a shorter tail (`data/chart-beach-please.svg`). Pitch "less queue time", not "no long queues".
-- **The current rule "wins" on noisy sensors** (11.1% vs 5.0%). It does so by firing about 3× the flag flips. Don't hide it; it is not a better policy.
+- **The current rule "wins" on noisy sensors** (10.6% vs 7.6%), and breaches density there. Don't hide it; it is not a better policy.
 - **All of V2's gain comes from tuning, in this model.** If the real drink share or acceptance rate differ, re-tune from the first night's tap logs (doc 07).
 - **Main Stage crowd is an assumption.** ~81,500 = mapped area × assumed density (doc 10). No 2026 capacity is published; the 2025 "100k in front" figure is not used. The surge size scales every Beach, Please! number here.
 - **This is a model, not a measurement.** The biggest unknown is still the share of a set-end crowd that heads for a bar (15% assumed).

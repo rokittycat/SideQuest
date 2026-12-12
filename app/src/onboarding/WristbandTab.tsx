@@ -8,7 +8,7 @@ import type { Profile } from '@vendor/lib/partnerRules'
 import { INTEREST_LABEL, REWARD_LABEL } from '@vendor/lib/partnerLabels'
 import { bandCode, outcome, setOnboardingOpen, useOnboardingOpen } from './store'
 import { profiles } from './profiles'
-import { ago, markUsed, myRewards, myTaps, usedRewards, type DoneLike, type RewardRow } from './wristband'
+import { ago, markUsed, myRewards, myTaps, usedRewards, type DoneLike, type LoggedTap, type RewardRow } from './wristband'
 
 const AGE_LABEL: Record<Profile['age_band'], string> = { '14-15': 'Under 16', '16-17': '16–17', '18+': '18+' }
 const UNDO_MS = 5000
@@ -27,13 +27,15 @@ function useProfile(band: string, backend: Pick<PartnerBackend, 'getMine'>) {
   return [profile, () => setTick((t) => t + 1)] as const
 }
 
-export function WristbandTab({ state, band, pending, done, waiting, online, placeName, now, backend = profiles }: {
+export function WristbandTab({ state, band, pending, done, taps: log, waiting, online, placeName, now, backend = profiles }: {
   state: LiveState
   band: string
   /** Taps still in the offline outbox, when the quest code exports them. */
   pending?: TapEvent[]
   /** Missions this phone finished (the quest code's list), for rewards won offline. */
   done?: DoneLike[]
+  /** The phone's log of answered taps (the quest code's). Without it, only the last few minutes show. */
+  taps?: LoggedTap[]
   waiting: number
   online: boolean
   /** Place name from a place id. */
@@ -54,7 +56,7 @@ export function WristbandTab({ state, band, pending, done, waiting, online, plac
   }, [undo])
 
   const rewards = myRewards(state, band, done)
-  const taps = myTaps(state, band, pending)
+  const taps = myTaps(state, band, pending, log)
   const unlisted = pending ? 0 : waiting // without the list, say how many are waiting
 
   function redeem(r: RewardRow, v: boolean) {
@@ -116,12 +118,12 @@ export function WristbandTab({ state, band, pending, done, waiting, online, plac
         <h2>Taps</h2>
         {!online && <p className="wb-offline"><span className="dot" />Offline. New taps are kept on this phone and sync when you're back online.</p>}
         {unlisted > 0 && <p className="wb-waiting">{unlisted} {unlisted === 1 ? 'tap' : 'taps'} waiting to sync</p>}
-        {taps.length === 0 && unlisted === 0 && <p className="muted">Taps from the last few minutes show here. Tap your wristband at any reader: bars, stages, gates.</p>}
+        {taps.length === 0 && unlisted === 0 && <p className="muted">{log ? 'No taps yet.' : 'Taps from the last few minutes show here.'} Tap your wristband at any reader: bars, stages, gates.</p>}
         {taps.length > 0 && (
           <ul className="wb-taps">
             {taps.map((t) => (
               <li key={t.key}>
-                <span className="wb-tap-place">{placeName(t.place_id)}</span>
+                <span className="wb-tap-place">{placeName(t.place_id)}{t.note && <span className="wb-tap-note">{t.note}</span>}</span>
                 <span className={'wb-tap-when' + (t.waiting ? ' waiting' : '')}>{t.waiting ? 'Waiting to sync' : ago(now - t.at)}</span>
               </li>
             ))}

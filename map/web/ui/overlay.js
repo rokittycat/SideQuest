@@ -78,11 +78,17 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       const box = [s[0] - r, s[1] - r, s[0] + r, s[1] + r]
       if (!isSel && hit(box)) { hide(it); continue }
       taken.push(box)
-      let labelled = false
+      // The label goes right of its pin, or left of it when the right side runs off the screen or into
+      // something already placed; with neither side free it is dropped (the selected pin always keeps it).
+      let labelled = false, left = false
       if (isSel || (!it.generic && m < LABEL_AT[it.tier])) {
-        const lbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
-        if (isSel || !hit(lbox)) { taken.push(lbox); labelled = true }
+        const rbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
+        const lbox = [s[0] - r - it.labelW, s[1] - 9, s[0] - r, s[1] + 9]
+        const fitsR = rbox[2] <= W - 4 && !hit(rbox), fitsL = lbox[0] >= 4 && !hit(lbox)
+        if (fitsR || fitsL) { left = !fitsR; taken.push(left ? lbox : rbox); labelled = true }
+        else if (isSel) { left = rbox[2] > W - 4 && lbox[0] >= 4; taken.push(left ? lbox : rbox); labelled = true }
       }
+      if (it.left !== left) { el.classList.toggle('label-left', left); it.left = left }
       // Write only what changed: this runs every frame while the 3D camera follows the visitor.
       if (it.shown !== true) { el.hidden = false; it.shown = true }
       if (it.labelled !== labelled) { el.classList.toggle('labelled', labelled); it.labelled = labelled }

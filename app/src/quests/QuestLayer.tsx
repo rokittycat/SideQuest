@@ -12,10 +12,12 @@ import { placeIdOf } from '../live/entityIds'
 import type { useQuestFlow } from './useQuestFlow'
 import { questDest, type Est, type Flow } from './questFlow'
 import { isArrived } from './missions'
+import { offerHold } from './offerHold'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
-import { CLOSED, CROWD_THANKS, countdown, pendingText, rewardLabel } from './copy'
+import { CLOSED, CROWD_THANKS, countdown, pendingText } from './copy'
+import { missionText, rewardAt, shortName, type Spot } from './missionCopy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -38,6 +40,12 @@ export function walkFor(card: Card, ctx: MissionCtx): number | undefined {
 
 export const estimate = (card: Card, ctx: MissionCtx): Partial<Est> => ({ ...waitsFor(card, ctx.entities), walk: walkFor(card, ctx) })
 
+export const spotOf = (ctx: MissionCtx, placeId: string): Spot => ({ name: ctx.nameOf(placeId), cat: ctx.ed.placeById.get(placeId)?.cat })
+
+/** The card's words for a mission (see missionCopy.ts). */
+export const textFor = (card: Card, ctx: MissionCtx, est: Partial<Est>) =>
+  missionText(card, spotOf(ctx, placeIdOf(card.from_entity)), spotOf(ctx, questDest(card)), est)
+
 /** Only complete numbers go with an accept; a partial estimate can't say what was saved. */
 export const fullEst = (e: Partial<Est>): Est | undefined =>
   e.waitFrom != null && e.waitTo != null && e.walk != null ? (e as Est) : undefined
@@ -50,6 +58,11 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
   // Waits update live; the walk is from where you were when the offer came.
   const walkAtOffer = useMemo(() => (offering ? walkFor(offering.card, ctx) : undefined), [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
   const est = offering ? { ...waitsFor(offering.card, ctx.entities), walk: walkAtOffer } : null
+  // Local demo: the festival clock waits while the card is open, so the offer can't close under the fan.
+  const hold = useMemo(() => offerHold(), [])
+  const cardOpen = !!offering && quest.showCard
+  useEffect(() => { void hold(cardOpen) }, [cardOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { void hold(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -58,12 +71,12 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
           <QuestCard
             key={offering.offer_id}
             card={offering.card}
-            fromName={nameOf(placeIdOf(offering.card.from_entity))}
-            toName={nameOf(questDest(offering.card))}
+            from={spotOf(ctx, placeIdOf(offering.card.from_entity))}
+            to={spotOf(ctx, questDest(offering.card))}
             est={est}
             busy={flow.s === 'accepting'}
             now={now}
-            onAccept={() => quest.accept(fullEst(est))}
+            onAccept={() => { const t = textFor(offering.card, ctx, est); quest.accept(t.likeForLike ? fullEst(est) : undefined, t.title) }}
             onNotNow={quest.notNow}
           />
         )}
@@ -135,7 +148,8 @@ function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'comple
     const t = setTimeout(() => setBanner(false), Math.max(0, left))
     return () => clearTimeout(t)
   }, [banner]) // eslint-disable-line react-hooks/exhaustive-deps
-  const sub = [flow.reward ? rewardLabel(flow.reward) : null, flow.saved ? `~${flow.saved} min saved` : null].filter(Boolean).join(' · ')
+  const where = flow.place ? shortName(nameOf(flow.place)) : 'the stand'
+  const sub = [flow.reward ? rewardAt(flow.reward, where) : null, flow.saved ? `~${flow.saved} min saved` : null].filter(Boolean).join(' · ')
   return (
     <AnimatePresence mode="wait">
       {banner ? (
@@ -149,11 +163,11 @@ function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'comple
         </motion.div>
       ) : (
         <motion.div key="reward" className="float-panel glass-thick reward-screen" role="status" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
-          <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Mission passed{flow.title ? ` · ${flow.title}` : ''}</div>
+          <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Mission passed</div>
           {flow.reward ? (
             <>
-              <p className="big-credit">{rewardLabel(flow.reward)}</p>
-              <p>From {flow.partner}. Show this screen at <strong>{flow.place ? nameOf(flow.place) : 'the stand'}</strong> to collect it.</p>
+              <p className="big-credit">{rewardAt(flow.reward, where)}</p>
+              <p>{flow.title ? <>{flow.title}. </> : null}From {flow.partner}. Show this screen at <strong>{where}</strong> to collect it.</p>
               <LiveStamp />
             </>
           ) : <p>{CROWD_THANKS}</p>}

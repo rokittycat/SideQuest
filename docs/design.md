@@ -61,7 +61,7 @@ Defined in [src/index.css](../src/index.css). Use the Tailwind token names, not 
 
 Body text is `#f4f2ff`. Secondary text is `white/70`, tertiary `white/60`. `white/50` is the floor for anything that must be read.
 
-In SVG use `var(--color-*)` through the `style` prop (`SiteMap` does). The map's building and path fills are the venue map palette (section 9) and stay as hex.
+In SVG use `var(--color-*)` through the `style` prop (the map overlay does). The map's building and path fills are the venue map palette (section 9) and stay as hex.
 
 ### 4.2 Status levels
 
@@ -121,7 +121,7 @@ Reuse these before making new ones.
 | Component | Rules |
 | --- | --- |
 | [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest, crowd or partner. A partner quest shows the brand, "Partner quest", the reward label and the partner's disclaimer. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
-| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). `/tap` turns the map (`TAP_ROTATION` in `mapFrame.ts`) so it fills a tall phone screen with the main stage on top and a north arrow; `/ops` stays north-up. Brands are small unlabelled dots until a quest points at one. Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
+| [VenueMap](../src/components/VenueMap.tsx) | The live map, drawn by the renderer shared with the fan app (`map/web`), with the game on top: status as word, shape and colour (Free, Busy, Packed), fan dots and walkable quest routes. `/tap` is light Seaglass, `/ops` dark ([seaglass.css](../src/seaglass.css)). |
 | [HypeStars](../src/components/HypeStars.tsx) | 0 to 5 stars in `warn`, with an `aria-label`. Cosmetic only. |
 | [PartnerCampaigns](../src/components/PartnerCampaigns.tsx) | Ops review of partner quests. Each is approved once (active), then promoted (10 minute slot) by itself during crowd control. |
 

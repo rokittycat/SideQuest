@@ -47,21 +47,21 @@
    "from": "bp-main-stage",
    "to": "town (Faleza gate)",
    "people": 24780,
-   "metres": 583,
+   "metres": 603,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "town (Faleza gate)",
    "people": 3780,
-   "metres": 596,
+   "metres": 616,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "town (Faleza gate)",
    "people": 6720,
-   "metres": 368,
+   "metres": 391,
    "enters_enclosure": true
   },
   {
@@ -75,21 +75,21 @@
    "from": "bp-main-stage",
    "to": "camping",
    "people": 21240,
-   "metres": 718,
+   "metres": 732,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "camping",
    "people": 3240,
-   "metres": 781,
+   "metres": 794,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "camping",
    "people": 5760,
-   "metres": 908,
+   "metres": 914,
    "enters_enclosure": true
   },
   {
@@ -103,21 +103,21 @@
    "from": "bp-main-stage",
    "to": "train station",
    "people": 7080,
-   "metres": 1239,
+   "metres": 1253,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "train station",
    "people": 1080,
-   "metres": 1302,
+   "metres": 1315,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "train station",
    "people": 1920,
-   "metres": 1001,
+   "metres": 1000,
    "enters_enclosure": true
   },
   {
@@ -131,21 +131,21 @@
    "from": "bp-main-stage",
    "to": "Parking 1",
    "people": 10620,
-   "metres": 2239,
+   "metres": 2253,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "Parking 1",
    "people": 1620,
-   "metres": 2302,
+   "metres": 2315,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "Parking 1",
    "people": 2880,
-   "metres": 2001,
+   "metres": 2000,
    "enters_enclosure": true
   },
   {
@@ -159,21 +159,21 @@
    "from": "bp-main-stage",
    "to": "Parking 2",
    "people": 7080,
-   "metres": 2500,
+   "metres": 2514,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "Parking 2",
    "people": 1080,
-   "metres": 2563,
+   "metres": 2576,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "Parking 2",
    "people": 1920,
-   "metres": 2262,
+   "metres": 2261,
    "enters_enclosure": true
   },
   {

@@ -156,6 +156,52 @@ await test('nibiru: setPlaceStates marks pins with data-status', async () => {
   map.destroy(); host.remove()
 })
 
+// Crowd heat: masked to walkable ground, never over 0.82 opacity (packed core only), clear where nobody is, fast enough to
+// repaint every second.
+await test('heat: masked to walkable ground, capped alpha, fast repaint', async () => {
+  const { createField, demoHeat, fieldToCanvas } = await import('../core/heat.js')
+  const ed = await loadEdition('nibiru'), g = buildWalkGrid(ed, 2), f = createField(g, 4)
+  const cv = fieldToCanvas(f)
+  let a = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+  for (let i = 3; i < a.length; i += 4) assert(a[i] === 0, 'empty field is not clear')
+  f.values.fill(4)
+  fieldToCanvas(f, cv)
+  a = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+  const { x0, yTop, px } = cv.heat
+  let blockedLit = 0, walkLit = 0, max = 0
+  for (let r = 1; r < cv.height - 1; r += 3) for (let c = 1; c < cv.width - 1; c += 3) {
+    const al = a[(r * cv.width + c) * 4 + 3]; max = Math.max(max, al)
+    const x = x0 + (c + 0.5) * px, y = yTop - (r + 0.5) * px
+    // Only cells whose whole neighbourhood is blocked or walkable (the edge is feathered by one pixel).
+    let walkN = 0
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) walkN += g.cells[idx(g, x + dx * px, y + dy * px)] === WALK
+    if (walkN === 0 && al > 0) blockedLit++
+    if (walkN === 9 && al > 0) walkLit++
+  }
+  assert(blockedLit === 0, `${blockedLit} blocked pixels show heat`)
+  assert(walkLit > 1000, `only ${walkLit} walkable pixels show heat`)
+  assert(max <= 211, `alpha ${max} over 0.82`)
+  const t0 = performance.now()
+  for (let i = 0; i < 5; i++) { demoHeat(ed, f, i); fieldToCanvas(f, cv) }
+  const ms = (performance.now() - t0) / 5
+  assert(ms < 40, `repaint ${ms.toFixed(1)} ms`)
+  console.log('heat repaint ms', ms.toFixed(1), cv.width + 'x' + cv.height)
+  // The fan app crops a template to the site and refills a copy of it each second (app/src/map/heatField.ts):
+  // copies must reuse the cached mask and still mask at the walk grid's resolution.
+  const c0 = 150, r0 = 150, cw = 200, ch = 220, mask = new Uint8Array(cw * ch)
+  for (let r = 0; r < ch; r++) mask.set(f.mask.subarray((r0 + r) * f.w + c0, (r0 + r) * f.w + c0 + cw), r * cw)
+  const tpl = { w: cw, h: ch, cell: f.cell, x0: f.x0 + c0 * f.cell, y0: f.y0 + r0 * f.cell, mask, values: new Float32Array(cw * ch) }
+  const cv2 = fieldToCanvas({ ...tpl, values: new Float32Array(cw * ch).fill(1) })
+  assert(cv2.heat.px === g.cell, `cropped field masks at ${cv2.heat.px} m, not the walk grid's ${g.cell} m`)
+  let ms2 = Infinity   // best of 3: this machine runs other work too
+  for (let i = 0; i < 3; i++) {
+    const t1 = performance.now()
+    fieldToCanvas({ ...tpl, values: new Float32Array(cw * ch).fill(2 + i) }, cv2)
+    ms2 = Math.min(ms2, performance.now() - t1)
+  }
+  assert(ms2 < 25, `repaint of a fresh copy ${ms2.toFixed(1)} ms (mask not cached?)`)
+})
+
 // Fan-facing rules: no staff pins, no duplicate gates, no CMS or source notes in text.
 for (const edName of ['nibiru', 'beach-please']) {
   await test(`${edName}: pins show no staff places and one pin per gate`, async () => {
