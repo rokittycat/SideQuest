@@ -2,7 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
-import { capOf, mayTake, partnerOffer, stillFits } from './partner'
+import { inStock, mayTake, partnerOffer, stillFits } from './partner'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -112,6 +112,10 @@ export function tap(event: TapEvent): TapReply {
         accepted.state = 'expired'
         return finish(d, event, ok())
       }
+      if (quest.campaign_id && !inStock(d, quest.campaign_id)) {
+        accepted.state = 'expired'
+        return finish(d, event, ok('ran_out'))
+      }
       if (zs.fill >= DENSITY_CAP) {
         return finish(d, event, ok('reward_pending_zone_full'))
       }
@@ -216,12 +220,6 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
       if (!mayTake(band_id, quest.campaign_id)) {
         offer.state = 'expired'
         return { result: 'closed', reason: 'ops' }
-      }
-      const taken = d.quests.filter((q) => q.campaign_id === quest.campaign_id).reduce((n, q) => n + q.accepts, 0)
-      if (taken >= capOf(quest.campaign_id)) {
-        offer.state = 'expired'
-        closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
-        return { result: 'closed', reason: 'full' }
       }
     }
     if (quest.accepts >= quest.cap) {

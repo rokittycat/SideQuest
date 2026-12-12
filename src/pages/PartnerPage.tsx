@@ -2,8 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { CampaignView } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import { partner, usePolled } from '../lib/partnerApi'
-import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
-import { INTERESTS, REWARDS, validateBrief, type CampaignBrief, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
+import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
+import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
 import { zoneName } from '../lib/zones'
 
@@ -85,7 +85,11 @@ export default function PartnerPage() {
 }
 
 function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void }) {
-  const [campaigns, refresh, failed] = usePolled(() => partner.partnerCampaigns(session.partner_id), 3000)
+  const stands = PARTNERS.find((p) => p.name === session.name)!.stands
+  const [campaigns, refresh, failed] = usePolled(
+    async () => (await Promise.all(stands.map((s) => partner.partnerCampaigns(s.id)))).flat(),
+    3000,
+  )
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <header className="flex items-center justify-between gap-3">
@@ -103,7 +107,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
         <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
           <h2 className="font-semibold">My quests</h2>
           {!campaigns?.length && <p className="text-sm text-white/60">Nothing submitted yet.</p>}
-          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} partnerId={session.partner_id} campaign={c} />)}
+          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} campaign={c} onChange={refresh} />)}
         </section>
       </div>
     </main>
@@ -113,7 +117,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
 function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: () => void }) {
   const stands = PARTNERS.find((p) => p.name === session.name)!.stands
   const [brief, setBrief] = useState<CampaignBrief>({
-    partner_name: session.name, stand_id: stands[0].id, interests: [], language: 'any', reward: 'none', cap: 200,
+    type: 'sample', partner_name: session.name, stand_id: stands[0].id, interests: [], language: 'any', reward: 'none', cap: 200,
     copy: { en: { title: '', body: '', disclaimer: '' }, ro: { title: '', body: '', disclaimer: '' } },
   })
   const [estimate, setEstimate] = useState<Estimate>()
@@ -173,6 +177,11 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
         </Field>
       )}
       <div className="grid grid-cols-2 gap-3">
+        <Field label="Type">
+          <select className={INPUT} value={brief.type} onChange={(e) => set({ type: e.target.value as CampaignType })}>
+            {CAMPAIGN_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+          </select>
+        </Field>
         <Field label="Reward">
           <select className={INPUT} value={brief.reward} onChange={(e) => set({ reward: e.target.value as Reward })}>
             {REWARDS.map((r) => <option key={r} value={r}>{REWARD_LABEL[r]}</option>)}
@@ -183,7 +192,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
             {(['any', 'ro', 'en', 'other'] as const).map((l) => <option key={l} value={l}>{LANGUAGE_LABEL[l]}</option>)}
           </select>
         </Field>
-        <Field label="Total cap (50–1000)">
+        <Field label="Stock or cap (50–1000)">
           <input type="number" min={50} max={1000} className={INPUT} value={brief.cap} onChange={(e) => setAudience({ cap: e.target.valueAsNumber || 0 })} />
         </Field>
       </div>
@@ -246,25 +255,45 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
   )
 }
 
-function CampaignRow({ partnerId, campaign: c }: { partnerId: string; campaign: CampaignView }) {
+function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChange: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const toggle = async () => {
+    setBusy(true)
+    try {
+      await partner.setEnabled(c.stand_id, c.campaign_id, c.status === 'paused')
+    } finally {
+      setBusy(false)
+      onChange()
+    }
+  }
   return (
     <div className="rounded-lg border border-edge p-3 text-sm">
-      <p className="font-bold">{c.copy.en.title}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-bold">{c.copy.en.title}</p>
+          <p className="text-xs text-white/60">{TYPE_LABEL[c.type]}</p>
+        </div>
+        {(c.status === 'live' || c.status === 'paused') && (
+          <button onClick={toggle} disabled={busy} className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-50 ${c.status === 'live' ? 'border border-white/30' : 'bg-ok text-night'}`}>
+            {c.status === 'live' ? 'Disable' : 'Enable'}
+          </button>
+        )}
+      </div>
       <p className={c.launched ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
-      {(c.status === 'live' || c.status === 'closed') && c.results && (
+      {c.status !== 'pending' && c.status !== 'rejected' && c.results && (
         <p className="mt-1 tabular-nums">
           Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}
           {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
         </p>
       )}
-      {c.status === 'live' && <Patterns partnerId={partnerId} campaignId={c.campaign_id} />}
+      {c.status === 'live' && <Patterns standId={c.stand_id} campaignId={c.campaign_id} />}
     </div>
   )
 }
 
 // Zone totals around the stand: now, and the last 30 festival minutes of how full each was.
-function Patterns({ partnerId, campaignId }: { partnerId: string; campaignId: string }) {
-  const [patterns] = usePolled(() => partner.patterns(partnerId, campaignId), 3000)
+function Patterns({ standId, campaignId }: { standId: string; campaignId: string }) {
+  const [patterns] = usePolled(() => partner.patterns(standId, campaignId), 3000)
   if (!patterns?.length) return null
   return (
     <div className="mt-2 border-t border-edge pt-2">

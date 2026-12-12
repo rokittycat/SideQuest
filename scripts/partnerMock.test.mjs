@@ -34,6 +34,7 @@ const [partnerName, stand] = PARTNERS.flatMap((x) => x.stands.map((s) => [x.name
 
 const text = (title, disclaimer = '') => ({ title, body: 'Come by.', disclaimer })
 const brief = (over = {}) => ({
+  type: 'sample',
   partner_name: partnerName, stand_id: stand.id, interests: ['gaming'], language: 'any', reward: 'sample', cap: 200,
   copy: { en: text('Free beer tasting', 'Drink responsibly.'), ro: text('Degustare') }, ...over,
 })
@@ -148,12 +149,12 @@ test('partners see hidden small counts and crowd patterns for their own stand on
   await fan('a')
   const id = await launched()
   tapAt('a', HOT)
-  const [c] = await p.partnerCampaigns('partner-1')
+  const [c] = await p.partnerCampaigns(stand.id)
   assert.equal(c.launched, true)
   assert.equal(c.results.offered, null)
-  const patterns = await p.patterns('partner-1', id)
+  const patterns = await p.patterns(stand.id, id)
   assert.ok(patterns.length >= 1 && patterns[0].history.length >= 1)
-  assert.deepEqual(await p.patterns('someone', id), [])
+  assert.deepEqual(await p.patterns('kaf-nope', id), [])
   const q = { stand_id: stand.id, interests: [], language: 'any', cap: 200 }
   assert.ok((await p.estimate('partner-1', q)).capacity)
   assert.equal(await p.estimate('partner-1', q), 'too_soon')
@@ -161,7 +162,7 @@ test('partners see hidden small counts and crowd patterns for their own stand on
 
 test('corrupt storage does not crash', async () => {
   store.set('questline:partner:v2', '{"campaigns":null}')
-  assert.deepEqual(await p.partnerCampaigns('partner-1'), [])
+  assert.deepEqual(await p.partnerCampaigns(stand.id), [])
 })
 
 test('a stage cannot be a partner stand', async () => {
@@ -187,17 +188,54 @@ test('no completion once the fan is no longer eligible', async () => {
   assert.equal(tapAt('a', stand.id).result, 'ok')
 })
 
-test('reaching the cap ends the campaign', async () => {
-  await fan('a')
-  const id = await launched()
+const capTo = (n) => {
   const d = JSON.parse(store.get('questline:partner:v2'))
-  d.campaigns[0].cap = 1
+  d.campaigns[0].cap = n
   store.set('questline:partner:v2', JSON.stringify(d))
-  const { offer_id } = tapAt('a', HOT)
-  rules.questAccept(offer_id, 'a')
+}
+const accepted = async (band) => {
+  const r = tapAt(band, HOT)
+  assert.equal(r.result, 'quest')
+  assert.equal(rules.questAccept(r.offer_id, band).result, 'accepted')
+}
+
+test('accepting reserves nothing; arrivals use up the stock and then end the campaign', async () => {
+  await fan('a')
+  await fan('b')
+  const id = await launched()
+  capTo(1)
+  await accepted('a')
+  await accepted('b')
+  assert.equal(tapAt('a', stand.id).result, 'quest_complete')
+  const late = tapAt('b', stand.id)
+  assert.equal(late.result, 'ok')
+  assert.equal(late.note, 'ran_out')
   await p.tick('t')
-  assert.equal((await p.partnerCampaigns('partner-1')).find((c) => c.campaign_id === id).status, 'closed')
+  assert.equal((await p.partnerCampaigns(stand.id)).find((c) => c.campaign_id === id).status, 'closed')
+})
+
+test('the partner switches a campaign off and on', async () => {
+  await fan('a')
+  await fan('b')
+  const id = await launched()
+  await accepted('a')
+  const open_offer = tapAt('b', HOT)
+  assert.equal(await p.setEnabled(stand.id, id, false), true)
   assert.equal(open().length, 0)
+  assert.equal(rules.questAccept(open_offer.offer_id, 'b').result, 'closed')
+  assert.equal(tapAt('a', stand.id).note, 'ran_out')
+  await p.tick('t')
+  assert.equal(open().length, 0)
+  assert.equal(await p.setEnabled(stand.id, id, true), true)
+  await p.tick('t')
+  assert.equal(open().length, 1)
+})
+
+test('only your own approved campaigns can be switched', async () => {
+  const r = await p.submit('x', brief())
+  assert.equal(await p.setEnabled(stand.id, r.campaign_id, true), false)
+  const id = await live()
+  assert.equal(await p.setEnabled('someone-else', id, false), false)
 })
 
 test('the LED wall always shows crowd quests and rotates partner ones', () => {

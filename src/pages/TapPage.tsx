@@ -123,7 +123,9 @@ function TapGame() {
           pushToast('reward', `${prefix}Quest complete · Hype ${reply.hype_level}★`)
           break
         case 'ok':
-          if (reply.note === 'reward_pending_zone_full') {
+          if (reply.note === 'ran_out') {
+            pushToast('info', `${prefix}It ran out. Your tap was logged.`)
+          } else if (reply.note === 'reward_pending_zone_full') {
             pushToast('pending', `${prefix}${zoneName(event.zone_id)} is full right now. Your reward stays pending.`)
           } else {
             const wait = reply.zone.wait_min

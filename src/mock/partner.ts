@@ -67,8 +67,8 @@ function audience(d: PartnerState, game: LiveState, t: Pick<CampaignBrief, 'stan
   return real + syntheticAudience(ids.map((id) => game.zones[id]?.occupancy ?? 0), t.interests, t.language)
 }
 
-const accepts = (game: LiveState, campaign_id: string) =>
-  game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.accepts, 0)
+const arrivals = (game: LiveState, campaign_id: string) =>
+  game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.completed, 0)
 
 export const card = (q: Quest, expires_at: number): Popup['quest'] => ({
   quest_id: q.quest_id, title: q.title, body: q.body, copy: q.copy, from_zone: q.from_zone, to_zone: q.to_zone,
@@ -89,8 +89,11 @@ export function stillFits(band_id: string, campaign_id: string): boolean {
   return !!c && eligible(d.profiles[band_id], c)
 }
 
-/** Total accepts allowed for a campaign, across all its launches. */
-export const capOf = (campaign_id: string) => load().campaigns.find((c) => c.campaign_id === campaign_id)?.cap ?? 0
+/** Accepting reserves nothing: the campaign must still be on and in stock when the fan arrives. */
+export function inStock(game: LiveState, campaign_id: string): boolean {
+  const c = load().campaigns.find((x) => x.campaign_id === campaign_id)
+  return c?.status === 'live' && c.cap > arrivals(game, campaign_id)
+}
 
 /** Offers a launched partner quest reachable from one of the zones: fewest accepts first, once per campaign. */
 export function partnerOffer(game: LiveState, band_id: string, zones: string[]): Popup | null {
@@ -106,7 +109,7 @@ export function partnerOffer(game: LiveState, band_id: string, zones: string[]):
       const c = d.campaigns.find((y) => y.campaign_id === x.campaign_id)
       return !!c && eligible(d.profiles[band_id], c)
     })
-    .sort((a, b) => accepts(game, a.campaign_id!) - accepts(game, b.campaign_id!))[0]
+    .sort((a, b) => arrivals(game, a.campaign_id!) - arrivals(game, b.campaign_id!))[0]
   if (!q) return null
   const expires_at = Math.min(now + q.window_min * 60_000, q.expires_at)
   const offer: QuestOffer = {
@@ -131,8 +134,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
     if (c.status !== 'live') continue
     const stand = STAND_BY_ID[c.stand_id]
     if (!stand) continue
-    const taken = accepts(game, c.campaign_id)
-    if (taken >= c.cap) {
+    if (arrivals(game, c.campaign_id) >= c.cap) {
       c.status = 'closed'
       for (const q of game.quests) if (q.campaign_id === c.campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'cap reached')
       continue
@@ -150,7 +152,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
           quest_id: uuid(), from_zone: source.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
           partner: { name: c.partner_name, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
           title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
-          window_min: Math.ceil(walk * 1.5) + 2, cap: c.cap - taken, accepts: 0, completed: 0, declined: 0,
+          window_min: Math.ceil(walk * 1.5) + 2, cap: 1_000_000, accepts: 0, completed: 0, declined: 0,
           status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
         })
       } else if (!ok && q) closeLaunch(game, q, 'closed_expired', 'paused')
@@ -259,15 +261,28 @@ export const mockPartner: PartnerBackend = {
       return { result: 'pending', campaign_id: c.campaign_id } as const
     })
   },
-  async partnerCampaigns(partner_id) {
+  async partnerCampaigns(stand_id) {
     const d = load()
     const game = getState()
-    return d.campaigns.filter((c) => c.partner_id === partner_id).map((c) => view(d, game, c)).reverse()
+    return d.campaigns.filter((c) => c.stand_id === stand_id).map((c) => view(d, game, c)).reverse()
   },
-  async patterns(partner_id, campaign_id) {
+  async setEnabled(stand_id, campaign_id, enabled) {
+    return update((d) => {
+      const c = d.campaigns.find((x) => x.campaign_id === campaign_id && x.stand_id === stand_id)
+      if (!c || (c.status !== 'live' && c.status !== 'paused')) return false
+      c.status = enabled ? 'live' : 'paused'
+      if (!enabled) {
+        updateGame((game) => {
+          for (const q of game.quests) if (q.campaign_id === campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'switched off by the partner')
+        })
+      }
+      return true
+    })
+  },
+  async patterns(stand_id, campaign_id) {
     const d = load()
     const game = getState()
-    const c = d.campaigns.find((x) => x.campaign_id === campaign_id && x.partner_id === partner_id)
+    const c = d.campaigns.find((x) => x.campaign_id === campaign_id && x.stand_id === stand_id)
     if (!c) return []
     return near(c.stand_id).map((z) => ({
       zone_id: z.id, fill: fillOf(game, z.id), wait_min: game.zones[z.id]?.wait_min ?? 0,
@@ -286,7 +301,7 @@ export const mockPartner: PartnerBackend = {
   async opsDecide(campaign_id, action) {
     return update((d) => {
       const c = d.campaigns.find((x) => x.campaign_id === campaign_id)
-      if (!c || c.status !== (action === 'end' ? 'live' : 'pending')) return { result: 'refused' } as const
+      if (!c || !(action === 'end' ? ['live', 'paused'] : ['pending']).includes(c.status)) return { result: 'refused' } as const
       if (action === 'approve') {
         c.status = 'live'
         c.approved_at = Date.now()

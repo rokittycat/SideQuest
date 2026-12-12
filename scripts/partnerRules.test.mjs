@@ -5,7 +5,7 @@ import { INTERESTS, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimat
 
 const text = (over = {}) => ({ title: 'Free rounds', body: 'Come and play.', disclaimer: '', ...over })
 const brief = ({ en = {}, ...over } = {}) => ({
-  partner_name: 'Coca-Cola', stand_id: 'x', interests: [], language: 'any', reward: 'none', cap: 200,
+  type: 'sample', partner_name: 'Coca-Cola', stand_id: 'x', interests: [], language: 'any', reward: 'none', cap: 200,
   copy: { en: text(en), ro: text() }, ...over,
 })
 
@@ -79,4 +79,9 @@ test('counts and estimate', () => {
 test('no reward is about money', () => {
   assert.ok(validateBrief(brief({ reward: 'merch_discount' })).length)
   assert.deepEqual(validateBrief(brief({ reward: 'merch' })), [])
+})
+
+test('campaign type is required', () => {
+  for (const type of ['sample', 'merch', 'challenge']) assert.deepEqual(validateBrief(brief({ type })), [], type)
+  assert.ok(validateBrief(brief({ type: 'raffle' })).length)
 })

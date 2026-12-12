@@ -32,8 +32,10 @@ export interface PartnerBackend {
   popup(band_id: string): Promise<Popup | null>
   estimate(partner_id: string, input: EstimateInput): Promise<Estimate | 'too_soon'>
   submit(partner_id: string, brief: CampaignBrief): Promise<SubmitReply>
-  partnerCampaigns(partner_id: string): Promise<CampaignView[]>
-  patterns(partner_id: string, campaign_id: string): Promise<Pattern[]>
+  partnerCampaigns(stand_id: string): Promise<CampaignView[]>
+  patterns(stand_id: string, campaign_id: string): Promise<Pattern[]>
+  /** The brand's own switch, e.g. when the merch runs out. False if the campaign is not theirs or not approved. */
+  setEnabled(stand_id: string, campaign_id: string, enabled: boolean): Promise<boolean>
   opsCampaigns(): Promise<OpsCampaignView[]>
   opsDecide(campaign_id: string, action: 'approve' | 'reject' | 'end'): Promise<{ result: 'ok' | 'refused' }>
   /** Launches and pauses partner quests. Only the sim host calls it. */

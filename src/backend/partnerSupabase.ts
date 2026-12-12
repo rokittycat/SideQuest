@@ -23,8 +23,9 @@ export const supabasePartner: PartnerBackend = {
   },
   estimate: (p_partner_id, p_input) => rpc('partner_estimate', { p_partner_id, p_input }),
   submit: (p_partner_id, p_brief) => rpc('partner_submit', { p_partner_id, p_brief }),
-  partnerCampaigns: (p_partner_id) => rpc('partner_campaigns', { p_partner_id }),
-  patterns: (p_partner_id, p_campaign_id) => rpc('partner_patterns', { p_partner_id, p_campaign_id }),
+  partnerCampaigns: (p_stand_id) => rpc('partner_campaigns', { p_stand_id }),
+  patterns: (p_stand_id, p_campaign_id) => rpc('partner_patterns', { p_stand_id, p_campaign_id }),
+  setEnabled: (p_stand_id, p_campaign_id, p_enabled) => rpc('partner_set_enabled', { p_stand_id, p_campaign_id, p_enabled }),
   opsCampaigns: () => rpc('ops_campaigns', passcode()),
   opsDecide: (p_campaign_id, p_action) => rpc('ops_campaign_decide', { ...passcode(), p_campaign_id, p_action }),
   async tick(p_tab_id) {

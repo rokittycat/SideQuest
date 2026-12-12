@@ -8,7 +8,7 @@ import { zoneName } from '../lib/zones'
 export default function PartnerCampaigns() {
   const [campaigns, refresh, failed] = usePolled(() => partner.opsCampaigns(), 2000)
   const [note, setNote] = useState('')
-  const open = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live') ?? []
+  const open = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live' || c.status === 'paused') ?? []
 
   const decide = async (c: OpsCampaignView, action: 'approve' | 'reject' | 'end') => {
     try {

@@ -30,7 +30,10 @@ export interface QuestText {
   disclaimer: string // the partner's own words; may be empty
 }
 
+export type CampaignType = 'sample' | 'merch' | 'challenge'
+
 export interface CampaignBrief {
+  type: CampaignType
   partner_name: string
   stand_id: string
   interests: Interest[]
@@ -40,7 +43,7 @@ export interface CampaignBrief {
   copy: { en: QuestText; ro: QuestText }
 }
 
-export type CampaignStatus = 'pending' | 'live' | 'closed' | 'rejected'
+export type CampaignStatus = 'pending' | 'live' | 'paused' | 'closed' | 'rejected'
 
 export interface Campaign extends CampaignBrief {
   campaign_id: string
@@ -67,6 +70,7 @@ export interface Estimate {
 
 export const INTERESTS: Interest[] = ['hip-hop', 'trap', 'edm', 'rock', 'k-pop', 'gaming', 'sports', 'art', 'rides', 'comedy']
 export const REWARDS: Reward[] = ['none', 'fast_lane', 'sample', 'merch', 'ride_pass']
+export const CAMPAIGN_TYPES: CampaignType[] = ['sample', 'merch', 'challenge']
 export const POLICY_VERSION = '2026-12-12'
 export const K = 50
 export const NEAR_M = 150
@@ -100,6 +104,7 @@ export function validateBrief(b: CampaignBrief): string[] {
   const errors: string[] = []
   if (!b.partner_name.trim() || tooLong(b.partner_name, 60)) errors.push('Choose a partner.')
   if (!b.stand_id) errors.push('Choose a stand.')
+  if (!CAMPAIGN_TYPES.includes(b.type)) errors.push('Choose a campaign type.')
   if (!REWARDS.includes(b.reward)) errors.push('Choose a reward.')
   if (badInterests(b.interests)) errors.push('Choose up to 5 interests.')
   if (b.language !== 'any' && !LANGUAGES.includes(b.language)) errors.push('Choose a language.')
