@@ -1,0 +1,241 @@
+{
+ "generated_by": "algorithms/prototypes/flowmap.py",
+ "edition": "beach-please",
+ "assumptions": {
+  "people": 120000,
+  "sources": {
+   "bp-main-stage": 0.61,
+   "bp-golden-circle": 0.09,
+   "bp-arena-stage": 0.15,
+   "bp-essence-stage": 0.15
+  },
+  "dests": {
+   "town (Faleza gate)": [
+    "gate-general-access-faleza",
+    0.35
+   ],
+   "camping": [
+    "nib-camping",
+    0.3
+   ],
+   "train station": [
+    "costinesti-station",
+    0.1
+   ],
+   "Parking 1": [
+    "nib-parking-1",
+    0.15
+   ],
+   "Parking 2": [
+    "nib-parking-2",
+    0.1
+   ]
+  }
+ },
+ "flow_p_per_m_per_min": 72.0,
+ "variant": "open openings only (map default)",
+ "image": "flow-beach-please.png",
+ "image_bounds_m": [
+  -544.0,
+  -454.0,
+  410.0,
+  372.0
+ ],
+ "image_legend": "grey = walkable, dark = blocked/walls; route width and colour (yellow -> red -> purple) scale with people on it; green dot = open opening, grey ring = closed (unverified) opening; north up",
+ "routes": [
+  {
+   "from": "bp-main-stage",
+   "to": "town (Faleza gate)",
+   "people": 25620,
+   "metres": 611
+  },
+  {
+   "from": "bp-golden-circle",
+   "to": "town (Faleza gate)",
+   "people": 3780,
+   "metres": 656
+  },
+  {
+   "from": "bp-arena-stage",
+   "to": "town (Faleza gate)",
+   "people": 6300,
+   "metres": 375
+  },
+  {
+   "from": "bp-essence-stage",
+   "to": "town (Faleza gate)",
+   "people": 6300,
+   "metres": 415
+  },
+  {
+   "from": "bp-main-stage",
+   "to": "camping",
+   "people": 21960,
+   "metres": 1604
+  },
+  {
+   "from": "bp-golden-circle",
+   "to": "camping",
+   "people": 3240,
+   "metres": 1649
+  },
+  {
+   "from": "bp-arena-stage",
+   "to": "camping",
+   "people": 5400,
+   "metres": 1368
+  },
+  {
+   "from": "bp-essence-stage",
+   "to": "camping",
+   "people": 5400,
+   "metres": 1408
+  },
+  {
+   "from": "bp-main-stage",
+   "to": "train station",
+   "people": 7320,
+   "metres": 1293
+  },
+  {
+   "from": "bp-golden-circle",
+   "to": "train station",
+   "people": 1080,
+   "metres": 1302
+  },
+  {
+   "from": "bp-arena-stage",
+   "to": "train station",
+   "people": 1800,
+   "metres": 1437
+  },
+  {
+   "from": "bp-essence-stage",
+   "to": "train station",
+   "people": 1800,
+   "metres": 1477
+  },
+  {
+   "from": "bp-main-stage",
+   "to": "Parking 1",
+   "people": 10980,
+   "metres": 2293
+  },
+  {
+   "from": "bp-golden-circle",
+   "to": "Parking 1",
+   "people": 1620,
+   "metres": 2302
+  },
+  {
+   "from": "bp-arena-stage",
+   "to": "Parking 1",
+   "people": 2700,
+   "metres": 2463
+  },
+  {
+   "from": "bp-essence-stage",
+   "to": "Parking 1",
+   "people": 2700,
+   "metres": 2489
+  },
+  {
+   "from": "bp-main-stage",
+   "to": "Parking 2",
+   "people": 7320,
+   "metres": 2554
+  },
+  {
+   "from": "bp-golden-circle",
+   "to": "Parking 2",
+   "people": 1080,
+   "metres": 2563
+  },
+  {
+   "from": "bp-arena-stage",
+   "to": "Parking 2",
+   "people": 1800,
+   "metres": 2724
+  },
+  {
+   "from": "bp-essence-stage",
+   "to": "Parking 2",
+   "people": 1800,
+   "metres": 2750
+  }
+ ],
+ "openings": [
+  {
+   "opening": "open-gate-general-access-faleza",
+   "kind": "gate",
+   "status": "open",
+   "people": 81600,
+   "share": 0.68,
+   "minutes_per_10m_width": 113.3
+  },
+  {
+   "opening": "open-gate-general-access-parcare",
+   "kind": "gate",
+   "status": "open",
+   "people": 38400,
+   "share": 0.32,
+   "minutes_per_10m_width": 53.3
+  },
+  {
+   "opening": "open-rail-2406320011",
+   "kind": "rail-crossing",
+   "status": "open",
+   "people": 30000,
+   "share": 0.25,
+   "minutes_per_10m_width": 41.7
+  },
+  {
+   "opening": "open-nib-155-1",
+   "kind": "enclosure-gap",
+   "status": "open",
+   "people": 13500,
+   "share": 0.11,
+   "minutes_per_10m_width": 18.8
+  },
+  {
+   "opening": "open-nib-155-5",
+   "kind": "enclosure-gap",
+   "status": "open",
+   "people": 4500,
+   "share": 0.04,
+   "minutes_per_10m_width": 6.2
+  }
+ ],
+ "narrowest_per_route": [
+  {
+   "x": 125,
+   "y": -311,
+   "near": "opening open-gate-general-access-faleza (gate)",
+   "near_m": 16,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 45600,
+   "share": 0.38
+  },
+  {
+   "x": -269,
+   "y": 153,
+   "near": "First aid (bp-medical-660x568)",
+   "near_m": 38,
+   "width_m": 5.7,
+   "width_src": "geometry",
+   "people": 38400,
+   "share": 0.32
+  },
+  {
+   "x": -615,
+   "y": -611,
+   "near": "Costinești train station (costinesti-station)",
+   "near_m": 10,
+   "width_m": 5.7,
+   "width_src": "geometry",
+   "people": 12000,
+   "share": 0.1
+  }
+ ]
+}

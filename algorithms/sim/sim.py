@@ -15,10 +15,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from profiles import ACTIVATIONS, BARS, POS_RATE, PROFILES  # noqa: E402
+from profiles import POS_RATE, PROFILES  # noqa: E402
 from policy import BaselinePolicy, V2Policy, Quest  # noqa: E402
 
-WALK = json.loads((HERE.parent / "data" / "zone-walk.json").read_text(encoding="utf8"))["minutes"]
+WALK_ALL = {ed: e["minutes"] for ed, e in json.loads(
+    (HERE.parent / "data" / "zone-walk.json").read_text(encoding="utf8"))["editions"].items()}
 
 DT = 0.25          # sim minutes per step
 T_SET = 20.0       # set ends 20 min into the run
@@ -68,23 +69,25 @@ class Truth:
 class World:
     def __init__(self, profile, seed, stress=None):
         self.p = profile
+        self.BARS, self.ACTS = profile["bars"], profile["activations"]
+        self.W = WALK_ALL[profile["name"]]
         self.rng = random.Random(seed)
         self.truth = Truth(self.rng, stress or {})
         self.noise = (stress or {}).get("noise", 0.15)
         self.reach = (stress or {}).get("reach", profile["reach"])  # share of joiners who tap the queue reader
-        self.mu = {b: profile["pos_per_bar"] * POS_RATE for b in BARS}
+        self.mu = {b: profile["pos_per_bar"] * POS_RATE for b in self.BARS}
         self.cap = dict(profile["bar_capacity"]) | dict(profile["activation_capacity"])
-        self.L = {b: 0.0 for b in BARS}
-        self.bg = {b: profile["base_utilisation"] * self.mu[b] for b in BARS}
-        for b in BARS:  # warm start: a short queue already exists
+        self.L = {b: 0.0 for b in self.BARS}
+        self.bg = {b: profile["base_utilisation"] * self.mu[b] for b in self.BARS}
+        for b in self.BARS:  # warm start: a short queue already exists
             self.L[b] = self.bg[b] * 2.0
-        self.act = {a: profile["activation_base_fill"][a] * self.cap[a] for a in ACTIVATIONS}
+        self.act = {a: profile["activation_base_fill"][a] * self.cap[a] for a in self.ACTS}
         self.arrivals = {}  # step -> list of (zone, n, kind, origin)
-        self.joins_window = {b: 0.0 for b in BARS}
+        self.joins_window = {b: 0.0 for b in self.BARS}
         self.stats = {"queue_pmin": 0.0, "peak_wait": 0.0, "peak_bar": None, "reneged": 0.0, "moved": 0.0,
                       "lei": 0.0, "breach_min": 0.0, "accepted": 0.0, "offers": 0.0}
         self.last_dest_arrival = {}
-        self.wait_trace = {b: [] for b in BARS}
+        self.wait_trace = {b: [] for b in self.BARS}
 
     # ---- truth dynamics -------------------------------------------------------------
     def wait(self, b):
@@ -100,11 +103,11 @@ class World:
             if rate <= 0:
                 continue
             # logit choice over bars on walk + partially known wait
-            u = {b: -self.truth.beta * (WALK[stage][b] + self.truth.r * self.truth.info_weight * self.wait(b))
-                 for b in BARS}
+            u = {b: -self.truth.beta * (self.W[stage][b] + self.truth.r * self.truth.info_weight * self.wait(b))
+                 for b in self.BARS}
             m = max(u.values())
             z = sum(math.exp(v - m) for v in u.values())
-            for b in BARS:
+            for b in self.BARS:
                 share = math.exp(u[b] - m) / z
                 out[(stage, b)] = rate * share
                 total += rate * share
@@ -128,19 +131,19 @@ class World:
                 back = k + round(self.truth.dwell / DT)
                 self.act_leave = getattr(self, "act_leave", {})
                 self.act_leave.setdefault(back, []).append((zone, n))
-                self.schedule(back + max(1, round(WALK[zone][origin] / DT)), origin, n * self.truth.p_return, "return", zone)
+                self.schedule(back + max(1, round(self.W[zone][origin] / DT)), origin, n * self.truth.p_return, "return", zone)
         for zone, n in getattr(self, "act_leave", {}).pop(k, []):
             self.act[zone] -= n
 
         # 2. new demand heading for each bar: background (local) + surge (walks there first)
-        for b in BARS:
+        for b in self.BARS:
             self.join(b, self.bg[b] * DT, k, quests, walked_from=None)
         for (stage, b), rate in self.surge_drinkers_per_min(t).items():
-            steps = max(1, round(WALK[stage][b] / DT))
+            steps = max(1, round(self.W[stage][b] / DT))
             self.schedule(k + steps, b, rate * DT, "surge", stage)
 
         # 3. service and reneging
-        for b in BARS:
+        for b in self.BARS:
             w = self.wait(b)
             served = min(self.L[b], self.mu[b] * DT)
             reneg = self.L[b] * self.truth.renege_k * max(0.0, w - 8.0) * DT
@@ -168,7 +171,7 @@ class World:
             reach = n * self.reach
             offers = min(reach, q.offer_budget)  # pacing: engine only offers so many per minute
             q.offer_budget -= offers
-            walk = WALK[b][q.to_zone]
+            walk = self.W[b][q.to_zone]
             dest_w = self.wait(q.to_zone) if q.to_zone in self.L else 0.0
             p = self.truth.p_accept(q.reward, walk, self.wait(b) - dest_w - walk)
             acc = offers * p
@@ -192,10 +195,10 @@ class World:
             "t": t,
             "set_end": T_SET,
             "bars": {b: {"wait": noisy(self.wait(b)), "mu": self.mu[b], "join_rate": noisy(self.joins_window[b]),
-                         "cap": self.cap[b]} for b in BARS},
-            "activations": {a: {"fill": min(1.0, noisy(self.act[a] / self.cap[a]))} for a in ACTIVATIONS},
+                         "cap": self.cap[b]} for b in self.BARS},
+            "activations": {a: {"fill": min(1.0, noisy(self.act[a] / self.cap[a]))} for a in self.ACTS},
         }
-        for b in BARS:
+        for b in self.BARS:
             self.joins_window[b] = 0.0  # per-minute window
         return obs
 

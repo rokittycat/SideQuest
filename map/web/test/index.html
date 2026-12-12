@@ -35,8 +35,12 @@ await test('projection matches python', () => {
 for (const edName of ['nibiru', 'beach-please']) {
   let ed, grid
   try { ed = await loadEdition(edName); grid = buildWalkGrid(ed, 2) } catch (e) { results.push([`${edName}: load`, false, e.message]); continue }
-  const walk = await (await fetch('../../../algorithms/data/walk-matrix.json')).json()
-  const node = (n) => [walk.nodes[n].x, walk.nodes[n].y]
+  // algorithms/prototypes/walkgraph.py: per edition, places keyed by map place id, metres between them
+  const walk = (await (await fetch('../../../algorithms/data/walk-matrix.json')).json()).editions[edName]
+  const ID = edName === 'nibiru'
+    ? { 'Center Stage': 'center-stage', 'Nibiru Arena': 'nibiru-arena', 'Poarta Acces 1': 'nib-poarta-acces-1', 'Poarta Acces 2': 'nib-poarta-acces-2', 'Beer Garden': 'beer-garden', 'Hype Play': 'hype-play' }
+    : { 'Center Stage': 'bp-essence-stage', 'Nibiru Arena': 'bp-arena-stage', 'Poarta Acces 1': 'gate-general-access-parcare', 'Poarta Acces 2': 'gate-general-access-faleza' }
+  const node = (n) => walk.places[ID[n]].point
 
   await test(`${edName}: astar snaps blocked endpoints`, () => {
     const b = ed.buildings.find((b) => !b.open && b.poly.length > 3 && b.h > 3)
@@ -88,7 +92,7 @@ for (const edName of ['nibiru', 'beach-please']) {
   if (edName === 'nibiru') {
     for (const [a, b] of [['Nibiru Arena', 'Center Stage'], ['Poarta Acces 1', 'Poarta Acces 2'], ['Beer Garden', 'Hype Play']]) {
       await test(`${edName}: ${a} -> ${b} within 15% of walk-matrix`, () => {
-        const p = astar(grid, node(a), node(b)), L = pathLength(p), ref = walk.metres[a][b]
+        const p = astar(grid, node(a), node(b)), L = pathLength(p), ref = walk.metres[ID[a]][ID[b]]
         assert(Math.abs(L - ref) / ref <= 0.15, `${L.toFixed(0)} m vs ${ref} m`)
       })
     }

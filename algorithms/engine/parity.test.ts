@@ -18,10 +18,13 @@ interface Case { profile: PlannerProfile; params: PlannerParams; steps: Step[] }
 const fx = JSON.parse(readFileSync(new URL('../data/parity-fixtures.json', import.meta.url), 'utf8')) as { cases: Case[] }
 let failures = 0
 let checked = 0
+const times: number[] = []
 for (const c of fx.cases) {
   const mem = newMemory()
   c.steps.forEach((s, i) => {
+    const t0 = performance.now()
     const res = plan(s.obs, s.open, c.profile, mem, c.params)
+    times.push(performance.now() - t0)
     checked++
     const where = `${c.profile.name} t=${s.obs.t} (step ${i})`
     const got = {
@@ -38,4 +41,9 @@ for (const c of fx.cases) {
   })
 }
 console.log(`${checked} steps checked, ${failures} mismatches`)
+// Hot path: plan() runs once per sim minute on the ops screen / director. Budget: one animation frame.
+times.sort((a, b) => a - b)
+const p50 = times[Math.floor(times.length / 2)], p99 = times[Math.floor(times.length * 0.99)], max = times[times.length - 1]
+console.log(`plan(): median ${p50.toFixed(2)} ms, p99 ${p99.toFixed(2)} ms, max ${max.toFixed(2)} ms (first call includes JIT warm-up)`)
+if (p99 > 16) { console.error(`plan() p99 ${p99.toFixed(1)} ms > 16 ms`); failures++ }
 if (failures) process.exit(1)

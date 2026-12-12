@@ -1,11 +1,15 @@
 # algorithms/
 
-Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here works on the real NIBIRU / Beach, Please! site (`map/`, including the 2026 overhaul with the SW Main Stage), not the fictional demo layout. Beach, Please! is the primary (worst) case.
+Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit 7183f6a): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
 
 ## TL;DR
 
-1. **Result (simulated, held-out seeds, `11-simulation-results.md`).** Tuned V2 cuts Beach, Please! bar queue time by **12%** on a nominal night (current rule: 7.9%). It stays ahead in 4 of 5 stress scenarios, with 4–6× fewer flag flips and **zero density breaches**. The current rule and untuned V2 are both slightly *worse than sending no quests* once lei and flicker are counted.
-2. **Peak wait does not drop.** It stays ~15 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
+1. **Result (simulated, held-out seeds, `11-simulation-results.md`).**
+   - Tuned V2 cuts Beach, Please! bar queue time by **8.7%** on a nominal night, against the current rule's 7.0%.
+   - It pays **38% less** in rewards (1,797 vs 2,914 lei) and makes **5× fewer flag flips**.
+   - It is the **only policy with zero density breaches**: the current rule and untuned V2 both breach on the rebuilt map.
+   - Two caveats. On the real map, two bars sit 1.2–1.4 min from the Main Stage crowd, so the edge is smaller than on the old map (12%). And most of the exit flow (68%) leaves by one gate (doc 03).
+2. **Peak wait does not drop.** It stays ~16 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
 3. **Physics first, ML later.** There's no historical tap data, so V2 uses a schedule-driven fluid queue with walk times from the real map, corrected online from taps (`pos` = service rate, queue-entrance reader = join rate).
 4. **Quest size is computed, not fixed.** Equalisation sizing plus an in-flight ledger. Two quest kinds:
    - **substitute**: go to another bar now;
@@ -29,28 +33,34 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
 | [10-parameters.md](10-parameters.md) | Every model number with its research source |
 | [11-simulation-results.md](11-simulation-results.md) | **Held-out results, bugs found, caveats** |
 | `*.txt` | Gemini Deep Research reports (inputs) |
-| `prototypes/walkgraph.py` | Walking graph + Dijkstra → `data/walk-matrix.json`, `data/zone-walk.json` |
+| `prototypes/fields.py` | Distance fields on the map's walk grid (typed arrays, early stop), downhill step, enclosure rule |
+| `prototypes/walkgraph.py` | Planner and reference walk matrices + app distance fields, cached on `gridCheck` |
+| `prototypes/flowmap.py` | End-of-night exit flow: people through each gate / rail crossing / Arena gap, `data/flow-*.png` |
+| `prototypes/test_walk.py` | Correctness checks (gridCheck, reachability, barriers/block zones/enclosures, 1,008 m) and speed budgets |
 | `sim/` | Simulator (`sim.py`), policies (`policy.py`), tuner, held-out eval, charts, fixture exporter |
-| `engine/` | TypeScript planner (`planner.ts`), app adapter, generated `tuned.ts`, parity test. **Integration guide in `engine/README.md`** |
-| `data/` | Generated: walk matrices, tuning/holdout results, parity fixtures, `chart-*.svg` |
+| `engine/` | TypeScript planner (`planner.ts`), app adapter, generated `tuned.ts`, parity test with a timing assertion, `fields.ts` (distance-field lookups for the phone) + test. **Integration guide in `engine/README.md`** |
+| `data/` | Generated: walk matrices, `fields/` (app distance fields), `flow-*` (exit flow), tuning/holdout results, parity fixtures, `chart-*.svg` |
 
-## Reproduce (Python 3, stdlib only, from the repo root)
+## Reproduce (Python 3, stdlib only, from the repo root; times on this machine)
 
 ```bash
-python -I -X utf8 algorithms/prototypes/walkgraph.py 3     # walk matrices (~5 s)
-python -I -X utf8 algorithms/sim/tune.py 80 6              # random search (~15 min)
-python -I -X utf8 algorithms/sim/export_fixtures.py        # engine/tuned.ts + parity fixtures
-python -I -X utf8 algorithms/sim/holdout.py 12             # held-out table
-python -I -X utf8 algorithms/sim/chart.py beach-please 10  # pitch chart
-npx tsx algorithms/engine/parity.test.ts                   # TS == Python (320 steps)
+python -I -X utf8 algorithms/prototypes/walkgraph.py       # matrices + app fields: 63 s, cached on gridCheck (0.3 s)
+python -I -X utf8 algorithms/prototypes/test_walk.py       # 6 checks, 35 s
+python -I -X utf8 algorithms/prototypes/flowmap.py         # exit flow, 28 s
+python -I -X utf8 algorithms/sim/tune.py 80 6              # random search, ~21 min
+python -I -X utf8 algorithms/sim/export_fixtures.py        # engine/tuned.ts + parity fixtures, 1 s
+python -I -X utf8 algorithms/sim/holdout.py 12             # held-out table, 77 s
+python -I -X utf8 algorithms/sim/chart.py beach-please 10  # pitch chart, 4 s
+npx tsx algorithms/engine/parity.test.ts                   # TS == Python (320 steps) + plan() p99 < 16 ms
+npx tsx algorithms/engine/fields.test.ts                   # app fields == Python matrix + phone timings
 ```
 
 ## Status
 
 | Piece | State |
 |---|---|
-| Walking graph on real geometry | Done; Main Stage re-anchored to the 2026 SW lawn |
-| Simulator + tuning + held-out eval | Done; tuned V2 +0.055 vs current rule −0.012 |
-| TS planner + adapter | Done; parity 0/320 mismatches (run with Node 24). **Not yet type-checked with `tsc`, not wired into `src/`** (left to the app owner; one call site, see `engine/README.md`) |
+| Walking graph on the rebuilt map | Done (7183f6a); gridCheck matched; 6 correctness checks pass |
+| Simulator + tuning + held-out eval | Done; tuned V2 +0.052, zero breaches; current rule and untuned V2 disqualified (breach) |
+| TS planner + adapter | Done; parity 0/320 mismatches, plan() p99 4–7 ms (Node 24). **Not yet type-checked with `tsc`, not wired into `src/`** (left to the app owner; one call site, see `engine/README.md`) |
 | Reward bandit, causal holdout | Designed (06, 07); needs live data |
 | Needs outside confirmation | Drink share after a set, beer garden open during Beach, Please!, reader placement at queue entry, acceptance rates |

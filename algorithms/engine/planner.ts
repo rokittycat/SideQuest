@@ -13,7 +13,11 @@
 import walkData from '../data/zone-walk.json'
 
 export const STEP = 0.5 // forecast resolution, minutes
-export const WALK: Record<string, Record<string, number | null>> = walkData.minutes
+type WalkMatrix = Record<string, Record<string, number | null>>
+/** Walk minutes per edition (profile.name): algorithms/prototypes/walkgraph.py on map/data/built/<edition>.json. */
+export const WALK: Record<string, WalkMatrix> = Object.fromEntries(
+  Object.entries(walkData.editions as Record<string, { minutes: WalkMatrix }>).map(([ed, e]) => [ed, e.minutes]),
+)
 
 /** Round half up, same as the Python side's rnd(). */
 export const rnd = (x: number) => Math.floor(x + 0.5)
@@ -111,11 +115,29 @@ export interface PlanResult {
   create: NewQuest[]
 }
 
-const walk = (a: string, b: string) => WALK[a]?.[b] ?? 99
+const walk = (p: PlannerProfile, a: string, b: string) => WALK[p.name]?.[a]?.[b] ?? 99
 
 function shape(tau: number) {
   if (tau < 0 || tau > 16) return 0
   return tau < 2 ? tau / 2 : tau < 8 ? 1 : (16 - tau) / 8
+}
+
+// Choice shares depend only on (profile, stage, posted waits, kq), not on the time or the bar asked
+// for, so they are computed once per plan() call (the waits object is new each call). Same caching
+// as policy.py's _share; keeps plan() O(bars x steps) instead of O(bars^2 x steps).
+const shareCache = new WeakMap<object, Map<string, number>>()
+
+function choiceShare(p: PlannerProfile, stage: string, b: string, waits: Record<string, number>, kq: number) {
+  let c = shareCache.get(waits)
+  if (!c) shareCache.set(waits, (c = new Map()))
+  const key = `${p.name}|${stage}|${kq}`
+  if (!c.has(key + '|' + b)) {
+    const u = p.bars.map((x) => -0.3 * (walk(p, stage, x) + kq * (waits[x] ?? 0)))
+    const m = Math.max(...u)
+    const z = u.reduce((acc, v) => acc + Math.exp(v - m), 0)
+    p.bars.forEach((x, k) => c!.set(key + '|' + x, Math.exp(u[k] - m) / z))
+  }
+  return c.get(key + '|' + b)!
 }
 
 /** Set-end drinkers arriving at bar b at tArr. Choice = logit on walk + r*info*posted wait. */
@@ -123,12 +145,9 @@ export function surgeModel(p: PlannerProfile, tArr: number, b: string, setEnd: n
   let rate = 0
   for (const s of p.stages) {
     const n = s.crowd * s.leave_share * p.drink_share * p.modelled_bar_share
-    const sh = shape(tArr - walk(s.zone, b) - setEnd)
+    const sh = shape(tArr - walk(p, s.zone, b) - setEnd)
     if (sh === 0) continue
-    const u = p.bars.map((x) => -0.3 * (walk(s.zone, x) + kq * (waits[x] ?? 0)))
-    const m = Math.max(...u)
-    const z = u.reduce((acc, v) => acc + Math.exp(v - m), 0)
-    rate += ((n * sh) / 11.0) * (Math.exp(-0.3 * (walk(s.zone, b) + kq * (waits[b] ?? 0)) - m) / z)
+    rate += ((n * sh) / 11.0) * choiceShare(p, s.zone, b, waits, kq)
   }
   return rate
 }
@@ -190,7 +209,7 @@ function candidates(
   if (k.allow_substitute) {
     for (const d of p.bars) {
       if (d === s || mem.flag[d]) continue
-      const w = walk(s, d)
+      const w = walk(p, s, d)
       const muD = obs.bars[d].mu
       const wd = at(F[d], w) + (reserved[d] ?? 0) / muD
       const nEq = (ws - wd - (w + k.h) / k.r) / (1 / muS + 1 / muD)
@@ -209,7 +228,7 @@ function candidates(
   if (k.allow_activation) {
     for (const a of p.activations) {
       const fill = obs.activations[a].fill
-      const w = walk(s, a)
+      const w = walk(p, s, a)
       const room = (k.util_max - fill) * (p.activation_capacity[a] ?? 0) - (reserved[a] ?? 0)
       const back = w + k.dwell + w
       const wBack = at(F[s], back)
@@ -246,7 +265,7 @@ export function plan(
     const fresh = q.accepts - (mem.prevAccepts[q.id] ?? 0)
     mem.prevAccepts[q.id] = q.accepts
     if (fresh > 0) {
-      const w = walk(q.from_zone, q.to_zone)
+      const w = walk(p, q.from_zone, q.to_zone)
       if (q.kind === 'bar') mem.ledger.push([t + w, q.to_zone, fresh * k.complete])
       else mem.ledger.push([t + 2 * w + k.dwell, q.from_zone, fresh * k.complete * k.ret])
     }

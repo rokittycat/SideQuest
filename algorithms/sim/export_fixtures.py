@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from policy import V2Policy  # noqa: E402
-from profiles import ACTIVATIONS, BARS, PROFILES  # noqa: E402
+from profiles import PROFILES  # noqa: E402
 from sim import DT, T_END, World  # noqa: E402
 
 TS_PROFILE_KEYS = ("stages", "drink_share", "modelled_bar_share", "activation_capacity")
@@ -51,7 +51,7 @@ def record(profile_name, seed, params):
             quests = after
         w.step(k, quests)
     return {
-        "profile": {"name": profile_name, "bars": BARS, "activations": ACTIVATIONS,
+        "profile": {"name": profile_name, "bars": PROFILES[profile_name]["bars"], "activations": PROFILES[profile_name]["activations"],
                     "stages": [{"zone": z, **v} for z, v in prof["stages"].items()],
                     **{kk: prof[kk] for kk in TS_PROFILE_KEYS if kk != "stages"}},
         "params": {kk: (list(v) if isinstance(v, tuple) else v) for kk, v in pol.k.items() if kk != "db_compat"},

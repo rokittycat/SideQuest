@@ -2,8 +2,11 @@
 // nominal beliefs; the simulator draws the "truth" around them). Sources: algorithms/10-parameters.md
 import type { PlannerProfile } from './planner'
 
-const BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden']
-const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel']
+// Zones are place ids in map/data/built/<edition>.json (walk times: ../data/zone-walk.json, per edition).
+const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden'] // the app's 4 bar zones
+// Beach, Please! poster bars: 4 nearest the Main Stage crowd + 2 nearest the Arena (walkgraph.py bp_bars)
+const BP_BARS = ['bp-bar-669x725', 'bp-bar-678x700', 'bp-bar-859x940', 'bp-bar-889x881', 'bp-bar-985x995', 'bp-bar-889x820']
+const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // in both editions
 
 export interface EventProfile extends PlannerProfile {
   label: string
@@ -14,7 +17,7 @@ export interface EventProfile extends PlannerProfile {
 export const NIBIRU: EventProfile = {
   name: 'nibiru',
   label: 'NIBIRU night: Smiley @ Center Stage ends 23:45',
-  bars: BARS,
+  bars: NIBIRU_BARS,
   activations: ACTIVATIONS,
   stages: [{ zone: 'center-stage', crowd: 3000, leave_share: 0.65 }],
   drink_share: 0.3,
@@ -24,22 +27,20 @@ export const NIBIRU: EventProfile = {
   service_rate: {},
 }
 
-// Worst case: 155k on site (Sat 11 Jul 2026), ~100k in front of the Main Stage when Future ends.
-// 'main-stage' is not an app zone; the walk matrix has it (SW lawn crowd anchor, map x -179 z -15; see map/data/built/beach-please.json, bp-main-stage).
+// Worst case: Sat 11 Jul 2026 (155k on site, the record day). Main Stage changes over Future -> Che
+// at 02:50 (map ops schedule; start times only). Arena (03:00) and Essence (04:00) change over later:
+// not simultaneous, not modelled. Same numbers as algorithms/sim/profiles.py.
 export const BEACH_PLEASE: EventProfile = {
   name: 'beach-please',
-  label: 'Beach, Please! Sat 11 Jul 2026: Future ends on the Main Stage',
-  bars: BARS,
+  label: 'Beach, Please! Sat 11 Jul 2026: Main Stage changeover Future -> Che at 02:50',
+  bars: BP_BARS,
   activations: ACTIVATIONS,
-  stages: [
-    { zone: 'main-stage', crowd: 100_000, leave_share: 0.35 },
-    { zone: 'nibiru-arena', crowd: 20_000, leave_share: 0.25 },
-  ],
+  stages: [{ zone: 'bp-main-stage', crowd: 100_000, leave_share: 0.35 }],
   drink_share: 0.15,
-  modelled_bar_share: 4 / 15,
+  modelled_bar_share: 0.52, // logit on walk over all 19 poster bars (beta 0.3)
   activation_capacity: { 'aryo-gaming': 1500, 'hype-play': 2500, 'energy-games-roller-rink': 800, 'ferris-wheel': 400 },
-  bar_capacity: { 'ursus-beer-station': 600, 'ursus-remix': 600, 'ursus-cooler': 600, 'beer-garden': 600 },
-  service_rate: Object.fromEntries(BARS.map((b) => [b, 14 * 1.45])), // 14 POS x 1.45/min
+  bar_capacity: Object.fromEntries(BP_BARS.map((b) => [b, 600])),
+  service_rate: Object.fromEntries(BP_BARS.map((b) => [b, 14 * 1.45])), // 14 POS x 1.45/min
 }
 
 export const PROFILES: Record<string, EventProfile> = { nibiru: NIBIRU, 'beach-please': BEACH_PLEASE }

@@ -12,10 +12,9 @@ import json
 import math
 from pathlib import Path
 
-from profiles import ACTIVATIONS, BARS
-
-WALK = json.loads((Path(__file__).resolve().parent.parent / "data" / "zone-walk.json")
-                  .read_text(encoding="utf8"))["minutes"]
+# Walk minutes per edition (algorithms/prototypes/walkgraph.py on map/data/built/<edition>.json)
+WALK_ALL = {ed: e["minutes"] for ed, e in json.loads(
+    (Path(__file__).resolve().parent.parent / "data" / "zone-walk.json").read_text(encoding="utf8"))["editions"].items()}
 DENSITY_CAP = 0.8  # the database rule (tap contract section 8)
 STEP = 0.5         # forecast resolution, minutes
 
@@ -64,14 +63,15 @@ class BaselinePolicy:
     """Mirror of engine.ts as of 1ed2f9c."""
 
     def __init__(self):
-        self.hist = {b: [] for b in BARS}
-        self.flag = {b: False for b in BARS}
+        self.hist = {}
+        self.flag = {}
         self.flips = 0
         self.created = 0
         self.all = []
 
     def decide(self, obs, t, quests, profile):
-        for b in BARS:
+        _bind(self, profile)
+        for b in self.BARS:
             w = obs["bars"][b]["wait"]
             self.hist[b].append(w)
             slope = max(0.0, (w - self.hist[b][-3]) / 2) if len(self.hist[b]) >= 3 else 0.0
@@ -84,7 +84,7 @@ class BaselinePolicy:
                 continue
             if any(q.from_zone == b for q in quests) or any(q.from_zone == b and t - q.created < 1 for q in self.all):
                 continue
-            cands = [a for a in ACTIVATIONS if obs["activations"][a]["fill"] < 0.5]
+            cands = [a for a in self.ACTS if obs["activations"][a]["fill"] < 0.5]
             if not cands:
                 continue
             dest = min(cands, key=lambda a: obs["activations"][a]["fill"])
@@ -93,6 +93,16 @@ class BaselinePolicy:
             quests.append(q)
             self.all.append(q)
         return quests
+
+
+def _bind(pol, profile):
+    """Zones and walk matrix come from the event profile, set on the first decide()."""
+    if getattr(pol, "BARS", None) is None:
+        pol.BARS, pol.ACTS, pol.W = profile["bars"], profile["activations"], WALK_ALL[profile["name"]]
+        for b in pol.BARS:
+            pol.flag.setdefault(b, False)
+            if hasattr(pol, "hist"):
+                pol.hist.setdefault(b, [])
 
 
 def _shape(tau):
@@ -131,7 +141,7 @@ class V2Policy:
     def __init__(self, **kw):
         self.k = dict(self.DEFAULTS) | kw
         self.lam, self.bg = {}, {}
-        self.flag = {b: False for b in BARS}
+        self.flag = {}
         self.flips = self.created = 0
         self.ledger = []        # (arrival_t, zone, n): expected arrivals caused by our quests
         self.prev_accepts = {}
@@ -146,14 +156,14 @@ class V2Policy:
         if getattr(self, "_share", None) is None:  # reset by decide() each minute (posted waits change)
             self._share = {}
             for stage in profile["stages"]:
-                u = {x: -0.3 * (WALK[stage][x] + kq * waits.get(x, 0.0)) for x in BARS}
+                u = {x: -0.3 * (self.W[stage][x] + kq * waits.get(x, 0.0)) for x in self.BARS}
                 m = max(u.values())
                 z = sum(math.exp(v - m) for v in u.values())
-                for x in BARS:
+                for x in self.BARS:
                     self._share[(stage, x)] = math.exp(u[x] - m) / z
         for stage, s in profile["stages"].items():
             n = s["crowd"] * s["leave_share"] * profile["drink_share"] * profile["modelled_bar_share"]
-            shape = _shape(t_arr - WALK[stage][b] - set_end)
+            shape = _shape(t_arr - self.W[stage][b] - set_end)
             if shape == 0:
                 continue
             rate += n * shape / 11.0 * self._share[(stage, b)]
@@ -203,10 +213,10 @@ class V2Policy:
         ws = sum(F[s][: npace + 1]) / (npace + 1)  # wait a joiner faces during the pacing window
         out = []
         if k["allow_substitute"]:
-            for d in BARS:
+            for d in self.BARS:
                 if d == s or self.flag[d]:
                     continue
-                walk, mu_d = WALK[s][d], obs["bars"][d]["mu"]
+                walk, mu_d = self.W[s][d], obs["bars"][d]["mu"]
                 wd = self.at(F[d], walk) + reserved.get(d, 0.0) / mu_d
                 n_eq = (ws - wd - (walk + k["h"]) / k["r"]) / (1 / mu_s + 1 / mu_d)
                 # worst pessimistic wait from arrival to 10 min after (the movers are still there)
@@ -220,9 +230,9 @@ class V2Policy:
                     ext = self.busy_left(F[s]) - self.busy_left(F[d], walk)
                     out.append({"to": d, "kind": "bar", "n": n, "walk": walk, "net": net, "value": net + max(0.0, ext)})
         if k["allow_activation"]:
-            for a in ACTIVATIONS:
+            for a in self.ACTS:
                 fill = obs["activations"][a]["fill"]
-                walk = WALK[s][a]
+                walk = self.W[s][a]
                 room = (k["util_max"] - fill) * obs["activations"][a].get("cap", 0) - reserved.get(a, 0.0)
                 back = walk + k["dwell"] + walk  # minutes until they're back at the source bar
                 w_back = self.at(F[s], back)
@@ -239,37 +249,38 @@ class V2Policy:
         return out
 
     def decide(self, obs, t, quests, profile):
+        _bind(self, profile)
         k = self.k
-        self.waits = {b: obs["bars"][b]["wait"] for b in BARS}
+        self.waits = {b: obs["bars"][b]["wait"] for b in self.BARS}
         self._share = None
         n_steps = rnd(k["H_long"] / STEP) + 1
         self._series = {b: [self.surge_model(profile, t + i * STEP, b, obs["set_end"], self.waits) for i in range(n_steps + 1)]
-                        for b in BARS}
-        for b in BARS:  # sensing: EWMA join rate; background learnt while no surge is predicted
+                        for b in self.BARS}
+        for b in self.BARS:  # sensing: EWMA join rate; background learnt while no surge is predicted
             jr = obs["bars"][b]["join_rate"]
             self.lam[b] = jr if b not in self.lam else 0.5 * self.lam[b] + 0.5 * jr
             if b not in self.bg:
                 self.bg[b] = jr
             elif self.surge_model(profile, t, b, obs["set_end"], self.waits) < 0.05 * max(1.0, self.bg[b]):
                 self.bg[b] = 0.8 * self.bg[b] + 0.2 * jr
-        for a in ACTIVATIONS:
+        for a in self.ACTS:
             obs["activations"][a]["cap"] = profile["activation_capacity"][a]
         # in-flight ledger: new accepts become expected arrivals at the destination (and returns)
         for q in quests:
             new = q.accepts - self.prev_accepts.get(q.uid, 0.0)
             self.prev_accepts[q.uid] = q.accepts
             if new > 0:
-                walk = WALK[q.from_zone][q.to_zone]
+                walk = self.W[q.from_zone][q.to_zone]
                 if q.kind == "bar":
                     self.ledger.append((t + walk, q.to_zone, new * k["complete"]))
                 else:
                     self.ledger.append((t + 2 * walk + k["dwell"], q.from_zone, new * k["complete"] * k["ret"]))
         self.ledger = [x for x in self.ledger if x[0] > t]
 
-        F = {b: self.forecast(obs, b, t, profile) for b in BARS}
-        F_hi = {b: self.forecast(obs, b, t, profile, surge_mult=k["guard_mult"]) for b in BARS}
+        F = {b: self.forecast(obs, b, t, profile) for b in self.BARS}
+        F_hi = {b: self.forecast(obs, b, t, profile, surge_mult=k["guard_mult"]) for b in self.BARS}
         nH = rnd(k["H"] / STEP) + 1
-        for b in BARS:
+        for b in self.BARS:
             peak = max(F[b][:nH])
             if not self.flag[b] and peak >= k["T_on"]:
                 self.flag[b] = True
@@ -283,7 +294,7 @@ class V2Policy:
         quests = [q for q in quests if not q.closed]
 
         reserved = {}
-        for s in sorted((b for b in BARS if self.flag[b]), key=lambda b: -max(F[b][:nH])):
+        for s in sorted((b for b in self.BARS if self.flag[b]), key=lambda b: -max(F[b][:nH])):
             cands = self.candidates(s, F, obs, t, reserved, F_hi)
             if not cands:
                 continue
