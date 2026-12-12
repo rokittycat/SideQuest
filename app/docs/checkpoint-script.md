@@ -3,6 +3,12 @@
 About 1 to 2 minutes on the iPhone, opened from the Home Screen. Rehearsed automatically
 (headless Chrome, iPhone size): 45 s of taps end to end, no errors. Add talking time on top.
 
+## Where
+
+**https://sidequest.davidpetrea.ro/nibiru/**. On the iPhone: open it in Safari, Share, Add to Home Screen,
+then always open it from the Home Screen icon. After a new deploy, open and close the installed app
+twice so it picks up the new build (the first launch still shows the previous one).
+
 ## Which mode
 
 - **Local** unless Alexa's sim is running on her `/ops` tab. Local runs her in-browser engine on

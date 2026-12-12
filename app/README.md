@@ -39,13 +39,13 @@ pause, reset, and approving the newest proposed quest.
 
 ## Deploy
 
-```sh
-npm run build
-npx vercel deploy dist --prod --yes
-```
+Live at **https://sidequest.davidpetrea.ro/nibiru/**: a static nginx container on David's server,
+behind his CloudPanel reverse proxy and Cloudflare. To update it: `npm run build`, then copy
+`dist/` into the container's web root (David has the details). Pages and the service worker are
+served `no-cache`, hashed assets are cached for a year.
 
 iPhone: open the URL in Safari, Share, Add to Home Screen, open from the Home Screen.
-It must be HTTPS for the offline cache to work.
+It must be HTTPS for the offline cache to work. After an update, open the installed app twice.
 
 ## Layout
 
