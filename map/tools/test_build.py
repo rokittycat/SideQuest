@@ -1,3 +1,4 @@
+import json
 import math
 import sys
 import unittest
@@ -5,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import geo  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
 import build  # noqa: E402
 
 
@@ -29,9 +31,29 @@ class NibiruBuildTest(unittest.TestCase):
         cls.ed = build.build_nibiru()
 
     def test_feature_counts(self):
-        self.assertEqual(len(self.ed["buildings"]), 221)
+        self.assertEqual(len(self.ed["buildings"]), 221 + 2)  # + the two bundle-only models (train, planet museum)
         self.assertEqual(len(self.ed["ground"]), 159)
         self.assertEqual(len(self.ed["props"]), 369)
+
+    def test_every_official_label_is_a_place(self):
+        L = json.loads((ROOT / "map/data/src/nibiru-bundle-labels.json").read_text(encoding="utf8"))
+        names = {p["name"] for p in self.ed["places"]}
+        on_building = {p.get("building") for p in self.ed["places"]}
+        for bid, lab in L["labels"].items():
+            self.assertTrue(bid in on_building or lab["name"] in names, (bid, lab["name"]))
+        self.assertEqual(len(L["labels"]) + len(L["facilities"]), 182)  # "182 standuri" on nibiru.net/harta
+
+    def test_official_names_win_and_omnis_name_is_searchable(self):
+        p = next(p for p in self.ed["places"] if p.get("building") == "nib-144")
+        self.assertEqual(p["name"], "BAR 06")
+        self.assertIn("Ursus Sports Bar", p["aka"])
+        self.assertTrue(any(p["name"] == "Modish" and p.get("building") == "nib-233" for p in self.ed["places"]))
+
+    def test_every_named_building_is_labelled(self):
+        on_building = {p.get("building") for p in self.ed["places"]}
+        for b in self.ed["buildings"]:
+            if not b.get("sketch"):
+                self.assertIn(b["id"], on_building, b["name"])
 
     def test_no_dummy_entities(self):
         ids = {p["id"] for p in self.ed["places"]}
@@ -41,6 +63,8 @@ class NibiruBuildTest(unittest.TestCase):
     def test_places_inside_bounds(self):
         x0, y0, x1, y1 = self.ed["bounds"]
         for p in self.ed["places"]:
+            if p["src"] == "osm":
+                continue  # the festival car parks are 0.6-1.1 km out, on real OSM lots
             self.assertTrue(x0 <= p["x"] <= x1 and y0 <= p["y"] <= y1, p["id"])
 
     def test_place_ids_unique(self):
@@ -71,8 +95,8 @@ class NibiruBuildTest(unittest.TestCase):
 
     def test_every_position_has_a_source(self):
         for p in self.ed["places"]:
-            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity", "poster-fit"}, p["id"])
-            if p["src"] != "nibiru-geojson":
+            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity", "poster-fit", "osm", "nibiru-sketch"}, p["id"])
+            if p["src"] not in ("nibiru-geojson", "osm"):  # OSM lots are surveyed footprints
                 self.assertGreater(p["err_m"], 0, p["id"])
 
     def test_legend_fixes(self):

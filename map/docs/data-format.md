@@ -33,10 +33,14 @@ Places also carry `lon` and `lat`.
   "bounds": [x0, y0, x1, y1],          // all venue features, including the 1.6 km rail strip
   "ground":    [{"id": "surf-053", "type": "alee", "walk": true, "poly": [[x, y], ...]}],
   "buildings": [{"id": "nib-002", "name": "Hype Play", "h": 9.6, "cls": "P+2", "model": null,
-                 "poly": [...], "open": true, "entity": "hype-play", "staff": false, "sketch": false}],
+                 "poly": [...], "open": true, "entity": "hype-play", "staff": false, "sketch": false,
+                 "tiers": [{"h": 6.4, "poly": [...]}],   // upper floors with their own footprint (from 0 to h)
+                 "src": "nibiru-bundle-model"}],          // only on the two bundle-only models (model: "box")
   "props":     [{"id": "p3-020", "kind": "tree|tree2|sphere|dome", "x": 0, "y": 0, "h": 6, "color": "#f353e6"}],
   "places":    [{"id": "kfc", "name": "KFC", "cat": "food", "x": 0, "y": 0, "lon": 0, "lat": 0,
-                 "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit", "err_m": 9.6,
+                 "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit|osm|nibiru-sketch", "err_m": 9.6,
+                 "aka": ["Ursus Sports Bar"],  // other names (OMNIS name when the official label differs, aliases)
+                 "osm": "osm-1300278467",      // src osm: the OSM feature the label sits on
                  "legend": {"group": "food", "key": "20", "label": "Kfc"},
                  "crowdX": 0, "crowdY": 0,     // stages: where the audience stands
                  "inferred": true, "note": "...", "desc": "..."}],

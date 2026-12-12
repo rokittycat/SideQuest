@@ -41,7 +41,7 @@ FACILITY_RULES = [  # (regex on building name, cat) for buildings no entity poin
     (r"^BAR\b|Bar$|^B10\b", "bar"), (r"^WC", "toilet"), (r"Medical", "medical"),
     (r"^Poarta Acces", "gate"), (r"^Top-up", "topup"), (r"^MAI$", "police"),
     (r"^Camping", "camping"), (r"^Scena", "stage"), (r"VIP", "vip"), (r"^Receptie", "info"),
-    (r"^(Backstage|Tehnic|Depozitare|Birou)", None),  # staff-only, not a place
+    (r"^(Backstage|Tehnic|Depozitare|Birou)", "staff"),  # staff-only buildings, labelled like the official map
 ]
 # Corrections from the legend audit (map/data/src/nibiru-legend.json): OMNIS links three fashion stands
 # one building off. Building id -> entity public_id.
@@ -53,6 +53,24 @@ FACILITY_CAT = {"bar": "bar", "toilet": "toilet", "top-up": "topup", "check-in":
 FACILITY_NAME = {"checkin": "Check-in", "locker": "Lockers (Fanbox)", "tickets": "Tickets",
                  "cupreturn": "Cup return", "atm": "ATM", "medical": "First aid", "bar": "Bar",
                  "toilet": "Toilets", "topup": "Top-up", "police": "Police (MAI)", "gate": "Entrance"}
+# Entities dropped on purpose (reason kept for the docs).
+DROP_ENTITIES = {
+    "poarta-acces": "generic pin in the middle of the park; the real gates are buildings nib-156 and nib-008",
+    "modish": "duplicate of ent-dubai-modish (nib-233), no geometry",
+    "grim": "duplicate of grm, no geometry",
+    "hub-nibiru-selly": "a person (OMNIS agent), not a place",
+}
+GENERIC_NAMES = {"Scena"}  # use the building's own name ("Scena 01", "Scena 02") instead
+DISPLAY_NAME = [(r"^Poarta Acces (\d+)$", r"Entrance \1"), (r"^Cort Medical$", "Medical tent"), (r"^WC( \d+)?$", "Toilets"),
+                (r"^MAI$", "Police (MAI)"), (r"^Receptie$", "Reception")]
+# Official labels compiled into the nibiru.net/harta bundle (map/tools/bundle_extract.py). They are newer than
+# the OMNIS entity names and are what the official map shows, so they win; the OMNIS name is kept as "aka".
+BUNDLE_CAT = {"food": "food", "coffee": "coffee", "shopping": "shop", "beauty": "shop", "nightlife": "bar",
+              "activities": "activity", "entertainment": "activity", "medical": "medical", "government": "service",
+              "events": "vip", "transport": "transport"}
+# Hand-drawn lots in the official map, matched to the real OSM lots (min total distance; numbering inferred).
+SKETCH_TO_OSM = {"nib-402": ("osm-1300278467", "parking"), "nib-403": ("osm-1300278466", "parking")}
+SKETCH_ERR_M = 150.0  # Bus Stop: only NIBIRU's sketch position is known
 POSTER_FIT_ERR_M = 6.0      # NIBIRU poster local fit: LOO p90 5.8 m inside the park
 POSTER_EXTRAP_ERR_M = 40.0  # outside the park the NIBIRU poster is compressed; treat as rough
 
@@ -81,7 +99,16 @@ def entity_cat(e):
         return "stage"
     if pid in RIDES:
         return "ride"
+    if e["category"] == "health" and pid != "medical":
+        return "shop"  # "Buzz Over" is a shop, not first aid
     return ENTITY_CAT.get(e["category"], "activity")
+
+
+def display_name(name):
+    for rx, rep in DISPLAY_NAME:
+        if re.match(rx, name):
+            return re.sub(rx, rep, name)
+    return name
 
 
 def facility_cat(name):
@@ -130,6 +157,9 @@ def build_nibiru():
                     del b["entity"]
             if p["id"] in SKETCH_BUILDINGS:
                 b["sketch"] = True
+            if p.get("stack"):  # upper floors with their own footprint (e.g. a P+1 terrace block)
+                b["tiers"] = [{"h": t["p"].get("height_m") or b["h"], "poly": poly_local({"coordinates": [t["ring"]]})}
+                              for t in p["stack"]]
             buildings.append(b)
         else:
             x, y = geo.to_local(*g["coordinates"][:2])
@@ -140,16 +170,32 @@ def build_nibiru():
     by_entity = {b["entity"]: b["id"] for b in buildings if b.get("entity")}
     places, notes = [], []
     real = [e for e in ents if not e["is_dummy"] and e["type"] != "hub"]
-    real_names = {slug(e["name"]) for e in real if e["type"] != "agent"}
+    real_names = {slug(e["name"]) for e in real if e["type"] != "agent" and e["public_id"] not in DROP_ENTITIES}
     linked = set()
     for e in real:
         if e["type"] == "agent" and slug(e["name"]) in real_names:
             continue  # OMNIS agent twin of a real stand
+        if e["public_id"] in DROP_ENTITIES:
+            notes.append(f"{e['public_id']}: dropped, {DROP_ENTITIES[e['public_id']]}")
+            continue
         bid = by_entity.get(e["public_id"]) or (e.get("venue_feature_ids") or [None])[0]
         if bid in LINK_FIX and LINK_FIX[bid] != e["public_id"]:
             bid = by_entity.get(e["public_id"])
         ex, ey = geo.to_local(e["lng"], e["lat"])
-        place = {"id": e["public_id"], "name": e["name"], "cat": entity_cat(e), "sub": e["category"]}
+        if bid not in bcent and e["public_id"].startswith("ent-"):
+            # OMNIS "ent-*" records without a building sit on a placeholder grid (legend audit): position unknown.
+            notes.append(f"{e['public_id']}: dropped, placeholder coordinates and no building")
+            continue
+        if bid not in bcent:  # pin with no link: adopt the unlinked building it sits in, if any
+            inside = [b["id"] for b in buildings if not b.get("entity") and b["id"] not in linked
+                      and geo.point_in_ring(ex, ey, b["poly"]) and not b["open"]]
+            if inside:
+                bid = inside[0]
+                notes.append(f"{e['public_id']}: no link in OMNIS; pin lies in {bid}, linked")
+        name = e["name"]
+        if name in GENERIC_NAMES and bid in bcent:
+            name = next(b["name"] for b in buildings if b["id"] == bid) or name
+        place = {"id": e["public_id"], "name": name, "cat": entity_cat(e), "sub": e["category"]}
         if e.get("description"):
             place["desc"] = e["description"]
         if bid in bcent and bid not in linked:
@@ -170,16 +216,17 @@ def build_nibiru():
         if b["id"] in linked or b.get("entity") or not b["name"] or b.get("sketch"):
             continue
         cat = facility_cat(b["name"])
-        if cat is None:
+        if cat == "staff":
             b["staff"] = True
-            continue
         x, y = bcent[b["id"]]
         pid = "nib-" + slug(b["name"])
         if any(p["id"] == pid for p in places):
             pid += "-" + b["id"].split("-")[1]
-        places.append({"id": pid, "name": b["name"], "cat": cat, "x": r1(x), "y": r1(y),
+        places.append({"id": pid, "name": display_name(b["name"]), "cat": cat, "x": r1(x), "y": r1(y),
                        "building": b["id"], "src": "nibiru-geojson"})
         linked.add(b["id"])
+
+    apply_official_labels(buildings, places, bcent, linked, notes)
 
     # Official poster legend: label every place it names; add what the poster shows but the data lacks.
     by_building = {p.get("building"): p for p in places if p.get("building")}
@@ -220,6 +267,71 @@ def build_nibiru():
         },
     }
     return finish(ed)
+
+
+def box_poly(cx, cy, w, d, rot):
+    c, s = math.cos(rot), math.sin(rot)
+    return [[r1(cx + x * c - y * s), r1(cy + x * s + y * c)] for x, y in
+            ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+
+
+def apply_official_labels(buildings, places, bcent, linked, notes):
+    """Make our labels match nibiru.net/harta: same names, every labelled building present."""
+    L = load_json(SRC / "nibiru-bundle-labels.json")
+    labels = {**L["labels"], **{k: {"name": v["name"]} for k, v in L["facilities"].items()}}
+    key = lambda n: re.sub(r"[^a-z0-9]", "", slug(n))
+    by_b = {p["building"]: p for p in places if p.get("building")}
+    renamed = 0
+    for bid, lab in labels.items():
+        p = by_b.get(bid)
+        if p is None or bid in L["facilities"]:
+            continue
+        if key(p["name"]) != key(lab["name"]):
+            p.setdefault("aka", []).append(p["name"])
+            notes.append(f"{p['id']}: shown as \"{lab['name']}\" (official map label for {bid}); OMNIS calls it \"{p['name']}\"")
+            p["name"] = lab["name"]
+            renamed += 1
+        elif p["name"] != lab["name"]:
+            p["name"] = lab["name"]  # diacritics / spelling as on the official map
+        if lab.get("description") and not p.get("desc"):
+            p["desc"] = lab["description"]
+        if L["aliases"].get(bid):
+            p.setdefault("aka", []).extend(a for a in L["aliases"][bid] if a not in p.get("aka", []))
+    # 3D models that exist only in the bundle (the park train, the planet museum): add footprint + place.
+    for m in L["models"]:
+        (w, d, h), (cx, cy, _) = m["box"], m["position"]
+        b = {"id": m["id"], "name": m["name"], "h": h, "cls": None, "model": "box", "open": False,
+             "poly": box_poly(cx, cy, w, d, m["rotationZ"]), "src": "nibiru-bundle-model"}
+        buildings.append(b)
+        bcent[b["id"]] = (cx, cy)
+        slug_id = L["slugs"].get(m["id"]) or ("muzeul-planetelor" if m["id"] == "nib-planet" else None)
+        p = next((q for q in places if q["id"] == slug_id or key(q["name"]) == key(m["name"])), None)
+        if p is None:
+            p = {"id": m["id"], "name": m["name"], "cat": "ride" if m["id"] == "nib-407" else "activity"}
+            places.append(p)
+        p.update(x=r1(cx), y=r1(cy), building=m["id"], src="nibiru-geojson")
+        p.pop("err_m", None)
+        linked.add(m["id"])
+    # Lots and the bus stop are hand-drawn in the official map: label the real thing where we know it.
+    ctx = load_json(SRC / "osm-context.json")
+    lots = {q["id"]: q for q in ctx["parking"]}
+    for bid in ("nib-401", "nib-402", "nib-403"):
+        name = labels[bid]["name"]
+        if bid in SKETCH_TO_OSM:
+            lot = lots[SKETCH_TO_OSM[bid][0]]
+            x, y = geo.ring_centroid(lot["poly"])
+            places.append({"id": "nib-" + slug(name), "name": name, "cat": "parking", "x": r1(x), "y": r1(y),
+                           "src": "osm", "osm": lot["id"]})
+            notes.append(f"{bid} {name}: official map draws it by hand; labelled on OSM {lot['id']} "
+                         f"(which lot is 1 vs 2 is inferred)")
+        else:
+            x, y = bcent[bid]
+            places.append({"id": "nib-" + slug(name), "name": name, "cat": "transport", "x": r1(x), "y": r1(y),
+                           "src": "nibiru-sketch", "err_m": SKETCH_ERR_M})
+            notes.append(f"{bid} {name}: only the official map's hand-drawn position is known (±{SKETCH_ERR_M:.0f} m)")
+    missing = [bid for bid in labels if bid not in {p.get("building") for p in places} and bid not in SKETCH_BUILDINGS]
+    assert not missing, f"official labels without a place: {missing}"
+    notes.append(f"official labels applied: {len(labels)} buildings, {renamed} renamed to the official name")
 
 
 # ---------------------------------------------------------------- Beach, Please!

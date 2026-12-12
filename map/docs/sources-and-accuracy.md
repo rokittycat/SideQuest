@@ -12,6 +12,7 @@ The full research reports are in [`research/`](research/):
 | Layer | Source | Accuracy |
 |---|---|---|
 | NIBIRU buildings, paths, lawns, plazas (749 features) | NIBIRU's own map geometry, from the nibiru.net/en/map bundle. It is identical to the live site on 2026-12-12. | **About 3 m** in absolute position, with no rotation (under 0.6°) and no scale error. |
+| Place names | The official map's own label table, compiled into its bundle (`map/tools/bundle_extract.py`). All **182** stands it lists are on our map, and so is every other named building. | Exact names as shown on nibiru.net/harta |
 | Places linked to a building | The building's footprint centroid | Same as above |
 | Places from OMNIS pins only (no building) | OMNIS lat/lng | About 15 m (we stored `err_m: 15`) |
 | NIBIRU facilities shown only on the official poster (ATMs, lockers, check-in, extra first-aid) | Poster legend, local fit to the nearest stands | 6 m inside the park (leave-one-out p90). Outside the park it is rough (`err_m: 40`). |
@@ -23,6 +24,8 @@ Every place in `map/data/built/*.json` has a `src`:
 - `nibiru-geojson`: NIBIRU's geometry.
 - `nibiru-entity`: an OMNIS pin.
 - `poster-fit`: read off a poster. These always carry `err_m`.
+- `osm`: an OpenStreetMap footprint (the festival car parks).
+- `nibiru-sketch`: only NIBIRU's hand-drawn position is known (the Bus Stop, `err_m: 150`).
 
 The map's **Accuracy** layer draws that error as a ring around each place.
 
@@ -58,6 +61,45 @@ What `map/tools/build.py` corrects:
 - **Pin vs building.** `space-theater` and `the-bus` OMNIS pins sit 17–20 m from their buildings. The building is used.
 - **OMNIS agent twins.** Agent entities that duplicate a real stand are dropped, and so are `is_dummy` entries.
 - **Legend labels.** Places get the official legend label (letter or number) where the poster names them.
+- **Placeholder pins.** OMNIS `ent-*` records with no building sit on a placeholder grid, so their coordinates mean nothing. They are dropped (e.g. `ent-texas-bbq`; Texas BBQ itself is on the map through its building).
+- **Generic or duplicate entities dropped:** `poarta-acces` (a generic pin; the real gates are `nib-156` and `nib-008`), `modish` (a duplicate of `ent-dubai-modish`, which is on `nib-233`), `grim` (a duplicate of `grm`), and `hub-nibiru-selly` (a person, not a place).
+- **"Buzz Over"** is filed under health in OMNIS but is a shop, not first aid.
+- **Pins inside buildings.** An unlinked pin inside an unlinked building adopts that building, e.g. "Scena" becomes `nib-189` "Scena 02".
+- **English display names** for facilities: Poarta Acces N → Entrance N, Cort Medical → Medical tent, WC → Toilets, MAI → Police (MAI), Receptie → Reception.
+
+### The official map's own labels (nibiru.net/harta)
+
+The official map does **not** label buildings from the OMNIS entity API. It labels them from tables compiled into its JS bundle, which `map/tools/bundle_extract.py` writes to `map/data/src/nibiru-bundle-labels.json`. The tables are:
+- 177 building labels with name, description and category;
+- 5 facility names (2 gates, 2 WC, the medical tent);
+- the category of each building;
+- building → OMNIS id links;
+- search aliases;
+- two 3D models that are **not** in `venue-geometry.geojson`.
+
+The bundle uses exactly our projection (origin 43.964672 N, 28.643956 E, 111320 m/deg). The copy in `nibiru-data/raw/map-bundle.js` is the same size as the live chunk on 2026-12-12.
+
+What this changed:
+- **Every one of the 182 stands** in the official "Explorează" list is now on the map, and a test enforces it (`test_every_official_label_is_a_place`).
+  - Before this we were missing **Modish**: its agent record was skipped as a "twin" of a record we had dropped. That is fixed.
+  - We were also missing the two models below and the parking/bus labels.
+- **Official names win.** Where OMNIS and the official map disagree, we show the official label and keep the OMNIS name as `aka`, so search still finds it:
+
+  | Building | Official map | OMNIS |
+  |---|---|---|
+  | `nib-144` | BAR 06 | Ursus Sports Bar |
+  | `nib-166` | BBQ Mafia | Pizza Mafia |
+  | `nib-157` | Parc de distracții (alias VMax) | Pista cu mașinute |
+  | `nib-009` | VIP Zone | Ultra VIP |
+
+- **Two bundle-only 3D models** are added as footprints, with the box size, position and rotation taken from the bundle:
+  - `nib-407` **Trenuleț**, the park train: 15.5 × 3.4 × 3.4 m, rotated 40°;
+  - `nib-planet` **Muzeul Planetelor**: 16 × 16 × 12 m.
+- **Upper tiers.** 21 buildings have a `stack` (a P+1 block with its own footprint). They are kept as `tiers` and drawn in 2D and 3D.
+- **Staff buildings** (Backstage 01–03, Tehnic 01–11, Depozitare, Birou) are labelled as "Staff only" places. Every named building now has a label, and a test enforces this too (`test_every_named_building_is_labelled`).
+- **Parking 1 / Parking 2 / Bus Stop.** The official map lists these, but its polygons are hand-drawn (see above).
+  - The two parking labels go on the real OSM "Parcare NIBIRU" lots. Which lot is "1" and which is "2" is inferred by minimum total distance to the sketches.
+  - The Bus Stop stays at the sketch position with `err_m: 150` and the source shown as "hand-drawn" in the place card. We have no verified stop location yet; Overpass was refusing queries when this was built.
 
 What is still unknown or missing:
 - No water points are drawn on either poster.
