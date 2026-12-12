@@ -45,3 +45,78 @@ describe('destinationOf', () => {
     expect(destinationOf({ x: 1, y: 2 } as any)).toEqual([1, 2])
   })
 })
+
+describe('crowd shape', () => {
+  // Only the two places under test, so neighbouring stands do not add their own queues.
+  const solo = { ...ed, places: [ed.placeById.get('center-stage')!, ed.placeById.get('ursus-beer-station')!] } as typeof ed
+  const stage = ed.placeById.get('center-stage')!
+  const entities = { 'center-stage': live('center-stage', 0.9), 'ursus-beer-station': live('ursus-beer-station', 0.9) }
+  const [bx, by] = destinationOf(stage)
+  const [sx, sy] = [stage.x, stage.y]
+
+  it('a stage crowd is a fan in front of the stage, not a disc: nothing behind it, denser at the front than at the back', () => {
+    const f = crowdField(solo, createField(walk, 4), entities, 1500)
+    const len = Math.hypot(bx - sx, by - sy) || 1
+    const ax = (bx - sx) / len, ay = (by - sy) / len
+    const at = (u: number, v: number) => densityAt(f, bx + ax * u - ay * v, by + ay * u + ax * v)
+    expect(at(-40, 0)).toBeLessThan(at(0, 0) * 0.5) // behind the front barrier
+    expect(at(3, 0)).toBeGreaterThan(at(35, 0) + 0.5) // front thicker than the back
+  })
+
+  it('the Free / Busy / Packed reading at a stage destination follows fill', () => {
+    const lo = crowdField(ed, createField(walk, 4), { 'center-stage': live('center-stage', 0.2) }, 1500)
+    const hi = crowdField(ed, createField(walk, 4), { 'center-stage': live('center-stage', 0.9) }, 1500)
+    expect(densityAt(lo, bx, by)).toBeLessThan(1.0)
+    expect(densityAt(hi, bx, by)).toBeGreaterThanOrEqual(2.0)
+  })
+
+  it('a queue lump starts at the entrance and leaves along the approach, not round the pin', () => {
+    const f = crowdField(solo, createField(walk, 4), { 'ursus-beer-station': live('ursus-beer-station', 0.9) }, 1500)
+    const [ex, ey] = destinationOf(ursus)
+    const len = Math.hypot(ex - ursus.x, ey - ursus.y) || 1
+    const ox = (ex - ursus.x) / len, oy = (ey - ursus.y) / len
+    expect(densityAt(f, ex + ox * 8, ey + oy * 8)).toBeGreaterThan(densityAt(f, ex - ox * 16, ey - oy * 16) + 1)
+  })
+
+  it('the quiet background is low and uneven, never busy', () => {
+    const f = crowdField(ed, createField(walk, 4), {}, 1500)
+    let max = 0, sum = 0, n = 0
+    for (let i = 0; i < f.values.length; i++) if (f.mask[i]) { max = Math.max(max, f.values[i]); sum += f.values[i]; n++ }
+    expect(max).toBeLessThan(2.0) // short of Packed: the busiest cell is a gate queue, never ambient
+    expect(sum / n).toBeLessThan(0.45)
+    expect(sum / n).toBeGreaterThan(0.03) // but people are there
+  })
+
+  it('drifts smoothly: half a second later the field has barely moved, and never jumps', () => {
+    const a = crowdField(ed, createField(walk, 4), entities, 1500), b = crowdField(ed, createField(walk, 4), entities, 1500.5)
+    let worst = 0
+    for (let i = 0; i < a.values.length; i++) worst = Math.max(worst, Math.abs(a.values[i] - b.values[i]))
+    expect(worst).toBeLessThan(0.35)
+  })
+
+  it('is cheap: a tick is a few ms', () => {
+    const f = createField(walk, 4)
+    crowdField(ed, f, entities, 1) // builds the per-edition footprints once
+    const t0 = performance.now()
+    for (let k = 0; k < 20; k++) crowdField(ed, f, entities, 1500 + k)
+    const per = (performance.now() - t0) / 20
+    console.log(`crowdField ${per.toFixed(2)} ms per tick on ${f.w * f.h} cells`)
+    expect(per).toBeLessThan(25)
+  })
+})
+
+describe('Beach, Please! Main Stage audience area', () => {
+  const bp = loadEditionFromDisk('beach-please')
+  const bpWalk = buildWalkGrid(bp, 2)
+  const stage = bp.placeById.get('bp-main-stage')!
+
+  it('fills the mapped audience lawn, densest toward the stage, and stays off the rest of the site', () => {
+    const f = crowdField(bp, createField(bpWalk, 4), {}, 1500)
+    const aud = (bp.zones ?? []).find((z: any) => z.kind === 'audience')
+    expect(aud).toBeTruthy()
+    const [cx, cy] = destinationOf(stage)
+    expect(densityAt(f, cx, cy)).toBeGreaterThan(0.3)
+    // a far corner of the site is only background
+    expect(densityAt(f, cx + 600, cy)).toBeLessThan(0.8)
+  })
+})
