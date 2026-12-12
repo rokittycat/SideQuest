@@ -1,0 +1,154 @@
+# Overwatch: the AI copilot for ops and partners
+
+**Last updated:** 2026-12-13
+
+Overwatch sits on `/ops` (top of the right column) and on `/partner` (top of the portal). It reads the
+same numbers those screens show, says what it would do and why, and waits for a person to approve.
+It is built so that the language model can be switched off, slow or wrong without the screen getting worse:
+every decision and every number comes from deterministic code, and the model only writes sentences about them.
+
+```mermaid
+flowchart LR
+  STATE["LiveState + partner campaigns<br/>(what /ops shows)"] --> SNAP["1 · Snapshot<br/>counts only"]
+  SNAP --> ACT["2 · Actions<br/>from the quest engine + rules"]
+  SNAP --> LLM
+  ACT --> LLM["3 · Gemini writes words<br/>(briefing, answers)"]
+  LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 6 s"}
+  CHECK -->|yes| UI["/ops panel"]
+  CHECK -->|no| TPL["template briefing<br/>'Offline briefing'"] --> UI
+  ACT --> UI
+  UI -->|Approve / Dismiss| OPS["4 · Existing ops calls<br/>opsApprove, opsCloseQuest, opsDecide"]
+  OPS --> STATE
+  OPS --> LOG["Decisions log"] --> MEASURE["Measured result<br/>vs the expectation"]
+```
+
+## What is deterministic and what is generated
+
+| Part | Who makes it | Code |
+| --- | --- | --- |
+| Situation snapshot (queues, forecasts, density, sets, quests, partner campaigns, impact) | Deterministic, from LiveState | `src/overwatch/snapshot.ts` |
+| Risk flags | Deterministic rules with fixed thresholds (below) | `snapshot.ts` `findRisks` |
+| Which quest to run, and where to | **The existing quest engine** (`src/engine/`, run by the sim host). Overwatch never picks a destination | `src/engine/engine.ts`, `src/engine/v2/` |
+| Expected effect and cost of each action | Deterministic, from the engine's own model | `src/overwatch/actions.ts` |
+| Staff tasks (safety, extra till) | Deterministic rules; never executed by software | `actions.ts` |
+| Approve / Dismiss | A person, calling the functions `/ops` already uses | `OverwatchPanel.tsx` |
+| Measured result after a quest | Deterministic: arrivals and the queue's wait against the expectation stated at approval | `src/overwatch/log.ts` |
+| Shift briefing, "why" lines, answers to "Ask Overwatch" | **Gemini**, from the snapshot and the action list only, then checked | `src/overwatch/briefing.ts` |
+| Same, when Gemini is out | Deterministic template | `briefing.ts` `templateBriefing`, `templateAnswer` |
+| Partner footprint, best hours, plan, stock | Deterministic, from tonight's crowd and the earlier evenings in `demo-data` | `src/overwatch/partnerPlan.ts` |
+| Partner summary and offer text | Gemini, checked against the brief rules (40/140 characters) and the facts; template otherwise | `partnerPlan.ts` |
+
+## 1. The snapshot
+
+A pure function of the LiveState and the ops view of partner campaigns. It holds **counts only**: no wristband
+ids, no profiles, no quest or offer ids (a test checks this). Partner counts under 50 stay hidden, as on the
+rest of `/ops`. The panel shows the exact object sent to the model under "What Overwatch sees".
+
+- **Queues:** wait now, the 10 minute trend and people waiting, per bar (wait × service rate, Little's Law). The trend is the wait now plus the last minute's rise, carried 10 minutes on (`crowd.ts`): a trend line, not a probabilistic forecast, and it is called that everywhere.
+- **Density:** people against the place's set capacity (a headcount, not people per m²).
+- **Sets:** tonight's sets from the NIBIRU event list (`demo-data/events.json`), with minutes to start or end.
+- **Crowd quests:** sent, accepted, walked (tapped in at the destination), declined, cap.
+- **Partner campaigns:** status, offered, accepted, visits, stock and stock left.
+- **Impact:** people moved. The impact card's "queue min saved" is left out: it ignores walking time (audit-4 P1-7). Overwatch's own measured result replaces it.
+- **Definitions:** each snapshot carries one-line definitions of these figures, and the data source (the scripted demo night), so the model names them correctly.
+
+### Risk rules
+
+| Rule | Fires when | Level |
+| --- | --- | --- |
+| `density_safety` | a place with capacity ≥ 1,000 is at ≥ 90% | Safety: staff task |
+| `density_full` | any place at ≥ 80% (the density cap: quests stop sending people there) | Act |
+| `queue_bottleneck` | the engine flags a bottleneck (10 minute trend ≥ 17 min) | Act |
+| `queue_rising` | a bar's 10 minute trend is ≥ 4 min above its wait now | Act |
+| `quiet` | the engine flags a stage or activation as quiet (< 30% full) | Info |
+| `set_ending` | a set ends within 15 min | Info |
+
+Safety needs a big area on purpose: a 120-person stand at 92% is busy, not a crush risk.
+
+## 2. Actions
+
+Overwatch does not decide what quest to run. The quest engine proposes quests (v1 rules or the v2 planner,
+`?engine=v2`); the partner rules launch partner offers by themselves once ops has approved a campaign.
+Overwatch turns each pending decision into an action with a reason, an expected effect and a cost:
+
+- **Approve quest** (the engine's proposal). Expected people: in the scripted night the simulated crowd follows a
+  quest at a fixed 60 people a festival minute (`AGENTS_PER_SIM_MIN`) for the minutes left, up to the cap. The card
+  says so ("a fixed rate, not a measured uptake"). Expected wait cut:
+  0.03 min per person moved (`WAIT_CUT_PER_PERSON`, the number the simulation itself uses), never below the
+  engine's 3 minute floor. Elsewhere: at most the people waiting, at 1 / service rate minutes each.
+  Approve calls `opsApprove`, Dismiss calls `opsCloseQuest` (a rejection). An approved quest goes on the LED wall
+  (`ledQuests`) and to phones near the bar, as before.
+- **End quest** when its destination passes 70% (the quest closes by itself at 80%). Calls `opsCloseQuest`.
+- **Approve partner campaign** (pending). Expected visits: the audience estimate × the share of offers that led to
+  a visit on the earlier evenings (all demo campaigns). Cost: the partner's own stock. Calls `opsDecide`.
+- **Staff tasks**: stewards for a safety flag, another till for a bottleneck with no quest drawing people away.
+  The button says "Assign to staff" and only writes the log. Software never does these.
+
+During an emergency broadcast Overwatch proposes no quests.
+
+## 3. The language model
+
+`POST /api/overwatch` on the same origin. In production nginx adds the key and forwards to
+`gemini-3.5-flash-lite` (`app/deploy/overwatch-nginx.md`); in development `vite.config.ts` does the same with
+`GEMINI_API_KEY` from the environment. The key never reaches the browser.
+
+The prompt passes the snapshot and the actions as JSON and tells the model to use only those facts, quote the
+numbers, recommend only the actions given (by ref, `A1`, `A2` ...), treat safety as staff work, and answer
+"I don't have that data." otherwise. The reply is structured JSON (a response schema). Then it is checked:
+
+1. it has the expected shape;
+2. every action ref it names exists in the list it was given;
+3. every number in its text appears in the facts (rounding allowed; counts up to 3 and a few rule constants
+   such as 10 minutes and 80% are allowed).
+
+If the call takes more than 6 s, fails, is rate-limited or fails a check, the panel shows the deterministic
+template briefing with a small "Offline briefing" label (hover for the reason). The template follows every
+tick; a Gemini briefing carries "as of hh:mm". The briefing is asked for when the set of actions changes (at most
+every 30 s), every 3 minutes, on Refresh, and again after 20 s if the last try failed. Never every tick.
+
+## 4. Approval and the closed loop
+
+Every Approve, Dismiss or Assign is logged: "22:20 Overwatch suggested … · approved by Ops 22:21". For an approved
+quest the log holds the expectation stated at approval (people, wait cut, the forecast). From then on the panel
+reports the measured result: people who arrived at the destination against the expected number, and the
+queue's wait against the trend at approval (which was for 10 festival minutes later; before then the panel shows
+it without a difference). It is final when the quest closes or the run ends, and the
+final line is kept. "Ask Overwatch" sees the log, so "how did the 22:20 quest do?" has an answer.
+
+## 5. The partner side
+
+On `/partner`, for the logged-in brand's stand:
+
+- **Footprint:** fill and people at the stand now, the game places within 150 m, visits and offers on the
+  earlier evenings, the share of offers that led to a visit, and the best hours.
+- **Plan:** run it in the best hour, drawing from the busiest place a quest may send from within 5 minutes'
+  walk, with about the visits an hour seen on earlier evenings. Cost: one reward per visit, from the partner's
+  stock only when someone arrives. Stock: enough for two good hours, 50 to 1,000.
+- **Offer draft:** English and Romanian, inside the 40/140 character limits. "Write with Overwatch" asks Gemini
+  to improve it; the result must pass `validateBrief` and the number check, or the template draft stays.
+- **Approve and send to ops:** `partner.submit`, the same call as the form; ops then approves it on `/ops`, where
+  Overwatch shows it as an action.
+
+Not in the data, so not shown: dwell time (it needs a second tap when someone leaves).
+
+## What Overwatch does not claim
+
+From the algorithms audit (audit-4, P1-7, P1-9, P2-13):
+
+- The engine's "confidence" decimal is how far a trend is over the threshold, not a probability. Overwatch never
+  shows it; it says "X min over the 17 min bottleneck line".
+- The 10 minute figure is a trend line. Overwatch calls it "trend", never "forecast".
+- Offers are not personally targeted by an AI. The engine decides how many people, from which queue, to where; the
+  next eligible fans who tap that queue's reader get the offer (opted in, 18+ for partner items, never twice in
+  3 minutes). The model is told not to say otherwise.
+- Expected effects in the demo come from the scripted night's model, and the card names it. The measured result is
+  what the log is for.
+- The recommended actions read whatever quests the engine proposes, so they work the same with the rule (v1) or
+  the planner (`?engine=v2`). A quest the planner auto-approves appears as live, without an approval card.
+
+## Tests
+
+`node --test scripts/overwatch.test.mjs`: the snapshot holds no ids, the risk rules, the actions and their
+numbers, the reply checks (unknown refs, invented numbers, wrong shape), the fallback for 503, 429, timeout and
+invalid replies, the offline answers, the measured result and the reset, and the partner drafts against
+`validateBrief` for every partner.
