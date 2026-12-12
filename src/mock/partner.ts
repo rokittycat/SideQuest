@@ -220,9 +220,10 @@ function demoFans(d: PartnerState, game: LiveState) {
   }
   const fans = new Set(mocks.fans.map((f) => f.band_id))
   for (const o of game.offers) {
-    if (o.state !== 'accepted' || !fans.has(o.band_id) || roll(o.band_id + o.quest_id + 'arrive') >= 7) continue
+    if (o.state !== 'accepted' || !fans.has(o.band_id)) continue
     const q = game.quests.find((x) => x.quest_id === o.quest_id)!
     if (!q.campaign_id || Date.now() - (o.accepted_at ?? 0) < walkMinutes(q.from_zone, q.to_zone) * 10_000) continue
+    if (roll('arrive' + o.band_id + q.campaign_id) >= 7) continue // never gets there
     const c = d.campaigns.find((x) => x.campaign_id === q.campaign_id)
     if (c?.status === 'live' && c.cap > arrivals(game, c.campaign_id)) {
       o.state = 'completed'

@@ -46,7 +46,7 @@ begin
     offer := partner_offer(f.band_id, array[f.zone_id]);
     continue when offer is null;
     n := n + 1;
-    v_roll := abs(hashtext(offer ->> 'offer_id')::bigint) % 10;
+    v_roll := abs(hashtext(f.band_id::text || (offer #>> '{quest,campaign_id}'))::bigint) % 10;
     if v_roll < 6 then
       update quest_offers x set state = 'accepted', accepted_at = now(), deadline_at = now() + make_interval(mins => q.window_min)
         from quests q where q.quest_id = x.quest_id and x.offer_id = (offer ->> 'offer_id')::uuid;
@@ -61,7 +61,7 @@ begin
              from quest_offers x join quests q using (quest_id) join demo_fans d on d.band_id = x.band_id
             where x.state = 'accepted' and q.campaign_id is not null
               and x.accepted_at <= now() - make_interval(secs => partner_walk_min(q.from_zone, q.to_zone) * 10)
-              and abs(hashtext(x.offer_id::text || 'arrive')::bigint) % 10 < 7 loop
+              and abs(hashtext('arrive' || x.band_id::text || q.campaign_id::text)::bigint) % 10 < 7 loop
     if exists (select 1 from campaigns k where k.campaign_id = o.campaign_id and k.status = 'live'
                 and k.cap > (select coalesce(sum(completed), 0) from quests where campaign_id = k.campaign_id)) then
       update quest_offers set state = 'completed', completed_at = now() where offer_id = o.offer_id;
