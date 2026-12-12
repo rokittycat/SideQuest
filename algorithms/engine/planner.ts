@@ -10,7 +10,7 @@
 //              sized by equalisation / deferral, guarded at 80% of capacity; destination and
 //              reward chosen together by expected (queue-minutes saved - lei)
 //  4. output   new quests (cap = people to move, life = `pace` minutes) and quests to close
-import walkData from '../data/zone-walk.json'
+import walkData from '../data/entity-walk.json'
 
 export const STEP = 0.5 // forecast resolution, minutes
 type WalkMatrix = Record<string, Record<string, number | null>>
@@ -53,7 +53,7 @@ export const DEFAULT_PARAMS: PlannerParams = {
 }
 
 export interface StageEnd {
-  zone: string // walk-matrix id of the stage
+  entity: string // walk-matrix id of the stage
   crowd: number // people at the stage when the set ends
   leave_share: number
 }
@@ -77,15 +77,15 @@ export interface PlannerObs {
 
 export interface OpenQuest {
   id: string
-  from_zone: string
-  to_zone: string
+  from_entity: string
+  to_entity: string
   kind: 'bar' | 'activation'
   accepts: number
 }
 
 export interface NewQuest {
-  from_zone: string
-  to_zone: string
+  from_entity: string
+  to_entity: string
   kind: 'bar' | 'activation'
   reward_lei: number
   cap: number
@@ -100,7 +100,7 @@ export interface PlannerMemory {
   lam: Record<string, number>
   bg: Record<string, number>
   flag: Record<string, boolean>
-  ledger: [number, string, number][] // arrival t, zone, people
+  ledger: [number, string, number][] // arrival t, entity, people
   prevAccepts: Record<string, number>
   flips: number
 }
@@ -145,9 +145,9 @@ export function surgeModel(p: PlannerProfile, tArr: number, b: string, setEnd: n
   let rate = 0
   for (const s of p.stages) {
     const n = s.crowd * s.leave_share * p.drink_share * p.modelled_bar_share
-    const sh = shape(tArr - walk(p, s.zone, b) - setEnd)
+    const sh = shape(tArr - walk(p, s.entity, b) - setEnd)
     if (sh === 0) continue
-    rate += ((n * sh) / 11.0) * choiceShare(p, s.zone, b, waits, kq)
+    rate += ((n * sh) / 11.0) * choiceShare(p, s.entity, b, waits, kq)
   }
   return rate
 }
@@ -265,9 +265,9 @@ export function plan(
     const fresh = q.accepts - (mem.prevAccepts[q.id] ?? 0)
     mem.prevAccepts[q.id] = q.accepts
     if (fresh > 0) {
-      const w = walk(p, q.from_zone, q.to_zone)
-      if (q.kind === 'bar') mem.ledger.push([t + w, q.to_zone, fresh * k.complete])
-      else mem.ledger.push([t + 2 * w + k.dwell, q.from_zone, fresh * k.complete * k.ret])
+      const w = walk(p, q.from_entity, q.to_entity)
+      if (q.kind === 'bar') mem.ledger.push([t + w, q.to_entity, fresh * k.complete])
+      else mem.ledger.push([t + 2 * w + k.dwell, q.from_entity, fresh * k.complete * k.ret])
     }
   }
   mem.ledger = mem.ledger.filter(([ta]) => ta > t)
@@ -290,7 +290,7 @@ export function plan(
 
   const close: PlanResult['close'] = []
   let live = open.filter((q) => {
-    if (mem.flag[q.from_zone]) return true
+    if (mem.flag[q.from_entity]) return true
     close.push({ id: q.id, reason: 'source_cleared' })
     return false
   })
@@ -313,9 +313,9 @@ export function plan(
     }
     if (!best || best.score <= 0) continue
     let { c, r: reward } = best
-    const cur = live.find((q) => q.from_zone === s)
-    if (cur && cur.to_zone !== c.to) {
-      const kc = cands.find((x) => x.to === cur.to_zone)
+    const cur = live.find((q) => q.from_entity === s)
+    if (cur && cur.to_entity !== c.to) {
+      const kc = cands.find((x) => x.to === cur.to_entity)
       if (kc) {
         // Python: max over (score, reward) tuples -> ties go to the larger reward
         let ks: [number, number] | null = null
@@ -330,14 +330,14 @@ export function plan(
       }
     }
     reserved[c.to] = (reserved[c.to] ?? 0) + c.n
-    const existing = live.find((q) => q.from_zone === s)
-    if (existing && existing.to_zone === c.to) continue
+    const existing = live.find((q) => q.from_entity === s)
+    if (existing && existing.to_entity === c.to) continue
     if (existing) {
       close.push({ id: existing.id, reason: 'better_destination' })
       live = live.filter((q) => q !== existing)
     }
     create.push({
-      from_zone: s, to_zone: c.to, kind: c.kind, reward_lei: reward,
+      from_entity: s, to_entity: c.to, kind: c.kind, reward_lei: reward,
       cap: Math.max(1, rnd(c.n)),
       window_min: Math.ceil(c.walk * 1.5) + 2,
       life_min: Math.max(k.pace, 1),

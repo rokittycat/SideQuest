@@ -8,7 +8,7 @@ The engine is **rule-based**. It follows the plan's sense → predict → decide
 
 ```mermaid
 flowchart LR
-  SENSE["Sense<br/>zone wait, fill"] --> PREDICT["Predict<br/>10-min forecast + flag"]
+  SENSE["Sense<br/>entity wait, fill"] --> PREDICT["Predict<br/>10-min forecast + flag"]
   PREDICT --> DECIDE["Decide<br/>pick destination, build quest"]
   DECIDE --> GATE{"Ops approval<br/>(2 min)"}
   GATE -->|approve| ACT["Act<br/>quest live: LED + phone interrupts"]
@@ -19,11 +19,11 @@ flowchart LR
 
 ## 2. Flags (predict)
 
-Run on every zone every tick.
+Run on every entity every tick.
 
 ```mermaid
 flowchart TD
-  Z[Zone state] --> Q1{"10-min forecast ≥ 17 min?"}
+  Z[Entity state] --> Q1{"10-min forecast ≥ 17 min?"}
   Q1 -->|yes| B["bottleneck<br/>confidence = 0.5 + (forecast-17)/20, max 0.95"]
   Q1 -->|no| Q3{"stage or activation<br/>and density < 30%?"}
   Q3 -->|yes| QU["quiet (0.7)"]
@@ -34,20 +34,20 @@ Flag values follow the spec: `none`, `bottleneck`, `quiet`. Density is `occupanc
 
 ## 3. Proposing a quest (decide)
 
-A quest is proposed only for a `bottleneck` zone, and only if:
-- no quest from that zone is still open (proposed or approved), and
-- no quest from that zone was created in the last 60 s.
+A quest is proposed only for a `bottleneck` entity, and only if:
+- no quest from that entity is still open (proposed or approved), and
+- no quest from that entity was created in the last 60 s.
 
 ```mermaid
 flowchart TD
-  F["Zone flagged bottleneck"] --> D["Candidates = activation zones, quest_allowed, density < 50%"]
+  F["Entity flagged bottleneck"] --> D["Candidates = activation entities, quest_allowed, density < 50%"]
   D -->|none| W["Warn alert: no safe destination<br/>(no quest)"]
   D -->|some| P["Pick the emptiest"]
   P --> C["Create quest:<br/>cap 600 people,<br/>risk = medium, 5 min to tap in"]
   C --> AP["Status: proposed<br/>expires in 2 min if not approved"]
 ```
 
-The destination is chosen by the optimizer rule above. Text only fills in the template (walking time comes from the real coordinates) and never chooses where people go. The engine only *proposes*: the database re-checks the density cap and refuses a proposal into a full zone.
+The destination is chosen by the optimizer rule above. Text only fills in the template (walking time comes from the real coordinates) and never chooses where people go. The engine only *proposes*: the database re-checks the density cap and refuses a proposal into a full entity.
 
 ## 4. Human in the loop
 
@@ -55,7 +55,7 @@ The destination is chosen by the optimizer rule above. Text only fills in the te
 | --- | --- | --- |
 | Low | Auto-approves | Implemented in the engine and database, but no rule produces it yet |
 | Medium (could move >500 people) | One-click approve, expires in 2 min | **Every proposed quest** (cap 600) |
-| High | Never approved, only an alert | `ops_approve` refuses it. It also refuses a destination at ≥ 80% density or a no-quest zone, and closes the quest with a critical alert |
+| High | Never approved, only an alert | `ops_approve` refuses it. It also refuses a destination at ≥ 80% density or a no-quest entity, and closes the quest with a critical alert |
 
 On approve the quest becomes `approved` for 10 minutes. Statuses: `proposed`, `approved`, `closed_full` (cap reached or destination full), `closed_expired`, `closed_by_ops` (reject, end, kill switch).
 
@@ -65,8 +65,8 @@ This is the order of the `tap()` SQL function (spec section 6). It runs in one t
 
 ```mermaid
 flowchart TD
-  T["tap(event_id, band_id, zone_id, type, ts, source)"] --> V{"Valid fields and known zone?"}
-  V -->|no| R0["rejected: bad_request / unknown_zone<br/>(not stored)"]
+  T["tap(event_id, band_id, entity_id, type, ts, source)"] --> V{"Valid fields and known entity?"}
+  V -->|no| R0["rejected: bad_request / unknown_entity<br/>(not stored)"]
   V -->|yes| D1{"event_id seen before?"}
   D1 -->|yes| DUP["stored reply + duplicate: true"]
   D1 -->|no| CK{"ts within 10 min of server time?<br/>(sim exempt)"}
@@ -74,11 +74,11 @@ flowchart TD
   CK -->|yes| RL{"More than 5 taps from this band<br/>in 10 s?"}
   RL -->|yes| R2["rejected: rate_limited (stored)"]
   RL -->|no| LOG["Store tap"]
-  LOG --> ACC{"Accepted offer for this zone<br/>and before its deadline?"}
-  ACC -->|yes| DEN{"Zone ≥ 80% full?"}
+  LOG --> ACC{"Accepted offer for this entity<br/>and before its deadline?"}
+  ACC -->|yes| DEN{"Entity ≥ 80% full?"}
   DEN -->|no| DONE["quest_complete: +reward, hype +1 (max 5)"]
   DEN -->|yes| PEND["ok + note: reward stays pending"]
-  ACC -->|no| AQ{"Approved quest from this zone,<br/>no emergency, quest_allowed,<br/>tap not older than 2 min?"}
+  ACC -->|no| AQ{"Approved quest from this entity,<br/>no emergency, quest_allowed,<br/>tap not older than 2 min?"}
   AQ -->|no| OK["ok + wait time"]
   AQ -->|yes| G1{"Destination full, not allowed,<br/>or cap reached?"}
   G1 -->|yes| CL["Close quest (closed_full)"] --> OK
@@ -100,7 +100,7 @@ After the offer, the phone calls:
 | Interrupts per band | 1 per 3 min, and once per quest |
 | Taps per band | At most 5 in 10 s (`rate_limited`) |
 | Phone clock | Within 10 min of the server (`clock_skew`), sim exempt |
-| No-quest zones | `quest_allowed = false`: stages never send or receive quests |
+| No-quest entities | `quest_allowed = false`: stages never send or receive quests |
 | People per quest | 600 |
 | Approval window | 2 min, then auto-closes |
 | Quest duration | 10 min |

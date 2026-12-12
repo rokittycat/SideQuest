@@ -31,7 +31,7 @@ for (const c of close) {
   if (q) closeQuest(d, q, 'closed_by_ops', c.reason)
 }
 // ...after creating each quest from a proposal:
-registerCreated(v2, quest.quest_id, quest.from_zone, quest.to_zone, d.sim.clock)
+registerCreated(v2, quest.quest_id, quest.from_entity, quest.to_entity, d.sim.clock)
 ```
 
 **Beach, Please!** has no zones in `src/`. Its profile speaks the map's place ids, so it suits a client that uses `map/data/built/beach-please.json` (the fan app, `app/`), calling `plan()` directly with the `BEACH_PLEASE` profile.

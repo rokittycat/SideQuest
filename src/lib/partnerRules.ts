@@ -147,8 +147,8 @@ export function canLaunch(x: {
   )
 }
 
-export function nearZones<Z extends { x: number; y: number }>(at: { x: number; y: number }, zones: Z[], m = NEAR_M): Z[] {
-  return zones.filter((z) => Math.hypot(z.x - at.x, z.y - at.y) <= m)
+export function nearEntities<Z extends { x: number; y: number }>(at: { x: number; y: number }, entities: Z[], m = NEAR_M): Z[] {
+  return entities.filter((z) => Math.hypot(z.x - at.x, z.y - at.y) <= m)
 }
 
 // Stand-in for opted-in adults in the simulated crowd, which has no individual agents.

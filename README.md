@@ -19,10 +19,10 @@ With no configuration the app uses an in-browser mock. To use Supabase, see [doc
 cp .env.example .env.local   # fill in the values
 npm run db:setup             # migrations + NIBIRU data
 npm run db:update            # re-sync after changing nibiru-data/
-npm run db:reset             # wipe live data + restart the simulation, keep stands/events/zones
+npm run db:reset             # wipe live data + restart the simulation, keep stands/events/entities
 ```
 
 Deploy to Vercel: [docs/deploy.md](docs/deploy.md).
 
-More: [docs/simulation.md](docs/simulation.md), [docs/ai-engine.md](docs/ai-engine.md).
+More: [docs/simulation.md](docs/simulation.md), [docs/ai-engine.md](docs/ai-engine.md), [docs/crowd-and-activations.md](docs/crowd-and-activations.md).
 

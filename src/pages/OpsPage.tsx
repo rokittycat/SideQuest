@@ -19,7 +19,7 @@ import {
 import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
+import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName } from '../lib/entities'
 
 const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follow steward instructions.'
 
@@ -154,7 +154,7 @@ function OpsConsole() {
         <button
           disabled={!isHost}
           onClick={() => confirm(
-              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and zones are not touched.`,
+              `Reset live data?\n\nThis deletes all taps, bands, quests and alerts and restarts the simulation at ${formatClock(SCENARIO.start_clock)}.\nStands, events and entities are not touched.`,
             ) && resetState()}
           className="rounded-xl border border-edge px-3 py-2 text-sm disabled:opacity-50"
         >
@@ -201,7 +201,7 @@ function OpsConsole() {
             </div>
             <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
           </div>
-          <ZoneTable state={state} />
+          <EntityTable state={state} />
         </section>
 
         <aside className="space-y-4">
@@ -242,13 +242,13 @@ function OpsConsole() {
   )
 }
 
-function ZoneTable({ state }: { state: LiveState }) {
+function EntityTable({ state }: { state: LiveState }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-edge bg-panel">
       <table className="w-full text-sm">
         <thead className="text-left text-xs uppercase tracking-wider text-white/50">
           <tr>
-            <th className="px-3 py-2">Zone</th>
+            <th className="px-3 py-2">Entity</th>
             <th className="px-3 py-2">Wait</th>
             <th className="px-3 py-2">Forecast 10′</th>
             <th className="px-3 py-2">Fill</th>
@@ -257,14 +257,14 @@ function ZoneTable({ state }: { state: LiveState }) {
           </tr>
         </thead>
         <tbody>
-          {ZONES.map((z) => {
-            const s = state.zones[z.id]
+          {ENTITIES.map((z) => {
+            const s = state.entities[z.id]
             return (
               <tr key={z.id} className="border-t border-edge/60">
                 <td className="px-3 py-2 font-medium">
                   <span
                     className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
-                    style={{ background: LEVEL_COLOR[zoneLevel(s)] }}
+                    style={{ background: LEVEL_COLOR[entityLevel(s)] }}
                   />
                   {z.name}
                 </td>
@@ -274,7 +274,7 @@ function ZoneTable({ state }: { state: LiveState }) {
                   <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10">
                     <div
                       className="h-full"
-                      style={{ width: `${Math.round(s.fill * 100)}%`, background: LEVEL_COLOR[zoneLevel(s)] }}
+                      style={{ width: `${Math.round(s.fill * 100)}%`, background: LEVEL_COLOR[entityLevel(s)] }}
                     />
                   </div>
                 </td>
@@ -300,12 +300,12 @@ function ZoneTable({ state }: { state: LiveState }) {
 }
 
 function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state: LiveState }) {
-  const destFill = state.zones[quest.to_zone]?.fill ?? 0
+  const destFill = state.entities[quest.to_entity]?.fill ?? 0
   return (
     <div className="mb-3 rounded-xl border border-warn/50 bg-warn/10 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold">
-          {zoneName(quest.from_zone)} → {zoneName(quest.to_zone)}
+          {entityName(quest.from_entity)} → {entityName(quest.to_entity)}
         </p>
         <span className="font-mono text-xs text-warn">auto-expires {formatCountdown(quest.expires_at - now)}</span>
       </div>
@@ -326,12 +326,12 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
 }
 
 function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: LiveState }) {
-  const destFill = state.zones[quest.to_zone]?.fill ?? 0
+  const destFill = state.entities[quest.to_entity]?.fill ?? 0
   return (
     <div className="mb-3 rounded-xl border border-hot/50 bg-hot/10 p-3 text-sm">
       <div className="flex justify-between">
         <p className="font-semibold">
-          {zoneName(quest.from_zone)} → {zoneName(quest.to_zone)}
+          {entityName(quest.from_entity)} → {entityName(quest.to_entity)}
         </p>
         <span className="font-mono">{formatCountdown(quest.expires_at - now)}</span>
       </div>
@@ -373,7 +373,7 @@ function ImpactCard({ state }: { state: LiveState }) {
   const last = state.history[state.history.length - 1]
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">Activation impact · {zoneName(SCENARIO.quiet_zone)}</h2>
+      <h2 className="font-semibold">Activation impact · {entityName(SCENARIO.quiet_entity)}</h2>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <Stat label="People moved" value={state.impact.people_moved.toLocaleString()} />
         <Stat label="Queue min saved" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
@@ -381,7 +381,7 @@ function ImpactCard({ state }: { state: LiveState }) {
       </div>
       <div className="mt-3">
         <div className="mb-1 flex justify-between text-xs text-white/60">
-          <span>{zoneName(SCENARIO.hot_bar_zone)} wait</span>
+          <span>{entityName(SCENARIO.hot_bar_entity)} wait</span>
           <span>
             <span className="text-bad">- - forecast without quest {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
             {' · '}

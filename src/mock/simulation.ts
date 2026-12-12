@@ -3,7 +3,7 @@
 // the database enforces in Supabase mode.
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { type LiveState, type Quest } from '../lib/types'
-import { zoneName } from '../lib/zones'
+import { entityName } from '../lib/entities'
 import { mockPartner } from './partner'
 import { getState, uid, update } from './store'
 import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert } from './tapRules'
@@ -23,7 +23,7 @@ function step(d: LiveState, dtSimMin: number) {
       closeQuest(d, q, 'closed_expired', 'approval expired (2 min)')
     } else if (q.status === 'approved' && !q.campaign_id) {
       // partner quests are launched and paused by the partner tick
-      if (d.zones[q.to_zone].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${zoneName(q.to_zone)} is full now`, 'warn')
+      if (d.entities[q.to_entity].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${entityName(q.to_entity)} is full now`, 'warn')
       else if (q.accepts >= q.cap) closeQuest(d, q, 'closed_full', 'cap reached', 'warn')
       else if (now > q.expires_at) closeQuest(d, q, 'closed_expired', 'time window ended')
     }

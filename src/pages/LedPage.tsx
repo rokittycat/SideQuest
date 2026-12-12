@@ -4,7 +4,7 @@ import QuestCard from '../components/QuestCard'
 import { useLiveState } from '../lib/api'
 import { ledQuests } from '../lib/ledQuests'
 import { useNow } from '../lib/useNow'
-import { LEVEL_TEXT_CLASS, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
+import { LEVEL_TEXT_CLASS, ENTITIES, formatClock, entityLevel, entityName } from '../lib/entities'
 
 const RECENTLY_CLOSED_MS = 20_000
 
@@ -39,8 +39,8 @@ export default function LedPage() {
   const recentlyClosed = state.quests.filter(
     (q) => !q.campaign_id && q.status === 'closed_full' && q.closed_at !== null && now - q.closed_at < RECENTLY_CLOSED_MS,
   )
-  const bars = ZONES.filter((z) => z.kind === 'bar' || z.kind === 'gate')
-    .map((z) => ({ z, s: state.zones[z.id] }))
+  const bars = ENTITIES.filter((z) => z.kind === 'bar' || z.kind === 'gate')
+    .map((z) => ({ z, s: state.entities[z.id] }))
     .sort((a, b) => a.s.wait_min - b.s.wait_min)
 
   return (
@@ -78,7 +78,7 @@ export default function LedPage() {
           {active.length === 0 && recentlyClosed.length === 0 && (
             <div className="flex flex-1 flex-col justify-center rounded-3xl border border-edge bg-panel p-10">
               <p className="text-3xl text-white/60">Shortest queue right now</p>
-              <p className="mt-2 font-display text-7xl">{zoneName(bars[0].z.id)}</p>
+              <p className="mt-2 font-display text-7xl">{entityName(bars[0].z.id)}</p>
               <p className="mt-2 text-4xl text-ok">~{Math.round(bars[0].s.wait_min)} min</p>
             </div>
           )}
@@ -90,7 +90,7 @@ export default function LedPage() {
           <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-6 py-3">
             <span className="text-2xl font-semibold">{z.name}</span>
             <span
-              className={`font-mono text-3xl font-bold tabular-nums ${LEVEL_TEXT_CLASS[zoneLevel(s)]}`}
+              className={`font-mono text-3xl font-bold tabular-nums ${LEVEL_TEXT_CLASS[entityLevel(s)]}`}
             >
               {Math.round(s.wait_min)}′
             </span>
