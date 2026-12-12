@@ -56,6 +56,15 @@ class AccessMixin:
         g2 = walkgrid.build(self.ed, include_unverified=True)
         self.assertGreater(g2.cells.count(walkgrid.WALK), self.g.cells.count(walkgrid.WALK))
 
+    def test_stages_face_a_known_crowd(self):
+        # No stage relies on a camera angle: it has a crowd point, or a front from a survey or source drawing.
+        for p in self.ed["places"]:
+            if p["cat"] != "stage" or not p.get("entry_src"):
+                continue
+            self.assertNotIn("camera", p["entry_src"], p["id"])
+            if "crowdX" in p:
+                self.assertEqual(self.g.at(p["crowdX"], p["crowdY"]), walkgrid.WALK, p["id"])
+
     def test_descriptions_are_fan_copy(self):
         # desc is shown to fans; provenance belongs in note / src / err_m.
         dev = ("Entitate de confirmat", "OpenStreetMap", "poster", "fitted", "inferred", "catwalk", "Kanal",

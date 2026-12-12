@@ -260,7 +260,7 @@ def facing_table(buildings):
             hint[b["id"]] = ("official-face", F["letter_vectors"][b["face"]])
     for b in buildings:  # a front taken from a source drawing (the BP Main Stage: its catwalk direction)
         if b.get("front"):
-            hint[b["id"]] = ("poster-front", b["front"])
+            hint[b["id"]] = (b.get("front_src", "poster-front"), b["front"])
     for k, v in F["vectors"].items():
         if k not in F["vectors_camera_only"]:
             hint[k] = ("official-vector", v)
@@ -403,6 +403,36 @@ def ensure_reachable(ed, g, gates):
 
 # ---------------------------------------------------------------- edition hook
 
+def enclosure_stage_fronts(ed, g):
+    """A stage inside a walled area (Scena 02 in the Arena, Scena 01 in the Beer Garden) plays to that
+    area's floor. Its crowd point is the centroid of the walkable floor inside the walls, and its front is
+    the direction from the stage to that point. This replaces the official camera angle, which is only
+    where the official map flies the camera to."""
+    B = {b["id"]: b for b in ed["buildings"]}
+    k = 0
+    for br in ed.get("barriers", []):
+        if br.get("kind") != "enclosure" or br.get("building") not in B:
+            continue
+        k += 1
+        floor = [i for i, v in enumerate(g.enclosure) if v == k and g.cells[i] == walkgrid.WALK]
+        if not floor:
+            continue
+        fx = sum(g.xy(i)[0] for i in floor) / len(floor)
+        fy = sum(g.xy(i)[1] for i in floor) / len(floor)
+        encl = B[br["building"]]["poly"]
+        for p in ed["places"]:
+            sb = B.get(p.get("building"))
+            if p["cat"] != "stage" or not sb or sb["id"] == br["building"] or "crowdX" in p:
+                continue
+            if not geo.point_in_ring(p["x"], p["y"], encl):
+                continue
+            dx, dy = fx - p["x"], fy - p["y"]
+            n = math.hypot(dx, dy) or 1.0
+            sb["front"], sb["front_src"] = [round(dx / n, 3), round(dy / n, 3)], "enclosure-floor"
+            p["crowdX"], p["crowdY"] = r1(fx), r1(fy)
+            p["crowd_src"] = f"centroid of the walkable floor inside {br['building']}"
+
+
 FAN_GATES = ("nib-156", "nib-008")  # NIBIRU's own entrance buildings (Entrance 1, Entrance 2)
 
 
@@ -441,6 +471,7 @@ def apply(ed, ctx):
         ed["places"].append({"id": "costinesti-station", "name": "Costinești train station", "cat": "transport",
                              "x": st["x"], "y": st["y"], "src": "osm", "osm": "node 2411903743"})
     g = walkgrid.build(ed)
+    enclosure_stage_fronts(ed, g)
     stats = add_entries(ed, g)
     stats["moved_to_reachable"] = ensure_reachable(ed, g, gates)
     # Lets other implementations (web/core/walkgrid.js, algorithms/) check they rasterise identically.

@@ -1,6 +1,6 @@
 {
  "generated_by": "algorithms/prototypes/walkgraph.py",
- "source": "map/data/built/{nibiru,beach-please}.json via map/tools/walkgrid.py (2 m grid, open openings only, block zones blocked, no shortcuts through enclosures)",
+ "source": "map/data/built/{nibiru,beach-please}.json via map/tools/walkgrid.py (2 m grid, open openings only, block entities blocked, no shortcuts through enclosures)",
  "walk_speed_m_s": 1.0,
  "editions": {
   "nibiru": {
@@ -28,7 +28,7 @@
      "gate-general-access-parcare"
     ]
    },
-   "zones": {
+   "entities": {
     "center-stage": {
      "name": "Nibiru Central Stage",
      "point": [
@@ -569,7 +569,7 @@
      "gate-general-access-parcare"
     ]
    },
-   "zones": {
+   "entities": {
     "bp-main-stage": {
      "name": "Main Stage",
      "point": [

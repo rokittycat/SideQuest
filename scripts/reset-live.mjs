@@ -4,9 +4,9 @@
 //   npm run db:reset            asks you to type RESET, then calls ops_reset() on your Supabase project
 //   npm run db:reset -- --yes   no question (for scripts)
 //
-// Wiped:   taps, bands, quests, quest offers, alerts, impact history, live zone numbers, the clock
+// Wiped:   taps, bands, quests, quest offers, alerts, impact history, live entity numbers, the clock
 //          (back to the start of the scripted night), speed, pause and any emergency message.
-// Kept:    stands/partners (entities), events, locations, zones, the scenario, safety limits, the ops passcode.
+// Kept:    entities and their settings, events, locations, the scenario, safety limits, the ops passcode.
 //
 // Settings (environment or .env.local; never commit it):
 //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY   the same ones the app uses
@@ -44,7 +44,7 @@ if (!passcode) {
 if (!process.argv.includes('--yes')) {
   if (!rl) fail('Not a terminal: pass --yes to confirm.')
   console.log(`\nThis wipes taps, bands, quests, alerts and the simulation on ${url}.`)
-  console.log('Stands, events, zones, the scenario and the passcode are kept.')
+  console.log('Entities, events, the scenario and the passcode are kept.')
   if ((await rl.question('Type RESET to continue: ')).trim() !== 'RESET') fail('Cancelled.')
 }
 rl?.close()

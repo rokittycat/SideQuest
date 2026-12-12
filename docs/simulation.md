@@ -9,7 +9,7 @@ Code: the engine is `src/engine/engine.ts`. It runs in the `/ops` tab (the "sim 
 ```mermaid
 flowchart LR
   subgraph Laptop["Presenter laptop: /ops tab (sim host)"]
-    T["hostTick(): 1 s with Supabase, 0.5 s with the mock"] --> S["advance(): clock, zones, flags, impact"]
+    T["hostTick(): 1 s with Supabase, 0.5 s with the mock"] --> S["advance(): clock, entities, flags, impact"]
   end
   S -->|"sim_write_state(): one batched write"| ST[("Supabase Postgres<br/>(mock: localStorage + BroadcastChannel)")]
   ST -->|live updates| OPS["/ops"]
@@ -46,8 +46,8 @@ timeline
 flowchart TD
   A[Advance clock] --> B["Send simulated agents along an approved quest<br/>(60 per sim minute)"]
   B --> C[Compute the hot bar wait, forecast, Gaming fill]
-  C --> D[Update every zone: wait, fill, forecast]
-  D --> E[Set flags per zone]
+  C --> D[Update every entity: wait, fill, forecast]
+  D --> E[Set flags per entity]
   E --> F[Update impact + history]
   F --> G["Propose quests for new bottlenecks<br/>(see ai-engine.md)"]
   G --> H["Publish to the database"]
@@ -56,16 +56,16 @@ flowchart TD
 
 ## 4. The scripted numbers
 
-| Zone | Rule |
+| Entity | Rule |
 | --- | --- |
 | **Ursus Beer Station** (the hot bar) | Baseline wait = `4 + clamp((t-2)·2.2, 0..18) - clamp((t-25)·0.8, 0..14)`. People moved by a quest cut it by `0.03` min each (floor 3 min). |
 | **Hot bar forecast (10 min)** | `wait + slope·10`. Slope is 2.2 while `2 ≤ t < 10.2`, ramping in over 3 min. An approved quest cuts the projected growth to 30%. |
-| **Aryo Gaming** (the quiet zone) | `fill = 0.22 + people_moved/900`. Starts quiet and fills as the quest works. |
-| **Center Stage** (headliner zone) | 92% full until `t=7`, then drops 5 points per minute. |
+| **Aryo Gaming** (the quiet entity) | `fill = 0.22 + people_moved/900`. Starts quiet and fills as the quest works. |
+| **Center Stage** (headliner entity) | 92% full until `t=7`, then drops 5 points per minute. |
 | **Other bars** (Ursus Remix, Cooler, Beer Garden) | Wait rises slightly after the headliner, plus small wobble. |
 | **NIBIRU Arena** | About 5% full (`idle_fill`): nothing is on there that night. |
 | **Other stages and activations** | About 45% full with wobble. |
-| **Brands** | Each rises and falls on its own wave (`demo-data/zones.json`), so different ones get crowded or have room. |
+| **Brands** | Each rises and falls on its own wave (`demo-data/settings.json`), so different ones get crowded or have room. |
 
 ## 5. Agents and impact
 
@@ -73,7 +73,7 @@ flowchart TD
 - While a quest from the hot bar is approved, **60 simulated people per sim minute** are added to `quest.accepts`. 85% of them complete.
 - **Impact card:** `queue_min_saved += new_people_moved × (the hot bar wait − Gaming wait)`.
 - The dashed "forecast without quest" line is the baseline formula. The solid line is the actual wait.
-- Audience phones add to `quest.accepts` and to the audience dots. They don't change zone fill, which is simulation-only.
+- Audience phones add to `quest.accepts` and to the audience dots. They don't change entity fill, which is simulation-only.
 
 ## 6. Expected demo timing (at 1×)
 

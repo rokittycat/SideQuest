@@ -32,11 +32,11 @@ export function frameAround(points: Point[], pad: Padding) {
 
 const DOT = 11 // radius of a game place's dot, in map metres
 
-/** The zone a pointer tap means: the nearest one, but a brand's small dot never takes a tap from a game place. */
-export function pickZone(at: Point, zones: (Point & { id: string; kind: string })[]): string {
+/** The entity a pointer tap means: the nearest one, but a brand's small dot never takes a tap from a game place. */
+export function pickEntity(at: Point, entities: (Point & { id: string; kind: string })[]): string {
   const dist = (z: Point) => Math.hypot(z.x - at.x, z.y - at.y)
-  const nearest = (list: typeof zones) => list.reduce((a, b) => (dist(b) < dist(a) ? b : a))
-  const games = zones.filter((z) => z.kind !== 'stand')
+  const nearest = (list: typeof entities) => list.reduce((a, b) => (dist(b) < dist(a) ? b : a))
+  const games = entities.filter((z) => z.kind !== 'stand')
   const game = games.length ? nearest(games) : undefined
-  return game && dist(game) <= DOT ? game.id : nearest(zones).id
+  return game && dist(game) <= DOT ? game.id : nearest(entities).id
 }

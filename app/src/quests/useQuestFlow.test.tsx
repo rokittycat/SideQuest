@@ -14,10 +14,11 @@ vi.mock('../live/mode', () => ({
 }))
 
 import { useQuestFlow } from './useQuestFlow'
+import { entityIdOf } from '../live/entityIds'
 import { saveFlow } from './questFlow'
 
 const card: QuestCard = {
-  quest_id: 'q1', title: 'Side quest', body: 'b', from_zone: 'ursus-beer-station', to_zone: 'aryo-gaming',
+  quest_id: 'q1', title: 'Side quest', body: 'b', from_entity: entityIdOf('ursus-beer-station'), to_entity: entityIdOf('aryo-gaming'),
   window_min: 5, expires_at: Date.now() + 60_000,
 }
 

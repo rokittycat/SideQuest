@@ -7,7 +7,7 @@ import { walkGridOf } from './grid'
 import { blockedBy, footprintsAt, footprintsOf, insidePoly, type Footprints } from './footprints'
 
 type XY = [number, number]
-export const WALK_M_PER_MIN = 60 // 1.0 m/s, same as algorithms/data/zone-walk.json
+export const WALK_M_PER_MIN = 60 // 1.0 m/s, same as algorithms/data/entity-walk.json
 /** Minutes shown for a walk: nearest whole minute, at least 1 (the sheet and the walking capsule agree). */
 export const walkMinutes = (metres: number) => Math.max(1, Math.round(metres / WALK_M_PER_MIN))
 

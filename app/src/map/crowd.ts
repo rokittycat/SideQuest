@@ -1,9 +1,10 @@
-// The simulated crowd: game zones from the engine's live numbers, everything else from
+// The simulated crowd: game places from the engine's live numbers, everything else from
 // the map's demo profile. Labelled "Simulated crowd" wherever it is shown.
 import type { Edition, Place } from '@map/core/data.js'
 import type { Field } from '@map/core/heat.js'
-import type { ZoneState } from '@vendor/lib/types'
-import { ZONE_BY_ID } from '@vendor/lib/zones'
+import type { EntityState } from '@vendor/lib/types'
+import { ENTITY_BY_ID } from '@vendor/lib/entities'
+import { entityIdOf } from '../live/entityIds'
 import { GAME_ZONES } from '../app/edition'
 
 const CAP = 4
@@ -31,13 +32,13 @@ function addBlob(f: Field, cx: number, cy: number, sigma: number, peak: number) 
   }
 }
 
-export function crowdField(ed: Edition, field: Field, zones: Record<string, ZoneState> | null, clock: number): Field {
+export function crowdField(ed: Edition, field: Field, entities: Record<string, EntityState> | null, clock: number): Field {
   field.values.fill(0)
   ed.places.forEach((p, n) => {
-    const z = zones?.[p.id]
+    const z = entities?.[p.id]
     if (GAME_ZONES.has(p.id)) {
       if (!z) return
-      const cap = ZONE_BY_ID[p.id]?.capacity ?? 200
+      const cap = ENTITY_BY_ID[entityIdOf(p.id)]?.capacity ?? 200
       const sigma = Math.min(30, Math.max(6, Math.sqrt(cap / 6)))
       const [x, y] = destinationOf(p)
       addBlob(field, x, y, sigma, 3.2 * z.fill)

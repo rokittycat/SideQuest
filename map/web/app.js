@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
 const state = {
   edition: EDITIONS.includes(params.get('edition')) ? params.get('edition') : 'nibiru',
-  view: params.get('view') === '3d' ? '3d' : '2d',
+  view: ['2d', 'tilt', '3d'].includes(params.get('view')) ? params.get('view') : '2d',
   heat: params.get('heat') === '1', route: false, accuracy: params.get('acc') === '1',
   hiddenCats: new Set(), selected: null,
 }
@@ -45,9 +45,10 @@ async function mountRenderer() {
   const keep = map?.view
   map?.destroy()
   const container = $('map')
-  if (state.view === '3d') {
+  if (state.view !== '2d') {
+    // 'tilt': the semi-3D map; '3d': the detailed 3D scene.
     const { createMap3D } = await import('./render3d/map3d.js')
-    map = createMap3D(container, ed, theme)
+    map = createMap3D(container, ed, theme, { detail: state.view === '3d' ? 'full' : 'tilt' })
   } else {
     const { createMap2D } = await import('./render2d/map2d.js')
     map = createMap2D(container, ed, theme)
