@@ -4,6 +4,7 @@ import PartnerCampaigns from '../components/PartnerCampaigns'
 import PhoneLayer from '../components/PhoneLayer'
 import SiteMap from '../components/SiteMap'
 import Timelapse from '../components/Timelapse'
+import OverwatchPanel from '../overwatch/OverwatchPanel'
 import {
   HOST_STALE_MS,
   TICK_MS,
@@ -198,6 +199,8 @@ function OpsConsole() {
         </section>
 
         <aside className="space-y-4">
+          <OverwatchPanel state={state} />
+
           <section className="rounded-2xl border border-edge bg-panel p-4">
             <h2 className="mb-3 font-semibold">Needs approval</h2>
             {proposed.length === 0 && <p className="text-sm text-white/50">No quests waiting.</p>}
