@@ -1,8 +1,8 @@
 # QUESTLINE fan app (NIBIRU)
 
 The festival-goer's app: the map with live place statuses, a better option when a place is busy,
-walking routes around the crowd ("the river"), the quest loop (tap, quest, walk, tap; partner quests
-give a free item such as a sample or merch) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
+walking routes around the crowd ("the river"), missions (a partner offers a free item
+for walking from a packed queue to a quieter place: see [`docs/missions.md`](docs/missions.md)) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
 
 Design: [`docs/2026-12-12-fan-app-design.md`](docs/2026-12-12-fan-app-design.md).
 Checkpoint walkthrough: [`docs/checkpoint-script.md`](docs/checkpoint-script.md).
@@ -47,7 +47,14 @@ this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/ops`, `/
 `/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`), and
 David's map at `/map/web/app.html`. To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
 `VITE_USE_MOCK=1` build and `map/web` + `map/data/built`, and copy everything into the container's
-web root (David has the details; deploys need his OK). Pages and the service worker are
+web root (David has the details; deploys need his OK).
+
+Every deploy: first `git fetch` and merge `origin/main`, and re-vendor Alexa's `src/` if it changed.
+Build her demo-data screens from **the same commit** as the fan app, in the same deploy: her `/ops` and
+our `/nibiru/` share Local-mode state through localStorage keys (`questline:state:vN`,
+`questline:partner:vN`), so a fan app built from one commit and `/ops` from another silently stop
+sharing one festival. Then run the two-tab walkthrough (`/ops` in one tab, `/nibiru/` in the other)
+against the local build, and again against the public URL after the upload. Pages and the service worker are
 served `no-cache`, hashed assets are cached for a year.
 
 iPhone: open the URL in Safari, Share, Add to Home Screen, open from the Home Screen.
@@ -61,7 +68,8 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
-- `src/quests/`: the quest flow, card, capsule, hold-to-tap, Quests tab.
+- `src/quests/`: missions: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
+  capsule, check-in, Mission passed and reward screen, the Missions tab, and `startDemoMission`.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).
   Do not edit; re-copy, then let `npx tsc -b` and the tests list what changed. Watch string values
   tsc can't check (tap reply notes such as `reward_pending_entity_full`).

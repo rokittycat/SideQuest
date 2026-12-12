@@ -70,7 +70,7 @@
 .mp-title { margin: 0; font-family: var(--display); font-size: 30px; font-weight: 700; text-transform: uppercase; color: #fff; }
 .mp-sub { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: color-mix(in srgb, #fff 78%, transparent); }
 .reward-screen { border-top: 6px solid var(--accent); }
-.reward-screen .big-credit { margin: 2px 0 0; }
+.reward-screen .big-credit { margin: 2px 0 0; font-size: 32px; line-height: 1.1; } /* beats .float-panel p */
 .saved-line { font-weight: 650; color: var(--ink) !important; }
 .live-stamp { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink) !important; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-free, #12b76a); animation: live-dot 1s ease-in-out infinite alternate; }

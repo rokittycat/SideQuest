@@ -26,6 +26,7 @@ import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
 import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
 import { DEMO_GAP_MS, MIN_GAP_MS } from '../quests/missions'
+import { startDemoMission } from '../quests/demoMission'
 import { QuestsTab } from '../quests/QuestsTab'
 import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { entityName } from '@vendor/lib/entities'
@@ -113,7 +114,8 @@ function Shell({ data }: { data: EditionData }) {
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
       )}
       <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
-      {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
+      {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
+        onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
       <Emergency message={live.state.emergency} />
       <TabBar

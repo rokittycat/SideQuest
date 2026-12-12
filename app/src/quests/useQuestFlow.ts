@@ -132,6 +132,8 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     flow,
     toast,
     waiting: outbox.items.length,
+    /** Taps saved on the phone and not yet sent (offline or retrying), oldest first. */
+    pending: outbox.items.map((i) => i.event),
     online,
     tapAt,
     /** The current offer pops up as a card (otherwise it waits in the Quests tab). */
