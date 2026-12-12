@@ -57,7 +57,7 @@ on conflict (id) do update set title = excluded.title, url = excluded.url, start
 insert into entity_state (entity_id) select id from entities on conflict do nothing;
 
 insert into scenario (id, headliner_event_id, headliner_entity, hot_bar_entity, quiet_entity, start_clock)
-values (1, 298, '5040acff-0a4a-4181-accd-6b44a3a4ad59', '31cc3063-2191-4b79-a297-1d706b2e13df', '22dd1d5b-a9d1-4863-925a-a94d0a3254db', 1418)
+values (1, 298, '5040acff-0a4a-4181-accd-6b44a3a4ad59', '31cc3063-2191-4b79-a297-1d706b2e13df', '22dd1d5b-a9d1-4863-925a-a94d0a3254db', 1320)
 on conflict (id) do update set headliner_event_id = excluded.headliner_event_id, headliner_entity = excluded.headliner_entity,
   hot_bar_entity = excluded.hot_bar_entity, quiet_entity = excluded.quiet_entity, start_clock = excluded.start_clock;
 

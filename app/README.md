@@ -50,8 +50,12 @@ A first visit opens the **Link your wristband** sheet (`src/onboarding/`):
    unchanged, to the same side as the rest of the app (Live: Supabase, Local: the mock).
    Linking turns on personalised quests and location while the app is open; the backend turns
    off whatever the age band does not allow.
-3. **You're in.** Once the quests code exports the demo mission, the main button becomes
-   **Try your first mission**: three taps from opening the app to a mission.
+3. **Try your first mission** (Local mode only; in Live the button reads Done). It saves, shows
+   "You're in", and calls `startDemoMission` (`src/quests/demoMission.ts`): the festival runs ahead
+   to a busy queue, your dot moves there and taps, and the mission card pops up on the map. Three
+   taps from a cold open (Tap wristband, 18+, Try your first mission); a fourth, Partner perks,
+   makes it a partner mission with a reward. If no mission turns up, the sheet stays open and says
+   so calmly. "Save, I'll explore" saves without a mission.
 
 "Not now" (or tapping outside, or Escape) skips it. Linked or skipped, it never opens by itself
 again (`localStorage` key `sq:onboarding`). The wristband button in the top bar reopens it, with
@@ -64,11 +68,12 @@ The third tab (`src/onboarding/WristbandTab.tsx`), like the wristband screen of 
 
 - **Band:** its code and whether it is linked, with a Link button that opens the sheet.
 - **My rewards:** completed partner missions of this band (`state.offers` joined to
-  `quests[].partner.reward`). Tap one for a full-screen "Show this at {place}" pass for the stand
+  `quests[].partner.reward`), plus rewards from missions this phone finished that the server does
+  not list yet (`useQuestFlow().done`). Tap one for a full-screen "Show this at {place}" pass for the stand
   staff. **Redeemed at the stand** greys it out, with Undo for 5 s. The backend has no redeemed
   state, so that mark lives on this phone only (`sq:rewards-used`).
-- **Taps:** the band's taps from the live state, newest first, and "N taps waiting to sync" from
-  the offline outbox. The state keeps taps for a few minutes only (the mock: 90 s), so the list
+- **Taps:** the band's taps from the live state, newest first, with taps still in the offline
+  outbox (`useQuestFlow().pending`) marked "Waiting to sync". The state keeps taps for a few minutes only (the mock: 90 s), so the list
   shows recent taps; a lasting history needs a tap list from the quest code.
 - **Profile:** age and interests, a Partner perks switch saved straight away, and Edit choices.
 

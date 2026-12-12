@@ -116,13 +116,14 @@ function Shell({ data }: { data: EditionData }) {
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
       )}
       {tab === 'wristband' && (
-        <WristbandTab state={live.state} band={live.band} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
+        <WristbandTab state={live.state} band={live.band} pending={quest.pending} done={quest.done} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
       )}
       <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
         onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
-      <Onboarding band={live.band} />
+      <Onboarding band={live.band} onStartMission={mode === 'local'
+        ? async () => { setDemo(false); setTab('map'); setPlace(null); return startDemoMission(quest, data.ed) } : undefined} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}

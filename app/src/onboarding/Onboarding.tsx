@@ -43,7 +43,8 @@ export function ProfileButton() {
  */
 export function Onboarding({ band, onStartMission, backend = profiles }: {
   band: string
-  onStartMission?: () => void
+  /** Resolves 'tapped' when the mission is offered; anything else keeps the sheet open with a calm note. */
+  onStartMission?: () => Promise<string | void> | void
   backend?: Pick<PartnerBackend, 'saveProfile' | 'getMine'>
 }) {
   const open = useOnboardingOpen()
@@ -55,6 +56,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mission, setMission] = useState(false)
+  const [noMission, setNoMission] = useState(false)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // StrictMode mounts twice
 
@@ -63,7 +65,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   // Each time it opens: an existing profile goes straight to the choices, filled in.
   useEffect(() => {
     if (!open) return
-    setError(null); setSaving(false); setMission(false)
+    setError(null); setSaving(false); setMission(false); setNoMission(false)
     setStep(outcome() === 'linked' ? 'choices' : 'link')
     backend.getMine(band).then(({ profile: p }) => {
       if (!p || !alive.current) return
@@ -115,9 +117,12 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
     setSaving(false); setMission(startMission); setStep('done')
     if (startMission) {
       await wait(MISSION_MS)
+      // The sheet stays, calm, while the festival runs ahead to a busy moment; then the offer pops up on the map.
+      let result: string | void = undefined
+      try { result = await onStartMission?.() } catch { result = 'failed' }
       if (!alive.current) return
-      setOnboardingOpen(false)
-      onStartMission?.()
+      if (result === undefined || result === 'tapped') setOnboardingOpen(false)
+      else { setMission(false); setNoMission(true) }
     }
   }
 
@@ -149,7 +154,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                 <motion.div key="choices" className="onb-step onb-choices" {...FADE}>
                   <div className="onb-linked"><CheckIcon /> Linked · {code}</div>
                   <h2 id="onb-title">Make it yours</h2>
-                  <p className="onb-lead">Three quick choices. Change them any time from the top bar.</p>
+                  <p className="onb-lead">A few quick choices. Change them any time in the Wristband tab.</p>
 
                   <div className="onb-field">
                     <span className="onb-label" id="onb-age">Your age</span>
@@ -214,8 +219,9 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                   <p className="onb-lead">
                     {code}{adult && partnerOn ? ' · Partner perks on' : ''}{interests.length ? ` · ${interests.map((i) => INTEREST_LABEL[i]).join(', ')}` : ''}
                   </p>
+                  {noMission && <p className="onb-lead">No mission right now. One comes your way when a place gets busy.</p>}
                   {mission
-                    ? <p className="onb-starting"><span className="onb-spinner" /> Starting your first mission…</p>
+                    ? <p className="onb-starting"><span className="onb-spinner" /> Finding a busy spot for your first mission…</p>
                     : (
                       <div className="onb-actions">
                         <button className="btn primary block" onClick={() => setOnboardingOpen(false)}>Explore the map</button>

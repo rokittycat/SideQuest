@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
-import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
+import { questAccept, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
 import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
@@ -168,16 +168,12 @@ function TapGame() {
   const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
     if (quest.partner) {
       if (reply.result === 'accepted') pushToast('pending', `Quest accepted. Head to ${quest.partner.name}.`)
-      else if (reply.result === 'declined') pushToast('info', 'No problem.')
       else if (reply.result !== 'already_done') pushToast('info', 'That quest has closed.')
       return
     }
     switch (reply.result) {
       case 'accepted':
         pushToast('pending', `Quest accepted. Head to ${entityName(quest.to_entity)}.`)
-        break
-      case 'declined':
-        pushToast('info', `Original tap logged · ${entityName(quest.from_entity)}`)
         break
       case 'closed':
         pushToast(
@@ -195,14 +191,14 @@ function TapGame() {
     }
   }
 
-  // Accept and decline need the network (spec 9): the card shows "Connecting…" and retries.
-  const answerOffer = async (accept: boolean) => {
+  // Accepting needs the network (spec 9): the card shows "Connecting…" and retries.
+  const acceptOffer = async () => {
     if (!card || card.connecting) return
     const { quest, offer_id } = card
     setCard({ ...card, connecting: true })
     for (let attempt = 1; ; attempt++) {
       try {
-        const reply = await (accept ? questAccept : questDecline)(offer_id, band_id)
+        const reply = await questAccept(offer_id, band_id)
         if (alive.current) setCard(null)
         reportOffer(reply, quest)
         return
@@ -352,8 +348,8 @@ function TapGame() {
               quest={card.quest}
               expiresAt={card.quest.expires_at}
               busy={card.connecting}
-              onAccept={() => answerOffer(true)}
-              onDecline={() => answerOffer(false)}
+              onAccept={() => acceptOffer()}
+              onClose={() => setCard(null)}
             />
           </div>
         </div>

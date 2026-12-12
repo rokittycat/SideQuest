@@ -4,7 +4,7 @@
   "headliner_entity": "center-stage",
   "hot_bar_entity": "ursus-beer-station",
   "quiet_entity": "aryo-gaming",
-  "minutes_before_headliner_end": 7
+  "minutes_before_headliner_end": 105
  },
  "entities": [
   {

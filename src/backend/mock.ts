@@ -4,6 +4,7 @@ import {
   HOST_STALE_MS,
   TICK_MS,
   hostTick as mockHostTick,
+  feedTick as mockFeedTick,
   setRunning as mockSetRunning,
   setSpeed as mockSetSpeed,
   takeOverHost as mockTakeOver,
@@ -30,7 +31,8 @@ export const mockBackend: Backend = {
     mockReset()
     resetPartner()
   },
-  hostTick: async (tab, secs) => mockHostTick(tab, secs),
+  hostTick: async (tab) => mockHostTick(tab),
+  feedTick: async (tab, secs) => mockFeedTick(tab, secs),
   takeOverHost: async (tab) => mockTakeOver(tab),
   TICK_MS,
   HOST_STALE_MS,
