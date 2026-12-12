@@ -53,14 +53,14 @@
    "from": "nibiru-arena",
    "to": "town (Faleza gate)",
    "people": 5400,
-   "metres": 372,
+   "metres": 394,
    "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "town (Faleza gate)",
    "people": 2025,
-   "metres": 299,
+   "metres": 311,
    "enters_enclosure": false
   },
   {
@@ -74,7 +74,7 @@
    "from": "nibiru-arena",
    "to": "camping",
    "people": 1200,
-   "metres": 911,
+   "metres": 916,
    "enters_enclosure": true
   },
   {

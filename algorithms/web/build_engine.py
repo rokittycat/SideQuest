@@ -89,8 +89,20 @@ def main():
     faleza_u = next(o for o in FLOW_UNV["openings"] if o["opening"].endswith("faleza"))
     breach_line = ("no density breach in any of the %d simulated nights" % nights if bn_v2 == 0 else
                    "density breaches in %d of %d scenarios (see the table)" % (bn_v2, len(v2)))
+    lei_chg = 100 * (b["lei"] - a["lei"]) / a["lei"]
+    d_save = b["saved_pct"] - a["saved_pct"]
+    more = lei_chg > 0
+    if abs(d_save) <= 1.5:
+        claim = (f"About the same queue relief as the current rule ({pct(b['saved_pct'])} vs {pct(a['saved_pct'])} less queueing), "
+                 f"for {abs(lei_chg):.0f}% {'more' if more else 'less'} reward cost and {b['flips']:.0f} instead of {a['flips']:.0f} flag flips per night.")
+        relief = "Almost the same relief."
+    else:
+        claim = (f"{'More' if d_save > 0 else 'Less'} queue relief than the current rule ({pct(b['saved_pct'])} vs {pct(a['saved_pct'])} less queueing), "
+                 f"at {abs(lei_chg):.0f}% {'higher' if more else 'lower'} reward cost, with {b['flips']:.0f} instead of {a['flips']:.0f} flag flips per night.")
+        relief = f"{abs(d_save):.1f} points {'more' if d_save > 0 else 'less'} relief."
     page = TEMPLATE
     rep = {
+        "CLAIM": claim, "RELIEF_NOTE": relief, "LEI_BIG": f"{abs(lei_chg):.0f}%", "LEI_WORD": "more" if more else "less",
         "SAVED_V2": pct(b["saved_pct"]), "SAVED_CUR": pct(a["saved_pct"]),
         "LEI_CUT": f"{lei_cut:.0f}%", "LEI_V2": f"{b['lei']:.0f}", "LEI_CUR": f"{a['lei']:.0f}",
         "BREACH_V2": "0" if bn_v2 == 0 else str(bn_v2), "BREACH_LINE": breach_line[0].upper() + breach_line[1:],
