@@ -17,6 +17,7 @@ from sim import objective, run  # noqa: E402
 SCENARIOS = {
     "nominal": {},
     "big-crowd": {"crowd": 1.3},
+    "huge-crowd": {"crowd": 1.5},  # safety margin: a config that only just avoids breaching at 1.3x breached on held-out seeds
     "low-acceptance": {"acceptance": 0.4},
     "noisy-sensors": {"noise": 0.35},
     "low-reach": {"reach": 0.25},  # half as many joiners tap the queue-entrance reader as the engine assumes

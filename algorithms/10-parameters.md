@@ -18,7 +18,7 @@ Sources are the six Gemini Deep Research reports in this folder:
 | Peak daily attendance | 155,000 (Sat 2025 and 2026) | [L] organizers. A daily count, **not** simultaneous |
 | Whole-site capacity | "up to 150,000" | [L] organizers. The ISU-authorised cap is not public |
 | **NIBIRU Arena capacity** | **30,000** official | [L]. On the 13,461 m² floor that is 2.2 p/m², which is plausible. **The app's `nibiru-arena` capacity of 1,500 is wrong** |
-| Main Stage crowd | 100k–140k (press); 110–150k is the report's own derived range | [L] [EST]. No official number exists. Not one of the app's 11 zones |
+| Main Stage crowd | **Model: ~81,500** = mapped area × assumed density (lawn surf-125 15,436 m² × 3 + overflow 12,184 m² × 2 + Golden Circle 3,609 m² × 3 p/m²) | [ASSUMPTION]. No 2026 number is published. The press 100k–140k / "100k/120k in front of the stage" is a 2025 design figure and is not used |
 | Main Stage bowl | 50–60k m² | [L] [EST]. This is why "110k on the 13k m² arena" was wrong: they are different areas |
 | Bar zones | 13 (2024 official); 15–20 estimated for 2026 | [L] |
 | Gates | 2 fenced access zones in 2026 (East, North-West) | [L] |

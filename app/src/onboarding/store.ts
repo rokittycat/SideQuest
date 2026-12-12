@@ -1,0 +1,72 @@
+// First run: link your wristband, then try your first mission.
+// The sheet opens once by itself. After the fan links or skips, it never opens by itself again;
+// the profile button in the top bar opens it on request.
+import { useSyncExternalStore } from 'react'
+import type { PartnerBackend } from '@vendor/backend/partnerTypes'
+import type { AgeBand, Interest, Language, Profile } from '@vendor/lib/partnerRules'
+
+export const DONE_KEY = 'sq:onboarding'
+export type Outcome = 'linked' | 'skipped'
+
+export function outcome(): Outcome | null {
+  const v = localStorage.getItem(DONE_KEY)
+  return v === 'linked' || v === 'skipped' ? v : null
+}
+
+/** Remember that the first run is over. Skipping after linking keeps 'linked'. */
+export function finish(o: Outcome) {
+  if (o === 'skipped' && outcome() === 'linked') return
+  localStorage.setItem(DONE_KEY, o)
+}
+
+/**
+ * Opens by itself only on a first visit. ?onboarding=1 forces it (rehearsal, screenshots);
+ * ?onboarding=0 or a ?select= deep link keeps it shut so other screens can be shown directly.
+ */
+export function shouldAutoOpen(search = location.search): boolean {
+  const q = new URLSearchParams(search)
+  if (q.get('onboarding') === '1') return true
+  if (q.get('onboarding') === '0' || q.has('select')) return false
+  return outcome() === null
+}
+
+// Open/closed, shared by the profile button and the sheet.
+let open = false
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
+export function setOnboardingOpen(v: boolean) {
+  if (open === v) return
+  open = v
+  emit()
+}
+export function useOnboardingOpen(): boolean {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => open)
+}
+
+export interface Choices {
+  age_band: AgeBand
+  interests: Interest[]
+  language: Language
+  partner_offers: boolean
+}
+
+/**
+ * Saves the profile through the vendored call, unchanged. Linking means quests may be
+ * personalised and use your position while the app is open; partner offers is the fan's own
+ * choice. The backend turns off whatever the age band does not allow.
+ */
+export async function linkProfile(backend: Pick<PartnerBackend, 'saveProfile'>, band: string, c: Choices): Promise<Profile> {
+  const profile = await backend.saveProfile(band, {
+    age_band: c.age_band,
+    interests: c.interests,
+    language: c.language,
+    switches: { personalised_quests: true, location: true, partner_offers: c.partner_offers },
+  })
+  finish('linked')
+  return profile
+}
+
+/** The short code printed on the band, from the band id. */
+export const bandCode = (band: string) => 'NB-' + band.replace(/-/g, '').slice(-4).toUpperCase()
+
+export const defaultLanguage = (): Language => (navigator.language?.toLowerCase().startsWith('ro') ? 'ro' : 'en')

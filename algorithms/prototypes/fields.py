@@ -6,8 +6,9 @@
 - `descend(g, f, i)`: the downhill neighbour. An agent at cell i heading for the field's
   source steps to it: O(1) per agent per tick, no per-agent searches. Following it from any
   reachable cell traces a shortest path.
-- `closed_copy(d, g)`: the grid with enclosure openings shut. A route may use the Arena or
-  Beer Garden only if it starts or ends inside.
+- `closed_copy(d, g)`: the grid with every enclosure cell blocked, from the map's own mask
+  (walkgrid `g.enclosure`, the rule core/astar.js uses). A route may use the Arena or Beer Garden
+  only if it starts or ends inside.
 - `grid_key(d)`: the cache key, which is the edition's gridCheck plus the code version.
 """
 import hashlib
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "map" / "tools"))
 import walkgrid  # noqa: E402
 
-VERSION = 5  # bump when routing rules change, to invalidate caches
+VERSION = 6  # bump when routing rules change, to invalidate caches
 WALK = walkgrid.WALK
 SQ2 = math.sqrt(2)
 INF = float("inf")
@@ -72,9 +73,9 @@ def closed_copy(d, g):
     h = walkgrid.Grid.__new__(walkgrid.Grid)
     h.__dict__.update(g.__dict__)
     h.cells = bytearray(g.cells)
-    for o in d.get("openings", []):
-        if o["kind"] == "enclosure-gap":
-            h.stroke(o["line"], walkgrid.BLOCK, pad=1)
+    for i, k in enumerate(g.enclosure):
+        if k:
+            h.cells[i] = walkgrid.BLOCK
     return h
 
 
