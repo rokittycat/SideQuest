@@ -9,6 +9,25 @@ const SCREENS = [
   { to: '/partner', title: 'Partner portal', body: 'Send a campaign brief for an activation and see counts only.' },
 ]
 
+// static pages copied into the build by scripts/copy-static.mjs: plain links, not routes
+const PAGES = [
+  { to: '/intro/', title: 'Project intro', body: 'What SideQuest does and how the pieces fit.' },
+  { to: '/engine/', title: 'The engine', body: 'How missions are planned, simulated across a whole festival night.' },
+  { to: '/map/web/app.html', title: 'Site map', body: 'The rebuilt NIBIRU site in 2D and 3D, with crowd heat.' },
+]
+
+const CARD = 'rounded-2xl border border-edge bg-panel p-5 transition hover:border-hot'
+
+function Card({ to, title, body }: (typeof SCREENS)[number]) {
+  return (
+    <>
+      <p className="font-mono text-sm text-hot">{to.replace('/web/app.html', '')}</p>
+      <p className="mt-1 text-lg font-bold">{title}</p>
+      <p className="mt-2 text-sm text-white/60">{body}</p>
+    </>
+  )
+}
+
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-8 p-6">
@@ -21,11 +40,14 @@ export default function HomePage() {
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {SCREENS.map((s) => (
-          <Link key={s.to} to={s.to} className="rounded-2xl border border-edge bg-panel p-5 transition hover:border-hot">
-            <p className="font-mono text-sm text-hot">{s.to}</p>
-            <p className="mt-1 text-lg font-bold">{s.title}</p>
-            <p className="mt-2 text-sm text-white/60">{s.body}</p>
+          <Link key={s.to} to={s.to} className={CARD}>
+            <Card {...s} />
           </Link>
+        ))}
+        {PAGES.map((s) => (
+          <a key={s.to} href={s.to} className={CARD}>
+            <Card {...s} />
+          </a>
         ))}
       </div>
     </main>

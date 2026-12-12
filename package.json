@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && npm run host:build",
+    "build": "tsc -b && vite build && node scripts/copy-static.mjs && npm run host:build",
     "host:build": "vite build --ssr worker/host.ts --outDir dist-host",
     "lint": "oxlint src scripts worker api",
     "preview": "vite preview",
