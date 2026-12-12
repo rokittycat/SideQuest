@@ -86,6 +86,12 @@ class NibiruBuildTest(unittest.TestCase):
             self.assertIn(pid, by)
             self.assertEqual(by[pid]["cat"], cat, pid)
 
+    def test_only_open_air_grounds_are_walk_through(self):
+        # Rinks, courts, the car track, Hype Play, the VIP Zone and Mina Square are destinations, not floors
+        # to cut across (orchestrator review: a BP route crossed the roller rink).
+        opened = {b["id"] for b in self.ed["buildings"] if b.get("open")}
+        self.assertEqual(opened, {"nib-351", "nib-155", "nib-162", "nib-401", "nib-402", "nib-403"})
+
     def test_walkable_ground_and_open_floors(self):
         rail = [g for g in self.ed["ground"] if g["type"] == "sine"]
         self.assertEqual(len(rail), 1)
