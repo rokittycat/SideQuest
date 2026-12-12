@@ -213,6 +213,8 @@ async function takeOverHost(tab_id: string) {
 export const supabaseBackend: Backend = {
   mode: 'supabase',
   needsPasscode: true,
+  // fallback without the server host: open /ops?host=browser
+  hostsInBrowser: typeof location !== 'undefined' && new URLSearchParams(location.search).get('host') === 'browser',
   async verifyPasscode(p) {
     const ok = await rpc<boolean>('ops_verify', { p_passcode: p })
     if (ok) savePasscode(p)

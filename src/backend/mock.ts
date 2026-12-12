@@ -17,6 +17,7 @@ import type { Backend } from './types'
 export const mockBackend: Backend = {
   mode: 'mock',
   needsPasscode: false,
+  hostsInBrowser: true,
   verifyPasscode: async () => true,
   useLiveState: () => useSyncExternalStore(subscribe, getState, getState),
   tap: async (event) => rules.tap(event),

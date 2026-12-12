@@ -7,6 +7,7 @@ import {
   HOST_STALE_MS,
   TICK_MS,
   hostTick,
+  hostsInBrowser,
   needsPasscode,
   opsApprove,
   opsCloseQuest,
@@ -92,7 +93,15 @@ function OpsConsole() {
   const otherHostLive = !!state.host && state.host.tab_id !== tabId && now - state.host.heartbeat < HOST_STALE_MS
   const isHost = state.host?.tab_id === tabId
 
+  // on the server the heartbeat is only seen as often as this screen re-reads
+  const serverLive = !!state.host && now - state.host.heartbeat < 10_000
+  const badge = hostsInBrowser
+    ? isHost ? 'SIM HOST' : 'READ-ONLY'
+    : serverLive ? 'HOST LIVE' : state.sim.running ? 'HOST DOWN' : 'HOST IDLE'
+  const badgeOk = hostsInBrowser ? isHost : serverLive
+
   useEffect(() => {
+    if (!hostsInBrowser) return
     const id = setInterval(() => {
       if (otherHostLive) return
       hostTick(tabId)
@@ -136,11 +145,11 @@ function OpsConsole() {
           </button>
         )}
         <span
-          className={`rounded-full px-3 py-1 text-xs font-bold ${isHost ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
+          className={`rounded-full px-3 py-1 text-xs font-bold ${badgeOk ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
         >
-          {isHost ? 'SIM HOST' : 'READ-ONLY'}
+          {badge}
         </span>
-        {otherHostLive && (
+        {hostsInBrowser && otherHostLive && (
           <button onClick={() => takeOverHost(tabId)} className="text-xs text-sea underline">
             Take over
           </button>
