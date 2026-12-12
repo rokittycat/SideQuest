@@ -51,3 +51,4 @@
 .small { font-size: 12px; margin: 0 4px; }
 .good { color: var(--ink); font-weight: 650; }
 .pending-note { top: calc(var(--top) + 98px); }
+.quest-reward.quiet { background: var(--hairline); color: var(--ink); }

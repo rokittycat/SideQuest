@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { QuestCard, TapReply } from '@vendor/lib/types'
-import { loadFlow, saveFlow, step, type Flow } from './questFlow'
+import { loadFlow, questDest, saveFlow, step, type Flow } from './questFlow'
+import { entityIdOf } from '../live/entityIds'
 
 const card: QuestCard = {
-  quest_id: 'q1', title: 'Skip the line', body: 'Walk to Aryo Gaming', from_zone: 'ursus-beer-station', to_zone: 'aryo-gaming',
-  reward_lei: 15, window_min: 10, expires_at: 100_000,
+  quest_id: 'q1', title: 'Skip the line', body: 'Walk to Aryo Gaming', from_entity: entityIdOf('ursus-beer-station'), to_entity: entityIdOf('aryo-gaming'),
+  window_min: 10, expires_at: 100_000,
 }
 const questReply: TapReply = { result: 'quest', tap_id: 't', offer_id: 'o1', quest: card }
 const offer: Flow = { s: 'offer', card, offer_id: 'o1' }
 const accepting: Flow = { s: 'accepting', card, offer_id: 'o1' }
 const active: Flow = { s: 'active', card, offer_id: 'o1', deadline_at: 700_000 }
-const tap = (reply: TapReply, zone_id = 'aryo-gaming') => ({ t: 'tapReply' as const, reply, zone_id })
+const tap = (reply: TapReply, place_id = 'aryo-gaming') => ({ t: 'tapReply' as const, reply, place_id })
 
 beforeEach(() => localStorage.clear())
 
@@ -24,33 +25,47 @@ describe('step', () => {
   })
 
   it('an accepted reply in accepting gives active with its deadline', () => {
-    expect(step(accepting, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', reward_lei: 15, deadline_at: 700_000 } }, 0)).toEqual(active)
+    expect(step(accepting, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', deadline_at: 700_000 } }, 0)).toEqual(active)
   })
 
-  it('reward_pending_zone_full in active gives pending', () => {
-    const r: TapReply = { result: 'ok', tap_id: 't', zone: { zone_id: 'aryo-gaming', wait_min: 9 }, note: 'reward_pending_zone_full' }
-    expect(step(active, tap(r), 0)).toEqual({ ...active, s: 'pending', reason: 'zone_full' })
+  it('a quest names its destination by entity UUID; the app uses the map place id', () => {
+    expect(card.to_entity).not.toBe('aryo-gaming')
+    expect(questDest(card)).toBe('aryo-gaming')
+  })
+
+  it('reward_pending_entity_full (and the older zone_full) in active gives pending', () => {
+    for (const note of ['reward_pending_entity_full', 'reward_pending_zone_full']) {
+      const r: TapReply = { result: 'ok', tap_id: 't', entity: { entity_id: entityIdOf('aryo-gaming'), wait_min: 9 }, note }
+      expect(step(active, tap(r), 0)).toEqual({ ...active, s: 'pending', reason: 'full_now' })
+    }
   })
 
   it('pending keeps the quest: a later tap completes it, the deadline still expires it, dismiss does not drop it', () => {
-    const pending: Flow = { ...active, s: 'pending', reason: 'zone_full' } as Flow
-    const done: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 2, quest_id: 'q1' }
-    expect(step(pending, tap(done), 300_000)).toMatchObject({ s: 'complete', reward_lei: 15 })
+    const pending: Flow = { ...active, s: 'pending', reason: 'full_now' } as Flow
+    const done: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 2, quest_id: 'q1' }
+    expect(step(pending, tap(done), 300_000)).toMatchObject({ s: 'complete', reward: null })
     expect(step(pending, { t: 'tick' }, 700_001)).toEqual({ s: 'closed', reason: 'expired' })
     expect(step(pending, { t: 'tick' }, 600_000)).toBe(pending)
     expect(step(pending, { t: 'dismiss' }, 0)).toBe(pending)
   })
 
   it('quest_complete gives complete with the reward', () => {
-    const r: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 2, quest_id: 'q1' }
-    expect(step(active, tap(r), 0)).toMatchObject({ s: 'complete', reward_lei: 15 })
+    const r: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 2, quest_id: 'q1' }
+    expect(step(active, tap(r), 0)).toMatchObject({ s: 'complete', reward: null })
+  })
+
+  it('a partner quest completes with the partner and its reward', () => {
+    const partner = { name: 'Burger Bros', reward: 'sample' as const, disclaimer: { en: 'One per band.', ro: 'Una pe brățară.' } }
+    const pc: Flow = { ...active, card: { ...card, partner } } as Flow
+    const r: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' }
+    expect(step(pc, tap(r), 0)).toEqual({ s: 'complete', reward: 'sample', partner: 'Burger Bros', place: 'aryo-gaming' })
   })
 
   it('questFlow restores and accepts a late completion', () => {
     const restored = loadFlow(saveFlow(active))
     expect(restored).toEqual(active)
-    const r: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 3, quest_id: 'q1' }
-    expect(step(restored, tap(r), 900_000)).toMatchObject({ s: 'complete', reward_lei: 15 })
+    const r: TapReply = { result: 'quest_complete', tap_id: 't', hype_level: 3, quest_id: 'q1' }
+    expect(step(restored, tap(r), 900_000)).toMatchObject({ s: 'complete', reward: null })
   })
 
   it('expired: the card times out in offer and accepting, the walk times out in active', () => {
@@ -71,7 +86,7 @@ describe('step', () => {
   })
 
   it('an ok reply in idle stays idle', () => {
-    const r: TapReply = { result: 'ok', tap_id: 't', zone: { zone_id: 'ursus-beer-station', wait_min: 14 } }
+    const r: TapReply = { result: 'ok', tap_id: 't', entity: { entity_id: entityIdOf('ursus-beer-station'), wait_min: 14 } }
     expect(step({ s: 'idle' }, tap(r, 'ursus-beer-station'), 0)).toEqual({ s: 'idle' })
   })
 

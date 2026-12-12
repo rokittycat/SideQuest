@@ -17,8 +17,8 @@ Model (deliberately simple; every assumption is named in ASSUMPTIONS and in the 
   opening we report people through it and the minutes to pass them per 10 m of real opening
   width at 72 p/m/min (Green Guide level flow derated for alcohol, [D] in 10-parameters.md).
   Corridor widths elsewhere come from the geometry.
-- Two variants: only `open` openings (the map's default), and with the 3 `unverified` fence gaps
-  open as well (one is a service road beside the Parcare gate that would link it to camping).
+- Variants: only `open` features (the map's default), only the unverified connector, only the Lidl gap, and all unverified features
+  (connector-camping-parcare, 167 m from the camping to the street outside the Parcare gate; the Lidl gap).
 
 Outputs (algorithms/data/):
   flow-<edition>.png    heat of people per metre of width along the routes, over the walk grid
@@ -56,9 +56,11 @@ ASSUMPTIONS = {
     },
     "beach-please": {
         "people": 120_000,  # ops: 155k on site Sat 11 Jul (record); not all leave in the same hour
-        # Golden Circle: ~3,600 m2 (map, inferred from the 2025 layout), capacity unpublished; at an assumed
-        # 3 p/m2 that is ~10,800 people (9%), who leave by bp-golden-circle-gate (its entry).
-        "sources": {"bp-main-stage": 0.61, "bp-golden-circle": 0.09, "bp-arena-stage": 0.15, "bp-essence-stage": 0.15},
+        # [ASSUMPTION] Main Stage = mapped area x assumed density (no 2026 capacity is published):
+        # lawn surf-125 15,436 m2 x 3 + overflow surf-069/070 12,184 m2 x 2 p/m2 = ~70,700 (59%).
+        # Golden Circle ~3,609 m2 x 3 p/m2 = ~10,800 (9%), leaving by bp-golden-circle-gate (its entry).
+        # Arena and Essence take the rest, split evenly.
+        "sources": {"bp-main-stage": 0.59, "bp-golden-circle": 0.09, "bp-arena-stage": 0.16, "bp-essence-stage": 0.16},
         "dests": {"town (Faleza gate)": ("gate-general-access-faleza", 0.35), "camping": ("nib-camping", 0.30),
                   "train station": ("costinesti-station", 0.10), "Parking 1": ("nib-parking-1", 0.15),
                   "Parking 2": ("nib-parking-2", 0.10)},
@@ -150,30 +152,82 @@ def nearest_feature(d, x, y):
     return best[1], round(best[0])
 
 
+def line_cells(g, line):
+    """Grid cells within one cell of a polyline."""
+    cells = set()
+    for (xa, ya), (xb, yb) in zip(line, line[1:] or line):
+        n = max(1, int(math.dist((xa, ya), (xb, yb)) / g.cell) * 2)
+        for k in range(n + 1):
+            x, y = xa + (xb - xa) * k / n, ya + (yb - ya) * k / n
+            for dx in (-g.cell, 0, g.cell):
+                for dy in (-g.cell, 0, g.cell):
+                    i = g.idx(x + dx, y + dy)
+                    if i >= 0:
+                        cells.add(i)
+    return cells
+
+
 def opening_flows(d, g, routes, people):
-    """People on every route that passes through each opening (summed over routes, not max per cell)."""
+    """People on every route that passes through each opening (summed over routes, not max per cell).
+    An enclosure gap only counts for routes that actually enter the enclosure (a route walking along the
+    outside of the Arena wall touches the gap's cells without going through it)."""
     out = []
+    for r in routes:
+        r["enters_enclosure"] = any(g.enclosure[j] for j in r["path"])
     for o in d.get("openings", []):
-        cells = set()
-        for (xa, ya), (xb, yb) in zip(o["line"], o["line"][1:] or o["line"]):
-            n = max(1, int(math.dist((xa, ya), (xb, yb)) / g.cell) * 2)
-            for k in range(n + 1):
-                x, y = xa + (xb - xa) * k / n, ya + (yb - ya) * k / n
-                for dx in (-g.cell, 0, g.cell):
-                    for dy in (-g.cell, 0, g.cell):
-                        i = g.idx(x + dx, y + dy)
-                        if i >= 0:
-                            cells.add(i)
-        f = sum(r["people"] for r in routes if not cells.isdisjoint(r["path"]))
+        cells = line_cells(g, o["line"])
+        f = sum(r["people"] for r in routes if not cells.isdisjoint(r["path"])
+                and (o["kind"] != "enclosure-gap" or r["enters_enclosure"]))
         if f > 0:
             out.append({"opening": o["id"], "kind": o["kind"], "status": o["status"], "people": round(f),
                         "share": round(f / people, 2), "minutes_per_10m_width": round(f / (10 * FLOW_PMM), 1)})
     return sorted(out, key=lambda r: -r["people"])
 
 
-def run(ed, unverified=False):
+def connector_flows(d, g, routes, people, ids=None):
+    """People on routes using an unverified approach feature (e.g. connector-camping-parcare)."""
+    out = []
+    for a in d.get("approach", []):
+        if (a["id"] not in ids if ids is not None else a.get("status") != "unverified") or not a.get("line"):
+            continue
+        cells = line_cells(g, a["line"])
+        on = [r for r in routes if len(cells.intersection(r["path"])) >= 3]
+        f = sum(r["people"] for r in on)
+        out.append({"feature": a["id"], "width_m": a.get("width"), "people": round(f), "share": round(f / people, 2),
+                    "minutes_per_10m_width": round(f / (10 * FLOW_PMM), 1),
+                    "minutes_at_its_width": round(f / (max(a.get("width") or 1, 1) * FLOW_PMM), 1),
+                    "routes": sorted({f"{r['from']}->{r['to']}" for r in on})})
+    return out
+
+
+LIDL_GAP = "open-unverified-osm-1539057623-6"  # the east service-road gap by the Lidl store; no source says if it is public
+
+VARIANTS = {  # tag -> (label, which unverified features are opened)
+    "": ("open features only (map default)", set()),
+    "-connectors-open": ("only connector-camping-parcare open", {"connectors"}),
+    "-lidl-gap-open": ("only the Lidl gap (osm-1539057623-6) open", {"lidl"}),
+    "-unverified-open": ("all unverified gaps and connectors open", {"all"}),
+}
+
+
+def run(ed, tag_variant=""):
+    """Variants: the map default, only the unverified approach connectors, only the Lidl gap, or everything unverified."""
+    vlabel, opened = VARIANTS[tag_variant]
     d = load(ed)
-    if unverified:
+    unv_ids = {a['id'] for a in d.get('approach', []) if a.get('status') == 'unverified'}
+    unverified = "all" in opened
+    connectors_only = "connectors" in opened
+    if connectors_only:
+        if not any(a.get("status") == "unverified" for a in d.get("approach", [])):
+            return
+        d["approach"] = [dict(a, status="open") if a.get("status") == "unverified" else a for a in d["approach"]]
+        g = walkgrid.build(d, d["gridCheck"]["cell"])
+    elif "lidl" in opened:
+        if not any(o["id"] == LIDL_GAP for o in d.get("openings", [])):
+            return
+        d["openings"] = [dict(o, status="open") if o["id"] == LIDL_GAP else o for o in d["openings"]]
+        g = walkgrid.build(d, d["gridCheck"]["cell"])
+    elif unverified:
         g = walkgrid.build(d, d["gridCheck"]["cell"], include_unverified=True)
     else:
         g = grid_for(d)
@@ -202,7 +256,7 @@ def run(ed, unverified=False):
                 flow[j] += n
             routes.append({"from": s, "to": label, "people": round(n), "metres": round(f[i]), "path": path})
     T_ROUTES = time.time() - t0
-    print(f"{ed}{' (unverified gaps open)' if unverified else ''}: {len(routes)} routes; "
+    print(f"{ed} [{vlabel}]: {len(routes)} routes; "
           + ", ".join(f"{r['from']}->{r['to']} {r['metres']} m" for r in routes if r['from'] == next(iter(A['sources']))))
     dt = clearance(g)
     on_route = [i for i, f in enumerate(flow) if f > 0]
@@ -225,6 +279,7 @@ def run(ed, unverified=False):
                       "people": round(people), "share": round(people / A["people"], 2)})
     table.sort(key=lambda r: -r["people"])
     openings = opening_flows(d, g, routes, A["people"])
+    connectors = connector_flows(d, g, routes, A["people"], unv_ids)
 
     # image: the venue + 120 m, north up, 2x; line width and colour scale with people on the route
     per = d["site"]["perimeter"]
@@ -265,26 +320,29 @@ def run(ed, unverified=False):
     crop = bytes(crop)
     cw, ch = cw * S, ch * S
     # png() flips rows (row 0 = south); our img rows are already south-first
-    tag = f"{ed}{'-unverified-open' if unverified else ''}"
+    tag = f"{ed}{tag_variant}"
     png(OUT / f"flow-{tag}.png", cw, ch, crop)
     out = {"generated_by": "algorithms/prototypes/flowmap.py", "edition": ed,
            "assumptions": {k: v for k, v in A.items()}, "flow_p_per_m_per_min": FLOW_PMM,
-           "variant": "unverified fence gaps open" if unverified else "open openings only (map default)",
+           "variant": vlabel,
            "image": f"flow-{tag}.png", "image_bounds_m": [g.x0 + c0 * g.cell, g.y0 + r0 * g.cell,
                                                           g.x0 + (c1 + 1) * g.cell, g.y0 + (r1 + 1) * g.cell],
            "image_legend": "grey = walkable, dark = blocked/walls; route width and colour (yellow -> red -> purple) scale with people on it; green dot = open opening, grey ring = closed (unverified) opening; north up",
            "routes": [{k: v for k, v in r.items() if k != "path"} for r in routes],
-           "openings": openings, "narrowest_per_route": table}
+           "openings": openings, "unverified_connectors": connectors, "narrowest_per_route": table}
     (OUT / f"flow-{tag}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf8")
     print(f"  time: {T_ROUTES:.1f} s fields + downhill routes, {time.time() - t0:.1f} s total")
     print(f"  wrote flow-{tag}.png ({cw}x{ch}) and flow-{tag}.json")
     for r in openings:
         print(f"   {r['people']:7d} people ({r['share']:.0%})  {r['minutes_per_10m_width']:5.1f} min per 10 m  {r['opening']} [{r['status']}]")
+    for r in connectors:
+        print(f"   connector {r['feature']} ({r['width_m']} m wide): {r['people']} people ({r['share']:.0%}), "
+              f"{r['minutes_at_its_width']} min at its width")
     for r in table[:6]:
         print(f"   narrowest: {r['width_m']:5.1f} m ({r['width_src']})  {r['people']:7d} people  {r['near']} (+{r['near_m']} m)")
 
 
 if __name__ == "__main__":
     for ed in sys.argv[1:] or ["beach-please", "nibiru"]:
-        run(ed)
-        run(ed, unverified=True)
+        for v in VARIANTS:
+            run(ed, v)

@@ -8,43 +8,50 @@ export type TapSource = 'audience' | 'sim' | 'nfc'
 export interface TapEvent {
   event_id: string // uuid, generated once per tap and reused on every resend
   band_id: string // uuid
-  zone_id: string
+  entity_id: string
   type: TapType
   ts: number
   source: TapSource
 }
 
-export type ZoneKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest'
+export type EntityKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest' | 'stand'
 
-export interface Zone {
-  id: string // zone_id
+export interface Wave {
+  base: number
+  amp: number
+  period_min: number // simulated minutes
+  phase: number // radians
+}
+
+export interface Entity {
+  id: string // the entity's UUID
+  public_id: string // readable slug, such as nuba-2
   name: string
   short: string
-  kind: ZoneKind
+  kind: EntityKind
   capacity: number
   service_rate: number | null // people served per minute (bars, gates)
-  linked_activation: string
   quest_allowed: boolean
   idle_fill?: number | null // share of capacity present when nothing is on there
+  wave?: Wave | null // brands: a simulated crowd that rises and falls
   polygon: string // SVG path of the building footprint
   lat: number
   lng: number
-  entity_public_id: string
   // Metres east / south of the site centre (same projection as scripts/build-map.py)
   x: number
   y: number
   label: 'above' | 'below' | 'left' | 'right'
 }
 
-export type ZoneFlag = 'none' | 'bottleneck' | 'quiet'
+export type EntityFlag = 'none' | 'bottleneck' | 'quiet'
 
-export interface ZoneState {
-  zone_id: string
-  occupancy: number // people in the zone
+export interface EntityState {
+  entity_id: string
+  occupancy: number // people in the entity
   queue_len: number // people waiting
   wait_min: number
   forecast_wait_10: number
-  flag: ZoneFlag
+  flag: EntityFlag
   confidence: number
   audience_taps: number
   fill: number // density = occupancy / capacity
@@ -62,8 +69,9 @@ export interface QuestCopy {
 
 // Set on a partner's activation; crowd quests have neither.
 export interface QuestPartner {
+  demo?: boolean
   name: string
-  reward: 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+  reward: 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
   disclaimer: { en: string; ro: string } // the partner's own words
 }
 
@@ -71,12 +79,11 @@ export interface Quest {
   campaign_id?: string | null
   partner?: QuestPartner | null
   quest_id: string
-  from_zone: string
-  to_zone: string
+  from_entity: string
+  to_entity: string
   title: string
   body: string
   copy: { en?: QuestCopy; ro?: QuestCopy }
-  reward_lei: number
   window_min: number
   cap: number
   accepts: number // includes simulated agents
@@ -98,9 +105,8 @@ export interface QuestCard {
   title: string
   body: string
   copy?: Quest['copy']
-  from_zone: string
-  to_zone: string
-  reward_lei: number
+  from_entity: string
+  to_entity: string
   window_min: number
   expires_at: number
 }
@@ -123,9 +129,7 @@ export interface Band {
   band_id: string
   hype_level: number // 0 to 5, cosmetic
   last_interrupt_at: number | null
-  credit_lei: number // sum of completed offers
-  pending_lei: number // accepted, not yet confirmed by a destination tap
-  last_tap?: { zone_id: string; at: number } // mock only: who is near a partner activation
+  last_tap?: { entity_id: string; at: number } // mock only: who is near a partner activation
 }
 
 export type AlertLevel = 'info' | 'warn' | 'critical'
@@ -141,7 +145,7 @@ export interface Alert {
 
 export interface AudienceTap {
   band_id: string // hashed in Supabase mode
-  zone_id: string
+  entity_id: string
   ts: number
   own?: boolean
 }
@@ -169,7 +173,7 @@ export interface LiveState {
     epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
   }
   host: { tab_id: string; heartbeat: number } | null
-  zones: Record<string, ZoneState>
+  entities: Record<string, EntityState>
   quests: Quest[]
   offers: QuestOffer[]
   bands: Record<string, Band>
@@ -178,21 +182,22 @@ export interface LiveState {
   history: HistoryPoint[]
   impact: { people_moved: number; queue_min_saved: number }
   emergency: string | null
+  outdated?: boolean // the database knows fewer places than the app: it needs the latest migrations
   tap_log: TapLogEntry[] // mock only
 }
 
-export type RejectReason = 'unknown_zone' | 'bad_request' | 'clock_skew' | 'rate_limited'
+export type RejectReason = 'unknown_entity' | 'bad_request' | 'clock_skew' | 'rate_limited'
 
 // tap() reply (spec 5.2). Always returned, never thrown, for a valid request.
 export type TapReply =
-  | { result: 'ok'; tap_id: string; zone: { zone_id: string; wait_min: number }; note?: string; duplicate?: boolean }
+  | { result: 'ok'; tap_id: string; entity: { entity_id: string; wait_min: number }; note?: string; duplicate?: boolean }
   | { result: 'quest'; tap_id: string; offer_id: string; quest: QuestCard; duplicate?: boolean }
-  | { result: 'quest_complete'; tap_id: string; reward_lei: number; hype_level: number; quest_id: string; duplicate?: boolean }
+  | { result: 'quest_complete'; tap_id: string; hype_level: number; quest_id: string; duplicate?: boolean }
   | { result: 'rejected'; reason: RejectReason; duplicate?: boolean }
 
 // quest_accept / quest_decline reply (spec 5.3)
 export type OfferReply =
-  | { result: 'accepted'; offer_id: string; reward_lei: number; deadline_at: number }
+  | { result: 'accepted'; offer_id: string; deadline_at: number }
   | { result: 'declined'; offer_id: string }
   | { result: 'closed'; reason: 'full' | 'expired' | 'ops' }
   | { result: 'already_done'; state: OfferState }

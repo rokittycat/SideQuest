@@ -144,7 +144,7 @@ Inferred (flagged `inferred: true`):
 - The lawns across the loop path (`surf-069`, `surf-070`, about 12,000 m²) are listed as `overflow`, not included.
 - No 2026 source gives the crowd area. The often-quoted "120,000 in front of the stage" is a 2025 design figure.
 
-**Camping access.** OSM maps no path from the camping to the Parcare gate, so by default every camper walks to the Faleza side. The 2025 official map shows camping access converging on the railway-crossing gate. The map adds that link as `connector-camping-parcare` with `status: "unverified"`, closed unless you ask for unverified features. Which one is true decides the main exit bottleneck, so a 2026 photo or survey of the camping access would be worth a lot.
+**Camping access.** OSM maps no path from the camping to the Parcare gate, so by default every camper walks to the Faleza side: 1,710 m to the Parcare gate, 995 m to Faleza. The 2025 official map shows camping access converging on the railway-crossing gate. The map adds that link as `connector-camping-parcare`: 167 m from the camping's west end to the street outside the gate, with `status: "unverified"`, closed unless you ask for unverified features. With it, camping to the Parcare gate is 485 m. Separately, the unverified fence gap on the service road by Lidl (`osm-1539057623-6`) also shortens camping routes when opened; whether it is open to the public at night is unknown. Both decide the main exit bottleneck, so a 2026 photo or survey of the camping access and that gap would be worth a lot.
 
 **Fixed:** NIBIRU's bundle-only Museum of Planets box (`nib-planet`) stood on the Main Stage lawn, inside the crowd. The BP poster draws lawn there, so the BP edition now hides it, along with the planet spheres.
 

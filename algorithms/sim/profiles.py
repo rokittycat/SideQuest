@@ -7,13 +7,13 @@ Logistics / Density). [EST] = an estimate, ours or the report's.
 
 POS_RATE = 1.45  # customers/min per cashless POS (RES-F: 2000trees 40 s; Handel & Borrmann 41.6 s)
 
-# Zones are place ids in map/data/built/<edition>.json; walk times per edition come from
-# algorithms/data/zone-walk.json (algorithms/prototypes/walkgraph.py).
+# Entities are place ids in map/data/built/<edition>.json; walk times per edition come from
+# algorithms/data/entity-walk.json (algorithms/prototypes/walkgraph.py).
 ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # in both editions
-NIBIRU_BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar zones
+NIBIRU_BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar entities
 # Beach, Please! poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena, by walk
 # time (walkgraph.py bp_bars). Order = walkgraph's roles["bar"].
-BP_BARS = ["bp-bar-669x725", "bp-bar-678x700", "bp-bar-859x940", "bp-bar-889x881", "bp-bar-985x995", "bp-bar-889x820"]
+BP_BARS = ["bp-bar-669x725", "bp-bar-678x700", "bp-bar-896x683", "bp-bar-859x940", "bp-bar-985x995", "bp-bar-889x881"]
 
 NIBIRU = {
     "name": "nibiru",
@@ -25,7 +25,7 @@ NIBIRU = {
     "drink_share": 0.30,          # of leavers who head for a bar [EST; not in any report]
     "modelled_bar_share": 1.0,    # the 4 app bars are the bars near this stage
     "pos_per_bar": 5.5,           # app service_rate 8/min / 1.45 per POS
-    "bar_capacity": {b: c for b, c in zip(NIBIRU_BARS, [250, 200, 200, 400])},  # app zones.json
+    "bar_capacity": {b: c for b, c in zip(NIBIRU_BARS, [250, 200, 200, 400])},  # app entities.json
     "activation_capacity": {"aryo-gaming": 600, "hype-play": 500, "energy-games-roller-rink": 300, "ferris-wheel": 200},
     "activation_base_fill": {"aryo-gaming": 0.22, "hype-play": 0.45, "energy-games-roller-rink": 0.45, "ferris-wheel": 0.45},
     "base_utilisation": 0.75,     # bars run at 75% before the surge (RES-F target 75-80%)
@@ -40,15 +40,18 @@ BEACH_PLEASE = {
     # map ops schedule: only start times are published; a set ends when the next one on that stage
     # starts. Arena changes over at 03:00 and Essence at 04:00: not simultaneous, not modelled here.
     "stages": {
-        "bp-main-stage": {"crowd": 100_000, "leave_share": 0.35},  # press 100-140k in front (RES-L) [EST];
-                                                                   # multi-stage night -> flatter exit (RES-F)
+        # [ASSUMPTION] crowd = mapped area x assumed density. No 2026 source gives the Main Stage capacity
+        # (the "100k/120k in front of the stage" figure is a 2025 design figure, not used). Map a8858bb:
+        # audience lawn surf-125 15,436 m2 free x 3 p/m2 = 46,300; overflow lawns surf-069 + surf-070
+        # 12,184 m2 x 2 p/m2 = 24,400; Golden Circle ~3,609 m2 x 3 p/m2 = 10,800. Total ~81,500.
+        "bp-main-stage": {"crowd": 81_500, "leave_share": 0.35},  # multi-stage night -> flatter exit (RES-F)
     },
     "drink_share": 0.15,          # [EST; no report has it]
     # share of Main Stage drinkers who pick one of the 6 modelled bars rather than the other 13 poster
-    # bars: logit on walk minutes over all 19 (beta 0.3 -> 0.52; truth range beta 0.2-0.4 -> 0.46-0.58)
-    "modelled_bar_share": 0.52,
-    "pos_per_bar": 14,            # big festival bar zone [EST] -> ~20/min
-    "bar_capacity": {b: 600 for b in BP_BARS},  # zone around a big bar; density guard uses it [EST]
+    # bars: logit on walk minutes over all 19 (beta 0.3 -> 0.54; truth range beta 0.2-0.4 -> 0.46-0.61)
+    "modelled_bar_share": 0.54,
+    "pos_per_bar": 14,            # big festival bar entity [EST] -> ~20/min
+    "bar_capacity": {b: 600 for b in BP_BARS},  # entity around a big bar; density guard uses it [EST]
     "activation_capacity": {"aryo-gaming": 1_500, "hype-play": 2_500, "energy-games-roller-rink": 800, "ferris-wheel": 400},
     "activation_base_fill": {"aryo-gaming": 0.35, "hype-play": 0.55, "energy-games-roller-rink": 0.5, "ferris-wheel": 0.6},
     "base_utilisation": 0.78,

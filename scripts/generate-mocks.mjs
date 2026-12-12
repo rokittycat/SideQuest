@@ -57,9 +57,9 @@ const COPY = {
 
 export function buildMocks() {
   const rnd = random(20260904)
-  const zones = read('demo-data/zones.json').zones
-  const entities = new Map(read('demo-data/entities.json').map((e) => [e.public_id, e]))
-  const places = zones.filter((z) => z.quest_allowed !== false).map((z) => z.id)
+  const byPublicId = new Map(read('demo-data/entities.json').map((e) => [e.public_id, e]))
+  const entities = read('demo-data/settings.json').entities.map((s) => ({ ...s, id: byPublicId.get(s.public_id).id }))
+  const places = entities.filter((z) => z.quest_allowed !== false).map((z) => z.id)
   const pick = (list) => list[Math.floor(rnd() * list.length)]
 
   const fans = Array.from({ length: 200 }, (_, i) => {
@@ -70,19 +70,19 @@ export function buildMocks() {
       interests: [...new Set([pick(INTERESTS), pick(INTERESTS)])].sort(),
       language: rnd() < 0.7 ? 'ro' : 'en',
       partner_offers: age_band === '18+' && rnd() < 0.7,
-      zone_id: pick(places),
+      entity_id: pick(places),
     }
   })
 
-  const campaigns = zones
+  const campaigns = entities
     .filter((z) => z.kind === 'stand')
     .flatMap((z) => {
-      const e = entities.get(z.id)
+      const e = byPublicId.get(z.public_id)
       return TYPES[e.category].map((type) => ({
         campaign_id: uuid(rnd),
         type,
         partner_name: e.name,
-        stand_id: e.public_id,
+        stand_id: e.id,
         interests: [],
         language: 'any',
         reward: COPY[type].reward,
@@ -106,9 +106,9 @@ export function buildMocks() {
     )
   })
 
-  const crowds = zones.flatMap((z) =>
+  const crowds = entities.flatMap((z) =>
     DAYS.flatMap((day) =>
-      HOURS.map((hour, i) => ({ zone_id: z.id, day, hour, fill: Math.min(0.98, Math.round((0.25 + BUSY[i] * 0.35 + rnd() * 0.2) * 100) / 100) })),
+      HOURS.map((hour, i) => ({ entity_id: z.id, day, hour, fill: Math.min(0.98, Math.round((0.25 + BUSY[i] * 0.35 + rnd() * 0.2) * 100) / 100) })),
     ),
   )
   return { fans, campaigns, history, crowds }

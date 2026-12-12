@@ -1,5 +1,7 @@
 // Fan-facing words for the quest loop. "Walk", never "run"; rewards are credit.
 import type { QuestCard, RejectReason } from '@vendor/lib/types'
+import { REWARD_LABEL } from '@vendor/lib/partnerLabels'
+import type { Reward } from '@vendor/lib/partnerRules'
 
 export const LANG: 'ro' | 'en' = navigator.language?.toLowerCase().startsWith('ro') ? 'ro' : 'en'
 
@@ -8,16 +10,22 @@ export function cardText(card: QuestCard): { title: string; body: string } {
   return { title: c?.title || card.title, body: c?.body || card.body }
 }
 
-export const credit = (lei: number) => `+${lei} lei credit`
+/** What the fan gets: only partner quests carry an item. */
+export function rewardOf(card: QuestCard): string | null {
+  const p = card.partner
+  return p && p.reward !== 'none' ? `${REWARD_LABEL[p.reward]} · ${p.name}` : null
+}
+export const rewardLabel = (r: Reward) => REWARD_LABEL[r]
+export const CROWD_THANKS = 'Thanks for walking. The queue you left just got shorter.'
 
 export const REJECTED: Record<RejectReason, string> = {
   rate_limited: 'Too many taps. Wait a few seconds.',
   clock_skew: "Your phone's clock is off.",
-  unknown_zone: "There's no reader here.",
+  unknown_entity: "There's no reader here.",
   bad_request: "That tap didn't go through. Try again.",
 }
 
-export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to get your credit.`
+export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to finish the quest.`
 export const CLOSED = {
   full: 'This quest is full. Thanks for trying.',
   expired: 'This quest has expired.',

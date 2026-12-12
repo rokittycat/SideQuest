@@ -11,7 +11,7 @@ import { Fps } from '../debug/Fps'
 import { useLive } from '../live/useLive'
 import { LocalHost } from '../live/LocalHost'
 import { mode } from '../live/mode'
-import { formatClock } from '@vendor/lib/zones'
+import { formatClock } from '@vendor/lib/entities'
 import { DemoPanel } from './DemoPanel'
 import { Emergency } from './Emergency'
 import type { ClockView } from '../live/clock'
@@ -23,10 +23,14 @@ import { showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
 import { position, usePosition } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
+import { questDest } from '../quests/questFlow'
 import { QuestLayer } from '../quests/QuestLayer'
 import { QuestsTab } from '../quests/QuestsTab'
 import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
-import { zoneName } from '@vendor/lib/zones'
+import { entityName } from '@vendor/lib/entities'
+import { byPlace, entityIdOf } from '../live/entityIds'
+import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
+import { WristbandTab, WRISTBAND_ICON } from '../onboarding/WristbandTab'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -45,7 +49,8 @@ function Shell({ data }: { data: EditionData }) {
   const [tab, setTab] = useState('map')
   const [demo, setDemo] = useState(false)
   const live = useLive()
-  const crowd = useCrowd(data.ed, live.state.zones, live.clock.clock, live.loaded)
+  const entities = useMemo(() => byPlace(live.state.entities), [live.state.entities])
+  const crowd = useCrowd(data.ed, entities, live.clock.clock, live.loaded)
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
   useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
@@ -65,7 +70,7 @@ function Shell({ data }: { data: EditionData }) {
     const t = setTimeout(() => { select(p); if (q.get('directions') === '1') directions(p) }, 600)
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const nameOf = (id: string) => data.ed.placeById.get(id)?.name ?? zoneName(id)
+  const nameOf = (id: string) => data.ed.placeById.get(id)?.name ?? entityName(entityIdOf(id))
   const offersRef = useRef(live.state.offers)
   offersRef.current = live.state.offers
   const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band))
@@ -76,7 +81,7 @@ function Shell({ data }: { data: EditionData }) {
   }
   // Accepting a quest shows the way there.
   const activeOffer = quest.flow.s === 'active' ? quest.flow.offer_id : null
-  useEffect(() => { if (quest.flow.s === 'active') goTo(quest.flow.card.to_zone) }, [activeOffer]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (quest.flow.s === 'active') goTo(questDest(quest.flow.card)) }, [activeOffer]) // eslint-disable-line react-hooks/exhaustive-deps
   const now = Date.now()
   const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
   const navHere = nav && place && nav.placeId === place.id ? nav : null
@@ -93,22 +98,27 @@ function Shell({ data }: { data: EditionData }) {
         brand={data.theme.name}
         clock={live.loaded ? formatClock(live.clock.clock) : '--:--'}
         clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
-        chips={<ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} />}
+        chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab flow={quest.flow} band={live.state.bands[live.band]} toName={nameOf} now={now}
-          onShowRoute={() => quest.flow.s === 'active' && goTo(quest.flow.card.to_zone)} />
+          onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
+      )}
+      {tab === 'wristband' && (
+        <WristbandTab state={live.state} band={live.band} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
       )}
       <QuestLayer quest={quest} ed={data.ed} router={router} field={crowd.field} nameOf={nameOf} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
       <LocalHost />
+      <Onboarding band={live.band} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}
         onChange={setTab}
-        tabs={[{ id: 'map', label: 'Map', icon: ICON.map }, { id: 'quests', label: 'Quests', icon: ICON.quests }]}
+        tabs={[{ id: 'map', label: 'Map', icon: ICON.map }, { id: 'quests', label: 'Quests', icon: ICON.quests },
+          { id: 'wristband', label: 'Wristband', icon: WRISTBAND_ICON }]}
       />
       <Sheet
         open={!!place && tab === 'map'}
@@ -119,7 +129,7 @@ function Shell({ data }: { data: EditionData }) {
       >
         {place && (
           <PlaceBody
-            place={place} ed={data.ed} statuses={crowd.statuses} zones={live.state.zones} crowdAt={crowd.at} now={now}
+            place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />

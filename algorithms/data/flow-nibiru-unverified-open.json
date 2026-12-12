@@ -32,7 +32,7 @@
   }
  },
  "flow_p_per_m_per_min": 72.0,
- "variant": "unverified fence gaps open",
+ "variant": "all unverified gaps and connectors open",
  "image": "flow-nibiru-unverified-open.png",
  "image_bounds_m": [
   -544.0,
@@ -46,91 +46,106 @@
    "from": "center-stage",
    "to": "town (Faleza gate)",
    "people": 6075,
-   "metres": 415
+   "metres": 415,
+   "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "town (Faleza gate)",
    "people": 5400,
-   "metres": 372
+   "metres": 372,
+   "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "town (Faleza gate)",
    "people": 2025,
-   "metres": 299
+   "metres": 299,
+   "enters_enclosure": false
   },
   {
    "from": "center-stage",
    "to": "camping",
    "people": 1350,
-   "metres": 726
+   "metres": 726,
+   "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "camping",
    "people": 1200,
-   "metres": 1024
+   "metres": 911,
+   "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "camping",
    "people": 450,
-   "metres": 901
+   "metres": 901,
+   "enters_enclosure": false
   },
   {
    "from": "center-stage",
    "to": "train station",
    "people": 2025,
-   "metres": 1477
+   "metres": 1458,
+   "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "train station",
    "people": 1800,
-   "metres": 997
+   "metres": 997,
+   "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "train station",
    "people": 675,
-   "metres": 1360
+   "metres": 1284,
+   "enters_enclosure": false
   },
   {
    "from": "center-stage",
    "to": "Parking 1",
    "people": 2700,
-   "metres": 2489
+   "metres": 2458,
+   "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "Parking 1",
    "people": 2400,
-   "metres": 1997
+   "metres": 1997,
+   "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "Parking 1",
    "people": 900,
-   "metres": 2431
+   "metres": 2284,
+   "enters_enclosure": false
   },
   {
    "from": "center-stage",
    "to": "Parking 2",
    "people": 1350,
-   "metres": 2750
+   "metres": 2719,
+   "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "Parking 2",
    "people": 1200,
-   "metres": 2258
+   "metres": 2258,
+   "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "Parking 2",
    "people": 450,
-   "metres": 2692
+   "metres": 2545,
+   "enters_enclosure": false
   }
  ],
  "openings": [
@@ -138,9 +153,17 @@
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
-   "people": 16200,
-   "share": 0.54,
-   "minutes_per_10m_width": 22.5
+   "people": 13500,
+   "share": 0.45,
+   "minutes_per_10m_width": 18.8
+  },
+  {
+   "opening": "open-unverified-osm-1539057617-4",
+   "kind": "gap",
+   "status": "unverified",
+   "people": 13500,
+   "share": 0.45,
+   "minutes_per_10m_width": 18.8
   },
   {
    "opening": "open-rail-2406320011",
@@ -154,22 +177,6 @@
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 6600,
-   "share": 0.22,
-   "minutes_per_10m_width": 9.2
-  },
-  {
-   "opening": "open-gate-general-access-parcare",
-   "kind": "gate",
-   "status": "open",
-   "people": 5400,
-   "share": 0.18,
-   "minutes_per_10m_width": 7.5
-  },
-  {
-   "opening": "open-unverified-osm-1539057617-4",
-   "kind": "gap",
-   "status": "unverified",
    "people": 5400,
    "share": 0.18,
    "minutes_per_10m_width": 7.5
@@ -186,47 +193,66 @@
    "opening": "open-unverified-osm-1539057623-6",
    "kind": "gap",
    "status": "unverified",
-   "people": 3000,
-   "share": 0.1,
-   "minutes_per_10m_width": 4.2
+   "people": 1800,
+   "share": 0.06,
+   "minutes_per_10m_width": 2.5
+  },
+  {
+   "opening": "open-unverified-osm-1539057623-5",
+   "kind": "gap",
+   "status": "unverified",
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7
+  },
+  {
+   "opening": "open-nib-155-5",
+   "kind": "enclosure-gap",
+   "status": "open",
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7
+  }
+ ],
+ "unverified_connectors": [
+  {
+   "feature": "connector-camping-parcare",
+   "width_m": 3.0,
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7,
+   "minutes_at_its_width": 5.6,
+   "routes": [
+    "nibiru-arena->camping"
+   ]
   }
  ],
  "narrowest_per_route": [
   {
-   "x": 125,
+   "x": 121,
    "y": -311,
    "near": "opening open-gate-general-access-faleza (gate)",
-   "near_m": 16,
+   "near_m": 20,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 16200,
-   "share": 0.54
+   "people": 13500,
+   "share": 0.45
   },
   {
-   "x": -547,
-   "y": -267,
+   "x": -123,
+   "y": -221,
+   "near": "opening open-nib-155-4 (enclosure-gap)",
+   "near_m": 59,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 13500,
+   "share": 0.45
+  },
+  {
+   "x": -489,
+   "y": -323,
    "near": "opening open-rail-2406320011 (rail-crossing)",
-   "near_m": 67,
-   "width_m": 8.0,
-   "width_src": "geometry",
-   "people": 9000,
-   "share": 0.3
-  },
-  {
-   "x": -245,
-   "y": 203,
-   "near": "opening open-gate-general-access-parcare (gate)",
-   "near_m": 32,
-   "width_m": 5.7,
-   "width_src": "geometry",
-   "people": 5400,
-   "share": 0.18
-  },
-  {
-   "x": -615,
-   "y": -611,
-   "near": "Costinești train station (costinesti-station)",
-   "near_m": 10,
+   "near_m": 18,
    "width_m": 5.7,
    "width_src": "geometry",
    "people": 4500,
@@ -239,8 +265,18 @@
    "near_m": 122,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 3000,
-   "share": 0.1
+   "people": 1800,
+   "share": 0.06
+  },
+  {
+   "x": -193,
+   "y": 323,
+   "near": "Check-in (poster-checkin-1330x345)",
+   "near_m": 78,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 1200,
+   "share": 0.04
   }
  ]
 }

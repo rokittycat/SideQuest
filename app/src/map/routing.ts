@@ -5,7 +5,7 @@ import { astar, pathLength } from '@map/core/astar.js'
 import type { Field } from '@map/core/heat.js'
 import { walkGridOf } from './grid'
 
-export const WALK_M_PER_MIN = 60 // 1.0 m/s, same as algorithms/data/zone-walk.json
+export const WALK_M_PER_MIN = 60 // 1.0 m/s, same as algorithms/data/entity-walk.json
 
 export interface Route { path: [number, number][]; metres: number; minutes: number }
 export interface Router { grid: WalkGrid; routeTo(from: [number, number], to: [number, number], field?: Field | null): Route | null }

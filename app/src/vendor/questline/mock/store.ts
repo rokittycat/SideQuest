@@ -1,21 +1,22 @@
 // In-browser stand-in for Supabase tables + Realtime.
 // State lives in localStorage and changes are broadcast to every open tab
 // (/tap, /ops, /led) on the same machine. Use Supabase for multi-device.
-import type { LiveState, ZoneState } from '../lib/types'
-import { SCENARIO, ZONES } from '../lib/zones'
+import type { LiveState, EntityState } from '../lib/types'
+import { withAllEntities } from '../lib/entityStates'
+import { SCENARIO, ENTITIES } from '../lib/entities'
 
-const KEY = 'questline:state:v4'
+const KEY = 'questline:state:v6'
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
 
 export function initialState(): LiveState {
-  const zones: Record<string, ZoneState> = {}
-  for (const z of ZONES) {
+  const entities: Record<string, EntityState> = {}
+  for (const z of ENTITIES) {
     const bar = z.kind === 'bar'
-    const fill = z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : (z.idle_fill ?? 0.45)
-    zones[z.id] = {
-      zone_id: z.id,
+    const fill = z.id === SCENARIO.headliner_entity ? 0.92 : z.id === SCENARIO.quiet_entity ? 0.22 : (z.idle_fill ?? 0.45)
+    entities[z.id] = {
+      entity_id: z.id,
       occupancy: Math.round(fill * z.capacity),
       queue_len: bar ? Math.round(4 * (z.service_rate ?? 0)) : 0,
       wait_min: bar ? 4 : 1,
@@ -29,7 +30,7 @@ export function initialState(): LiveState {
   return {
     sim: { clock: START_CLOCK, speed: 1, running: true, agents: 5000 },
     host: null,
-    zones,
+    entities,
     quests: [],
     offers: [],
     bands: {},
@@ -49,7 +50,10 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(C
 function load(): LiveState {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as LiveState
+    if (raw) {
+      const saved = JSON.parse(raw) as LiveState
+      return { ...saved, entities: withAllEntities(saved.entities).entities }
+    }
   } catch {
     // corrupted state: fall through to a fresh one
   }

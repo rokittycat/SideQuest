@@ -5,7 +5,7 @@ A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of
 | File | What |
 |---|---|
 | `planner.ts` | Pure core: `plan(obs, openQuests, profile, memory, params)`. No React, Supabase or `src/` imports |
-| `profiles.ts` | `nibiru` (the app's demo night, the app's 11 zone ids) and `beach-please` (worst case: Sat 11 Jul, ~100k at the Main Stage changeover at 02:50; zones are `map/data/built/beach-please.json` place ids: `bp-main-stage` and 6 `bp-bar-*` poster bars) |
+| `profiles.ts` | `nibiru` (the app's demo night, the app's 11 entity ids) and `beach-please` (worst case: Sat 11 Jul, ~81,500 at the Main Stage changeover at 02:50, an area × density assumption; entities are `map/data/built/beach-please.json` place ids: `bp-main-stage` and 6 `bp-bar-*` poster bars) |
 | `tuned.ts` | Parameters chosen by `algorithms/sim/tune.py` |
 | `adapter.ts` | `LiveState` → planner → engine.ts `Proposal[]` + quests to close; writes the forecast and flag for bars into the draft |
 | `fields.ts` | Phone-side lookups on the precomputed distance fields (`data/fields/`): `loadFieldSet`, `distanceTo`, `pathDownhill`. No search. See doc 03 |
@@ -14,7 +14,7 @@ A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of
 
 ## Verified
 
-- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `npx tsx algorithms/engine/parity.test.ts`. The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/zone-walk.json`, per edition: `WALK[profile.name]`). Last checked with Node 24 (type stripping), not `tsc`.
+- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `npx tsx algorithms/engine/parity.test.ts`. The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/entity-walk.json`, per edition: `WALK[profile.name]`). Last checked with Node 24 (type stripping), not `tsc`.
 - **Syntax:** all files parse (Node 24 type stripping).
 - **Not verified here:** `tsc` type-checking against `src/` (no `node_modules` on this machine). Run `npm run build` after wiring it in.
 
@@ -22,7 +22,7 @@ A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of
 
 ```ts
 import { createV2State, proposeV2, registerCreated } from '../../algorithms/engine/adapter'
-const v2 = createV2State('nibiru')            // the app's zones are NIBIRU's
+const v2 = createV2State('nibiru')            // the app's entities are NIBIRU's
 
 // in step(), replace:  const { proposals, alerts } = propose(d, now)
 const { proposals, alerts, close } = proposeV2(d, now, v2)
@@ -31,10 +31,10 @@ for (const c of close) {
   if (q) closeQuest(d, q, 'closed_by_ops', c.reason)
 }
 // ...after creating each quest from a proposal:
-registerCreated(v2, quest.quest_id, quest.from_zone, quest.to_zone, d.sim.clock)
+registerCreated(v2, quest.quest_id, quest.from_entity, quest.to_entity, d.sim.clock)
 ```
 
-**Beach, Please!** has no zones in `src/`. Its profile speaks the map's place ids, so it suits a client that uses `map/data/built/beach-please.json` (the fan app, `app/`), calling `plan()` directly with the `BEACH_PLEASE` profile.
+**Beach, Please!** has no entities in `src/`. Its profile speaks the map's place ids, so it suits a client that uses `map/data/built/beach-please.json` (the fan app, `app/`), calling `plan()` directly with the `BEACH_PLEASE` profile.
 
 Supabase mode (`src/backend/supabase.ts`) is the same, with `rpc('ops_close_quest', …)` for each `close` entry. `tsconfig.app.json` only `include`s `src`, but Vite and `tsc` follow imports, so importing from `../../algorithms/engine` works. Moving the folder under `src/` is a one-line change if preferred.
 

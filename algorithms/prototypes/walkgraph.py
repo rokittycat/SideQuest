@@ -3,7 +3,7 @@ distance fields for the phone app.
 
 Grid: map/tools/walkgrid.py (the map's reference rasteriser), checked against each file's gridCheck.
 It has the fence, the gates, the Arena/Beer Garden walls, the rail and the Beach, Please! block
-zones (VIP platform, Golden Circle). Only `open` openings are passable.
+entities (VIP platform, Golden Circle). Only `open` openings are passable.
 
 Points (map/docs/data-format.md): stages at crowdX/Y, everything else at `entry || [x, y]`.
 The map guarantees they are walkable; no snapping here, except a reported fallback
@@ -17,8 +17,8 @@ Cache: each edition's results carry `key` = gridCheck + code version + the point
 edition is recomputed only when its key changes. `--force` recomputes anyway.
 
 Outputs (algorithms/data/):
-  zone-walk.json     planner zones per edition (roles: stage / bar / activation / gate). Read by sim/ and engine/.
-  walk-matrix.json   every stage, gate, bar, toilet and first aid place, plus the planner zones, per edition.
+  entity-walk.json     planner entities per edition (roles: stage / bar / activation / gate). Read by sim/ and engine/.
+  walk-matrix.json   every stage, gate, bar, toilet and first aid place, plus the planner entities, per edition.
                      map/web/test/index.html checks the JS A* against it.
   fields/<ed>.json + fields/<ed>.bin.gz   distance fields for the app (see export_fields).
 
@@ -37,12 +37,12 @@ import fields as F  # noqa: E402
 
 ROOT = F.ROOT
 DATA = ROOT / "algorithms" / "data"
-OUT_ZONES, OUT_ALL, OUT_FIELDS = DATA / "zone-walk.json", DATA / "walk-matrix.json", DATA / "fields"
+OUT_ENTITIES, OUT_ALL, OUT_FIELDS = DATA / "entity-walk.json", DATA / "walk-matrix.json", DATA / "fields"
 EDITIONS = ["nibiru", "beach-please"]
 WALK_SPEED_MS = 1.0  # festival crowd, not free-flow 1.34 m/s; see 03-routing.md
 
 ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # in both editions
-NIBIRU_ZONES = {"stage": ["center-stage", "nibiru-arena", "the-fool"],
+NIBIRU_ENTITIES = {"stage": ["center-stage", "nibiru-arena", "the-fool"],
                 "bar": ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"],
                 "activation": ACTIVATIONS}
 BP_STAGES = ["bp-main-stage", "bp-arena-stage", "bp-essence-stage"]
@@ -174,13 +174,13 @@ def export_fields(E):
 
 def main(force=False):
     t_all = time.time()
-    old_z = json.loads(OUT_ZONES.read_text(encoding="utf8")) if OUT_ZONES.exists() else {}
+    old_z = json.loads(OUT_ENTITIES.read_text(encoding="utf8")) if OUT_ENTITIES.exists() else {}
     old_a = json.loads(OUT_ALL.read_text(encoding="utf8")) if OUT_ALL.exists() else {}
-    zones_out, all_out = {}, {}
+    entities_out, all_out = {}, {}
     for ed in EDITIONS:
         E = Edition(ed)
         d, P = E.d, E.P
-        roles_ids = NIBIRU_ZONES if ed == "nibiru" else {"stage": BP_STAGES, "activation": ACTIVATIONS}
+        roles_ids = NIBIRU_ENTITIES if ed == "nibiru" else {"stage": BP_STAGES, "activation": ACTIVATIONS}
         ref = sorted({p["id"] for p in d["places"] if p["cat"] in ("stage", "gate", "bar", "toilet", "medical")}
                      | {z for r in roles_ids.values() for z in r} | set(d["site"]["gates"]))
         sig = {p["id"]: [p.get("entry"), p.get("crowdX"), p.get("crowdY"), p["x"], p["y"]]
@@ -191,7 +191,7 @@ def main(force=False):
                   and old_a.get("editions", {}).get(ed, {}).get("key") == E.key
                   and fmeta.exists() and json.loads(fmeta.read_text(encoding="utf8")).get("key") == E.key)
         if cached and not force:
-            zones_out[ed], all_out[ed] = old_z["editions"][ed], old_a["editions"][ed]
+            entities_out[ed], all_out[ed] = old_z["editions"][ed], old_a["editions"][ed]
             print(f"{ed}: cache hit (key {E.key}); nothing recomputed")
             continue
         E.build()
@@ -205,17 +205,17 @@ def main(force=False):
         ids = [z for r in ("stage", "bar", "activation", "gate") for z in roles[r]]
         missing = [z for z in ids if z not in P]
         if missing:
-            sys.exit(f"{ed}: zones missing from the map: {missing}")
+            sys.exit(f"{ed}: entities missing from the map: {missing}")
         m = sym_matrix(E, ids)
-        tick(f"{ed}: planner zones (bar choice + {len(ids)}x{len(ids)} matrix)", t0)
-        zones_out[ed] = {
+        tick(f"{ed}: planner entities (bar choice + {len(ids)}x{len(ids)} matrix)", t0)
+        entities_out[ed] = {
             "key": E.key, "roles": roles,
-            "zones": {z: {"name": P[z]["name"], "point": [round(v, 1) for v in E.g.xy(E.pt(z)[0])],
+            "entities": {z: {"name": P[z]["name"], "point": [round(v, 1) for v in E.g.xy(E.pt(z)[0])],
                           "point_src": E.pt(z)[1], "in_enclosure": E.pt(z)[3],
                           **({"err_m": P[z]["err_m"]} if P[z].get("err_m") else {})} for z in ids},
             "metres": m, "minutes": minutes(m)}
         bad = [(a, b) for a in m for b in m[a] if m[a][b] is None]
-        print(f"  planner zones {len(ids)}, unreachable pairs: {bad or 'none'}")
+        print(f"  planner entities {len(ids)}, unreachable pairs: {bad or 'none'}")
 
         t0 = time.time()
         rm = sym_matrix(E, ref)
@@ -238,9 +238,9 @@ def main(force=False):
 
     meta = {"generated_by": "algorithms/prototypes/walkgraph.py",
             "source": "map/data/built/{nibiru,beach-please}.json via map/tools/walkgrid.py (2 m grid, open openings only, "
-                      "block zones blocked, no shortcuts through enclosures)",
+                      "block entities blocked, no shortcuts through enclosures)",
             "walk_speed_m_s": WALK_SPEED_MS}
-    OUT_ZONES.write_text(json.dumps({**meta, "editions": zones_out}, indent=1, ensure_ascii=False), encoding="utf8")
+    OUT_ENTITIES.write_text(json.dumps({**meta, "editions": entities_out}, indent=1, ensure_ascii=False), encoding="utf8")
     OUT_ALL.write_text(json.dumps({**meta, "editions": all_out}, ensure_ascii=False), encoding="utf8")
     for k, v in T.items():
         print(f"  time  {v:6.2f} s  {k}")

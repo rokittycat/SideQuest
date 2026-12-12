@@ -2,7 +2,7 @@
 import data from '../data/partners.json'
 
 export interface Stand {
-  id: string // entities.public_id
+  id: string // entities.id (UUID)
   label: string
   x: number
   y: number

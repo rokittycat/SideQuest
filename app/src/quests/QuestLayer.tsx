@@ -8,10 +8,11 @@ import type { Router } from '../map/routing'
 import { destinationOf } from '../map/crowd'
 import { position, usePosition } from '../map/usePosition'
 import type { useQuestFlow } from './useQuestFlow'
+import { questDest } from './questFlow'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
-import { CLOSED, countdown, credit, pendingText } from './copy'
+import { CLOSED, CROWD_THANKS, countdown, pendingText, rewardLabel } from './copy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -25,7 +26,7 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
   const offerId = flow.s === 'offer' || flow.s === 'accepting' ? flow.offer_id : null
   const walkMin = useMemo(() => {
     if (flow.s !== 'offer' && flow.s !== 'accepting') return null
-    const from = position.get().pos, to = ed.placeById.get(flow.card.to_zone)
+    const from = position.get().pos, to = ed.placeById.get(questDest(flow.card))
     return from && to ? router.routeTo(from, destinationOf(to), field)?.minutes ?? null : null
   }, [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -36,7 +37,7 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
           <QuestCard
             key={flow.offer_id}
             card={flow.card}
-            toName={nameOf(flow.card.to_zone)}
+            toName={nameOf(questDest(flow.card))}
             walkMin={walkMin}
             busy={flow.s === 'accepting'}
             now={now}
@@ -47,20 +48,24 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
       </AnimatePresence>
       {(flow.s === 'active' || flow.s === 'pending') && (
         <>
-          <QuestCapsule toName={nameOf(flow.card.to_zone)} deadline={flow.deadline_at} now={now} onClick={() => onGo(flow.card.to_zone)} />
+          <QuestCapsule toName={nameOf(questDest(flow.card))} deadline={flow.deadline_at} now={now} onClick={() => onGo(questDest(flow.card))} />
           {flow.s === 'pending' && (
             <div className="toast glass-thick warn pending-note" role="status">
-              {pendingText(nameOf(flow.card.to_zone), countdown(flow.deadline_at - now))}
+              {pendingText(nameOf(questDest(flow.card)), countdown(flow.deadline_at - now))}
             </div>
           )}
-          <ArrivalTap ed={ed} zoneId={flow.card.to_zone} name={nameOf(flow.card.to_zone)} onTap={() => quest.tapAt(flow.card.to_zone)} />
+          <ArrivalTap ed={ed} placeId={questDest(flow.card)} name={nameOf(questDest(flow.card))} onTap={() => quest.tapAt(questDest(flow.card))} />
         </>
       )}
       {flow.s === 'complete' && (
         <div className="float-panel glass-thick result-good" role="status">
           <h3>Quest complete</h3>
-          <p className="big-credit">{credit(flow.reward_lei)}</p>
-          {flow.hype_level != null && <p>Hype level {flow.hype_level} of 5</p>}
+          {flow.reward
+            ? <>
+                <p className="big-credit">{rewardLabel(flow.reward)}</p>
+                <p>From {flow.partner}. Show this screen at {flow.place ? nameOf(flow.place) : 'the stand'} to collect it.</p>
+              </>
+            : <p>{CROWD_THANKS}</p>}
           <button className="btn primary block" onClick={quest.dismiss}>Nice</button>
         </div>
       )}
@@ -76,9 +81,9 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
 }
 
 /** Shown once your dot is at the quest's destination. */
-function ArrivalTap({ ed, zoneId, name, onTap }: { ed: Edition; zoneId: string; name: string; onTap: () => void }) {
+function ArrivalTap({ ed, placeId, name, onTap }: { ed: Edition; placeId: string; name: string; onTap: () => void }) {
   const { pos, walking } = usePosition()
-  const p = ed.placeById.get(zoneId)
+  const p = ed.placeById.get(placeId)
   if (!pos || !p || walking) return null
   const [x, y] = destinationOf(p)
   if (Math.hypot(pos[0] - x, pos[1] - y) > ARRIVED_M) return null

@@ -1,0 +1,1230 @@
+{
+ "generated_by": "algorithms/prototypes/walkgraph.py",
+ "source": "map/data/built/{nibiru,beach-please}.json via map/tools/walkgrid.py (2 m grid, open openings only, block entities blocked, no shortcuts through enclosures)",
+ "walk_speed_m_s": 1.0,
+ "editions": {
+  "nibiru": {
+   "key": "196832dbc8866881",
+   "roles": {
+    "stage": [
+     "center-stage",
+     "nibiru-arena",
+     "the-fool"
+    ],
+    "bar": [
+     "ursus-beer-station",
+     "ursus-remix",
+     "ursus-cooler",
+     "beer-garden"
+    ],
+    "activation": [
+     "aryo-gaming",
+     "hype-play",
+     "energy-games-roller-rink",
+     "ferris-wheel"
+    ],
+    "gate": [
+     "gate-general-access-faleza",
+     "gate-general-access-parcare"
+    ]
+   },
+   "entities": {
+    "center-stage": {
+     "name": "Nibiru Central Stage",
+     "point": [
+      169.0,
+      29.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "nibiru-arena": {
+     "name": "Nibiru Arena",
+     "point": [
+      -75.0,
+      -127.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": true
+    },
+    "the-fool": {
+     "name": "The Fool",
+     "point": [
+      25.0,
+      -79.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "ursus-beer-station": {
+     "name": "Ursus Beer Station",
+     "point": [
+      109.0,
+      -75.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "ursus-remix": {
+     "name": "Ursus Remix",
+     "point": [
+      147.0,
+      -73.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "ursus-cooler": {
+     "name": "Ursus Cooler",
+     "point": [
+      -79.0,
+      113.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "beer-garden": {
+     "name": "Beer Garden",
+     "point": [
+      -193.0,
+      155.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": true
+    },
+    "aryo-gaming": {
+     "name": "Aryo Gaming / No Name Lounge",
+     "point": [
+      97.0,
+      -43.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "hype-play": {
+     "name": "Hype Play",
+     "point": [
+      45.0,
+      -163.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "energy-games-roller-rink": {
+     "name": "Energy Games Roller Rink",
+     "point": [
+      -223.0,
+      95.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "ferris-wheel": {
+     "name": "Roata Panoramică",
+     "point": [
+      -155.0,
+      89.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "gate-general-access-faleza": {
+     "name": "General Access · Faleza",
+     "point": [
+      139.0,
+      -317.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "gate-general-access-parcare": {
+     "name": "General Access · Parcare",
+     "point": [
+      -229.0,
+      235.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    }
+   },
+   "metres": {
+    "center-stage": {
+     "center-stage": 0,
+     "nibiru-arena": 319,
+     "the-fool": 196,
+     "ursus-beer-station": 129,
+     "ursus-remix": 111,
+     "ursus-cooler": 283,
+     "beer-garden": 414,
+     "aryo-gaming": 107,
+     "hype-play": 243,
+     "energy-games-roller-rink": 419,
+     "ferris-wheel": 349,
+     "gate-general-access-faleza": 415,
+     "gate-general-access-parcare": 484
+    },
+    "nibiru-arena": {
+     "center-stage": 319,
+     "nibiru-arena": 0,
+     "the-fool": 127,
+     "ursus-beer-station": 209,
+     "ursus-remix": 244,
+     "ursus-cooler": 261,
+     "beer-garden": 331,
+     "aryo-gaming": 213,
+     "hype-play": 167,
+     "energy-games-roller-rink": 283,
+     "ferris-wheel": 249,
+     "gate-general-access-faleza": 372,
+     "gate-general-access-parcare": 433
+    },
+    "the-fool": {
+     "center-stage": 196,
+     "nibiru-arena": 127,
+     "the-fool": 0,
+     "ursus-beer-station": 103,
+     "ursus-remix": 136,
+     "ursus-cooler": 237,
+     "beer-garden": 340,
+     "aryo-gaming": 90,
+     "hype-play": 94,
+     "energy-games-roller-rink": 327,
+     "ferris-wheel": 265,
+     "gate-general-access-faleza": 299,
+     "gate-general-access-parcare": 426
+    },
+    "ursus-beer-station": {
+     "center-stage": 129,
+     "nibiru-arena": 209,
+     "the-fool": 103,
+     "ursus-beer-station": 0,
+     "ursus-remix": 39,
+     "ursus-cooler": 296,
+     "beer-garden": 405,
+     "aryo-gaming": 45,
+     "hype-play": 115,
+     "energy-games-roller-rink": 409,
+     "ferris-wheel": 339,
+     "gate-general-access-faleza": 286,
+     "gate-general-access-parcare": 491
+    },
+    "ursus-remix": {
+     "center-stage": 111,
+     "nibiru-arena": 244,
+     "the-fool": 136,
+     "ursus-beer-station": 39,
+     "ursus-remix": 0,
+     "ursus-cooler": 324,
+     "beer-garden": 436,
+     "aryo-gaming": 62,
+     "hype-play": 139,
+     "energy-games-roller-rink": 440,
+     "ferris-wheel": 369,
+     "gate-general-access-faleza": 305,
+     "gate-general-access-parcare": 521
+    },
+    "ursus-cooler": {
+     "center-stage": 283,
+     "nibiru-arena": 261,
+     "the-fool": 237,
+     "ursus-beer-station": 296,
+     "ursus-remix": 324,
+     "ursus-cooler": 0,
+     "beer-garden": 131,
+     "aryo-gaming": 262,
+     "hype-play": 330,
+     "energy-games-roller-rink": 161,
+     "ferris-wheel": 91,
+     "gate-general-access-faleza": 534,
+     "gate-general-access-parcare": 202
+    },
+    "beer-garden": {
+     "center-stage": 414,
+     "nibiru-arena": 331,
+     "the-fool": 340,
+     "ursus-beer-station": 405,
+     "ursus-remix": 436,
+     "ursus-cooler": 131,
+     "beer-garden": 0,
+     "aryo-gaming": 373,
+     "hype-play": 432,
+     "energy-games-roller-rink": 98,
+     "ferris-wheel": 86,
+     "gate-general-access-faleza": 636,
+     "gate-general-access-parcare": 141
+    },
+    "aryo-gaming": {
+     "center-stage": 107,
+     "nibiru-arena": 213,
+     "the-fool": 90,
+     "ursus-beer-station": 45,
+     "ursus-remix": 62,
+     "ursus-cooler": 262,
+     "beer-garden": 373,
+     "aryo-gaming": 0,
+     "hype-play": 142,
+     "energy-games-roller-rink": 377,
+     "ferris-wheel": 307,
+     "gate-general-access-faleza": 318,
+     "gate-general-access-parcare": 459
+    },
+    "hype-play": {
+     "center-stage": 243,
+     "nibiru-arena": 167,
+     "the-fool": 94,
+     "ursus-beer-station": 115,
+     "ursus-remix": 139,
+     "ursus-cooler": 330,
+     "beer-garden": 432,
+     "aryo-gaming": 142,
+     "hype-play": 0,
+     "energy-games-roller-rink": 416,
+     "ferris-wheel": 357,
+     "gate-general-access-faleza": 205,
+     "gate-general-access-parcare": 519
+    },
+    "energy-games-roller-rink": {
+     "center-stage": 419,
+     "nibiru-arena": 283,
+     "the-fool": 327,
+     "ursus-beer-station": 409,
+     "ursus-remix": 440,
+     "ursus-cooler": 161,
+     "beer-garden": 98,
+     "aryo-gaming": 377,
+     "hype-play": 416,
+     "energy-games-roller-rink": 0,
+     "ferris-wheel": 70,
+     "gate-general-access-faleza": 621,
+     "gate-general-access-parcare": 154
+    },
+    "ferris-wheel": {
+     "center-stage": 349,
+     "nibiru-arena": 249,
+     "the-fool": 265,
+     "ursus-beer-station": 339,
+     "ursus-remix": 369,
+     "ursus-cooler": 91,
+     "beer-garden": 86,
+     "aryo-gaming": 307,
+     "hype-play": 357,
+     "energy-games-roller-rink": 70,
+     "ferris-wheel": 0,
+     "gate-general-access-faleza": 562,
+     "gate-general-access-parcare": 193
+    },
+    "gate-general-access-faleza": {
+     "center-stage": 415,
+     "nibiru-arena": 372,
+     "the-fool": 299,
+     "ursus-beer-station": 286,
+     "ursus-remix": 305,
+     "ursus-cooler": 534,
+     "beer-garden": 636,
+     "aryo-gaming": 318,
+     "hype-play": 205,
+     "energy-games-roller-rink": 621,
+     "ferris-wheel": 562,
+     "gate-general-access-faleza": 0,
+     "gate-general-access-parcare": 723
+    },
+    "gate-general-access-parcare": {
+     "center-stage": 484,
+     "nibiru-arena": 433,
+     "the-fool": 426,
+     "ursus-beer-station": 491,
+     "ursus-remix": 521,
+     "ursus-cooler": 202,
+     "beer-garden": 141,
+     "aryo-gaming": 459,
+     "hype-play": 519,
+     "energy-games-roller-rink": 154,
+     "ferris-wheel": 193,
+     "gate-general-access-faleza": 723,
+     "gate-general-access-parcare": 0
+    }
+   },
+   "minutes": {
+    "center-stage": {
+     "center-stage": 0.0,
+     "nibiru-arena": 5.32,
+     "the-fool": 3.27,
+     "ursus-beer-station": 2.15,
+     "ursus-remix": 1.85,
+     "ursus-cooler": 4.72,
+     "beer-garden": 6.9,
+     "aryo-gaming": 1.78,
+     "hype-play": 4.05,
+     "energy-games-roller-rink": 6.98,
+     "ferris-wheel": 5.82,
+     "gate-general-access-faleza": 6.92,
+     "gate-general-access-parcare": 8.07
+    },
+    "nibiru-arena": {
+     "center-stage": 5.32,
+     "nibiru-arena": 0.0,
+     "the-fool": 2.12,
+     "ursus-beer-station": 3.48,
+     "ursus-remix": 4.07,
+     "ursus-cooler": 4.35,
+     "beer-garden": 5.52,
+     "aryo-gaming": 3.55,
+     "hype-play": 2.78,
+     "energy-games-roller-rink": 4.72,
+     "ferris-wheel": 4.15,
+     "gate-general-access-faleza": 6.2,
+     "gate-general-access-parcare": 7.22
+    },
+    "the-fool": {
+     "center-stage": 3.27,
+     "nibiru-arena": 2.12,
+     "the-fool": 0.0,
+     "ursus-beer-station": 1.72,
+     "ursus-remix": 2.27,
+     "ursus-cooler": 3.95,
+     "beer-garden": 5.67,
+     "aryo-gaming": 1.5,
+     "hype-play": 1.57,
+     "energy-games-roller-rink": 5.45,
+     "ferris-wheel": 4.42,
+     "gate-general-access-faleza": 4.98,
+     "gate-general-access-parcare": 7.1
+    },
+    "ursus-beer-station": {
+     "center-stage": 2.15,
+     "nibiru-arena": 3.48,
+     "the-fool": 1.72,
+     "ursus-beer-station": 0.0,
+     "ursus-remix": 0.65,
+     "ursus-cooler": 4.93,
+     "beer-garden": 6.75,
+     "aryo-gaming": 0.75,
+     "hype-play": 1.92,
+     "energy-games-roller-rink": 6.82,
+     "ferris-wheel": 5.65,
+     "gate-general-access-faleza": 4.77,
+     "gate-general-access-parcare": 8.18
+    },
+    "ursus-remix": {
+     "center-stage": 1.85,
+     "nibiru-arena": 4.07,
+     "the-fool": 2.27,
+     "ursus-beer-station": 0.65,
+     "ursus-remix": 0.0,
+     "ursus-cooler": 5.4,
+     "beer-garden": 7.27,
+     "aryo-gaming": 1.03,
+     "hype-play": 2.32,
+     "energy-games-roller-rink": 7.33,
+     "ferris-wheel": 6.15,
+     "gate-general-access-faleza": 5.08,
+     "gate-general-access-parcare": 8.68
+    },
+    "ursus-cooler": {
+     "center-stage": 4.72,
+     "nibiru-arena": 4.35,
+     "the-fool": 3.95,
+     "ursus-beer-station": 4.93,
+     "ursus-remix": 5.4,
+     "ursus-cooler": 0.0,
+     "beer-garden": 2.18,
+     "aryo-gaming": 4.37,
+     "hype-play": 5.5,
+     "energy-games-roller-rink": 2.68,
+     "ferris-wheel": 1.52,
+     "gate-general-access-faleza": 8.9,
+     "gate-general-access-parcare": 3.37
+    },
+    "beer-garden": {
+     "center-stage": 6.9,
+     "nibiru-arena": 5.52,
+     "the-fool": 5.67,
+     "ursus-beer-station": 6.75,
+     "ursus-remix": 7.27,
+     "ursus-cooler": 2.18,
+     "beer-garden": 0.0,
+     "aryo-gaming": 6.22,
+     "hype-play": 7.2,
+     "energy-games-roller-rink": 1.63,
+     "ferris-wheel": 1.43,
+     "gate-general-access-faleza": 10.6,
+     "gate-general-access-parcare": 2.35
+    },
+    "aryo-gaming": {
+     "center-stage": 1.78,
+     "nibiru-arena": 3.55,
+     "the-fool": 1.5,
+     "ursus-beer-station": 0.75,
+     "ursus-remix": 1.03,
+     "ursus-cooler": 4.37,
+     "beer-garden": 6.22,
+     "aryo-gaming": 0.0,
+     "hype-play": 2.37,
+     "energy-games-roller-rink": 6.28,
+     "ferris-wheel": 5.12,
+     "gate-general-access-faleza": 5.3,
+     "gate-general-access-parcare": 7.65
+    },
+    "hype-play": {
+     "center-stage": 4.05,
+     "nibiru-arena": 2.78,
+     "the-fool": 1.57,
+     "ursus-beer-station": 1.92,
+     "ursus-remix": 2.32,
+     "ursus-cooler": 5.5,
+     "beer-garden": 7.2,
+     "aryo-gaming": 2.37,
+     "hype-play": 0.0,
+     "energy-games-roller-rink": 6.93,
+     "ferris-wheel": 5.95,
+     "gate-general-access-faleza": 3.42,
+     "gate-general-access-parcare": 8.65
+    },
+    "energy-games-roller-rink": {
+     "center-stage": 6.98,
+     "nibiru-arena": 4.72,
+     "the-fool": 5.45,
+     "ursus-beer-station": 6.82,
+     "ursus-remix": 7.33,
+     "ursus-cooler": 2.68,
+     "beer-garden": 1.63,
+     "aryo-gaming": 6.28,
+     "hype-play": 6.93,
+     "energy-games-roller-rink": 0.0,
+     "ferris-wheel": 1.17,
+     "gate-general-access-faleza": 10.35,
+     "gate-general-access-parcare": 2.57
+    },
+    "ferris-wheel": {
+     "center-stage": 5.82,
+     "nibiru-arena": 4.15,
+     "the-fool": 4.42,
+     "ursus-beer-station": 5.65,
+     "ursus-remix": 6.15,
+     "ursus-cooler": 1.52,
+     "beer-garden": 1.43,
+     "aryo-gaming": 5.12,
+     "hype-play": 5.95,
+     "energy-games-roller-rink": 1.17,
+     "ferris-wheel": 0.0,
+     "gate-general-access-faleza": 9.37,
+     "gate-general-access-parcare": 3.22
+    },
+    "gate-general-access-faleza": {
+     "center-stage": 6.92,
+     "nibiru-arena": 6.2,
+     "the-fool": 4.98,
+     "ursus-beer-station": 4.77,
+     "ursus-remix": 5.08,
+     "ursus-cooler": 8.9,
+     "beer-garden": 10.6,
+     "aryo-gaming": 5.3,
+     "hype-play": 3.42,
+     "energy-games-roller-rink": 10.35,
+     "ferris-wheel": 9.37,
+     "gate-general-access-faleza": 0.0,
+     "gate-general-access-parcare": 12.05
+    },
+    "gate-general-access-parcare": {
+     "center-stage": 8.07,
+     "nibiru-arena": 7.22,
+     "the-fool": 7.1,
+     "ursus-beer-station": 8.18,
+     "ursus-remix": 8.68,
+     "ursus-cooler": 3.37,
+     "beer-garden": 2.35,
+     "aryo-gaming": 7.65,
+     "hype-play": 8.65,
+     "energy-games-roller-rink": 2.57,
+     "ferris-wheel": 3.22,
+     "gate-general-access-faleza": 12.05,
+     "gate-general-access-parcare": 0.0
+    }
+   }
+  },
+  "beach-please": {
+   "key": "6f8bb87e452d63f9",
+   "roles": {
+    "stage": [
+     "bp-main-stage",
+     "bp-arena-stage",
+     "bp-essence-stage"
+    ],
+    "activation": [
+     "aryo-gaming",
+     "hype-play",
+     "energy-games-roller-rink",
+     "ferris-wheel"
+    ],
+    "bar": [
+     "bp-bar-669x725",
+     "bp-bar-678x700",
+     "bp-bar-896x683",
+     "bp-bar-859x940",
+     "bp-bar-889x881",
+     "bp-bar-985x995"
+    ],
+    "gate": [
+     "gate-general-access-faleza",
+     "gate-general-access-parcare"
+    ]
+   },
+   "entities": {
+    "bp-main-stage": {
+     "name": "Main Stage",
+     "point": [
+      -237.0,
+      15.0
+     ],
+     "point_src": "crowd",
+     "in_enclosure": false,
+     "err_m": 7.6
+    },
+    "bp-arena-stage": {
+     "name": "NIBIRU Arena",
+     "point": [
+      -73.0,
+      -123.0
+     ],
+     "point_src": "crowd",
+     "in_enclosure": true
+    },
+    "bp-essence-stage": {
+     "name": "The Essence Stage",
+     "point": [
+      169.0,
+      29.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "bp-bar-669x725": {
+     "name": "Bar",
+     "point": [
+      -245.0,
+      15.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false,
+     "err_m": 6.6
+    },
+    "bp-bar-678x700": {
+     "name": "Bar",
+     "point": [
+      -239.0,
+      31.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false,
+     "err_m": 6.9
+    },
+    "bp-bar-896x683": {
+     "name": "Bar",
+     "point": [
+      -87.0,
+      49.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "bp-bar-859x940": {
+     "name": "Bar",
+     "point": [
+      -111.0,
+      -121.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": true,
+     "err_m": 10.7
+    },
+    "bp-bar-889x881": {
+     "name": "Bar",
+     "point": [
+      -91.0,
+      -91.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": true
+    },
+    "bp-bar-985x995": {
+     "name": "Bar",
+     "point": [
+      -25.0,
+      -155.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": true,
+     "err_m": 9.7
+    },
+    "aryo-gaming": {
+     "name": "Aryo Gaming / No Name Lounge",
+     "point": [
+      97.0,
+      -43.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "hype-play": {
+     "name": "Hype Play",
+     "point": [
+      45.0,
+      -163.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "energy-games-roller-rink": {
+     "name": "Energy Games Roller Rink",
+     "point": [
+      -223.0,
+      95.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "ferris-wheel": {
+     "name": "Roata Panoramică",
+     "point": [
+      -155.0,
+      89.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "gate-general-access-faleza": {
+     "name": "General Access · Faleza",
+     "point": [
+      139.0,
+      -317.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    },
+    "gate-general-access-parcare": {
+     "name": "General Access · Parcare",
+     "point": [
+      -229.0,
+      235.0
+     ],
+     "point_src": "xy",
+     "in_enclosure": false
+    }
+   },
+   "metres": {
+    "bp-main-stage": {
+     "bp-main-stage": 0,
+     "bp-arena-stage": 221,
+     "bp-essence-stage": 425,
+     "bp-bar-669x725": 8,
+     "bp-bar-678x700": 17,
+     "bp-bar-896x683": 168,
+     "bp-bar-859x940": 188,
+     "bp-bar-889x881": 197,
+     "bp-bar-985x995": 282,
+     "aryo-gaming": 358,
+     "hype-play": 378,
+     "energy-games-roller-rink": 86,
+     "ferris-wheel": 114,
+     "gate-general-access-faleza": 583,
+     "gate-general-access-parcare": 234
+    },
+    "bp-arena-stage": {
+     "bp-main-stage": 221,
+     "bp-arena-stage": 0,
+     "bp-essence-stage": 316,
+     "bp-bar-669x725": 229,
+     "bp-bar-678x700": 237,
+     "bp-bar-896x683": 189,
+     "bp-bar-859x940": 39,
+     "bp-bar-889x881": 39,
+     "bp-bar-985x995": 61,
+     "aryo-gaming": 209,
+     "hype-play": 163,
+     "energy-games-roller-rink": 280,
+     "ferris-wheel": 246,
+     "gate-general-access-faleza": 368,
+     "gate-general-access-parcare": 424
+    },
+    "bp-essence-stage": {
+     "bp-main-stage": 425,
+     "bp-arena-stage": 316,
+     "bp-essence-stage": 0,
+     "bp-bar-669x725": 433,
+     "bp-bar-678x700": 420,
+     "bp-bar-896x683": 266,
+     "bp-bar-859x940": 342,
+     "bp-bar-889x881": 310,
+     "bp-bar-985x995": 289,
+     "aryo-gaming": 107,
+     "hype-play": 243,
+     "energy-games-roller-rink": 419,
+     "ferris-wheel": 349,
+     "gate-general-access-faleza": 415,
+     "gate-general-access-parcare": 484
+    },
+    "bp-bar-669x725": {
+     "bp-main-stage": 8,
+     "bp-arena-stage": 229,
+     "bp-essence-stage": 433,
+     "bp-bar-669x725": 0,
+     "bp-bar-678x700": 18,
+     "bp-bar-896x683": 176,
+     "bp-bar-859x940": 192,
+     "bp-bar-889x881": 205,
+     "bp-bar-985x995": 290,
+     "aryo-gaming": 366,
+     "hype-play": 386,
+     "energy-games-roller-rink": 89,
+     "ferris-wheel": 121,
+     "gate-general-access-faleza": 591,
+     "gate-general-access-parcare": 238
+    },
+    "bp-bar-678x700": {
+     "bp-main-stage": 17,
+     "bp-arena-stage": 237,
+     "bp-essence-stage": 420,
+     "bp-bar-669x725": 18,
+     "bp-bar-678x700": 0,
+     "bp-bar-896x683": 163,
+     "bp-bar-859x940": 205,
+     "bp-bar-889x881": 206,
+     "bp-bar-985x995": 297,
+     "aryo-gaming": 367,
+     "hype-play": 387,
+     "energy-games-roller-rink": 71,
+     "ferris-wheel": 108,
+     "gate-general-access-faleza": 591,
+     "gate-general-access-parcare": 219
+    },
+    "bp-bar-896x683": {
+     "bp-main-stage": 168,
+     "bp-arena-stage": 189,
+     "bp-essence-stage": 266,
+     "bp-bar-669x725": 176,
+     "bp-bar-678x700": 163,
+     "bp-bar-896x683": 0,
+     "bp-bar-859x940": 180,
+     "bp-bar-889x881": 150,
+     "bp-bar-985x995": 237,
+     "aryo-gaming": 222,
+     "hype-play": 267,
+     "energy-games-roller-rink": 164,
+     "ferris-wheel": 93,
+     "gate-general-access-faleza": 471,
+     "gate-general-access-parcare": 249
+    },
+    "bp-bar-859x940": {
+     "bp-main-stage": 188,
+     "bp-arena-stage": 39,
+     "bp-essence-stage": 342,
+     "bp-bar-669x725": 192,
+     "bp-bar-678x700": 205,
+     "bp-bar-896x683": 180,
+     "bp-bar-859x940": 0,
+     "bp-bar-889x881": 38,
+     "bp-bar-985x995": 100,
+     "aryo-gaming": 240,
+     "hype-play": 201,
+     "energy-games-roller-rink": 262,
+     "ferris-wheel": 228,
+     "gate-general-access-faleza": 405,
+     "gate-general-access-parcare": 406
+    },
+    "bp-bar-889x881": {
+     "bp-main-stage": 197,
+     "bp-arena-stage": 39,
+     "bp-essence-stage": 310,
+     "bp-bar-669x725": 205,
+     "bp-bar-678x700": 206,
+     "bp-bar-896x683": 150,
+     "bp-bar-859x940": 38,
+     "bp-bar-889x881": 0,
+     "bp-bar-985x995": 93,
+     "aryo-gaming": 208,
+     "hype-play": 188,
+     "energy-games-roller-rink": 241,
+     "ferris-wheel": 207,
+     "gate-general-access-faleza": 393,
+     "gate-general-access-parcare": 384
+    },
+    "bp-bar-985x995": {
+     "bp-main-stage": 282,
+     "bp-arena-stage": 61,
+     "bp-essence-stage": 289,
+     "bp-bar-669x725": 290,
+     "bp-bar-678x700": 297,
+     "bp-bar-896x683": 237,
+     "bp-bar-859x940": 100,
+     "bp-bar-889x881": 93,
+     "bp-bar-985x995": 0,
+     "aryo-gaming": 182,
+     "hype-play": 137,
+     "energy-games-roller-rink": 332,
+     "ferris-wheel": 298,
+     "gate-general-access-faleza": 342,
+     "gate-general-access-parcare": 476
+    },
+    "aryo-gaming": {
+     "bp-main-stage": 358,
+     "bp-arena-stage": 209,
+     "bp-essence-stage": 107,
+     "bp-bar-669x725": 366,
+     "bp-bar-678x700": 367,
+     "bp-bar-896x683": 222,
+     "bp-bar-859x940": 240,
+     "bp-bar-889x881": 208,
+     "bp-bar-985x995": 182,
+     "aryo-gaming": 0,
+     "hype-play": 142,
+     "energy-games-roller-rink": 377,
+     "ferris-wheel": 307,
+     "gate-general-access-faleza": 318,
+     "gate-general-access-parcare": 453
+    },
+    "hype-play": {
+     "bp-main-stage": 378,
+     "bp-arena-stage": 163,
+     "bp-essence-stage": 243,
+     "bp-bar-669x725": 386,
+     "bp-bar-678x700": 387,
+     "bp-bar-896x683": 267,
+     "bp-bar-859x940": 201,
+     "bp-bar-889x881": 188,
+     "bp-bar-985x995": 137,
+     "aryo-gaming": 142,
+     "hype-play": 0,
+     "energy-games-roller-rink": 416,
+     "ferris-wheel": 357,
+     "gate-general-access-faleza": 205,
+     "gate-general-access-parcare": 513
+    },
+    "energy-games-roller-rink": {
+     "bp-main-stage": 86,
+     "bp-arena-stage": 280,
+     "bp-essence-stage": 419,
+     "bp-bar-669x725": 89,
+     "bp-bar-678x700": 71,
+     "bp-bar-896x683": 164,
+     "bp-bar-859x940": 262,
+     "bp-bar-889x881": 241,
+     "bp-bar-985x995": 332,
+     "aryo-gaming": 377,
+     "hype-play": 416,
+     "energy-games-roller-rink": 0,
+     "ferris-wheel": 70,
+     "gate-general-access-faleza": 621,
+     "gate-general-access-parcare": 149
+    },
+    "ferris-wheel": {
+     "bp-main-stage": 114,
+     "bp-arena-stage": 246,
+     "bp-essence-stage": 349,
+     "bp-bar-669x725": 121,
+     "bp-bar-678x700": 108,
+     "bp-bar-896x683": 93,
+     "bp-bar-859x940": 228,
+     "bp-bar-889x881": 207,
+     "bp-bar-985x995": 298,
+     "aryo-gaming": 307,
+     "hype-play": 357,
+     "energy-games-roller-rink": 70,
+     "ferris-wheel": 0,
+     "gate-general-access-faleza": 562,
+     "gate-general-access-parcare": 183
+    },
+    "gate-general-access-faleza": {
+     "bp-main-stage": 583,
+     "bp-arena-stage": 368,
+     "bp-essence-stage": 415,
+     "bp-bar-669x725": 591,
+     "bp-bar-678x700": 591,
+     "bp-bar-896x683": 471,
+     "bp-bar-859x940": 405,
+     "bp-bar-889x881": 393,
+     "bp-bar-985x995": 342,
+     "aryo-gaming": 318,
+     "hype-play": 205,
+     "energy-games-roller-rink": 621,
+     "ferris-wheel": 562,
+     "gate-general-access-faleza": 0,
+     "gate-general-access-parcare": 717
+    },
+    "gate-general-access-parcare": {
+     "bp-main-stage": 234,
+     "bp-arena-stage": 424,
+     "bp-essence-stage": 484,
+     "bp-bar-669x725": 238,
+     "bp-bar-678x700": 219,
+     "bp-bar-896x683": 249,
+     "bp-bar-859x940": 406,
+     "bp-bar-889x881": 384,
+     "bp-bar-985x995": 476,
+     "aryo-gaming": 453,
+     "hype-play": 513,
+     "energy-games-roller-rink": 149,
+     "ferris-wheel": 183,
+     "gate-general-access-faleza": 717,
+     "gate-general-access-parcare": 0
+    }
+   },
+   "minutes": {
+    "bp-main-stage": {
+     "bp-main-stage": 0.0,
+     "bp-arena-stage": 3.68,
+     "bp-essence-stage": 7.08,
+     "bp-bar-669x725": 0.13,
+     "bp-bar-678x700": 0.28,
+     "bp-bar-896x683": 2.8,
+     "bp-bar-859x940": 3.13,
+     "bp-bar-889x881": 3.28,
+     "bp-bar-985x995": 4.7,
+     "aryo-gaming": 5.97,
+     "hype-play": 6.3,
+     "energy-games-roller-rink": 1.43,
+     "ferris-wheel": 1.9,
+     "gate-general-access-faleza": 9.72,
+     "gate-general-access-parcare": 3.9
+    },
+    "bp-arena-stage": {
+     "bp-main-stage": 3.68,
+     "bp-arena-stage": 0.0,
+     "bp-essence-stage": 5.27,
+     "bp-bar-669x725": 3.82,
+     "bp-bar-678x700": 3.95,
+     "bp-bar-896x683": 3.15,
+     "bp-bar-859x940": 0.65,
+     "bp-bar-889x881": 0.65,
+     "bp-bar-985x995": 1.02,
+     "aryo-gaming": 3.48,
+     "hype-play": 2.72,
+     "energy-games-roller-rink": 4.67,
+     "ferris-wheel": 4.1,
+     "gate-general-access-faleza": 6.13,
+     "gate-general-access-parcare": 7.07
+    },
+    "bp-essence-stage": {
+     "bp-main-stage": 7.08,
+     "bp-arena-stage": 5.27,
+     "bp-essence-stage": 0.0,
+     "bp-bar-669x725": 7.22,
+     "bp-bar-678x700": 7.0,
+     "bp-bar-896x683": 4.43,
+     "bp-bar-859x940": 5.7,
+     "bp-bar-889x881": 5.17,
+     "bp-bar-985x995": 4.82,
+     "aryo-gaming": 1.78,
+     "hype-play": 4.05,
+     "energy-games-roller-rink": 6.98,
+     "ferris-wheel": 5.82,
+     "gate-general-access-faleza": 6.92,
+     "gate-general-access-parcare": 8.07
+    },
+    "bp-bar-669x725": {
+     "bp-main-stage": 0.13,
+     "bp-arena-stage": 3.82,
+     "bp-essence-stage": 7.22,
+     "bp-bar-669x725": 0.0,
+     "bp-bar-678x700": 0.3,
+     "bp-bar-896x683": 2.93,
+     "bp-bar-859x940": 3.2,
+     "bp-bar-889x881": 3.42,
+     "bp-bar-985x995": 4.83,
+     "aryo-gaming": 6.1,
+     "hype-play": 6.43,
+     "energy-games-roller-rink": 1.48,
+     "ferris-wheel": 2.02,
+     "gate-general-access-faleza": 9.85,
+     "gate-general-access-parcare": 3.97
+    },
+    "bp-bar-678x700": {
+     "bp-main-stage": 0.28,
+     "bp-arena-stage": 3.95,
+     "bp-essence-stage": 7.0,
+     "bp-bar-669x725": 0.3,
+     "bp-bar-678x700": 0.0,
+     "bp-bar-896x683": 2.72,
+     "bp-bar-859x940": 3.42,
+     "bp-bar-889x881": 3.43,
+     "bp-bar-985x995": 4.95,
+     "aryo-gaming": 6.12,
+     "hype-play": 6.45,
+     "energy-games-roller-rink": 1.18,
+     "ferris-wheel": 1.8,
+     "gate-general-access-faleza": 9.85,
+     "gate-general-access-parcare": 3.65
+    },
+    "bp-bar-896x683": {
+     "bp-main-stage": 2.8,
+     "bp-arena-stage": 3.15,
+     "bp-essence-stage": 4.43,
+     "bp-bar-669x725": 2.93,
+     "bp-bar-678x700": 2.72,
+     "bp-bar-896x683": 0.0,
+     "bp-bar-859x940": 3.0,
+     "bp-bar-889x881": 2.5,
+     "bp-bar-985x995": 3.95,
+     "aryo-gaming": 3.7,
+     "hype-play": 4.45,
+     "energy-games-roller-rink": 2.73,
+     "ferris-wheel": 1.55,
+     "gate-general-access-faleza": 7.85,
+     "gate-general-access-parcare": 4.15
+    },
+    "bp-bar-859x940": {
+     "bp-main-stage": 3.13,
+     "bp-arena-stage": 0.65,
+     "bp-essence-stage": 5.7,
+     "bp-bar-669x725": 3.2,
+     "bp-bar-678x700": 3.42,
+     "bp-bar-896x683": 3.0,
+     "bp-bar-859x940": 0.0,
+     "bp-bar-889x881": 0.63,
+     "bp-bar-985x995": 1.67,
+     "aryo-gaming": 4.0,
+     "hype-play": 3.35,
+     "energy-games-roller-rink": 4.37,
+     "ferris-wheel": 3.8,
+     "gate-general-access-faleza": 6.75,
+     "gate-general-access-parcare": 6.77
+    },
+    "bp-bar-889x881": {
+     "bp-main-stage": 3.28,
+     "bp-arena-stage": 0.65,
+     "bp-essence-stage": 5.17,
+     "bp-bar-669x725": 3.42,
+     "bp-bar-678x700": 3.43,
+     "bp-bar-896x683": 2.5,
+     "bp-bar-859x940": 0.63,
+     "bp-bar-889x881": 0.0,
+     "bp-bar-985x995": 1.55,
+     "aryo-gaming": 3.47,
+     "hype-play": 3.13,
+     "energy-games-roller-rink": 4.02,
+     "ferris-wheel": 3.45,
+     "gate-general-access-faleza": 6.55,
+     "gate-general-access-parcare": 6.4
+    },
+    "bp-bar-985x995": {
+     "bp-main-stage": 4.7,
+     "bp-arena-stage": 1.02,
+     "bp-essence-stage": 4.82,
+     "bp-bar-669x725": 4.83,
+     "bp-bar-678x700": 4.95,
+     "bp-bar-896x683": 3.95,
+     "bp-bar-859x940": 1.67,
+     "bp-bar-889x881": 1.55,
+     "bp-bar-985x995": 0.0,
+     "aryo-gaming": 3.03,
+     "hype-play": 2.28,
+     "energy-games-roller-rink": 5.53,
+     "ferris-wheel": 4.97,
+     "gate-general-access-faleza": 5.7,
+     "gate-general-access-parcare": 7.93
+    },
+    "aryo-gaming": {
+     "bp-main-stage": 5.97,
+     "bp-arena-stage": 3.48,
+     "bp-essence-stage": 1.78,
+     "bp-bar-669x725": 6.1,
+     "bp-bar-678x700": 6.12,
+     "bp-bar-896x683": 3.7,
+     "bp-bar-859x940": 4.0,
+     "bp-bar-889x881": 3.47,
+     "bp-bar-985x995": 3.03,
+     "aryo-gaming": 0.0,
+     "hype-play": 2.37,
+     "energy-games-roller-rink": 6.28,
+     "ferris-wheel": 5.12,
+     "gate-general-access-faleza": 5.3,
+     "gate-general-access-parcare": 7.55
+    },
+    "hype-play": {
+     "bp-main-stage": 6.3,
+     "bp-arena-stage": 2.72,
+     "bp-essence-stage": 4.05,
+     "bp-bar-669x725": 6.43,
+     "bp-bar-678x700": 6.45,
+     "bp-bar-896x683": 4.45,
+     "bp-bar-859x940": 3.35,
+     "bp-bar-889x881": 3.13,
+     "bp-bar-985x995": 2.28,
+     "aryo-gaming": 2.37,
+     "hype-play": 0.0,
+     "energy-games-roller-rink": 6.93,
+     "ferris-wheel": 5.95,
+     "gate-general-access-faleza": 3.42,
+     "gate-general-access-parcare": 8.55
+    },
+    "energy-games-roller-rink": {
+     "bp-main-stage": 1.43,
+     "bp-arena-stage": 4.67,
+     "bp-essence-stage": 6.98,
+     "bp-bar-669x725": 1.48,
+     "bp-bar-678x700": 1.18,
+     "bp-bar-896x683": 2.73,
+     "bp-bar-859x940": 4.37,
+     "bp-bar-889x881": 4.02,
+     "bp-bar-985x995": 5.53,
+     "aryo-gaming": 6.28,
+     "hype-play": 6.93,
+     "energy-games-roller-rink": 0.0,
+     "ferris-wheel": 1.17,
+     "gate-general-access-faleza": 10.35,
+     "gate-general-access-parcare": 2.48
+    },
+    "ferris-wheel": {
+     "bp-main-stage": 1.9,
+     "bp-arena-stage": 4.1,
+     "bp-essence-stage": 5.82,
+     "bp-bar-669x725": 2.02,
+     "bp-bar-678x700": 1.8,
+     "bp-bar-896x683": 1.55,
+     "bp-bar-859x940": 3.8,
+     "bp-bar-889x881": 3.45,
+     "bp-bar-985x995": 4.97,
+     "aryo-gaming": 5.12,
+     "hype-play": 5.95,
+     "energy-games-roller-rink": 1.17,
+     "ferris-wheel": 0.0,
+     "gate-general-access-faleza": 9.37,
+     "gate-general-access-parcare": 3.05
+    },
+    "gate-general-access-faleza": {
+     "bp-main-stage": 9.72,
+     "bp-arena-stage": 6.13,
+     "bp-essence-stage": 6.92,
+     "bp-bar-669x725": 9.85,
+     "bp-bar-678x700": 9.85,
+     "bp-bar-896x683": 7.85,
+     "bp-bar-859x940": 6.75,
+     "bp-bar-889x881": 6.55,
+     "bp-bar-985x995": 5.7,
+     "aryo-gaming": 5.3,
+     "hype-play": 3.42,
+     "energy-games-roller-rink": 10.35,
+     "ferris-wheel": 9.37,
+     "gate-general-access-faleza": 0.0,
+     "gate-general-access-parcare": 11.95
+    },
+    "gate-general-access-parcare": {
+     "bp-main-stage": 3.9,
+     "bp-arena-stage": 7.07,
+     "bp-essence-stage": 8.07,
+     "bp-bar-669x725": 3.97,
+     "bp-bar-678x700": 3.65,
+     "bp-bar-896x683": 4.15,
+     "bp-bar-859x940": 6.77,
+     "bp-bar-889x881": 6.4,
+     "bp-bar-985x995": 7.93,
+     "aryo-gaming": 7.55,
+     "hype-play": 8.55,
+     "energy-games-roller-rink": 2.48,
+     "ferris-wheel": 3.05,
+     "gate-general-access-faleza": 11.95,
+     "gate-general-access-parcare": 0.0
+    }
+   }
+  }
+ }
+}

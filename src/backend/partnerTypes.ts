@@ -5,6 +5,8 @@ import type { QuestCard } from '../lib/types'
 
 export type CampaignView = Campaign & {
   launched: boolean
+  /** Pushed to a screen right now: inside its 10 minute slot. */
+  promoted: boolean
   results: Results
   /** Earlier evenings, hour by hour. */
   trend: { label: string; offered: number; completed: number }[]
@@ -23,7 +25,7 @@ export interface Popup {
   quest: QuestCard
 }
 export interface Pattern {
-  zone_id: string
+  entity_id: string
   fill: number
   wait_min: number
   history: { clock: number; fill: number; wait_min: number }[]
