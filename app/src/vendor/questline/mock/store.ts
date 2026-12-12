@@ -28,7 +28,7 @@ export function initialState(): LiveState {
     }
   }
   return {
-    sim: { clock: START_CLOCK, speed: 1, running: true, agents: 5000 },
+    sim: { clock: START_CLOCK, speed: 1, running: false, agents: 5000 },
     host: null,
     entities,
     quests: [],
@@ -40,6 +40,7 @@ export function initialState(): LiveState {
     impact: { people_moved: 0, queue_min_saved: 0 },
     emergency: null,
     tap_log: [],
+    feed: null,
   }
 }
 

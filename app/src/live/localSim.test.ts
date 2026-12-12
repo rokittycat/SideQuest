@@ -12,7 +12,7 @@ describe('Local mode sim (vendored mock as host)', () => {
     const start = getState().sim.clock
     let maxWait = 0
     for (let i = 0; i < 400 && getState().sim.clock < 1460; i++) {
-      await mockBackend.hostTick('t', 0.5)
+      await (await mockBackend.feedTick('t', 0.5), mockBackend.hostTick('t'))
       if (getState().sim.clock > 1425) maxWait = Math.max(maxWait, getState().entities[entityIdOf('ursus-beer-station')].wait_min)
     }
     expect(getState().sim.clock).toBeGreaterThan(start)

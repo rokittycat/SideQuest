@@ -17,7 +17,7 @@ describe('quest loop in Local mode', () => {
     await mockBackend.setSpeed(10)
     await mockBackend.setRunning(true)
     for (let i = 0; i < 400 && !getState().quests.some((q) => q.status === 'proposed' && q.from_entity === entityIdOf('ursus-beer-station')); i++) {
-      await mockBackend.hostTick('h', 0.5)
+      await (await mockBackend.feedTick('h', 0.5), mockBackend.hostTick('h'))
     }
     const proposed = getState().quests.find((q) => q.status === 'proposed' && q.from_entity === entityIdOf('ursus-beer-station'))
     expect(proposed, 'the engine proposes a quest from Ursus Beer Station').toBeTruthy()
