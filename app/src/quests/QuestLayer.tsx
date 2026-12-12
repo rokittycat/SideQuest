@@ -7,7 +7,7 @@ import type { Field } from '@map/core/heat.js'
 import type { EntityState, QuestCard as Card } from '@vendor/lib/types'
 import type { Router } from '../map/routing'
 import { destinationOf } from '../map/crowd'
-import { position, usePosition } from '../map/usePosition'
+import { position, usePositionValue } from '../map/usePosition'
 import { placeIdOf } from '../live/entityIds'
 import type { useQuestFlow } from './useQuestFlow'
 import { questDest, type Est, type Flow } from './questFlow'
@@ -100,9 +100,10 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
 function CheckIn({ ed, flow, name, online, onTap }: {
   ed: Edition; flow: Extract<Flow, { s: 'active' | 'pending' }>; name: string; online: boolean; onTap: () => void
 }) {
-  const { pos, walking } = usePosition()
   const p = ed.placeById.get(questDest(flow.card))
-  const here = !!p && !walking && isArrived(pos, destinationOf(p))
+  const dest = p ? destinationOf(p) : null
+  // A yes/no, so a walk does not re-render this every frame.
+  const here = usePositionValue((s) => !!dest && !s.walking && isArrived(s.pos, dest))
   const sent = useRef<string | null>(null)
   useEffect(() => {
     if (here && flow.s === 'active' && sent.current !== flow.offer_id) { sent.current = flow.offer_id; onTap() }

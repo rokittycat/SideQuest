@@ -4,7 +4,7 @@ Cell values: 0 unknown (not walkable), 1 walkable, 2 blocked.
 Fill order, later wins:
   1. approach corridors (OSM streets/paths outside and between NIBIRU features), each `width` metres wide
   2. ground surfaces (walkable by type)            3. walk zones (e.g. BP audience)
-  4. buildings (open floor walkable, else blocked) 5. block zones (e.g. BP VIP platform)
+  4. buildings: open floors walkable first, then closed buildings blocked 5. block zones (e.g. BP VIP platform)
   6. barriers (perimeter fence, enclosure walls, railway), stroked so diagonals cannot slip through
   7. openings with status "open" (gates, gaps, level crossings), stroked walkable with one cell of padding
 
@@ -106,10 +106,13 @@ def build(ed, cell=2.0, include_unverified=False):
     for z in ed.get("zones", []):
         if z.get("walk"):
             g.fill_poly(z["poly"], WALK)
-    for b in ed["buildings"]:
-        if b.get("sketch"):
-            continue
-        g.fill_poly(b["poly"], WALK if b["open"] else BLOCK)
+    # Open floors first, closed buildings after: a closed stand inside an open enclosure (BAR 16 VIP in the
+    # Arena, the Ursus bars in the Beer Garden) must stay blocked whatever the list order.
+    for is_open in (True, False):
+        for b in ed["buildings"]:
+            if b.get("sketch") or bool(b["open"]) != is_open:
+                continue
+            g.fill_poly(b["poly"], WALK if is_open else BLOCK)
     for z in ed.get("zones", []):
         if z.get("block"):
             g.fill_poly(z["poly"], BLOCK)

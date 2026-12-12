@@ -94,7 +94,7 @@ The reference implementation is `map/tools/walkgrid.py`; `map/web/core/walkgrid.
 1. Approach: `approach` lines stroked `width` metres wide, polygons filled. Walkable.
 2. Ground: walkable if `walk`, otherwise blocked.
 3. Zones with `walk`: walkable.
-4. Buildings: walkable if `open` (arena floor, Hype Play, roller rink and so on), otherwise blocked. Stages, the catwalk and the B-stage are blocked.
+4. Buildings: open floors (arena floor, Hype Play, roller rink and so on) painted walkable first, then closed buildings blocked, so a stand inside an open enclosure stays blocked whatever the list order. Stages, the catwalk and the B-stage are blocked.
 5. Zones with `block`: blocked (the BP VIP platform for general-admission routes).
 6. Barriers: stroked so a diagonal step cannot slip through.
 7. Openings with `status: "open"`: stroked walkable, one cell of padding. `unverified` and `inferred` openings stay closed unless you ask for them (`include_unverified` / `includeUnverified`). The same goes for approach features with a `status` other than `open` (the camping → Parcare gate link, `connector-camping-parcare`).

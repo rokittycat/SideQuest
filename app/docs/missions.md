@@ -18,7 +18,7 @@ Offers come from Alexa's backend, unchanged. The app adds no tables and no field
    - the numbers: the queue where you are, the queue at the mission place (the model's waits, labelled simulated elsewhere), and the walk from your dot;
    - two one-tap answers: **Not now** and **Start mission**.
 2. **Start mission.** Directions start straight away. The capsule under the top bar shows where you're going and the time left.
-3. **Arrival.** Within 25 m of the destination, the mission checks in by itself: the app sends the wristband tap. If the place is full, you tap again when there's room.
+3. **Arrival.** Within 25 m of the destination, the mission checks in by itself: the app sends the wristband tap. If the place is full, you tap again when there's room. The check reads a yes/no "arrived" value from the position store (`usePositionValue`), so a walk re-renders nothing per frame.
 4. **Mission passed.** A short banner across the screen, then the **reward screen**: "Show this screen at {place}", with a ticking clock so staff can see it isn't a screenshot. When the walk really saved time, it says "You saved about N min", computed as the queue where you were, minus the queue there, minus the walk. Otherwise it says nothing about time.
 5. **Missions tab.** It has three sections:
    - **Active**: at most one mission;

@@ -9,6 +9,8 @@ interface PosState { pos: XY | null; walking: boolean; arrived: boolean; route: 
 let state: PosState = { pos: load(), walking: false, arrived: false, route: null, done: 0 }
 const listeners = new Set<() => void>()
 let frame = 0
+let savedAt = 0
+const SAVE_MS = 1000 // while walking, keep the position in storage about once a second, not every frame
 
 function load(): XY | null {
   try {
@@ -18,7 +20,10 @@ function load(): XY | null {
 }
 function set(next: Partial<PosState>) {
   state = { ...state, ...next }
-  if (next.pos) localStorage.setItem(KEY, JSON.stringify(next.pos))
+  if (next.pos && (!state.walking || Date.now() - savedAt >= SAVE_MS)) {
+    savedAt = Date.now()
+    try { localStorage.setItem(KEY, JSON.stringify(next.pos)) } catch { /* storage full or blocked: the walk goes on */ }
+  }
   listeners.forEach((l) => l())
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
@@ -61,8 +66,21 @@ export const position = {
     cancelAnimationFrame(frame)
     set({ pos: r.path[r.path.length - 1], done: r.metres, walking: false, arrived: true })
   },
+  /**
+   * Calls `on` when the selected value changes (not on every frame), without React. Returns the unsubscribe.
+   * The dot and the walking capsule use this, so a walk re-renders nothing per frame.
+   */
+  watch<T>(select: (s: PosState) => T, on: (v: T) => void): () => void {
+    let last = select(state)
+    return subscribe(() => { const v = select(state); if (!Object.is(v, last)) { last = v; on(v) } })
+  },
   /** Forget the walk (keeps the position). */
   clearWalk() { cancelAnimationFrame(frame); set({ walking: false, arrived: false, route: null, done: 0 }) },
+}
+
+/** One value from the position store; the component re-renders only when that value changes. */
+export function usePositionValue<T>(select: (s: PosState) => T): T {
+  return useSyncExternalStore(subscribe, () => select(state))
 }
 
 export function usePosition() {
