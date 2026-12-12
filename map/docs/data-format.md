@@ -53,7 +53,8 @@ Places also carry `lon` and `lat`.
                  "fence_gate": "gate-general-access-parcare"}],     // on that entrance: its surveyed fence opening
   "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience|golden-circle", "poly": [...], "walk": false, "block": true,
                  "src": "nibiru-geojson|poster-fit|inferred", "err_m": 12.3, "poster_check_m": 2.4,
-                 "access": "...", "size_m": {"depth": 35, "width": 112, "area_m2": 3609}}],  // golden-circle only
+                 "access": "...", "size_m": {"depth": 35, "width": 112, "area_m2": 3609},  // golden-circle only
+                 "area_free_m2": 15436, "overflow": [{"ground": "surf-069", "area_m2": 5149}]}],  // audience only
   "walkBounds": [-1100, -900, 700, 850], // the walk grid's extent: site, station, parking, camping
   "approach":  [{"id": "osm-road-1", "cls": "minor|path|...", "width": 5.0, "line": [...], "src": "osm"},
                 {"id": "...", "poly": [...], "src": "osm"}],      // streets and paths outside the venue
@@ -96,7 +97,9 @@ The reference implementation is `map/tools/walkgrid.py`; `map/web/core/walkgrid.
 4. Buildings: walkable if `open` (arena floor, Hype Play, roller rink and so on), otherwise blocked. Stages, the catwalk and the B-stage are blocked.
 5. Zones with `block`: blocked (the BP VIP platform for general-admission routes).
 6. Barriers: stroked so a diagonal step cannot slip through.
-7. Openings with `status: "open"`: stroked walkable, one cell of padding. `unverified` and `inferred` openings stay closed unless you ask for them (`include_unverified` / `includeUnverified`).
+7. Openings with `status: "open"`: stroked walkable, one cell of padding. `unverified` and `inferred` openings stay closed unless you ask for them (`include_unverified` / `includeUnverified`). The same goes for approach features with a `status` other than `open` (the camping → Parcare gate link, `connector-camping-parcare`).
+
+**Enclosures.** The grid also carries `enclosure`, the enclosure number per cell (Arena, Beer Garden; 0 elsewhere). `astar()` in both implementations only enters an enclosure if the route starts or ends inside it. Nobody cuts through the ticketed Arena on the way somewhere else.
 
 Anything else is unknown, and treated as blocked. Cell values: 0 unknown, 1 walk, 2 block.
 

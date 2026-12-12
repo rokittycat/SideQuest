@@ -95,6 +95,8 @@ class Grid:
 def build(ed, cell=2.0, include_unverified=False):
     g = Grid(ed.get("walkBounds") or ed["bounds"], cell)
     for a in ed.get("approach", []):
+        if a.get("status", "open") != "open" and not include_unverified:
+            continue
         if a.get("poly"):
             g.fill_poly(a["poly"], WALK)
         else:
@@ -116,6 +118,19 @@ def build(ed, cell=2.0, include_unverified=False):
     for op in ed.get("openings", []):
         if op["status"] == "open" or include_unverified:
             g.stroke(op["line"], WALK, pad=1)
+    # Walled, separately ticketed areas (Arena, Beer Garden): enclosure number per cell. astar() only lets a
+    # route through one if it starts or ends inside it (same rule as core/astar.js).
+    g.enclosure = bytearray(g.w * g.h)
+    polys = {b["id"]: b["poly"] for b in ed["buildings"]}
+    k = 0
+    for br in ed.get("barriers", []):
+        if br.get("kind") == "enclosure" and br.get("building") in polys:
+            k += 1
+            mask = Grid(ed.get("walkBounds") or ed["bounds"], cell)
+            mask.fill_poly(polys[br["building"]], k)
+            for i, v in enumerate(mask.cells):
+                if v:
+                    g.enclosure[i] = v
     return g
 
 
@@ -149,6 +164,8 @@ def astar(g, a, b):
     s, t = nearest_walkable(g, *a), nearest_walkable(g, *b)
     if s < 0 or t < 0:
         return math.inf, []
+    enc = getattr(g, "enclosure", None)
+    es, et = (enc[s], enc[t]) if enc else (0, 0)
     tc, tr = t % g.w, t // g.w
     h = lambda i: math.hypot(i % g.w - tc, i // g.w - tr)
     dist = {s: 0.0}
@@ -171,6 +188,8 @@ def astar(g, a, b):
                 continue
             j = rr * g.w + cc
             if g.cells[j] != WALK:
+                continue
+            if enc and enc[j] and enc[j] != es and enc[j] != et:
                 continue
             if dc and dr and (g.cells[r * g.w + cc] != WALK or g.cells[rr * g.w + c] != WALK):
                 continue

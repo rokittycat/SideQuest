@@ -39,6 +39,23 @@ class AccessMixin:
             fans.add(other["id"])
         self.assertEqual(len(fans), 2)  # two distinct entrances, not one entrance claimed twice
 
+    def test_routes_do_not_cut_through_enclosures(self):
+        # Outside -> outside routes never enter the Arena / Beer Garden; routes into them may.
+        P = {p["id"]: p for p in self.ed["places"]}
+        gates = [P[g] for g in self.ed["site"]["gates"]]
+        pts = [(p.get("entry") or [p["x"], p["y"]]) for p in self.ed["places"][::7]]
+        for a in pts[:12]:
+            for b in (gates[0], gates[1]):
+                _, path = walkgrid.astar(self.g, a, (b["x"], b["y"]))
+                s, t = self.g.enclosure[path[0]], self.g.enclosure[path[-1]]
+                self.assertFalse([i for i in path if self.g.enclosure[i] not in (0, s, t)])
+
+    def test_unverified_approach_is_closed_by_default(self):
+        c = next(a for a in self.ed["approach"] if a["id"] == "connector-camping-parcare")
+        self.assertEqual(c["status"], "unverified")
+        g2 = walkgrid.build(self.ed, include_unverified=True)
+        self.assertGreater(g2.cells.count(walkgrid.WALK), self.g.cells.count(walkgrid.WALK))
+
     def test_descriptions_are_fan_copy(self):
         # desc is shown to fans; provenance belongs in note / src / err_m.
         dev = ("Entitate de confirmat", "OpenStreetMap", "poster", "fitted", "inferred", "catwalk", "Kanal",
@@ -137,6 +154,13 @@ class BeachPleaseAccessTest(AccessMixin, unittest.TestCase):
     def setUpClass(cls):
         cls.ed = build.build_bp()
         cls.g = walkgrid.build(cls.ed)
+
+    def test_main_audience_is_the_lawn(self):
+        z = next(z for z in self.ed["zones"] if z["kind"] == "audience")
+        self.assertEqual(z["geo"], "surf-125")
+        self.assertTrue(12000 < z["area_free_m2"] < 20000, z["area_free_m2"])
+        m = next(p for p in self.ed["places"] if p["id"] == "bp-main-stage")
+        self.assertEqual(self.g.at(m["crowdX"], m["crowdY"]), walkgrid.WALK)
 
     def test_golden_circle(self):
         z = next(z for z in self.ed["zones"] if z["id"] == "bp-golden-circle")

@@ -430,6 +430,52 @@ def golden_circle(spec, a, b, cw, fit, buildings, zones):
     return zone, pt(D, W)
 
 
+def clip_half_plane(poly, o, u):
+    """Sutherland-Hodgman: the part of `poly` where (p - o) . u >= 0."""
+    f = lambda p: (p[0] - o[0]) * u[0] + (p[1] - o[1]) * u[1]
+    out = []
+    for i in range(len(poly)):
+        p, q = poly[i - 1], poly[i]
+        fp, fq = f(p), f(q)
+        if fq >= 0:
+            if fp < 0:
+                t = fp / (fp - fq)
+                out.append([r1(p[0] + (q[0] - p[0]) * t), r1(p[1] + (q[1] - p[1]) * t)])
+            out.append([r1(q[0]), r1(q[1])])
+        elif fp >= 0:
+            t = fp / (fp - fq)
+            out.append([r1(p[0] + (q[0] - p[0]) * t), r1(p[1] + (q[1] - p[1]) * t)])
+    return out
+
+
+def main_audience(spec, zones, places, nib, buildings, a, b):
+    """General-admission field of the Main Stage: NIBIRU's own lawn polygon in front of the stage.
+
+    The poster only shows light beams over part of the lawn; the crowd stands on the whole lawn in front
+    of the stage (2025 render and photos). So the field is the lawn surface, clipped at the stage front
+    (the backstage side is not audience). The stage, VIP platform and Golden Circle are blocked on top of
+    it by the walk grid. Adjacent lawns across the loop path are listed for overflow, not included."""
+    if not spec:
+        return
+    zone = next(z for z in zones if z["kind"] == "audience")
+    lawn = next(g for g in nib["ground"] if g["id"] == spec["lawn"])["poly"]
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(ux, uy)
+    poly = clip_half_plane(lawn, a, (ux / n, uy / n))
+    blocked = [bb["poly"] for bb in buildings if bb["id"] == "bp-main-stage"] + \
+              [z["poly"] for z in zones if z.get("block")]
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    free = [(x + 1, y + 1) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
+            if geo.point_in_ring(x + 1, y + 1, poly) and not any(geo.point_in_ring(x + 1, y + 1, q) for q in blocked)]
+    ground = {g["id"]: g for g in nib["ground"]}
+    zone.update(poly=poly, src="nibiru-geojson", geo=spec["lawn"], note=spec["src"],
+                area_free_m2=len(free) * 4,
+                overflow=[{"ground": gid, "area_m2": round(abs(geo.ring_area(ground[gid]["poly"])))} for gid in spec["overflow"]])
+    zone.pop("err_m", None)
+    main = next(p for p in places if p["id"] == "bp-main-stage")
+    main["crowdX"], main["crowdY"] = r1(sum(p[0] for p in free) / len(free)), r1(sum(p[1] for p in free) / len(free))
+
+
 def build_bp(nib=None):
     nib = nib or build_nibiru()
     ov = load_json(SRC / "bp-overlay.json")
@@ -512,14 +558,7 @@ def build_bp(nib=None):
     if gc:
         zone, gate = gc
         zones.append(zone)
-        # General admission stands behind the pen: move the Main Stage crowd point to the centroid of
-        # the audience field outside the Golden Circle.
-        aud = next(z for z in zones if z["kind"] == "audience")["poly"]
-        xs, ys = [p[0] for p in aud], [p[1] for p in aud]
-        pts = [(x, y) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
-               if geo.point_in_ring(x, y, aud) and not geo.point_in_ring(x, y, zone["poly"])]
-        main = next(p for p in places if p["id"] == "bp-main-stage")
-        main["crowdX"], main["crowdY"] = r1(sum(p[0] for p in pts) / len(pts)), r1(sum(p[1] for p in pts) / len(pts))
+        main_audience(ov.get("main_audience"), zones, places, nib, ed["buildings"], a, b2)
         places.append({"id": "bp-golden-circle", "name": "Golden Circle", "cat": "vip",
                        "x": r1(geo.ring_centroid(zone["poly"])[0]), "y": r1(geo.ring_centroid(zone["poly"])[1]),
                        "src": "inferred", "inferred": True, "err_m": zone["err_m"], "note": zone["note"],

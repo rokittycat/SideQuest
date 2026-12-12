@@ -157,6 +157,21 @@ def approach_layer(ctx):
             out.append({"id": f"connector-{a['id']}", "cls": "connector", "width": 3.0, "inferred": True,
                         "line": [[r1(v[0]), r1(v[1])], [r1(q[0]), r1(q[1])]], "src": f"inferred: joins {a['id']} "
                         f"to {l['id']} ({d:.0f} m); OSM maps no path between them"})
+    # Camping -> Parcare gate. OSM maps no path; the camping only joins the network on its east side, so
+    # every camper exits by Faleza. The 2025 official map shows "Access from camping" converging on the gate
+    # at the railway crossing. Not confirmed for 2026, so it is closed unless include_unverified.
+    camp = next((a for a in out if a["cls"] == "camping"), None)
+    gate = next((xy for e, xy in osm_nodes() if e["id"] == 12974139141), None)  # General Access Parcare
+    if camp and gate:
+        gx, gy = gate
+        tip = min(camp["poly"], key=lambda v: math.hypot(v[0] - gx, v[1] - gy))
+        d, _, _, q = min((project_on_line(tip, l["line"]) for l in lines
+                          if math.hypot(l["line"][0][0] - gx, l["line"][0][1] - gy) < 30
+                          or math.hypot(l["line"][-1][0] - gx, l["line"][-1][1] - gy) < 30), key=lambda t: t[0])
+        out.append({"id": "connector-camping-parcare", "cls": "connector", "width": 3.0, "inferred": True,
+                    "status": "unverified", "line": [[r1(tip[0]), r1(tip[1])], [r1(q[0]), r1(q[1])]],
+                    "src": f"unverified: camping west end to the street at the Parcare gate ({d:.0f} m). OSM maps "
+                           "no path; the 2025 official map shows camping access converging on this gate."})
     for k, p in enumerate(ctx["platforms"]):
         out.append({"id": f"osm-platform-{k}", "cls": "platform", "poly": p, "src": "osm"})
     for k, p in enumerate(ctx["beach"]):

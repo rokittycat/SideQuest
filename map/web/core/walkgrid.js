@@ -10,6 +10,7 @@ export function buildWalkGrid(ed, cell = 2, { includeUnverified = false } = {}) 
   const cells = new Uint8Array(w * h)
   const grid = { w, h, cell, x0, y0, cells }
   for (const a of ed.approach || []) {
+    if ((a.status || 'open') !== 'open' && !includeUnverified) continue
     if (a.poly) fillPoly(grid, a.poly, WALK)
     else strokeLine(grid, a.line, WALK, 0, a.width)
   }
@@ -19,6 +20,12 @@ export function buildWalkGrid(ed, cell = 2, { includeUnverified = false } = {}) 
   for (const z of ed.zones || []) if (z.block) fillPoly(grid, z.poly, BLOCK)
   for (const br of ed.barriers || []) strokeLine(grid, br.line, BLOCK)
   for (const gt of ed.openings || []) if (gt.status === 'open' || includeUnverified) strokeLine(grid, gt.line, WALK, 1)
+  // Walled, separately ticketed areas (Arena, Beer Garden): enclosure number per cell. astar() only lets a
+  // route pass through one if the route starts or ends inside it; nobody cuts through the Arena.
+  grid.enclosure = new Uint8Array(w * h)
+  const polyOf = new Map(ed.buildings.map((b) => [b.id, b.poly]))
+  let k = 0
+  for (const br of ed.barriers || []) if (br.kind === 'enclosure' && polyOf.has(br.building)) fillPoly(grid, polyOf.get(br.building), ++k, grid.enclosure)
   return grid
 }
 
@@ -28,7 +35,7 @@ export const idx = (g, x, y) => {
 }
 export const cellXY = (g, i) => [g.x0 + ((i % g.w) + 0.5) * g.cell, g.y0 + (Math.floor(i / g.w) + 0.5) * g.cell]
 
-function fillPoly(g, pts, v) {
+function fillPoly(g, pts, v, arr = g.cells) {
   let ymin = Infinity, ymax = -Infinity
   for (const p of pts) { ymin = Math.min(ymin, p[1]); ymax = Math.max(ymax, p[1]) }
   const r0 = Math.max(0, Math.floor((ymin - g.y0) / g.cell)), r1 = Math.min(g.h - 1, Math.ceil((ymax - g.y0) / g.cell))
@@ -44,7 +51,7 @@ function fillPoly(g, pts, v) {
     for (let k = 0; k + 1 < xs.length; k += 2) {
       const c0 = Math.max(0, Math.ceil((xs[k] - g.x0) / g.cell - 0.5))
       const c1 = Math.min(g.w - 1, Math.floor((xs[k + 1] - g.x0) / g.cell - 0.5))
-      g.cells.fill(v, r * g.w + c0, r * g.w + c1 + 1)
+      arr.fill(v, r * g.w + c0, r * g.w + c1 + 1)
     }
   }
 }

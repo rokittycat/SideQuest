@@ -25,6 +25,8 @@ export function astar(g, from, to, cost) {
   if (s < 0 || t < 0) return null
   const N = g.w * g.h, gs = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1)
   const closed = new Uint8Array(N), heap = new Heap()
+  // Enclosures (walled, ticketed: Arena, Beer Garden) are only entered by routes that start or end inside them.
+  const enc = g.enclosure, es = enc ? enc[s] : 0, et = enc ? enc[t] : 0
   const tr = Math.floor(t / g.w), tc = t % g.w
   const hfun = (i) => { const dr = Math.abs(Math.floor(i / g.w) - tr), dc = Math.abs((i % g.w) - tc); return Math.max(dr, dc) + (Math.SQRT2 - 1) * Math.min(dr, dc) }
   gs[s] = 0; heap.push(s, hfun(s))
@@ -40,6 +42,7 @@ export function astar(g, from, to, cost) {
       if (nr < 0 || nc < 0 || nr >= g.h || nc >= g.w) continue
       const j = nr * g.w + nc
       if (g.cells[j] !== WALK || closed[j]) continue
+      if (enc && enc[j] && enc[j] !== es && enc[j] !== et) continue
       if (dr && dc && (g.cells[r * g.w + nc] !== WALK || g.cells[nr * g.w + c] !== WALK)) continue
       const k = cost ? cost(j) : 1
       if (!isFinite(k)) continue

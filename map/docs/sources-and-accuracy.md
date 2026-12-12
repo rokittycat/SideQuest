@@ -138,6 +138,14 @@ Inferred (flagged `inferred: true`):
 
 2025 sources are used only where the 2026 layout plausibly stayed the same: the Main Stage lawn, the Golden Circle and the stage setup. The 2025 promenade and park interior are superseded by the 2026 geometry and are not used.
 
+**Main Stage audience field.** It is NIBIRU's own lawn polygon in front of the stage (`surf-125`), cut at the stage front.
+- Free standing room is about **15,400 m²**, after the stage, the VIP platform and the Golden Circle are blocked on top of it.
+- The earlier field (7,219 m²) traced only the poster's light beams. The 2025 render and photos show the crowd filling the whole lawn.
+- The lawns across the loop path (`surf-069`, `surf-070`, about 12,000 m²) are listed as `overflow`, not included.
+- No 2026 source gives the crowd area. The often-quoted "120,000 in front of the stage" is a 2025 design figure.
+
+**Camping access.** OSM maps no path from the camping to the Parcare gate, so by default every camper walks to the Faleza side. The 2025 official map shows camping access converging on the railway-crossing gate. The map adds that link as `connector-camping-parcare` with `status: "unverified"`, closed unless you ask for unverified features. Which one is true decides the main exit bottleneck, so a 2026 photo or survey of the camping access would be worth a lot.
+
 **Fixed:** NIBIRU's bundle-only Museum of Planets box (`nib-planet`) stood on the Main Stage lawn, inside the crowd. The BP poster draws lawn there, so the BP edition now hides it, along with the planet spheres.
 
 Not published, so **not drawn**:
