@@ -1,6 +1,6 @@
 # QUESTLINE fan app: design
 
-2026-12-12 · David Petrea (owner of `app/`) · status: draft for approval, revision 2 (afternoon: the show, the rebuilt map, native vs web, partner quests)
+2026-12-12 · David Petrea (owner of `app/`) · status: **approved 2026-12-12 16:10** with two decisions: web app (§4.1), and the checkpoint first, the audience show last (§7). Revision 3.
 
 Evidence and sources behind this design: [findings.md](findings.md).
 
@@ -67,7 +67,7 @@ Whatever the presenter's phone runs, **the audience and the projector are web**:
 
 | Option | Gets | Costs | Verdict |
 |---|---|---|---|
-| **A. Web app (React + Vite + TypeScript, installable) everywhere** | One codebase. The audience holds the same app the presenter shows. David's map runs as it is. Fully offline once installed. Every screen can be checked by screenshot during the build | Frosted glass, not real Liquid Glass refraction. No haptics on iPhone. 60 Hz unless Safari's 60 fps flag is switched off on the presenter's phone | **Chosen**, confirmed by the phase-0 feel test on the iPhone |
+| **A. Web app (React + Vite + TypeScript, installable) everywhere** | One codebase. The audience holds the same app the presenter shows. David's map runs as it is. Fully offline once installed. Every screen can be checked by screenshot during the build | Frosted glass, not real Liquid Glass refraction. No haptics on iPhone. 60 Hz unless Safari's 60 fps flag is switched off on the presenter's phone | **Chosen by David** (2026-12-12); the phase-0 feel test still runs |
 | B. Expo (React Native) in Expo Go for the presenter, web for the audience and projector | The real iOS 26 Liquid Glass tab bar and sheets, haptics, 120 Hz, from Windows with no Mac | Two front ends (about 6 extra hours). The map in a web view or redrawn. Expo Go supports one SDK and updates itself; a published build may wait up to 60 s on a weak connection; on the projector, 120 Hz and haptics don't show | **Fallback**, if the feel test fails |
 | C. A standalone native app (OpenCore Legacy Patcher to put a newer macOS on the MacBook, or sideloading) | A real installed app | Days of risk on a 2016 laptop; Sequoia's Xcode only covers an older Expo SDK; free signing expires every 7 days | Rejected for the hackathon; it's the product's next step |
 
@@ -178,7 +178,7 @@ Tab bar: **Map · Quests · Lineup · Friends**. Map is home.
 **Lineup**
 
 - NIBIRU: the 145 real events (season browse) with "Tonight" set to the demo night (Pia Ioana, Smiley, Jean de la Craiova). Artists parsed from titles; follow with one tap.
-- Beach, Please!: the 2026 lineup collected from official sources; set times only if verified, otherwise a schedule labelled "demo schedule" (findings §5).
+- Beach, Please!: the 2026 timetable from `map/data/built/beach-please.json` (`ops.schedule`: 136 sets with start times, a confidence per set and sources; end times aren't published, so none are shown). A set whose stage is unknown says so.
 - Per artist: next set, stage, stage status, friends who follow them.
 - **Updates** feed: organiser-style announcements. In the demo these are scripted, neutral and labelled "Demo" (doors open, set starting, stage busy). Never invented news about real artists.
 
@@ -192,7 +192,7 @@ Tab bar: **Map · Quests · Lineup · Friends**. Map is home.
 
 **The river path**
 
-- Route with `map/web/core/astar.js` on the map's 2 m walk grid, on the phone. Its `cost` hook rises with crowd density, so the path **flows around** busy areas like water around rocks; no-go areas (stage fronts, pits, Beach, Please! fences) are blocked by the grid.
+- Route with `map/web/core/astar.js` on the map's 2 m walk grid, on the phone. Its `cost` hook rises with crowd density, so the path **flows around** busy areas like water around rocks; no-go areas (stage fronts, pits, the site fence, Beach, Please! fences) are blocked by the grid. Routes end at a place's `entry` (its walkable front, from the official facing tables), at `crowdX, crowdY` for stages, otherwise at `x, y` (`map/docs/data-format.md`, Entries).
 - Smoothed into a soft ribbon that tapers, glows and carries slow flowing light toward the destination; an arrival ring at the end; ETA label at the start.
 - Also as text for screen readers ("Walk 140 m along the Promenade, about 2 min").
 - Reduced motion: a static ribbon.
@@ -229,6 +229,8 @@ Tab bar: **Map · Quests · Lineup · Friends**. Map is home.
 | Background crowd | Computed on every device | Deterministic from the festival clock, the schedule and Alexa's zone occupancy; same picture everywhere, also offline |
 | Simulated friends, demo announcements | Computed on every device | Deterministic from the festival clock |
 | Map, stands, lineup, walking grid | Static files built from repo data | Precached by the service worker |
+
+**Live and Local modes.** Alexa's backend layer (the `Backend` interface, her Supabase adapter, her in-browser mock and the engine and rules it runs) is copied into `app/src/vendor/questline/` from commit `a6b256c`, unchanged apart from import paths. **Live** talks to her Supabase project and needs her `/ops` tab running as sim host. **Local** runs her mock inside the app, with the app as its own sim host and a small labelled demo panel (approve the proposed quest, speed, reset), so the app works with no backend at all. Live is the default when the app is built with her project's URL and public key; if her sim isn't moving, the top capsule says "Live · paused". The demo panel switches modes (the page reloads, because each mode is its own store). In Local mode there is no network in the loop, so going offline is shown with the panel's Offline switch, not airplane mode. At the last check (16:20) her live sim was still paused at clock 1890.9, so the checkpoint should expect Local unless someone presses Reset and starts the sim on `/ops`.
 
 **Status of a place:**
 
@@ -351,18 +353,20 @@ Three ways, best first, all rehearsed: the real iPhone mirrored to the laptop (A
 
 ## 7. Phases and cut line
 
-Time left before the demo is not confirmed; the phases are ordered so each one ends in something showable.
+**The first deadline is the checkpoint, today between 20:00 and 22:00**, where the team shows what it has built so far. The audience show only matters if the team is selected, so it comes last (David, 2026-12-12).
 
-| Phase | Content | Rough size |
+| Phase | Content | Target |
 |---|---|---|
-| 0. Design spike and feel test | One clickable page per edition, on the iPhone: David's map, place sheet, quest card, river, tab bar. **Feel test** against Apple Maps on the same phone: dragging the sheet, panning and pinching the map, the river, switching tabs. You approve the look, and this confirms the platform (§4.1) | 2 h |
-| 1. The spine (NIBIRU) | PWA shell and offline cache; map with statuses from `zone_state` and heat; place sheet with better option; simulated position and Walk me there; river; tap, quest card, accept, complete; outbox; emergency | 5 h |
-| 2. The show | Fan-layer project (beats, presence, dropped crowds); show mode, beats 0–8; show screen in semi-3D; director; ghost audience; quest from Alexa's engine or the planner; rehearsal with two real phones and the ghosts | 5 h |
-| 3. People and music | Lineup and follows; reminders with leave-time; Bump friends; artists in common; regroup; profile and partner quests | 4 h |
-| 4. Beach, Please! | Dark "Acid" skin; Beach, Please! data from `map/data/built/`; local scripted night; one local quest (a copy of Alexa's in-browser rules). The emergency still comes from Alexa's `public_snapshot`, so her kill switch reaches both apps | 2–3 h |
-| Stretch | §6.4; Web Push on the presenter's iPhone; two real phones as friends; crowd lens as its own screen | — |
+| 0. Shell and feel test | The `app/` project deployed; the NIBIRU map inside the app shell (glass top bar, tab bar, a draggable sheet); on the iPhone next to Apple Maps: dragging the sheet, panning and pinching the map, switching tabs | by 17:45 |
+| 1. The checkpoint build (NIBIRU) | Statuses on the map (engine numbers for the 11 game zones, simulated heat for the rest); place sheet with the better option; the river; your simulated dot and Walk me there; the wristband tap, quest card, accept, walk, complete; the outbox and offline banner; the emergency override; Live and Local modes (§5.4) | by 19:30 |
+| 1b. Checkpoint polish and rehearsal | Installed on the iPhone; the 2-minute walkthrough (below) rehearsed twice; the Note as backup | by 20:00 |
+| 2. People and music | Lineup and follows; reminders with leave-time; Bump friends; artists in common; regroup; profile and partner quests | after the checkpoint |
+| 3. Beach, Please! | Dark "Acid" skin; Beach, Please! data and timetable from `map/data/built/`; one local quest. The emergency still comes from Alexa's `public_snapshot` | after the checkpoint |
+| 4. The show | §6, only if selected: fan-layer project, show mode, show screen, director, ghost audience | after selection |
 
-**Cut line:** phases 0–2 are the demo; the show needs the spine's map, quest card and river. Phase 3 before phase 4.
+**The checkpoint walkthrough (about 2 minutes, on the iPhone):** open the installed app on the map; Ursus Beer Station is Packed; its sheet offers Ursus Remix as the better option and the river flows there around the crowd; back at the Beer Station, tap the wristband: a quest to Aryo Gaming; accept, Walk me there, hold to tap: quest complete; go offline (airplane mode in Live, the Offline switch in Local), tap, "1 waiting to sync", back online, it syncs. If time allows, the semi-3D tilt.
+
+**Cut line for the checkpoint:** if 19:30 comes early, drop in this order: the semi-3D tilt, the better option (keep the river), Walk me there (tap at the destination from its sheet instead). The quest loop, the river and offline are never cut.
 
 ## 8. Building and testing on the iPhone
 

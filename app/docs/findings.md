@@ -103,7 +103,13 @@ Checked by screenshot at 390 × 844 (iPhone width): the controls fit and the 3D 
 - The map opens on the whole site (town and sea included), so the venue starts small. The app should open zoomed on the venue.
 - **The palettes differ from the first Seaglass draft.** NIBIRU is a light map with hot pink `#ff3db8`; Beach, Please! is dark with `#c6ff00`. The heat ramp is blue → yellow → orange → red and avoids green and pink on purpose, so it never clashes with either brand. The app follows the map's tokens (one source of truth), and therefore **"Free" is not green**: on Beach, Please! green is the brand accent.
 - Three.js comes from jsDelivr and fonts from Google Fonts. For offline use the app bundles both instead.
-- The old Gemini map (`map/shared`, `map/nibiru`, `map/beach-please`, `map/portal.css`) and the old `map/README.md` are still in the tree; the rebuild plan's clean-up task hasn't run. The README still states the "0.77 m RMS" figure that the rebuild design calls unsourced.
+- Later the same afternoon (commit a6b256c) David removed the old Gemini map and added:
+  - the OSM-surveyed site fence with its gates, and the railway crossings;
+  - an `entry` per place (its walkable front, from the official facing tables). Routes should end there;
+  - a Python reference walk grid with a `gridCheck` (the JS grid matches within 0.2%);
+  - operations data: NIBIRU season, hours, prices and capacities, and the Beach, Please! 2026 timetable (136 sets with start times, confidence and sources).
+- **All 11 game-zone ids are also map place ids** (`ursus-beer-station`, `aryo-gaming`, …), so Alexa's zone numbers land on the map's pins with no mapping table.
+- **Pan and zoom re-render the whole SVG.** `map2d.js` sets the SVG `viewBox` on every pointer move, and the pin overlay recomputes every pin. That is the biggest risk for a smooth feel on the iPhone; the plan measures it first and switches to moving a cached layer with a CSS transform during a gesture if it's slow.
 
 ### 7.2 Alexa's new work
 
