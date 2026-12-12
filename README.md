@@ -19,5 +19,7 @@ npm run db:setup             # migrations + NIBIRU data
 npm run db:update            # re-sync after changing nibiru-data/
 ```
 
+Deploy to Vercel: [docs/deploy.md](docs/deploy.md).
+
 More: [docs/simulation.md](docs/simulation.md), [docs/ai-engine.md](docs/ai-engine.md).
 
