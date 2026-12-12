@@ -53,6 +53,9 @@ class AccessMixin:
     def test_unverified_approach_is_closed_by_default(self):
         c = next(a for a in self.ed["approach"] if a["id"] == "connector-camping-parcare")
         self.assertEqual(c["status"], "unverified")
+        # It must join the street OUTSIDE the fence without crossing it (it once ended 3 m inside).
+        self.assertFalse(geo.point_in_ring(*c["line"][-1], self.ed["site"]["perimeter"]))
+        self.assertFalse(access.crossings(c["line"], self.ed["site"]["perimeter"]))
         g2 = walkgrid.build(self.ed, include_unverified=True)
         self.assertGreater(g2.cells.count(walkgrid.WALK), self.g.cells.count(walkgrid.WALK))
 
