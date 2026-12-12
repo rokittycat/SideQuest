@@ -145,3 +145,10 @@ TEST_DB_URL=postgresql://... npm run db:test
 ```
 
 Later migrations: new functions are executable by `anon` by default on Supabase. Revoke that in the same migration unless the browser should call them (see the end of `0003_security.sql`).
+
+## Location share
+
+`location_share(p_band_id, p_lat, p_lon, p_accuracy_m, p_ts)` keeps the latest position per wristband in `band_locations`.
+It needs a saved profile with the location switch on (never under 16), keeps no history, and forgets the position when the
+switch is turned off or the profile is deleted. Nothing reads it yet. Reply: `ok`, or `rejected` with `bad_request`,
+`no_profile`, `no_consent` or `clock_skew`. In the app: `partner.shareLocation(band, { lat, lon, accuracy_m, ts })`.

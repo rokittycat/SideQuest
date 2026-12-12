@@ -15,6 +15,8 @@ const passcode = () => ({ p_passcode: getPasscode() })
 export const supabasePartner: PartnerBackend = {
   getMine: (p_band_id) => rpc('profile_get', { p_band_id }),
   saveProfile: (p_band_id, p_input) => rpc('profile_save', { p_band_id, p_input }),
+  shareLocation: (p_band_id, at) =>
+    rpc('location_share', { p_band_id, p_lat: at.lat, p_lon: at.lon, p_accuracy_m: at.accuracy_m, p_ts: new Date(at.ts).toISOString() }),
   async deleteProfile(p_band_id) {
     await rpc('profile_delete', { p_band_id })
   },
