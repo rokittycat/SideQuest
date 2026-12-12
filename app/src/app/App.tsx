@@ -23,6 +23,7 @@ import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
 import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
+import { Recenter } from '../map/Recenter'
 import { position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
@@ -108,6 +109,7 @@ function Shell({ data }: { data: EditionData }) {
         <CrowdLayer crowd={crowd} />
         <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} onArrive={() => { setNav(null); setPlace(null) }} />
         <MeDot route={nav?.route ?? null} />
+        <Recenter active={!!nav?.route} />
       </MapView>
       <TopBar
         brand={data.theme.name}
@@ -208,8 +210,12 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
     if (is3D(map)) {
       // 3D: heading-up follow on the way, a beacon on the destination, the scene kept between the
       // legend and the half sheet. Without a route: the free area above the tab bar, camera released.
-      const H = window.innerHeight
-      map.setPadding(route ? { top: 150, bottom: Math.round(H * 0.5) + 40 } : { top: 110, bottom: 100 })
+      // With a route, the top edge clears the 2D | 3D switch and Recenter (the beacon chip stays below
+      // them), and their column is kept free of pins.
+      const W = window.innerWidth, H = window.innerHeight
+      map.setPadding(route
+        ? { top: 200, bottom: Math.round(H * 0.5) + 90, rects: [[W - 130, 0, W, 200]] }
+        : { top: 110, bottom: 100, rects: [[W - 100, 0, W, 160]] })
       const end = route?.path[route.path.length - 1]
       if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
       return
