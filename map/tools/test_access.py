@@ -39,8 +39,12 @@ class AccessMixin:
             fans.add(other["id"])
         self.assertEqual(len(fans), 2)  # two distinct entrances, not one entrance claimed twice
 
-    def test_no_cms_notes_in_descriptions(self):
-        self.assertFalse([p["id"] for p in self.ed["places"] if "Entitate de confirmat" in (p.get("desc") or "")])
+    def test_descriptions_are_fan_copy(self):
+        # desc is shown to fans; provenance belongs in note / src / err_m.
+        dev = ("Entitate de confirmat", "OpenStreetMap", "poster", "fitted", "inferred", "catwalk", "Kanal",
+               "official 2025", "geometry", "OMNIS")
+        bad = [(p["id"], w) for p in self.ed["places"] for w in dev if w.lower() in (p.get("desc") or "").lower()]
+        self.assertEqual(bad, [])
 
     def test_two_surveyed_gates_open(self):
         gates = [o for o in self.ed["openings"] if o["kind"] == "gate"]

@@ -524,9 +524,8 @@ def build_bp(nib=None):
                        "x": r1(geo.ring_centroid(zone["poly"])[0]), "y": r1(geo.ring_centroid(zone["poly"])[1]),
                        "src": "inferred", "inferred": True, "err_m": zone["err_m"], "note": zone["note"],
                        "entry": gate, "entry_src": "golden-circle-gate",
-                       "desc": "Fenced standing area in front of the Main Stage, for Golden Circle tickets "
-                               "(sold with Ultra VIP in 2025 and 2026). Shape from the official 2025 map, "
-                               "fitted to the 2026 stage, catwalk and VIP platform."})
+                       "desc": "Fenced standing area right in front of the Main Stage, for Golden Circle "
+                               "tickets (sold with Ultra VIP). Enter from the corner by the VIP platform."})
         places.append({"id": "bp-golden-circle-gate", "name": "Golden Circle entrance", "cat": "gate",
                        "x": gate[0], "y": gate[1], "src": "inferred", "inferred": True, "err_m": zone["err_m"],
                        "note": "2025 official map: 'Golden Circle gate access' at the crowd-side corner of the VIP platform"})

@@ -415,8 +415,8 @@ def apply(ed, ctx):
         if gt["id"] not in have:
             ed["places"].append({"id": gt["id"], "name": gt["name"], "cat": "gate", "x": gt["x"], "y": gt["y"],
                                  "src": "osm", "osm": f"node {gt['osm']}",
-                                 "desc": "Outer festival gate on the site fence (OpenStreetMap, mapped on site "
-                                         "2026-07-28). The NIBIRU gate building is further in along this path."})
+                                 "desc": "Gate in the site fence. The entrance itself is a short walk further in on this path.",
+                                 "note": "OpenStreetMap node on the venue fence, mapped on site 2026-07-28"})
     link_fence_gates(ed, gates)
     st = next((l for l in ctx["labels"] if l["kind"] == "station"), None)
     if st and "costinesti-station" not in have:
