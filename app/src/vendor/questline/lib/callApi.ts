@@ -36,6 +36,7 @@ const POLICY: Record<string, Policy> = {
   profile_get: READ,
   ops_verify: READ,
   ops_campaigns: READ,
+  ops_locations: READ,
   partner_campaigns: READ,
   partner_patterns: READ,
   tap: { timeoutMs: 5000, retries: 0 }, // the outbox resends with the same event_id
