@@ -58,6 +58,22 @@ again (`localStorage` key `sq:onboarding`). The wristband button in the top bar 
 the saved choices filled in; its dot means not linked yet. `?onboarding=1` forces it open for
 rehearsal and screenshots; `?onboarding=0` and `?select=` deep links keep it shut.
 
+## Wristband tab
+
+The third tab (`src/onboarding/WristbandTab.tsx`), like the wristband screen of a festival app:
+
+- **Band:** its code and whether it is linked, with a Link button that opens the sheet.
+- **My rewards:** completed partner missions of this band (`state.offers` joined to
+  `quests[].partner.reward`). Tap one for a full-screen "Show this at {place}" pass for the stand
+  staff. **Redeemed at the stand** greys it out, with Undo for 5 s. The backend has no redeemed
+  state, so that mark lives on this phone only (`sq:rewards-used`).
+- **Taps:** the band's taps from the live state, newest first, and "N taps waiting to sync" from
+  the offline outbox. The state keeps taps for a few minutes only (the mock: 90 s), so the list
+  shows recent taps; a lasting history needs a tap list from the quest code.
+- **Profile:** age and interests, a Partner perks switch saved straight away, and Edit choices.
+
+No balance or credit is shown: the backend has no wallet data.
+
 ## Deploy
 
 Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David's server, behind his
@@ -88,7 +104,7 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
-- `src/onboarding/`: the first-run sheet and the top bar's wristband button.
+- `src/onboarding/`: the first-run sheet, the top bar's wristband button and the Wristband tab.
 - `src/quests/`: missions: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
   capsule, check-in, Mission passed and reward screen, the Missions tab, and `startDemoMission`.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).

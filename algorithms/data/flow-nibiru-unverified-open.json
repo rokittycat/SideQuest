@@ -74,7 +74,7 @@
    "from": "nibiru-arena",
    "to": "camping",
    "people": 1200,
-   "metres": 1024,
+   "metres": 911,
    "enters_enclosure": true
   },
   {
@@ -177,9 +177,9 @@
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 6600,
-   "share": 0.22,
-   "minutes_per_10m_width": 9.2
+   "people": 5400,
+   "share": 0.18,
+   "minutes_per_10m_width": 7.5
   },
   {
    "opening": "open-nib-155-4",
@@ -193,20 +193,38 @@
    "opening": "open-unverified-osm-1539057623-6",
    "kind": "gap",
    "status": "unverified",
-   "people": 3000,
-   "share": 0.1,
-   "minutes_per_10m_width": 4.2
+   "people": 1800,
+   "share": 0.06,
+   "minutes_per_10m_width": 2.5
+  },
+  {
+   "opening": "open-unverified-osm-1539057623-5",
+   "kind": "gap",
+   "status": "unverified",
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7
+  },
+  {
+   "opening": "open-nib-155-5",
+   "kind": "enclosure-gap",
+   "status": "open",
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7
   }
  ],
  "unverified_connectors": [
   {
    "feature": "connector-camping-parcare",
    "width_m": 3.0,
-   "people": 0,
-   "share": 0.0,
-   "minutes_per_10m_width": 0.0,
-   "minutes_at_its_width": 0.0,
-   "routes": []
+   "people": 1200,
+   "share": 0.04,
+   "minutes_per_10m_width": 1.7,
+   "minutes_at_its_width": 5.6,
+   "routes": [
+    "nibiru-arena->camping"
+   ]
   }
  ],
  "narrowest_per_route": [
@@ -247,8 +265,18 @@
    "near_m": 122,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 3000,
-   "share": 0.1
+   "people": 1800,
+   "share": 0.06
+  },
+  {
+   "x": -193,
+   "y": 323,
+   "near": "Check-in (poster-checkin-1330x345)",
+   "near_m": 78,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 1200,
+   "share": 0.04
   }
  ]
 }

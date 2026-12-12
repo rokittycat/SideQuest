@@ -2,6 +2,9 @@
 //   tilt (default)  the semi-3D map: a tilted map camera over simplified blocks
 //   full            the detailed 3D map: night scene, stand kiosks, rides, fences and gates, and a free
 //                   camera that can come down to street level (createMap3D(el, ed, theme, { detail: 'full' }))
+// Navigation (render3d/nav.js): setMe(x, y, headingDeg|null, accuracyM), setFollow('off'|'north'|'heading'),
+// setRoute(path) as a glowing ribbon, setTarget(x, y, label|null) as a mission beacon; on('follow', fn).
+// Throws an Error with code 'NO_WEBGL' when WebGL is missing, so the caller can fall back to the 2D map.
 // World axes: X = east, Y = up, Z = south (so local (x, y) -> (x, h, -y)).
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
@@ -9,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas } from '../core/heat.js'
 import { stageSymbol } from '../core/stage.js'
+import { buildRibbon, createMe, createBeacon, navColors } from './nav.js'
 import { standParts, isStand, special, buildFences, buildTrees, buildPlanets, edgeLines, pavingTexture, grassTexture } from './detail.js'
 
 const deg = THREE.MathUtils.degToRad
@@ -23,20 +27,37 @@ const SHOT = typeof location !== 'undefined' && /[?&]shot=1/.test(location.searc
 const nextFrame = SHOT ? (f) => setTimeout(() => f(performance.now()), 16) : (f) => requestAnimationFrame(f)
 const cancelFrame = SHOT ? clearTimeout : cancelAnimationFrame
 
+// Throws (with code 'NO_WEBGL') when the browser has no WebGL, so callers can fall back to the 2D map.
+export function hasWebGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
+}
+
+// opts.detail: 'tilt' (default) | 'full'.  opts.time: 'day' | 'night' (default: night in the full preset
+// when the edition has a night palette, else the edition's own look).
 export function createMap3D(container, ed, theme, opts = {}) {
+  if (!hasWebGL()) { const e = new Error('3D map unavailable: this browser has no WebGL'); e.code = 'NO_WEBGL'; throw e }
   const full = opts.detail === 'full'
   const P = full ? PRESETS.full : PRESETS.tilt
   const FOV = P.fov, MAX_TILT = P.maxTilt, DEFAULT_TILT = P.tilt
-  const world3 = (full && theme.night) || theme      // the scene's palette; the pins keep the edition theme
+  const time = opts.time || (full && theme.night ? 'night' : (theme.mode === 'dark' ? 'night' : 'day'))
+  // The scene's palette; the pins keep the edition theme.
+  const world3 = time === 'night' ? (theme.mode === 'dark' ? theme : theme.night || theme) : (theme.mode === 'dark' ? theme.day || theme : theme)
   container.classList.add('map3d')
-  const handlers = { select: [], view: [] }
+  const handlers = { select: [], view: [], follow: [] }
   const emit = (k, v) => handlers[k].forEach((f) => f(v))
   const dark = world3.mode === 'dark'
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  let renderer
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT }) } catch (err) {
+    const e = new Error('3D map unavailable: could not create a WebGL context'); e.code = 'NO_WEBGL'; e.cause = err; throw e
+  }
+  const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2)
+  let dpr = MAX_DPR
+  renderer.setPixelRatio(dpr)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap   // soft PCF costs several times more per pixel on phone GPUs
+  renderer.shadowMap.autoUpdate = false     // the scene and sun are static: render the shadow map once
+  renderer.shadowMap.needsUpdate = true
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = dark ? (full ? 1.3 : 1.5) : 1.0
@@ -49,7 +70,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
   scene.background = new THREE.Color(world3.sky || world3.land)
   scene.fog = new THREE.Fog(world3.sky || world3.land, full ? 900 : 1400, full ? 2600 : 3200)
   const camera = new THREE.PerspectiveCamera(FOV, 1, P.near, 8000)
-  if (SHOT) window.__map3d = { renderer, scene, camera }
+  if (SHOT || /[?&]perf=1/.test(location.search)) window.__map3d = { renderer, scene, camera }
 
   // Lights: sky fill + one sun from the south-west. Shadows: the shadow camera is fitted to the venue
   // (about 0.3 m per texel), only the ground receives them, and buildings cast but do not receive. That
@@ -73,6 +94,9 @@ export function createMap3D(container, ed, theme, opts = {}) {
   const world = new THREE.Group()
   scene.add(world)
   buildWorld(world, ed, world3, full)
+  // The world never moves: compute its matrices once instead of on every frame.
+  world.updateMatrixWorld(true)
+  world.traverse((o) => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false })
 
   const heatMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.85, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending })
   const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heatMat)
@@ -100,28 +124,133 @@ export function createMap3D(container, ed, theme, opts = {}) {
 
   const overlay = createOverlay(container, ed, theme, { onSelect: (p) => emit('select', p) })
 
+  // The container's size, cached (read on resize only): reading clientWidth after the pins' style writes
+  // forces a layout per pin, which cost ~20 ms a frame with a few hundred pins.
+  const size = { W: container.clientWidth || 1, H: container.clientHeight || 1 }
   const v3 = new THREE.Vector3()
   const project = (x, y, h = 0) => {
     v3.set(x, h, -y).project(camera)
     if (v3.z > 1) return null
-    return [(v3.x * 0.5 + 0.5) * container.clientWidth, (-v3.y * 0.5 + 0.5) * container.clientHeight]
+    return [(v3.x * 0.5 + 0.5) * size.W, (-v3.y * 0.5 + 0.5) * size.H]
   }
-  const mpp = () => (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / Math.max(1, container.clientHeight)
+  const mpp = () => (2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / Math.max(1, size.H)
   const k = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))
   const pv = new THREE.Vector3()
-  const mppAt = (x, y) => (camera.position.distanceTo(pv.set(x, 0, -y)) * k) / Math.max(1, container.clientHeight)
+  const mppAt = (x, y) => (camera.position.distanceTo(pv.set(x, 0, -y)) * k) / Math.max(1, size.H)
   const bearingDeg = () => THREE.MathUtils.radToDeg(controls.getAzimuthalAngle())
 
-  // Render on demand; keep looping only while something animates.
-  let needs = true, raf = 0, animating = 0, routeTex = null, shotFrames = 20
+  // ------------------------------------------------------------ navigation: me, follow camera, beacon
+  const NC = navColors(theme, world3.mode === 'dark')
+  const meView = createMe(NC); meView.group.visible = false; scene.add(meView.group)
+  const beacon = createBeacon(NC); beacon.group.visible = false; scene.add(beacon.group)
+  let ribbon = null
+  // me: the latest fix; shown: where the puck is drawn (eases towards the fix, so 1 Hz GPS glides).
+  const pad = { top: 0, right: 0, bottom: 0, left: 0 }   // screen edges covered by the app's own UI
+  let me = null, shown = null, follow = 'off', followDist = null, target = null, userActive = false
+  const label = document.createElement('div')
+  label.className = 'nav-target'; label.hidden = true
+  container.appendChild(label)
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const NAV = { tilt: deg(58), northTilt: deg(32), mpp: 0.17, ahead: 0.2 }
+  function setFollowMode(mode) {
+    if (mode === follow) return
+    follow = mode
+    overlay.setTierCap(mode === 'heading' ? 2 : 3)   // navigating: the route and the key pins, not every bar
+    if (mode !== 'off') followDist = followDist || distForMpp(NAV.mpp)
+    emit('follow', mode); invalidate()
+  }
+  // Any gesture on the map (drag, pinch, rotate, wheel) hands the camera back to the user.
+  controls.addEventListener('start', () => { userActive = true })
+  controls.addEventListener('end', () => { userActive = false })
+  controls.addEventListener('change', () => { if (userActive && follow !== 'off') setFollowMode('off') })
+
+  const sph = new THREE.Spherical()
+  function stepNav(dt) {
+    let moved = false
+    if (me) {
+      if (!shown) shown = { ...me }
+      const k = SHOT ? 1 : 1 - Math.exp(-dt * 6)
+      const dx = me.x - shown.x, dy = me.y - shown.y
+      // A jump (a fresh fix far away) snaps rather than sliding across the site.
+      if (Math.hypot(dx, dy) > 60) { shown.x = me.x; shown.y = me.y } else { shown.x += dx * k; shown.y += dy * k }
+      if (me.h == null) shown.h = null
+      else shown.h = shown.h == null ? me.h : shown.h + THREE.MathUtils.radToDeg(wrap(THREE.MathUtils.degToRad(me.h - shown.h))) * k
+      shown.acc += ((me.acc || 0) - (shown.acc || 0)) * k
+      moved = Math.abs(dx) + Math.abs(dy) > 0.01 || (me.h != null && Math.abs(wrap(THREE.MathUtils.degToRad(me.h - shown.h))) > 0.002)
+      meView.update(shown.x, shown.y, shown.h, shown.acc, Math.max(0.9, mppAt(shown.x, shown.y) * 17))
+      if (ribbon) ribbon.setDone(shown.x, shown.y)
+    }
+    if (me && follow !== 'off' && !userActive) {
+      const heading = follow === 'heading' && shown.h != null
+      const h = heading ? THREE.MathUtils.degToRad(shown.h) : 0
+      const wantTheta = heading ? -h : 0
+      const wantPhi = heading ? NAV.tilt : NAV.northTilt
+      const d = followDist
+      const ahead = heading ? d * NAV.ahead : 0          // look ahead: "me" sits below the centre
+      const tx = shown.x + Math.sin(h) * ahead, ty = shown.y + Math.cos(h) * ahead
+      sph.setFromVector3(camera.position.clone().sub(controls.target))
+      const k = SHOT ? 1 : 1 - Math.exp(-dt * 4)
+      const nx = controls.target.x + (tx - controls.target.x) * k, nz = controls.target.z + (-ty - controls.target.z) * k
+      const th = sph.theta + wrap(wantTheta - sph.theta) * k, ph = sph.phi + (wantPhi - sph.phi) * k
+      const r = Math.exp(Math.log(sph.radius) + (Math.log(d) - Math.log(sph.radius)) * k)
+      const delta = Math.abs(nx - controls.target.x) + Math.abs(nz - controls.target.z) + Math.abs(th - sph.theta) * 50 + Math.abs(ph - sph.phi) * 50 + Math.abs(r - sph.radius)
+      if (delta > 0.002) {
+        controls.target.set(nx, 0, nz)
+        camera.position.setFromSpherical(sph.set(r, ph, th)).add(controls.target)
+        camera.lookAt(controls.target)
+        moved = true
+      }
+    }
+    if (target) {
+      beacon.update(target.x, target.y, mppAt(target.x, target.y), performance.now() / 1000)
+      const p = project(target.x, target.y, beacon.top)
+      label.hidden = !p
+      if (p) {
+        // Kept on screen: a destination beyond the edge still shows its chip at the edge, GTA-style.
+        const W = size.W, H = size.H, lw = label._w || 120, lh = 28
+        const px = Math.min(W - pad.right - lw / 2 - 10, Math.max(pad.left + lw / 2 + 10, p[0])), py = Math.min(H - pad.bottom - 10, Math.max(pad.top + lh + 24, p[1]))
+        label.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%) translateY(-14px)`
+        const dist = me ? Math.hypot(target.x - shown.x, target.y - shown.y) : null
+        const txt = (target.label || '') + (dist != null ? `<span>${dist < 1000 ? Math.round(dist / 5) * 5 + ' m' : (dist / 1000).toFixed(1) + ' km'}</span>` : '')
+        if (txt !== label._t) { label.innerHTML = txt; label._t = txt; label.hidden = !txt; label._w = label.offsetWidth }
+        if (!txt) label.hidden = true
+      }
+    }
+    return moved
+  }
+
+  // Frame governor, for slower phones. While frames come back to back (following, flying) it averages the
+  // gaps: over 22 ms (under ~45 fps, uneven), it caps rendering at a steady 30 fps; if frames still take
+  // over 40 ms, it lowers the pixel ratio a step (down to 1.25). One way only, so it never oscillates; the
+  // first 90 frames (shader compilation, texture upload) do not count.
+  let gSum = 0, gN = 0, gSkip = 90, frameCap = 0
+  function govern(gap) {
+    if (SHOT || gap > 100) { gSum = gN = 0; return }       // idle gaps are not frame times
+    if (gSkip > 0) { gSkip--; return }
+    gSum += gap; gN++
+    if (gN < 40) return
+    const avg = gSum / gN; gSum = gN = 0
+    if (!frameCap && avg > 22) frameCap = 32
+    else if (frameCap && avg > 40 && dpr > 1.25) { dpr = Math.max(1.25, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(size.W, size.H, false) }
+  }
+  // Render on demand; keep looping only while something animates. Ambient animation alone (the route's
+  // flow, the beacon's pulse) runs at 30 fps; camera and puck movement at full rate.
+  let needs = true, raf = 0, animating = 0, shotFrames = 20, lastT = 0, lastDraw = 0
   const invalidate = () => { needs = true }
   controls.addEventListener('change', invalidate)
   function frame(t) {
     raf = nextFrame(frame)
+    const dt = Math.min(0.1, Math.max(0, (t - (lastT || t)) / 1000)); lastT = t
     const moving = controls.update()
-    if (routeTex) { routeTex.offset.x = -(t / 1000) * 0.6; needs = true }
-    if (!needs && !moving && !animating && !(SHOT && shotFrames-- > 0)) return
+    const navMoved = stepNav(dt)
+    const ambient = !!(ribbon || target)
+    if (ribbon) ribbon.tick(t / 1000)
+    const due = needs || moving || animating || navMoved || (SHOT && shotFrames-- > 0) || (ambient && t - lastDraw > 32)
+    if (!due) return
+    if (frameCap && t - lastDraw < frameCap) { needs = true; return }   // capped: draw on the next slot
     needs = false
+    govern(t - lastDraw); lastDraw = t
+    if (ribbon) ribbon.setSize(size.H)
     renderer.render(scene, camera)
     if (mirror) {
       const c = renderer.domElement
@@ -129,7 +258,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
       mirror.getContext('2d').drawImage(c, 0, 0)
     }
     overlay.update(project, mppAt)
-    emit('view', { mpp: mpp(), bearing: bearingDeg() })
+    emit('view', { mpp: mpp(), bearing: bearingDeg(), follow })
   }
 
   function setCamera(tx, ty, dist, tilt = DEFAULT_TILT, bearing = DEFAULT_BEARING) {
@@ -140,7 +269,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     camera.lookAt(controls.target)
     invalidate()
   }
-  const distForMpp = (m) => (m * Math.max(1, container.clientHeight)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
+  const distForMpp = (m) => (m * Math.max(1, size.H)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
 
   // Frame the venue as the camera sees it: rotate its box by the bearing and allow for the tilt.
   function fit() {
@@ -194,6 +323,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
 
   const ro = new ResizeObserver(() => {
     const W = container.clientWidth, H = container.clientHeight
+    size.W = W || 1; size.H = H || 1
     renderer.setSize(W, H, false)
     renderer.domElement.style.width = W + 'px'; renderer.domElement.style.height = H + 'px'
     camera.aspect = W / Math.max(1, H)
@@ -207,11 +337,12 @@ export function createMap3D(container, ed, theme, opts = {}) {
   return {
     kind: '3d',
     on(k, f) { handlers[k].push(f) },
-    fit, project,
+    fit() { setFollowMode('off'); fit() }, project,
     get view() { return { mpp: mpp(), bearing: bearingDeg() } },
     // Flying to a stage in the detailed map turns the camera to the crowd's side, so the stage is seen
     // from the front (from behind, all you see is the back wall).
     flyTo(x, y, m = mpp()) {
+      setFollowMode('off')
       let bearing
       const p = full && ed.places.find((q) => q.cat === 'stage' && q.x === x && q.y === y && q.building)
       const b = p && ed.buildings.find((q) => q.id === p.building && q.model === 'stage')
@@ -222,6 +353,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     zoomBy(k) {
       const off = camera.position.clone().sub(controls.target).multiplyScalar(k)
       const d = THREE.MathUtils.clamp(off.length(), controls.minDistance, controls.maxDistance)
+      if (follow !== 'off') { followDist = d; invalidate(); return }   // the zoom buttons keep following
       camera.position.copy(controls.target).add(off.setLength(d)); invalidate()
     },
     resetBearing() { animateTo(controls.target.x, -controls.target.z, camera.position.distanceTo(controls.target), undefined, 0) },
@@ -239,10 +371,29 @@ export function createMap3D(container, ed, theme, opts = {}) {
       }
       invalidate()
     },
+    // The walking route as a glowing ribbon (path: [[x, y], ...] local metres, or null to clear).
     setRoute(path) {
-      routeGroup.clear(); routeTex = null
-      if (path) { routeTex = buildRoute(routeGroup, path) }
+      if (ribbon) { routeGroup.remove(ribbon.group); ribbon.dispose(); ribbon = null }
+      if (path && path.length > 1) { ribbon = buildRibbon(path, NC, FOV); routeGroup.add(ribbon.group) }
       invalidate()
+    },
+    // The visitor's position: local metres, compass heading in degrees (null: unknown), accuracy in metres.
+    // Pass null to hide the puck.
+    setMe(x, y, headingDeg = null, accuracyM = 0) {
+      if (x == null) { me = shown = null; meView.group.visible = false; if (ribbon) ribbon.setDone(null); invalidate(); return }
+      me = { x, y, h: headingDeg == null || !isFinite(headingDeg) ? null : headingDeg, acc: accuracyM || 0 }
+      meView.group.visible = true; invalidate()
+    },
+    // 'off' | 'north' | 'heading'. Any gesture sets it back to 'off' (a 'follow' and a 'view' event fire).
+    setFollow(mode = 'off') { setFollowMode(['north', 'heading'].includes(mode) ? mode : 'off') },
+    get follow() { return follow },
+    // How much of each screen edge the app's own UI covers (px): the beacon chip stays clear of it.
+    setPadding(p = {}) { Object.assign(pad, p); invalidate() },
+    // The mission destination: a beacon with a label chip (label null: no chip). setTarget(null) clears it.
+    setTarget(x, y, labelText = null) {
+      if (x == null) { target = null; beacon.group.visible = false; label.hidden = true; invalidate(); return }
+      target = { x, y, label: labelText ? String(labelText).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) : '' }
+      beacon.group.visible = true; label.classList.toggle('bare', !labelText); invalidate()
     },
     select(id) {
       overlay.select(id)
@@ -269,6 +420,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     destroy() {
       cancelFrame(raf); ro.disconnect(); controls.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => { m.map?.dispose(); m.dispose() }) })
+      meView.dispose(); beacon.dispose(); ribbon?.dispose(); label.remove()
       renderer.dispose(); overlay.destroy(); container.replaceChildren(); container.classList.remove('map3d')
     },
   }
@@ -528,32 +680,4 @@ function buildAccuracy(ed) {
     g.add(disc, ring)
   }
   return g
-}
-
-function buildRoute(group, path) {
-  const base = strip([path], 3.4, 0.6)
-  group.add(new THREE.Mesh(base, new THREE.MeshBasicMaterial({ color: 0x2563eb, depthWrite: false, transparent: true, opacity: 0.95 })))
-  // Moving chevrons: a ribbon with UVs along its length and a repeating dash texture.
-  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 8
-  const c2 = cv.getContext('2d'); c2.fillStyle = 'rgba(255,255,255,0)'; c2.fillRect(0, 0, 64, 8); c2.fillStyle = '#fff'; c2.fillRect(0, 2, 18, 4)
-  const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping
-  const pos = [], uv = []
-  let s = 0
-  for (let i = 1; i < path.length; i++) {
-    const [ax, ay] = path[i - 1], [bx, by] = path[i]
-    const L = Math.hypot(bx - ax, by - ay); if (L < 0.01) continue
-    const nx = (-(by - ay) / L) * 0.7, ny = ((bx - ax) / L) * 0.7
-    const q = [[ax + nx, ay + ny, s], [bx + nx, by + ny, s + L], [bx - nx, by - ny, s + L], [ax - nx, ay - ny, s]]
-    for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(q[k][0], 0.7, -q[k][1]); uv.push(q[k][2] / 8, k === 2 || k === 3 ? 0 : 1) }
-    s += L
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })))
-  for (const [i, col] of [[0, 0xffffff], [path.length - 1, 0x2563eb]]) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.2, 24), new THREE.MeshBasicMaterial({ color: col }))
-    m.position.set(path[i][0], 0.8, -path[i][1]); group.add(m)
-  }
-  return tex
 }

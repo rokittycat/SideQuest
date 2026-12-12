@@ -61,7 +61,7 @@
    "from": "bp-arena-stage",
    "to": "town (Faleza gate)",
    "people": 6720,
-   "metres": 375,
+   "metres": 368,
    "enters_enclosure": true
   },
   {
@@ -75,21 +75,21 @@
    "from": "bp-main-stage",
    "to": "camping",
    "people": 21240,
-   "metres": 1118,
+   "metres": 718,
    "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "camping",
    "people": 3240,
-   "metres": 1169,
+   "metres": 781,
    "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "camping",
    "people": 5760,
-   "metres": 1027,
+   "metres": 908,
    "enters_enclosure": true
   },
   {
@@ -117,7 +117,7 @@
    "from": "bp-arena-stage",
    "to": "train station",
    "people": 1920,
-   "metres": 1002,
+   "metres": 1001,
    "enters_enclosure": true
   },
   {
@@ -145,7 +145,7 @@
    "from": "bp-arena-stage",
    "to": "Parking 1",
    "people": 2880,
-   "metres": 2002,
+   "metres": 2001,
    "enters_enclosure": true
   },
   {
@@ -173,7 +173,7 @@
    "from": "bp-arena-stage",
    "to": "Parking 2",
    "people": 1920,
-   "metres": 2263,
+   "metres": 2262,
    "enters_enclosure": true
   },
   {
@@ -186,28 +186,20 @@
  ],
  "openings": [
   {
+   "opening": "open-gate-general-access-parcare",
+   "kind": "gate",
+   "status": "open",
+   "people": 63600,
+   "share": 0.53,
+   "minutes_per_10m_width": 88.3
+  },
+  {
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
    "people": 43920,
    "share": 0.37,
    "minutes_per_10m_width": 61.0
-  },
-  {
-   "opening": "open-unverified-osm-1539057623-6",
-   "kind": "gap",
-   "status": "unverified",
-   "people": 36000,
-   "share": 0.3,
-   "minutes_per_10m_width": 50.0
-  },
-  {
-   "opening": "open-gate-general-access-parcare",
-   "kind": "gate",
-   "status": "open",
-   "people": 33360,
-   "share": 0.28,
-   "minutes_per_10m_width": 46.3
   },
   {
    "opening": "open-rail-2406320011",
@@ -218,17 +210,17 @@
    "minutes_per_10m_width": 41.7
   },
   {
-   "opening": "open-nib-155-1",
-   "kind": "enclosure-gap",
-   "status": "open",
-   "people": 12480,
-   "share": 0.1,
-   "minutes_per_10m_width": 17.3
-  },
-  {
    "opening": "open-unverified-osm-1539057617-4",
    "kind": "gap",
    "status": "unverified",
+   "people": 6720,
+   "share": 0.06,
+   "minutes_per_10m_width": 9.3
+  },
+  {
+   "opening": "open-nib-155-1",
+   "kind": "enclosure-gap",
+   "status": "open",
    "people": 6720,
    "share": 0.06,
    "minutes_per_10m_width": 9.3
@@ -240,17 +232,37 @@
    "people": 6720,
    "share": 0.06,
    "minutes_per_10m_width": 9.3
+  },
+  {
+   "opening": "open-unverified-osm-1539057623-6",
+   "kind": "gap",
+   "status": "unverified",
+   "people": 5760,
+   "share": 0.05,
+   "minutes_per_10m_width": 8.0
+  },
+  {
+   "opening": "open-nib-155-5",
+   "kind": "enclosure-gap",
+   "status": "open",
+   "people": 5760,
+   "share": 0.05,
+   "minutes_per_10m_width": 8.0
   }
  ],
  "unverified_connectors": [
   {
    "feature": "connector-camping-parcare",
    "width_m": 3.0,
-   "people": 0,
-   "share": 0.0,
-   "minutes_per_10m_width": 0.0,
-   "minutes_at_its_width": 0.0,
-   "routes": []
+   "people": 30240,
+   "share": 0.25,
+   "minutes_per_10m_width": 42.0,
+   "minutes_at_its_width": 140.0,
+   "routes": [
+    "bp-arena-stage->camping",
+    "bp-golden-circle->camping",
+    "bp-main-stage->camping"
+   ]
   }
  ],
  "narrowest_per_route": [
@@ -265,16 +277,6 @@
    "share": 0.37
   },
   {
-   "x": 301,
-   "y": 59,
-   "near": "LIDL (lidl-2)",
-   "near_m": 122,
-   "width_m": 8.0,
-   "width_src": "geometry",
-   "people": 36000,
-   "share": 0.3
-  },
-  {
    "x": -269,
    "y": 153,
    "near": "First aid (bp-medical-660x568)",
@@ -283,6 +285,16 @@
    "width_src": "geometry",
    "people": 33360,
    "share": 0.28
+  },
+  {
+   "x": -193,
+   "y": 323,
+   "near": "Bar (bp-bar-631x310)",
+   "near_m": 84,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 30240,
+   "share": 0.25
   },
   {
    "x": -547,
@@ -303,6 +315,16 @@
    "width_src": "geometry",
    "people": 12000,
    "share": 0.1
+  },
+  {
+   "x": 301,
+   "y": 59,
+   "near": "LIDL (lidl-2)",
+   "near_m": 122,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 5760,
+   "share": 0.05
   }
  ]
 }

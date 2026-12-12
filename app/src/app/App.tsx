@@ -32,6 +32,7 @@ import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { entityName } from '@vendor/lib/entities'
 import { byPlace, entityIdOf } from '../live/entityIds'
 import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
+import { WristbandTab, WRISTBAND_ICON } from '../onboarding/WristbandTab'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -114,6 +115,9 @@ function Shell({ data }: { data: EditionData }) {
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
       )}
+      {tab === 'wristband' && (
+        <WristbandTab state={live.state} band={live.band} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
+      )}
       <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
         onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
@@ -123,7 +127,8 @@ function Shell({ data }: { data: EditionData }) {
       <TabBar
         active={tab}
         onChange={setTab}
-        tabs={[{ id: 'map', label: 'Map', icon: ICON.map }, { id: 'quests', label: 'Quests', icon: ICON.quests }]}
+        tabs={[{ id: 'map', label: 'Map', icon: ICON.map }, { id: 'quests', label: 'Quests', icon: ICON.quests },
+          { id: 'wristband', label: 'Wristband', icon: WRISTBAND_ICON }]}
       />
       <Sheet
         open={!!place && tab === 'map'}

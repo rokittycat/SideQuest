@@ -17,8 +17,8 @@ Model (deliberately simple; every assumption is named in ASSUMPTIONS and in the 
   opening we report people through it and the minutes to pass them per 10 m of real opening
   width at 72 p/m/min (Green Guide level flow derated for alcohol, [D] in 10-parameters.md).
   Corridor widths elsewhere come from the geometry.
-- Two variants: only `open` openings (the map's default), and with the 3 `unverified` fence gaps
-  open as well (one is a service road beside the Parcare gate that would link it to camping).
+- Variants: only `open` features (the map's default), only the unverified connector, only the Lidl gap, and all unverified features
+  (connector-camping-parcare, 167 m from the camping to the street outside the Parcare gate; the Lidl gap).
 
 Outputs (algorithms/data/):
   flow-<edition>.png    heat of people per metre of width along the routes, over the walk grid
@@ -184,11 +184,11 @@ def opening_flows(d, g, routes, people):
     return sorted(out, key=lambda r: -r["people"])
 
 
-def connector_flows(d, g, routes, people):
+def connector_flows(d, g, routes, people, ids=None):
     """People on routes using an unverified approach feature (e.g. connector-camping-parcare)."""
     out = []
     for a in d.get("approach", []):
-        if a.get("status") != "unverified" or not a.get("line"):
+        if (a["id"] not in ids if ids is not None else a.get("status") != "unverified") or not a.get("line"):
             continue
         cells = line_cells(g, a["line"])
         on = [r for r in routes if len(cells.intersection(r["path"])) >= 3]
@@ -200,14 +200,32 @@ def connector_flows(d, g, routes, people):
     return out
 
 
-def run(ed, unverified=False, connectors_only=False):
-    """unverified: every unverified gap and connector open (walkgrid include_unverified).
-    connectors_only: only the unverified approach connectors open (fence gaps stay shut)."""
+LIDL_GAP = "open-unverified-osm-1539057623-6"  # the east service-road gap by the Lidl store; no source says if it is public
+
+VARIANTS = {  # tag -> (label, which unverified features are opened)
+    "": ("open features only (map default)", set()),
+    "-connectors-open": ("only connector-camping-parcare open", {"connectors"}),
+    "-lidl-gap-open": ("only the Lidl gap (osm-1539057623-6) open", {"lidl"}),
+    "-unverified-open": ("all unverified gaps and connectors open", {"all"}),
+}
+
+
+def run(ed, tag_variant=""):
+    """Variants: the map default, only the unverified approach connectors, only the Lidl gap, or everything unverified."""
+    vlabel, opened = VARIANTS[tag_variant]
     d = load(ed)
+    unv_ids = {a['id'] for a in d.get('approach', []) if a.get('status') == 'unverified'}
+    unverified = "all" in opened
+    connectors_only = "connectors" in opened
     if connectors_only:
         if not any(a.get("status") == "unverified" for a in d.get("approach", [])):
             return
         d["approach"] = [dict(a, status="open") if a.get("status") == "unverified" else a for a in d["approach"]]
+        g = walkgrid.build(d, d["gridCheck"]["cell"])
+    elif "lidl" in opened:
+        if not any(o["id"] == LIDL_GAP for o in d.get("openings", [])):
+            return
+        d["openings"] = [dict(o, status="open") if o["id"] == LIDL_GAP else o for o in d["openings"]]
         g = walkgrid.build(d, d["gridCheck"]["cell"])
     elif unverified:
         g = walkgrid.build(d, d["gridCheck"]["cell"], include_unverified=True)
@@ -238,8 +256,7 @@ def run(ed, unverified=False, connectors_only=False):
                 flow[j] += n
             routes.append({"from": s, "to": label, "people": round(n), "metres": round(f[i]), "path": path})
     T_ROUTES = time.time() - t0
-    label_v = " (unverified gaps open)" if unverified else " (unverified connectors open, gaps shut)" if connectors_only else ""
-    print(f"{ed}{label_v}: {len(routes)} routes; "
+    print(f"{ed} [{vlabel}]: {len(routes)} routes; "
           + ", ".join(f"{r['from']}->{r['to']} {r['metres']} m" for r in routes if r['from'] == next(iter(A['sources']))))
     dt = clearance(g)
     on_route = [i for i, f in enumerate(flow) if f > 0]
@@ -262,7 +279,7 @@ def run(ed, unverified=False, connectors_only=False):
                       "people": round(people), "share": round(people / A["people"], 2)})
     table.sort(key=lambda r: -r["people"])
     openings = opening_flows(d, g, routes, A["people"])
-    connectors = connector_flows(d, g, routes, A["people"])
+    connectors = connector_flows(d, g, routes, A["people"], unv_ids)
 
     # image: the venue + 120 m, north up, 2x; line width and colour scale with people on the route
     per = d["site"]["perimeter"]
@@ -303,12 +320,11 @@ def run(ed, unverified=False, connectors_only=False):
     crop = bytes(crop)
     cw, ch = cw * S, ch * S
     # png() flips rows (row 0 = south); our img rows are already south-first
-    tag = f"{ed}{'-unverified-open' if unverified else '-connectors-open' if connectors_only else ''}"
+    tag = f"{ed}{tag_variant}"
     png(OUT / f"flow-{tag}.png", cw, ch, crop)
     out = {"generated_by": "algorithms/prototypes/flowmap.py", "edition": ed,
            "assumptions": {k: v for k, v in A.items()}, "flow_p_per_m_per_min": FLOW_PMM,
-           "variant": ("all unverified gaps and connectors open" if unverified else
-                       "unverified connectors open, unverified gaps shut" if connectors_only else "open openings only (map default)"),
+           "variant": vlabel,
            "image": f"flow-{tag}.png", "image_bounds_m": [g.x0 + c0 * g.cell, g.y0 + r0 * g.cell,
                                                           g.x0 + (c1 + 1) * g.cell, g.y0 + (r1 + 1) * g.cell],
            "image_legend": "grey = walkable, dark = blocked/walls; route width and colour (yellow -> red -> purple) scale with people on it; green dot = open opening, grey ring = closed (unverified) opening; north up",
@@ -328,6 +344,5 @@ def run(ed, unverified=False, connectors_only=False):
 
 if __name__ == "__main__":
     for ed in sys.argv[1:] or ["beach-please", "nibiru"]:
-        run(ed)
-        run(ed, unverified=True)
-        run(ed, connectors_only=True)
+        for v in VARIANTS:
+            run(ed, v)

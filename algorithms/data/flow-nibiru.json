@@ -32,7 +32,7 @@
   }
  },
  "flow_p_per_m_per_min": 72.0,
- "variant": "open openings only (map default)",
+ "variant": "open features only (map default)",
  "image": "flow-nibiru.png",
  "image_bounds_m": [
   -544.0,
