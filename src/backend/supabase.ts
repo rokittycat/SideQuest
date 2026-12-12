@@ -1,6 +1,6 @@
 // Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
 // through the SQL functions in supabase/migrations/0002_functions.sql, which implement
-// docs/tech spec tap contract.md, so every safety rule is enforced in the database.
+// docs/tap-contract.md, so every safety rule is enforced in the database.
 //   /ops, /led  subscribe to Realtime (zone_state, quests) and re-read the snapshot on change
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second

@@ -1,4 +1,6 @@
-# Deploy to Vercel
+# QUESTLINE: Deploy to Vercel
+
+**Last updated:** 2026-12-12
 
 The app is a static Vite build (React) that talks straight to Supabase. Vercel only hosts the files: there is no server to run. `vercel.json` rewrites every path to `index.html`, so `/tap`, `/ops` and `/led` work on refresh.
 
@@ -10,20 +12,20 @@ flowchart LR
   S -->|"RPC + Realtime"| D[("Supabase")]
 ```
 
-## Before you start
+## 1. Before you start
 
 1. The Supabase database is set up (`npm run db:setup`, then `select set_ops_passcode('…')`). See [database.md](database.md).
 2. You have the project URL and the anon key from Supabase (Project Settings > API). The anon key is public by design; Row Level Security protects the data.
 3. Put both in `.env.local`:
 
 | Variable | Value |
-|---|---|
+| --- | --- |
 | `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | the project's anon (public) key |
 
 **Vite bakes these into the build.** If they are missing when Vercel builds, the site still loads but runs on the in-browser mock, and phones would not reach `/ops`. After changing them you must redeploy.
 
-## Option A: connect the GitHub repo (recommended)
+## 2. Option A: connect the GitHub repo (recommended)
 
 Every push to `main` deploys to production, and every other branch or pull request gets a preview.
 
@@ -32,18 +34,18 @@ Every push to `main` deploys to production, and every other branch or pull reque
 3. Environment Variables: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for Production and Preview.
 4. Deploy.
 
-## Option B: the deploy script
+## 3. Option B: the deploy script
 
 One command line flow, useful before the repo is connected or from a laptop on demo day. It uses the Vercel CLI through `npx`, so there is nothing to install.
 
-```
+```bash
 npx vercel login          # once (or set VERCEL_TOKEN for CI)
 npm run deploy:setup      # once: checks, links or creates the project, pushes the env vars
 npm run deploy            # production deploy + smoke test
 ```
 
 | Command | What it does |
-|---|---|
+| --- | --- |
 | `npm run deploy:check` | Pre-flight only: env vars present, generated data present, local build passes |
 | `npm run deploy:setup` | Pre-flight, login check, `vercel link`, then pushes both env vars to Production and Preview |
 | `npm run deploy:env` | Pushes the env vars again after you changed them (then run `npm run deploy`) |
@@ -53,7 +55,7 @@ npm run deploy            # production deploy + smoke test
 Options and settings (environment or `.env.local`):
 
 | Name | Use |
-|---|---|
+| --- | --- |
 | `VERCEL_TOKEN` | Log in without a browser (CI). Read by the CLI from the environment, never put on a command line |
 | `VERCEL_PROJECT` | Link an existing project by name. Default: a new project named after the folder |
 | `VERCEL_SCOPE` | Team slug, if the project lives in a team |
@@ -61,25 +63,25 @@ Options and settings (environment or `.env.local`):
 
 The script refuses to deploy without the two `VITE_` variables, so you cannot ship the mock by accident. Env var values are sent to Vercel through stdin, not on the command line.
 
-## After the first deploy
+## 4. After the first deploy
 
 1. Open `https://<your-domain>/ops`. You should see the **passcode screen**. If you go straight into the console, the build has no Supabase variables and is running on the mock.
 2. Enter the passcode you set with `set_ops_passcode`. The tab becomes the sim host and the clock starts at 23:38.
 3. Open `https://<your-domain>/led` on the projector, **using the deployed address**: the QR code encodes the address of the page it is shown on. (Testing the LED page from `localhost`? Add `?url=https://<your-domain>/tap`.)
 4. Scan the QR code with a phone, join, tap the Ursus Beer Station.
 
-## Demo-day checklist
+## 5. Demo-day checklist
 
 - Supabase project is not paused (open the dashboard the day before). Upgrade to Pro if you expect more than about 150 phones or you ran load tests.
 - Presenter laptop: plugged in, awake, `/ops` in the foreground and visible (browsers slow timers in background tabs). Only this tab runs the simulation.
 - Run `npm run deploy:check` and a production deploy at least a day ahead; rehearse on the venue Wi-Fi and on a phone hotspot.
-- Press Reset on `/ops` (or run `npm run db:reset`) before the show to return to 23:38 and clear rehearsal taps. It keeps the stands, events and zones. See [database.md](database.md#resetting-live-data).
+- Press Reset on `/ops` (or run `npm run db:reset`) before the show to return to 23:38 and clear rehearsal taps. It keeps the stands, events and zones. See [database.md](database.md#6-resetting-live-data).
 - Keep a backup: the mock works with no network (`npm run dev` with no `.env.local`, all three tabs in one browser).
 
-## Troubleshooting
+## 6. Troubleshooting
 
 | Symptom | Cause and fix |
-|---|---|
+| --- | --- |
 | `/ops` opens without a passcode screen | Built without the `VITE_` variables. Add them in Vercel (or `npm run deploy:env`) and redeploy |
 | "The ops passcode is not set yet" | Run `select set_ops_passcode('…');` in the Supabase SQL editor |
 | "Wrong passcode" | The passcode is checked in the database; set it again with `set_ops_passcode` |

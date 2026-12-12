@@ -4,7 +4,7 @@ What QUESTLINE is, what data the algorithms can actually stand on, and where the
 
 ## The product in one paragraph
 
-QUESTLINE turns the festival wristband into a controller. When a zone (bar, toilet block, gate) is about to clog, the engine proposes a **side quest**: "Bar B is ~20 min, Bar X is 3 min away, tap there within N min for 10 lei credit". Ops approves medium-risk quests on `/ops`. Fans see the quest on the next reader tap (or on `/tap`), and `/led` shows it on screens. The loop is **sense → predict → decide → act → measure** (`docs/ai-engine.md`). The five personas (`persona briefs.md`) set the success signals: lower peak queues, faster time-to-clear, zero density breaches, footfall lift for activations against a holdout, and fuller early sets.
+QUESTLINE turns the festival wristband into a controller. When a zone (bar, toilet block, gate) is about to clog, the engine proposes a **side quest**: "Bar B is ~20 min, Bar X is 3 min away, tap there within N min for 10 lei credit". Ops approves medium-risk quests on `/ops`. Fans see the quest on the next reader tap (or on `/tap`), and `/led` shows it on screens. The loop is **sense → predict → decide → act → measure** (`docs/ai-engine.md`). The five personas (`docs/personas.md`) set the success signals: lower peak queues, faster time-to-clear, zero density breaches, footfall lift for activations against a holdout, and fuller early sets.
 
 ## What exists today (code)
 

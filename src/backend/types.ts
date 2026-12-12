@@ -2,7 +2,7 @@ import type { LiveState, OfferReply, OpsApproveReply, TapEvent, TapReply } from 
 
 // Everything the screens need from a backend. Implemented by the in-browser mock
 // (src/backend/mock.ts) and by Supabase (src/backend/supabase.ts). Names follow
-// docs/tech spec tap contract.md section 5.
+// docs/tap-contract.md section 5.
 export interface Backend {
   mode: 'mock' | 'supabase'
   /** Ops calls need the ops passcode (Supabase only). */

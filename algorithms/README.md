@@ -11,7 +11,7 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
    - **substitute**: go to another bar now;
    - **time-shift**: do an activation now, then come back after the surge. Time-shift turns out to be the stronger lever after a set ends.
 5. **Safety is a hard constraint.** A pessimistic surge forecast over arrival … +10 min, and a choice model that knows people spill to short queues on their own. Any breach disqualifies a configuration during tuning.
-6. **It fits the current DB contract** (`docs/tech spec tap contract.md`): fixed cap, global quest life, closing via `ops_close_quest`. The gaps are listed in `engine/README.md`.
+6. **It fits the current DB contract** (`docs/tap-contract.md`): fixed cap, global quest life, closing via `ops_close_quest`. The gaps are listed in `engine/README.md`.
 
 ## Files
 

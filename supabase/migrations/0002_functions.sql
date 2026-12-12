@@ -1,4 +1,4 @@
--- QUESTLINE server logic: the calls in docs/tech spec tap contract.md section 5, plus the ops
+-- QUESTLINE server logic: the calls in docs/tap-contract.md section 5, plus the ops
 -- and read helpers they need. All writes from the app go through these functions.
 -- Times are server times (now()); a phone's clock is only used for the skew check.
 --

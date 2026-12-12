@@ -1,5 +1,5 @@
 // Shared contract between the screens and the backend. Names follow
-// docs/tech spec tap contract.md (sections 4 to 6); times are epoch milliseconds in the app
+// docs/tap-contract.md (sections 4 to 6); times are epoch milliseconds in the app
 // (the database sends ISO strings on the wire for tap(), the Supabase adapter converts).
 
 export type TapType = 'pos' | 'gate' | 'totem' | 'redeem'

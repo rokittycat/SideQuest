@@ -1,4 +1,4 @@
--- SQL tests for docs/tech spec tap contract.md (section 13 acceptance tests, plus the ops rules).
+-- SQL tests for docs/tap-contract.md (section 13 acceptance tests, plus the ops rules).
 -- Run against a database that has the migrations + seed applied:
 --   psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/questline.test.sql
 -- Everything runs in one transaction that is rolled back, so no data is left behind.

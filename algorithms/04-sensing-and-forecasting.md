@@ -42,7 +42,7 @@ W_now = L / μ̂
 
 ## With the real tap contract (bracelet readers + bar POS)
 
-`docs/tech spec tap contract.md` gives us one event type: `tap(event_id, band_id, zone_id, type ∈ {pos, gate, totem, redeem}, ts, source)`. Mapping it onto the estimator above:
+`docs/tap-contract.md` gives us one event type: `tap(event_id, band_id, zone_id, type ∈ {pos, gate, totem, redeem}, ts, source)`. Mapping it onto the estimator above:
 
 | Tap | Gives the engine |
 |---|---|

@@ -4,6 +4,7 @@ import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
 import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
+import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
 import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
@@ -12,6 +13,18 @@ import { zoneName } from '../lib/zones'
 const JOINED_KEY = 'questline:joined'
 
 type Toast = { id: number; tone: 'ok' | 'pending' | 'reward' | 'info'; text: string }
+
+// Side padding that also clears the notch and rounded corners.
+const SAFE_X = 'pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]'
+
+// Label sides that do not collide once the map is turned (the data's sides are for north-up).
+const TAP_LABELS = {
+  'ursus-remix': 'right',
+  'ursus-beer-station': 'right',
+  'aryo-gaming': 'left',
+  'beer-garden': 'above',
+  'energy-games-roller-rink': 'below',
+} as const
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -181,33 +194,15 @@ function TapGame() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-3 p-4 pb-28">
-      <header className="flex items-center justify-between">
+    // One screen, no scrolling: the map takes whatever height the other rows leave.
+    <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
         <div>
           <p className="font-display text-lg leading-none">QUESTLINE</p>
           <p className="font-mono text-xs text-white/60">band {band_id.slice(0, 8)}</p>
         </div>
-        <div className="text-right">
-          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
-          <p className="text-xs text-white/70">
-            <span className="font-bold text-ok">{band?.credit_lei ?? 0} lei</span>
-            {(band?.pending_lei ?? 0) > 0 && <span className="text-warn"> · +{band?.pending_lei} lei pending</span>}
-          </p>
-        </div>
-      </header>
-
-      {state.emergency && (
-        <div role="alert" className="rounded-2xl bg-bad p-4 text-lg font-bold text-night">
-          ⚠ {state.emergency}
-        </div>
-      )}
-
-      <div className="flex items-center justify-between rounded-2xl border border-edge bg-panel px-4 py-2">
-        <div className="text-sm">
-          <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${online ? 'bg-ok' : 'bg-warn'}`} />
-          {online ? 'Online' : 'Offline: taps saved on this phone'}
-        </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+          <span className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-ok' : 'bg-warn'}`} />
           <span className="text-white/70">Offline</span>
           <input
             type="checkbox"
@@ -216,40 +211,94 @@ function TapGame() {
             className="h-6 w-11 cursor-pointer appearance-none rounded-full bg-white/20 transition checked:bg-warn"
           />
         </label>
-      </div>
-
-      {acceptedQuest && accepted && (
-        <div className="rounded-2xl border border-hot bg-hot/15 p-3 text-sm">
-          <p className="font-bold">
-            Head to {zoneName(acceptedQuest.to_zone)} and tap there
-            <span className="float-right font-mono tabular-nums">
-              {formatCountdown((accepted.deadline_at ?? now) - now)}
-            </span>
+        <div className="text-right">
+          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
+          <p className="text-xs text-white/70">
+            <span className="font-bold text-ok">{band?.credit_lei ?? 0} lei</span>
+            {(band?.pending_lei ?? 0) > 0 && <span className="text-warn"> · +{band?.pending_lei} pending</span>}
           </p>
-          <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
+        </div>
+      </header>
+
+      {state.emergency && (
+        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
+          ⚠ {state.emergency}
         </div>
       )}
 
-      <section>
-        <p className="mb-2 text-sm text-white/70">Tap a zone like you'd tap your wristband.</p>
+      <section className="relative min-h-[26rem] flex-1">
         <SiteMap
           state={state}
           showAudience
           ownBand={band_id}
           highlightZones={acceptedQuest ? [acceptedQuest.to_zone] : []}
           onZoneTap={onZoneTap}
+          rotate={TAP_ROTATION}
+          labels={TAP_LABELS}
+          className="absolute inset-0 h-full w-full"
         />
+        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-white/70 ${SAFE_X}`}>
+          {online ? (
+            <>
+              Tap a zone like you'd
+              <br />
+              tap your wristband.
+            </>
+          ) : (
+            <span className="text-warn">
+              Offline: taps saved
+              <br />
+              on this phone.
+            </span>
+          )}
+        </p>
+        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-white/60">
+          <span className="text-lg leading-none" style={{ transform: `rotate(${TAP_ROTATION}deg)` }}>
+            ↑
+          </span>
+          N
+        </div>
+
+        <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col gap-2 ${SAFE_X}`}>
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className={`rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ${
+                t.tone === 'reward'
+                  ? 'bg-warn text-night'
+                  : t.tone === 'pending'
+                    ? 'bg-panel text-warn ring-1 ring-warn'
+                    : t.tone === 'ok'
+                      ? 'bg-panel text-ok ring-1 ring-ok'
+                      : 'bg-panel text-white ring-1 ring-edge'
+              }`}
+            >
+              {t.text}
+            </div>
+          ))}
+        </div>
       </section>
 
+      {/* Lasting panels sit under the map, not over it, so they never hide a zone you need to tap. */}
+      {acceptedQuest && accepted && (
+        <div className={`border-t border-hot bg-hot/15 py-3 text-sm ${SAFE_X}`}>
+          <p className="flex justify-between gap-3 font-bold">
+            Head to {zoneName(acceptedQuest.to_zone)} and tap there
+            <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
+          </p>
+          <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
+        </div>
+      )}
+
       {(outbox.items.length > 0 || !online) && (
-        <section className="rounded-2xl border border-edge bg-panel p-3 text-sm">
+        <section className={`max-h-28 shrink-0 overflow-y-auto border-t border-edge bg-panel py-2 text-sm ${SAFE_X}`}>
           <div className="flex items-center justify-between">
             <p className="font-semibold">Outbox</p>
             <p className="text-white/70">
               {outbox.items.length} pending · {outbox.synced} synced
             </p>
           </div>
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-1 space-y-1">
             {outbox.items.map((item) => (
               <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
                 <span>{zoneName(item.event.zone_id)}</span>
@@ -281,24 +330,6 @@ function TapGame() {
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 mx-auto flex max-w-md flex-col gap-2 px-4">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ${
-              t.tone === 'reward'
-                ? 'bg-warn text-night'
-                : t.tone === 'pending'
-                  ? 'bg-panel text-warn ring-1 ring-warn'
-                  : t.tone === 'ok'
-                    ? 'bg-panel text-ok ring-1 ring-ok'
-                    : 'bg-panel text-white ring-1 ring-edge'
-            }`}
-          >
-            {t.text}
-          </div>
-        ))}
-      </div>
     </main>
   )
 }

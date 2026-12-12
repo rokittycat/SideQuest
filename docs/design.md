@@ -1,8 +1,10 @@
-# QUESTLINE design brief
+# QUESTLINE: Design brief
 
-v0.2, 2026-12-12 (updated to match the build). Read this before adding or changing any screen, component or user-facing string.
+**Last updated:** 2026-12-12 · **Version:** 0.2
 
-This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tech spec tap contract.md](tech%20spec%20tap%20contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [persona briefs.md](../persona%20briefs.md). If a rule here conflicts with a safety rule there, the safety rule wins.
+Updated to match the build. Read this before adding or changing any screen, component or user-facing string.
+
+This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tap-contract.md](tap-contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [personas.md](personas.md). If a rule here conflicts with a safety rule there, the safety rule wins.
 
 Rules marked **(gap)** are not yet true in the code. See section 10. Only gap 3 (the display font) remains.
 
@@ -117,7 +119,7 @@ Reuse these before making new ones.
 | Component | Rules |
 | --- | --- |
 | [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
-| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
+| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). `/tap` turns the map (`TAP_ROTATION` in `mapFrame.ts`) so it fills a tall phone screen with the main stage on top and a north arrow; `/ops` stays north-up. Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
 | [HypeStars](../src/components/HypeStars.tsx) | 0 to 5 stars in `warn`, with an `aria-label`. Cosmetic only. |
 
 Patterns:
@@ -163,7 +165,7 @@ Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
 ## 8. Accessibility and performance
 
-- Touch targets at least 44 × 44px. Map zones have an invisible hit circle (`HIT_R`), 44px across on a 360px phone; where circles overlap, a tap goes to the closest zone. Ursus Beer Station and Aryo Gaming are only about 22px apart there, so each gets less than 44px between them.
+- Touch targets at least 44 × 44px. Map zones have an invisible hit circle (`HIT_R`), over 44px across on phones; where circles overlap, a tap goes to the closest zone. Ursus Beer Station and Aryo Gaming are about 36px apart on a 375px phone and 42px at 440px, so each gets slightly less than 44px between them.
 - Every action works with keyboard and screen reader: real `button` elements, visible focus, labelled controls. SVG map zones are `role="button"` with `tabIndex`, an `aria-label` and Enter/Space handling.
 - `/tap` stays under 200 KB page weight, uses no map tiles, and works offline once loaded (the outbox covers taps; loading the page offline is not built).
 - Target `tap()` response under 300 ms.

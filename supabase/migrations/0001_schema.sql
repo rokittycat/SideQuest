@@ -54,7 +54,7 @@ create table events (
 create index events_starts_at_idx on events (starts_at);
 
 -- ---------------------------------------------------------------- game configuration
--- Field names follow docs/tech spec tap contract.md section 4. Extra columns are marked (extra).
+-- Field names follow docs/tap-contract.md section 4. Extra columns are marked (extra).
 
 -- A game zone is a real place (entity) that taps, quests and the heatmap refer to.
 create table zones (

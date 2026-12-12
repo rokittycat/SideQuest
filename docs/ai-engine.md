@@ -1,8 +1,10 @@
-# How the "AI" is triggered
+# QUESTLINE: AI engine
+
+**Last updated:** 2026-12-12
 
 The engine is **rule-based**. It follows the plan's sense → predict → decide → act → measure loop. There is no LLM at runtime: quest copy comes from a template (RO/EN), and the plan has an LLM write cached variants ahead of the demo. Code: `src/engine/engine.ts` (predict + decide, runs in the `/ops` tab) and the SQL functions in `supabase/migrations/0002_functions.sql` (act + all safety rules). The in-browser mock mirrors the same rules in `src/mock/tapRules.ts`.
 
-## The loop
+## 1. The loop
 
 ```mermaid
 flowchart LR
@@ -15,7 +17,7 @@ flowchart LR
   MEASURE --> SENSE
 ```
 
-## 1. Flags (predict)
+## 2. Flags (predict)
 
 Run on every zone every tick.
 
@@ -30,7 +32,7 @@ flowchart TD
 
 Flag values follow the spec: `none`, `bottleneck`, `quiet`. Density is `occupancy / capacity`, and `queue_len` is `wait × service_rate` (Little's Law).
 
-## 2. Proposing a quest (decide)
+## 3. Proposing a quest (decide)
 
 A quest is proposed only for a `bottleneck` zone, and only if:
 - no quest from that zone is still open (proposed or approved), and
@@ -47,17 +49,17 @@ flowchart TD
 
 The destination is chosen by the optimizer rule above. Text only fills in the template (walking time comes from the real coordinates) and never chooses where people go. The engine only *proposes*: the database re-checks the density cap and refuses a proposal into a full zone.
 
-## 3. Human in the loop
+## 4. Human in the loop
 
 | Risk tier | Rule (spec section 7) | In the build |
-|---|---|---|
+| --- | --- | --- |
 | Low | Auto-approves | Implemented in the engine and database, but no rule produces it yet |
 | Medium (could move >500 people) | One-click approve, expires in 2 min | **Every proposed quest** (cap 600) |
 | High | Never approved, only an alert | `ops_approve` refuses it. It also refuses a destination at ≥ 80% density or a no-quest zone, and closes the quest with a critical alert |
 
 On approve the quest becomes `approved` for 10 minutes. Statuses: `proposed`, `approved`, `closed_full` (cap reached or destination full), `closed_expired`, `closed_by_ops` (reject, end, kill switch).
 
-## 4. What a phone tap does: `tap()`
+## 5. What a phone tap does: `tap()`
 
 This is the order of the `tap()` SQL function (spec section 6). It runs in one transaction and locks the quest row, so two phones cannot push a quest past its cap. A tap always gets an HTTP 200 reply whose `result` says what happened.
 
@@ -90,10 +92,10 @@ After the offer, the phone calls:
 - **`quest_decline`**: counts the decline and keeps the original tap logged.
 - Accept and decline need the network. The card shows "Connecting…" and retries until the card expires.
 
-## 5. Safety rules (hard-coded, not learned)
+## 6. Safety rules (hard-coded, not learned)
 
 | Guard | Value |
-|---|---|
+| --- | --- |
 | Density cap at destination | 80% fill |
 | Interrupts per band | 1 per 3 min, and once per quest |
 | Taps per band | At most 5 in 10 s (`rate_limited`) |
@@ -106,13 +108,13 @@ After the offer, the phone calls:
 
 The density check runs four times: when a quest is proposed, at approval, every tick, and on each interrupt. Ops calls need the ops passcode (set in the database, never in the repo); the browser can never write to a table directly.
 
-## 6. Measure
+## 7. Measure
 
 - `people_moved` is the total `accepts` for quests from the hot bar.
-- `queue_min_saved` is people moved times the wait gap between the hot bar and the Aryo Gaming.
-- The impact card compares the actual the hot bar wait with the no-quest baseline. A holdout comparison is a stretch goal.
+- `queue_min_saved` is people moved times the wait gap between the hot bar and Aryo Gaming.
+- The impact card compares the actual wait at the hot bar with the no-quest baseline. A holdout comparison is a stretch goal.
 
-## Not built yet
+## 8. Not built yet
 
 - Real forecasting (the plan suggests gradient-boosted trees). Waits are scripted, not estimated from taps.
 - A bandit that tunes reward size (currently a fixed 10 lei).

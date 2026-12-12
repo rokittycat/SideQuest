@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { frameAround, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Zone } from '../lib/types'
-import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneCenter, zoneLevel } from '../lib/zones'
+import { LEVEL_COLOR, MAP_BOUNDS, ZONES, zoneLevel } from '../lib/zones'
 
 interface Props {
   state: LiveState
@@ -10,7 +11,14 @@ interface Props {
   highlightZones?: string[]
   onZoneTap?: (zone_id: string) => void
   className?: string
+  /** Turns the map (degrees, clockwise) and frames it around the zones. Labels stay upright. */
+  rotate?: number
+  /** Where a zone's label sits after turning, if the default collides. */
+  labels?: Partial<Record<string, Zone['label']>>
 }
+
+// Room around the outermost zone centres of a turned map, in map metres, for dots and labels.
+const FRAME_PAD = { top: 36, right: 40, bottom: 32, left: 40 }
 
 interface SiteMapData {
   surfaces: { t: string; p: string }[]
@@ -48,16 +56,16 @@ function hash(s: string) {
 }
 
 const R = 11
-// Hit radius in map metres: 44px across when the map is 328px wide (360px phone).
+// Hit radius in map metres: at least 44px across on a 360px phone.
 const HIT_R = 33
 
 // Neighbouring hit circles overlap, so a pointer tap goes to the closest zone centre.
-function zoneAt(e: React.MouseEvent<SVGGElement>, fallback: string) {
+function zoneAt(e: React.MouseEvent<SVGGElement>, fallback: string, zones: Zone[]) {
   const matrix = e.currentTarget.ownerSVGElement?.getScreenCTM()
   // detail 0: activated by assistive technology, so there is no real pointer position
   if (!matrix || e.detail === 0) return fallback
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
-  return ZONES.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)).id
+  return zones.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)).id
 }
 
 function labelProps(z: Zone) {
@@ -81,6 +89,8 @@ export default function SiteMap({
   highlightZones = [],
   onZoneTap,
   className = '',
+  rotate = 0,
+  labels = {},
 }: Props) {
   const [site, setSite] = useState<SiteMapData | null>(null)
   useEffect(() => {
@@ -93,11 +103,17 @@ export default function SiteMap({
 
   const { x0, y0, x1, y1 } = MAP_BOUNDS
   const routes = state.quests.filter((q) => q.status === 'approved')
+  // Zone positions are turned here, not with an SVG transform, so text stays upright.
+  const zones: Zone[] = ZONES.map((z) => ({ ...z, ...rotatePoint(z, rotate), label: labels[z.id] ?? z.label }))
+  const zoneById = Object.fromEntries(zones.map((z) => [z.id, z]))
+  const view = rotate
+    ? frameAround(zones, FRAME_PAD)
+    : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
 
   return (
     <svg
-      viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
-      className={`w-full select-none rounded-2xl ${className}`}
+      viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+      className={`select-none ${className}`}
       // role="img" would hide the zone buttons from screen readers
       role={onZoneTap ? 'group' : 'img'}
       aria-label="NIBIRU site map"
@@ -107,17 +123,19 @@ export default function SiteMap({
           <path d="M0,0 L10,5 L0,10 z" style={{ fill: 'var(--color-hot)' }} />
         </marker>
       </defs>
-      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} style={{ fill: 'var(--color-panel)' }} />
+      <rect x="-2000" y="-2000" width="4000" height="4000" style={{ fill: 'var(--color-panel)' }} />
 
-      {site?.surfaces.map((s, i) => (
-        <path key={i} d={s.p} fill={SURFACE_FILL[s.t] ?? '#26224a'} fillRule="evenodd" opacity="0.9" />
-      ))}
-      {site?.buildings.map((b) => (
-        <path key={b.id} d={b.p} fill="#3a3570" stroke="#524c96" strokeWidth="0.6" fillRule="evenodd" />
-      ))}
+      <g transform={`rotate(${rotate})`}>
+        {site?.surfaces.map((s, i) => (
+          <path key={i} d={s.p} fill={SURFACE_FILL[s.t] ?? '#26224a'} fillRule="evenodd" opacity="0.9" />
+        ))}
+        {site?.buildings.map((b) => (
+          <path key={b.id} d={b.p} fill="#3a3570" stroke="#524c96" strokeWidth="0.6" fillRule="evenodd" />
+        ))}
+      </g>
 
       {showSim &&
-        ZONES.flatMap((z, zi) => {
+        zones.flatMap((z, zi) => {
           const n = Math.round((state.zones[z.id]?.fill ?? 0) * 16)
           return Array.from({ length: n }, (_, i) => {
             const ang = rand(zi * 100 + i) * Math.PI * 2
@@ -137,14 +155,15 @@ export default function SiteMap({
         })}
 
       {routes.map((q) => {
-        const a = zoneCenter(q.from_zone)
-        const b = zoneCenter(q.to_zone)
-        const mx = (a.cx + b.cx) / 2 + (b.cy - a.cy) * 0.25
-        const my = (a.cy + b.cy) / 2 - (b.cx - a.cx) * 0.25
+        const a = zoneById[q.from_zone]
+        const b = zoneById[q.to_zone]
+        if (!a || !b) return null
+        const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.25
+        const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.25
         return (
           <path
             key={q.quest_id}
-            d={`M${a.cx},${a.cy} Q${mx},${my} ${b.cx},${b.cy}`}
+            d={`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`}
             fill="none"
             strokeWidth="3"
             markerEnd="url(#arrow)"
@@ -155,7 +174,7 @@ export default function SiteMap({
         )
       })}
 
-      {ZONES.map((z) => {
+      {zones.map((z) => {
         const s = state.zones[z.id]
         const level = zoneLevel(s)
         const flagged = s?.flag === 'bottleneck'
@@ -166,7 +185,7 @@ export default function SiteMap({
         return (
           <g
             key={z.id}
-            onClick={onZoneTap ? (e) => onZoneTap(zoneAt(e, z.id)) : undefined}
+            onClick={onZoneTap ? (e) => onZoneTap(zoneAt(e, z.id, zones)) : undefined}
             onKeyDown={
               onZoneTap
                 ? (e) => {
@@ -227,7 +246,7 @@ export default function SiteMap({
 
       {showAudience &&
         state.audience.map((a, i) => {
-          const z = ZONES.find((x) => x.id === a.zone_id)
+          const z = zoneById[a.zone_id]
           if (!z) return null
           const h = hash(a.band_id)
           const own = a.own ?? a.band_id === ownBand

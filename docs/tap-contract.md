@@ -1,4 +1,6 @@
-# QUESTLINE: technical spec, tap and quest contract (v0.2, 2026-12-12)
+# QUESTLINE: Tap and quest contract
+
+**Last updated:** 2026-12-12 · **Version:** 0.2
 
 Status: **implemented** in `supabase/migrations/` (schema, `tap()` and the other calls) and in the app (`src/backend/`, `src/mock/`). v0.2 records what was built; changes from v0.1 are marked **(built)**. The decisions in section 14 are settled. Run `npm run db:test` for the acceptance tests in section 13 (test 12, the load test, is not scripted yet). Plan doc (source of truth for scope): https://claude.ai/artifact/MBpEqHFhBTT19fXoSh1wtn. Items marked **(assumption)** are proposals, not facts from the plan.
 
@@ -243,7 +245,7 @@ Runs as one transaction. Steps in order; the first matching step decides.
 
 ## 7. Quest lifecycle
 
-```
+```text
 proposed ──(ops approves)──> approved ──> closed_full      (accepts reached cap)
     │                            ├──────> closed_expired   (expires_at passed)
     │                            └──────> closed_by_ops    (kill switch)
@@ -285,7 +287,7 @@ Not modeled in the demo: age gating (the audience is anonymous). In the real sys
 | Direct table writes | Blocked by Row Level Security for the anonymous key |
 | `ops_approve`, `ops_close_quest`, `sim_write_state` | Require an ops passcode sent in the request, checked inside the function. **(built)** The hash lives in `ops_config` and is set once with `select set_ops_passcode('…')` in the SQL editor; there is no default and nothing in the repo |
 | Sim host | One at a time; a lock row (`sim_host`) in the database, taken with `ops_claim_host`; a second `/ops` tab opens read-only and takes over if the host stops for 5 seconds |
-| Data | No names, emails or accounts; `band_id` is random; raw taps wiped by `ops_reset` between rehearsals. **(built)** `ops_reset` calls `reset_live_data()`, which clears taps, bands, quests, offers, alerts and the live numbers and restarts the simulation, and keeps all venue data, the safety limits and the passcode (see `docs/database.md`) |
+| Data | No names, emails or accounts; `band_id` is random; raw taps wiped by `ops_reset` between rehearsals. **(built)** `ops_reset` calls `reset_live_data()`, which clears taps, bands, quests, offers, alerts and the live numbers and restarts the simulation, and keeps all venue data, the safety limits and the passcode (see [database.md](database.md)) |
 
 ## 11. Limits and performance targets
 

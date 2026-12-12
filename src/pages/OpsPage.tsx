@@ -169,7 +169,7 @@ function OpsConsole() {
                 <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Audience
               </label>
             </div>
-            <SiteMap state={state} showSim={showSim} showAudience={showAudience} />
+            <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
           </div>
           <ZoneTable state={state} />
         </section>

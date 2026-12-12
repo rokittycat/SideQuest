@@ -1,5 +1,5 @@
 // Mock of the Supabase calls (tap, quest_accept, quest_decline, ops_*). Same rules as
-// supabase/migrations/0002_functions.sql and docs/tech spec tap contract.md sections 6 to 8.
+// supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
 import { uid, update } from './store'

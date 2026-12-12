@@ -1,8 +1,10 @@
-# Database (Supabase)
+# QUESTLINE: Database (Supabase)
+
+**Last updated:** 2026-12-12
 
 Postgres on Supabase holds all live activity. The place names, stands and schedule are the real NIBIRU data from `nibiru-data/`.
 
-## Setup in one minute
+## 1. Setup in one minute
 
 ```mermaid
 flowchart LR
@@ -20,19 +22,19 @@ flowchart LR
 
 Without the two `VITE_` variables the app runs on the in-browser mock.
 
-The schema and calls follow [tech spec tap contract.md](tech%20spec%20tap%20contract.md). Where the build goes beyond the spec it is listed under "Beyond the spec" below.
+The schema and calls follow [tap-contract.md](tap-contract.md). Where the build goes beyond the spec it is listed under "Beyond the spec" below.
 
-## What is imported
+## 2. What is imported
 
 | Source file | Table | Rows | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `locations.json` | `locations` | 8 | Center Stage sits under Promenade |
 | `entities.json` | `entities` | 175 | Real stands only (`is_dummy = false`) |
 | `events.json` | `events` | 145 | Bucharest local times converted to `timestamptz` |
 | `venue-geometry.geojson` | not in the database | | Kept as a static file; `public/site-map.json` is a slim projected copy for the SVG map |
 | `supabase/zones.config.json` | `zones`, `scenario` | 11 zones | Game zones are real entities; the scenario names the real headliner (event 298) |
 
-## Tables
+## 3. Tables
 
 ```mermaid
 erDiagram
@@ -48,14 +50,14 @@ erDiagram
 ```
 
 | Group | Tables |
-|---|---|
+| --- | --- |
 | Reference (seeded) | `locations`, `entities`, `events`, `zones`, `scenario`, `game_config` |
 | Live (written only by functions) | `taps`, `bands`, `quests`, `quest_offers`, `zone_state`, `alerts`, `sim_history`, `sim_state` |
 | Private | `sim_host` (host lock row), `ops_config` (passcode hash) |
 
 Columns use the spec names: `zones` (`zone_id`, `kind`, `capacity`, `service_rate`, `linked_activation`, `quest_allowed`, `polygon`), `zone_state` (`occupancy`, `queue_len`, `wait_min`, `forecast_wait_10`, `flag`), `bands` (`hype_level`, `last_interrupt_at`), `taps` (`event_id` unique, `ts_client`, `received_at`, `outcome`, `quest_id`), `quests` (`title`, `body`, `copy`, `accepts`, `status`, `risk_tier`, `expires_at`), `quest_offers` (`state`, `shown_at`, `accepted_at`, `completed_at`, `deadline_at`). Ids for bands and events are uuids. Zone ids are the real entity ids (for example `ursus-beer-station`) instead of the spec's examples such as `bar_b`.
 
-## Calls
+## 4. Calls
 
 ```mermaid
 flowchart TD
@@ -76,7 +78,7 @@ flowchart TD
 The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
 
 | Rule | Where |
-|---|---|
+| --- | --- |
 | De-duplicate by `event_id`; a resend returns the stored reply with `duplicate: true` | `tap()` |
 | Phone clock within 10 min of the server; at most 5 taps per band in 10 s | `tap()` (`clock_skew`, `rate_limited`) |
 | 1 interrupt per band per 3 min, one offer per band per quest | `tap()` |
@@ -87,13 +89,13 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 | Emergency: no interrupts, and the kill switch closes every quest | `ops_set_emergency()`, `tap()` |
 | Times always come from the server clock (the phone's `ts` is only used for the skew check) | every function |
 
-## Security
+## 5. Security
 
 - Row Level Security is on for every table. The anon key can read `zone_state` and `quests` (and so receive them over Realtime), call `tap`, `quest_accept` and `quest_decline`, and nothing else on the tables. It cannot read `taps`, `bands`, `quest_offers`, the host lock or the passcode hash, and cannot write any table.
 - Ops calls check the passcode inside the database. `set_ops_passcode()` is not callable from the browser.
 - Realtime publishes only `zone_state` and `quests`. Phones poll and never open a Realtime connection. The sim host writes at most once per second.
 
-### Beyond the spec
+### 5.1 Beyond the spec
 
 These go past the spec's list of anonymous calls and are kept as small as possible:
 - `public_snapshot(band_id)` returns what a screen needs and the spec leaves open: the sim clock, the emergency message (phones must see it), and the caller's own band and offers. It never returns other bands. `ops_snapshot(passcode)` adds the alert feed, impact history and hashed audience dots.
@@ -102,12 +104,12 @@ These go past the spec's list of anonymous calls and are kept as small as possib
 - `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
 - Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
 
-## Resetting live data
+## 6. Resetting live data
 
 A reset returns the game to the start of the scripted night without touching the venue data.
 
 | Wiped (live) | Kept (static) |
-|---|---|
+| --- | --- |
 | `taps`, `bands`, `quests`, `quest_offers`, `alerts`, `sim_history` | `entities` (stands, partners, activities), `events`, `locations`, `zones` |
 | Live numbers in `zone_state` (wait, density, flags, audience counts) | `scenario` (headliner, hot bar, quiet zone), `game_config` (safety limits) |
 | `sim_state`: clock back to the start (23:38), speed 1×, running, no emergency, impact zeroed | `ops_config` (the passcode) and the `sim_host` lock |
@@ -115,7 +117,7 @@ A reset returns the game to the start of the scripted night without touching the
 Three ways to do it, all calling the same SQL (`reset_live_data()`):
 
 | Way | When |
-|---|---|
+| --- | --- |
 | **Reset** button on `/ops` | Between rehearsals. Asks for confirmation and says what it wipes |
 | `npm run db:reset` | From a laptop, without opening the app. Needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and the ops passcode (`OPS_PASSCODE` or it asks). Type `RESET` to confirm, or pass `-- --yes` |
 | `select reset_live_data();` in the SQL editor | No passcode needed because the SQL editor is already privileged. Not callable from the browser |
@@ -126,11 +128,11 @@ Do **not** use `supabase db reset` for this: it drops and rebuilds the whole dat
 
 The reset arrived in migration `0004_reset.sql`. On a project set up earlier, apply it with `npm run db:update`.
 
-## Tests
+## 7. Tests
 
 `supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
 
-```
+```bash
 TEST_DB_URL=postgresql://... npm run db:test
 ```
 
