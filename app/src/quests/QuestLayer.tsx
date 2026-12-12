@@ -6,7 +6,7 @@ import type { Edition } from '@map/core/data.js'
 import type { Field } from '@map/core/heat.js'
 import type { Router } from '../map/routing'
 import { destinationOf } from '../map/crowd'
-import { position, usePosition } from '../map/usePosition'
+import { position, usePositionValue } from '../map/usePosition'
 import type { useQuestFlow } from './useQuestFlow'
 import { questDest } from './questFlow'
 import { QuestCard } from './QuestCard'
@@ -82,11 +82,11 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
 
 /** Shown once your dot is at the quest's destination. */
 function ArrivalTap({ ed, placeId, name, onTap }: { ed: Edition; placeId: string; name: string; onTap: () => void }) {
-  const { pos, walking } = usePosition()
   const p = ed.placeById.get(placeId)
-  if (!pos || !p || walking) return null
-  const [x, y] = destinationOf(p)
-  if (Math.hypot(pos[0] - x, pos[1] - y) > ARRIVED_M) return null
+  const dest = p ? destinationOf(p) : null
+  // A yes/no, so a walk does not re-render this every frame.
+  const here = usePositionValue((s) => !!(s.pos && dest && !s.walking && Math.hypot(s.pos[0] - dest[0], s.pos[1] - dest[1]) <= ARRIVED_M))
+  if (!here) return null
   return (
     <div className="float-panel glass-thick">
       <h3>You're at {name}</h3>
