@@ -62,6 +62,23 @@ for (const edName of ['nibiru', 'beach-please']) {
     assert(dw < 0.002 && db < 0.002, `walk ${n(WALK)} vs ${c.walk}, block ${n(2)} vs ${c.block}`)
   })
 
+  await test(`${edName}: closed buildings inside open floors stay blocked`, () => {
+    const inside = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c } return c }
+    const open = ed.buildings.filter((b) => b.open && !b.staffWalk)
+    let checked = 0
+    for (const b of ed.buildings) {
+      if (b.open || b.staffWalk) continue
+      const c = b.poly.reduce((s, p) => [s[0] + p[0] / b.poly.length, s[1] + p[1] / b.poly.length], [0, 0])
+      if (!inside(c, b.poly) || !open.some((o) => inside(c, o.poly))) continue
+      // An open opening stroked across the building wins by design (reported to the data, not a paint-order bug).
+      const segd = (p, q, r) => { const dx = r[0] - q[0], dy = r[1] - q[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dy) / L)); return Math.hypot(q[0] + t * dx - p[0], q[1] + t * dy - p[1]) }
+      if ((ed.openings || []).some((o) => o.status === 'open' && o.line.some((q, i) => i > 0 && segd(c, o.line[i - 1], q) < 2 * grid.cell + 1))) continue
+      checked++
+      assert(grid.cells[idx(grid, c[0], c[1])] === 2, `${b.id} (${b.name || ''}) is walkable inside an open floor`)
+    }
+    assert(checked > 0, 'no closed building inside an open floor to check')
+  })
+
   await test(`${edName}: station -> gate route crosses the fence only at an open gate`, () => {
     const P = (id) => ed.placeById.get(id)
     const st = P('costinesti-station'), gate = P('gate-general-access-parcare')

@@ -16,7 +16,10 @@ export function buildWalkGrid(ed, cell = 2, { includeUnverified = false } = {}) 
   }
   for (const g of ed.ground) fillPoly(grid, g.poly, g.walk ? WALK : BLOCK)
   for (const z of ed.zones || []) if (z.walk) fillPoly(grid, z.poly, WALK)
-  for (const b of ed.buildings) if (!b.staffWalk) fillPoly(grid, b.poly, b.open ? WALK : BLOCK)
+  // Open floors first, then closed buildings: a closed stand inside an open enclosure (BAR 16 VIP in the
+  // Arena, the Ursus bars in the Beer Garden) stays blocked whatever the list order.
+  for (const b of ed.buildings) if (!b.staffWalk && b.open) fillPoly(grid, b.poly, WALK)
+  for (const b of ed.buildings) if (!b.staffWalk && !b.open) fillPoly(grid, b.poly, BLOCK)
   for (const z of ed.zones || []) if (z.block) fillPoly(grid, z.poly, BLOCK)
   for (const br of ed.barriers || []) strokeLine(grid, br.line, BLOCK)
   for (const gt of ed.openings || []) if (gt.status === 'open' || includeUnverified) strokeLine(grid, gt.line, WALK, 1)
