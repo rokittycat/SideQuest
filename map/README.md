@@ -1,130 +1,90 @@
-# Costinești–Tuzla Black Sea 3D Masterplan — NIBIRU & BEACH, PLEASE!
+# Costinești–Tuzla 2026 · NIBIRU & BEACH, PLEASE! 3D Interactive Atlas
 
-A zero-build-step, browser-native **Three.js WebGL 3D Map Suite** showcasing the shared 21-hectare coastal entertainment complex (and 56-hectare operational footprint) between **Costinești** and **Tuzla** on Romania's Black Sea coast across **two distinct, officially branded 3D editions**:
-
-1. **NIBIRU Resort 3D Map** (`map/nibiru/index.html`) — The permanent seasonal seaside entertainment city (*2M+ visitors, 53–74 summer nights, 6 anchor venues, 50,000+ sqm Promenade, Muzeul Planetelor, 40m Ferris Wheel & 7 Weekly Themed Universes*).
-2. **BEACH, PLEASE! Festival 3D Map** (`map/beach-please/index.html`) — The world's largest hip-hop and urban music festival (*600,000+ visits over 5 days, 130m Main Stage with 1,100 m² LED & Claypaky Skylos sky beams, Essence/Tram/Rapstalgia stages, Golden Circle & Ultra VIP/VIP decks*).
-
-Both editions are driven by the same real-world **749-feature WGS84 GeoJSON** and **182-stand & facility catalog**, unified through the **Dual-Edition Portal Hub** (`map/index.html`).
+Zero-build Three.js WebGL 3D maps anchored to real WGS84 coordinates (`43.964672° N, 28.643956° E`) along the Black Sea coast between Costinești (`+Z` south) and Tuzla (`-Z` north), pairing **Apple Maps Liquid Glass** spatial HUD ergonomics with the distinct **2026** visual identities and real-world layouts of **NIBIRU** and **BEACH, PLEASE!**.
 
 ---
 
-## Quick Start (Zero Node.js / Zero Build Step)
+## Quick Start
 
-No `npm install`, bundler, or compilation is required — just serve `map/` over a local HTTP server (ES modules and `fetch()` require HTTP rather than `file://`).
+Serve the `map/` directory over HTTP using Python 3 (no Node.js or build step required):
 
-### Option 1 — Built-in Python Server (Recommended)
-```bash
-python map/serve.py
-```
-Optional custom port:
-```bash
-python map/serve.py 9000
-# or
-python map/serve.py --port 9000
+```powershell
+python map/serve.py 8765
 ```
 
-### Option 2 — Standard Python `http.server`
-```bash
-python -m http.server 8765 --directory map
-```
+Open in your browser:
+- **Dual-Edition Portal Hub:** `http://127.0.0.1:8765/index.html`
+- **NIBIRU 2026 3D Map:** `http://127.0.0.1:8765/nibiru/index.html`
+- **BEACH, PLEASE! 2026 3D Map:** `http://127.0.0.1:8765/beach-please/index.html`
 
-### Open in Your Browser
-- **Portal Hub:** `http://localhost:8765/`
-- **NIBIRU 3D Edition:** `http://localhost:8765/nibiru/`
-- **BEACH, PLEASE! 3D Edition:** `http://localhost:8765/beach-please/`
+Optional URL query parameters & camera hash:
+- `?atmo=day|golden|night` — override initial sky/lighting atmosphere (links seamlessly preserve or select time of day)
+- `?view=3d|2d` — open directly into the 3D WebGL canvas or the official 2026 2D masterplan viewer
+- `#cam=x,y,z,tx,ty,tz` — preserve exact camera coordinates when switching between NIBIRU and BEACH, PLEASE!
 
 ---
 
-## Two Distinct Themed Editions
+## Key 2026 Differences Between Editions
 
-| Attribute | NIBIRU 3D Edition (`map/nibiru/`) | BEACH, PLEASE! 3D Edition (`map/beach-please/`) |
+| Feature | NIBIRU 2026 (`map/nibiru/`) | BEACH, PLEASE! 2026 (`map/beach-please/`) |
 | :--- | :--- | :--- |
-| **Brand Identity** | Cosmic futuristic seaside luxury (curved `24px` glass HUD) | Brutalist urban hip-hop street-trap energy (sharp edges, grid & film grain) |
-| **Official Palette** | Obsidian `#000000` · Nibiru Pink `#FFA0D1` / `#FF3DB8` · Lavender `#C1A5FC` · Ice Blue `#BCE7FF` · Gold `#DDBB63` | Pitch-Black `#050505` / `#0C0D0C` · Acid Neon Green `#00FF00` / `#73F84C` · Electric Magenta `#E24CF8` · VIP Gold `#FFC94D` |
-| **Typography** | `Syne` (ExtraBold display) + `Space Grotesk` (UI/body) | `Anton` (condensed uppercase poster display) + `Montserrat` (tracked uppercase badges) |
-| **Default Atmosphere** | **Golden Hour / Sunset** (`18:00`, warm coastal glow) + Cosmic Night & Day modes | **Midnight Rave Night** (high-contrast searchlight beams & LED glow) + Sunset & Day modes |
-| **Hero Stages & Venues** | **NIBIRU Arena** (30k cap), **NIBIRU Center Stage**, **Berăria NIBIRU by Ursus** (1,000 seats), **The Fool**, **Hype Play**, **Space Theater / MINA**, **Muzeul Planetelor** (21 spheres), **40m Roata Panoramică**, **Promenada NIBIRU** (48 Food + 27 Fashion) | **130m Main Stage** (1,100 m² LED, Claypaky Skylos beams, pyro), **Essence Stage**, **Tram Stage**, **Rapstalgia Stage**, **Golden Circle Pit**, **Ultra VIP West** & **VIP East** decks, **Official Camping** & **24/7 Shuttles** |
-| **Special HUD Widgets** | Interactive **7 Weekly Themed Universes** selector (Mon–Sun dynamic Promenade accent & lighting presets) | Live festival **Ticker Strip** & brutalist tactical HUD badges (GA+, Golden Circle, Ultra VIP/VIP) |
-| **Camera POV Presets** | 9 resort-tailored cinematic viewpoints (Coastal Overview, NIBIRU Arena, Promenada Sunset, Muzeul Planetelor & Ferris Wheel, Center Stage & Sea, Epava Evanghelia, Funfair & Berăria, etc.) | 9 festival-tailored cinematic viewpoints (Festival Aerial, Main Stage Golden Circle Pit, Ultra VIP / VIP Elevated Decks, Essence Stage, Tram Stage, Ferris Wheel, Camping & NW Gate, etc.) |
+| **Visual System** | Pure Obsidian (`#000000`), Pastel Pink (`#FFA0D1`), Lavender (`#C1A5FC`), Ice Blue (`#BCE7FF`), `Syne` + `Space Grotesk` | Obsidian (`#050505` / `#0C0D0C`), Acid Green (`#00FF00`), VIP Gold (`#FFC94D`), Magenta (`#E24CF8`), `Anton` + `Montserrat` + `Inter` |
+| **Default Atmosphere** | Golden Hour (`18:00`, warm sunset light + sky reflections) | Midnight Festival (`night`, Claypaky beams, LEDs, pyro lighting) |
+| **Main / Arena Stages** | **Nibiru Arena** (`nib-189` concentric planetary arch + 3-tier LED wings), **Center Stage** (`nib-350` silver twin towers + 9-segment arch), **Berăria NIBIRU** (`nib-162`/`nib-195`) | **SW 104m Chevron Main Stage** (`-232, 86` on SW lawn facing NNE, `36m` catwalk + octagonal B-stage, Trapezoidal Golden Circle, 2-story FOH, 4 Delay Towers), **3-tier West VIP/UVIP Terrace** (`surf-126`), **Essence Stage** (`nib-350` twin 21m lattice towers + modular LED cubes), **Nibiru Arena Stage** (`nib-189` Stage 3) |
+| **Unique Grounds** | Includes **Muzeul Planetelor** (`21` illuminated spheres + `nib-planet`), **Berăria NIBIRU by Ursus**, and `7 Nights` weekly universes popover | Clears NIBIRU-only **Muzeul Planetelor** & **Berăria NIBIRU** (and omits historical 2024–2025 Tram/Rapstalgia stages) in favor of authentic July 8–12, 2026 Main/VIP infrastructure |
+| **Official 2D Map** | `map/assets/nibiru-harta-oficiala-2026.webp` (`584 KB`) | `map/assets/beach-please-map-2026.webp` (`351 KB`) |
 
 ---
 
-## Interactive Features & Controls
-
-Both 3D maps share the full interactive engine in `map/shared/map-engine.js`:
-
-- **3D / 2D Masterplan Switcher:** Toggle instantaneously between the live Three.js 3D world and the zoomable/pannable official 2026 2D site map (`assets/nibiru-harta-oficiala-2026.webp`).
-- **Real-Time Atmosphere & Lighting:** Switch live between **☀ Day**, **🌅 Sunset (Golden Hour)**, and **✦ Night** — dynamically updating sky domes, shadows, coastal reflections, night emissive facades, and volumetric stage searchlight beams.
-- **Live Search & 12 Category Filters:** Search across **182 cataloged stands & facilities** (177 stands + 5 major facilities, plus coastal landmarks) and filter by all 12 official categories (*Evenimente, Nightlife, Entertainment, Activități, Mâncare, Cafea, Shopping, Beauty, Intrări, Toalete, Medical, Info & servicii*) plus *Landmarks*.
-- **3D Click Picking & Detail Cards:** Click any 3D structure or floating category pin to inspect GPS coordinates, badges, highlights, and fly to **Street-Level POV** or **Aerial Focus**.
-- **Auto-Tour & 9 Cinematic POVs:** Launch the automated camera tour (`▶ Tour`) or jump instantly between curated camera presets.
-- **Interactive Compass & Radar Minimap:** Real-time rotating compass rose + clickable 60fps 2D radar minimap showing your camera frustum cone — click anywhere on the radar to fly straight there.
-- **Cross-Edition Camera-Preserving Switcher (`⇄ Switch Theme`):** Switching between **NIBIRU** and **BEACH, PLEASE!** serializes your exact camera position and orbit target into the URL hash (`#cam=px,py,pz,tx,ty,tz`), dropping you into the exact same spot in the other universe.
-
-### Keyboard & Mouse Reference
-
-| Control | Action |
-| :--- | :--- |
-| **Left-Click + Drag** | Orbit camera around target |
-| **Right-Click + Drag** | Pan horizontally across the resort & coastline |
-| **Mouse Scroll** | Smooth zoom (`12m` street-level to `950m` aerial) |
-| **`W` `A` `S` `D` / Arrow Keys** | Free-fly forward, backward, strafe left/right |
-| **`Q` / `E`** | Zoom out / zoom in along view vector |
-| **`1` – `9`** | Smooth cubic-eased flight to Camera POV Presets 1–9 |
-| **`R`** | Reset camera to Hero Coastal Overview |
-| **`Esc`** | Close active POI detail card (or fullscreen lightbox on Portal Hub) |
-| **Click 3D Building / Pin** | Open venue info card & highlight with pulsing ground ring |
-| **Click Minimap Radar** | Fly camera directly to clicked location |
-
----
-
-## Directory Structure
+## Spatial Data & Directory Architecture
 
 ```text
 map/
-├── index.html                        # Unified Dual-Edition Portal Hub + Interactive 2D Lightbox
-├── portal.css                        # Dual-identity styles (NIBIRU cosmic + BEACH, PLEASE! brutalist)
-├── serve.py                          # Zero-dependency Python local HTTP server (default port 8765)
-├── README.md                         # Documentation, controls & data provenance
+├── serve.py                              Zero-dependency Python HTTP server (default port 8765)
+├── index.html & portal.css               Apple Liquid Glass dual-edition portal + 2D masterplan switcher
+├── README.md                             Project documentation
 ├── assets/
-│   └── nibiru-harta-oficiala-2026.webp   # Official 2026 high-res 2D illustrated site map
+│   ├── nibiru-harta-oficiala-2026.webp   Official 2026 NIBIRU 2D map
+│   └── beach-please-map-2026.webp        Official July 8–12, 2026 BEACH, PLEASE! 2D map
 ├── data/
-│   ├── nibiru-official-geojson.json      # 749 real WGS84 features (221 buildings, 159 surfaces, 369 3D props)
-│   └── nibiru-official-catalog.json      # 12 categories, 177 stands & 5 facilities inventory
-├── docs/
-│   ├── nibiru-research.md                # Full NIBIRU spatial, architectural & brand research dossier
-│   ├── nibiru-layout.json                # Structured NIBIRU zones, POIs & camera definitions
-│   ├── beach-please-research.md          # Full BEACH, PLEASE! stages, tiers & brand research dossier
-│   └── beach-please-layout.json          # Structured BEACH, PLEASE! zones, stages & camera definitions
+│   ├── nibiru-official-geojson.json      749 real WGS84 GeoJSON features (159 surfaces, 221 buildings, 369 props)
+│   ├── nibiru-official-catalog.json      182-stand & venue catalog across 12 categories
+│   ├── nibiru-surroundings.json          3,255 Costinești/Tuzla/Black Sea coastline, water & building polygons
+│   └── nibiru-orientations.json          Official building rotation/facing tables (49 rotDeg, 88 face, 20 facingVec)
 ├── shared/
-│   ├── geo.js                            # WGS84 <-> Three.js XZ meter projection & polygon helpers
-│   ├── atmosphere.js                     # Day / Golden Hour / Night lighting, sky, stars & beam sync
-│   ├── terrain-builder.js                # Black Sea coastline, cliff terrain, CFR railway, roads & 159 surfaces
-│   ├── structures-builder.js             # 221 buildings, 369 3D props, hero stages, 40m Ferris Wheel & Epava Evanghelia
-│   ├── camera-controller.js              # OrbitControls, WASD flight, cubic flights & #cam= hash serialization
-│   ├── map-engine.js                     # Unified interactive HUD, search, filters, pins, radar & 2D/3D engine
-│   └── hud-base.css                      # Shared responsive glass HUD primitives
-├── nibiru/                               # NIBIRU 3D Map Edition (entry point, theme & resort config)
-└── beach-please/                         # BEACH, PLEASE! 3D Map Edition (entry point, theme & festival config)
+│   ├── geo.js                            WGS84 <-> local meters projection (origin 43.964672 N, 28.643956 E)
+│   ├── atmosphere.js                     Sky dome, PMREM environment reflections, Day / Sunset / Night lights
+│   ├── terrain-builder.js                Coastline surf ribbon, Black Sea & Lacul Costinești, 159 paved/grass zones, Evanghelia hull (549.3, 456.7), Railway, Camping, Heliport
+│   ├── structures-builder.js             Faithful NIBIRU landmarks & authentic Beach, Please! 2026 SW Main/VIP/Essence rigs
+│   ├── camera-controller.js              OrbitControls damping, clamped ground bounds, cubic flights, WASD/QE, #cam sync
+│   ├── map-engine.js                     createMapApp(config) core orchestrator, spatial pins, search & pop-out minimap
+│   └── hud-base.css                      Apple Maps Liquid Glass spatial HUD styling (zero emojis/neon clutter)
+├── nibiru/
+│   ├── index.html, nibiru-theme.css, nibiru-app.js
+├── beach-please/
+│   ├── index.html, beach-please-theme.css, beach-please-app.js
+└── docs/
+    ├── nibiru-research.md & nibiru-layout.json
+    └── beach-please-research.md & beach-please-layout.json
 ```
 
 ---
 
-## Data Sources, Geographic Accuracy & References
+## Apple Liquid Glass HUD & Navigation Controls
 
-### Real-World Coordinate Frame (`map/shared/geo.js`)
-- **WGS84 Projection Origin:** **`43.964672° N, 28.643956° E`** (local meter origin `(0, 0)` on the Costinești–Tuzla coastal plateau).
-- **Right-Handed Three.js Orientation (True North-Up):**
-  - **`+X` (East):** Str. Emil Costinescu, Black Sea shoreline (`~260m` east), and **Epava Evanghelia** shipwreck offshore SE (`43.96068° N, 28.65068° E`).
-  - **`-X` (West):** CFR Constanța–Mangalia railway (`~342m` west), VIP Heliport, Shuttle Bus Hub, Parking 1 & 2 (`~16.7 ha`), and **DN39 / E87**.
-  - **`-Z` (North):** **Official Camping** (`~12.5 ha`, Lun.R Camp) and **Tuzla** (`44.0016° N`, `~4.1 km` north).
-  - **`+Z` (South):** **Str. Henri Coandă**, **Gara Costinești** (SW), and **Costinești** resort center (`43.9488° N`, `~1.8 km` south).
+The 3D UI uses a spatial canvas-first layout inspired by Apple Maps:
+- **Top-Left Search & Explorer Pill:** Collapsed by default; click or type to filter `182` venues/stands across `12` categories, or click any featured POI to open the floating **Place Card** bottom-left.
+- **Top-Right Pill Controls:** Atmosphere switcher (`Day` / `Golden` / `Night`), `3D` / `2D` map dimension switcher, NIBIRU `7 Nights` selector (NIBIRU edition), and `Switch Edition` (`#cam=...` camera-preserving handoff).
+- **Right-Edge Tool Rail:** Dynamic North Compass (click to reset Overview), `+` / `−` Zoom step buttons, Toggle `Pins`, Auto `Tour`, and pop-out interactive **Minimap** radar (click inside the minimap to jump).
+- **Bottom Viewpoints Capsule:** One-click cubic camera flights across `8` curated viewpoints per edition.
 
-### Primary Datasets & Branding Sources
-- **Spatial Geometry & Inventory:** 749-feature WGS84 GeoJSON (`221` buildings, `159` surfaces, `369` 3D props) and 182-venue/facility catalog extracted from official 2026 spatial data published via `nibiru.net/en/map` and `nibiru.net/harta` (stored locally in `map/data/`).
-- **Official 2026 2D Masterplan:** *Harta Oficială 2026* (`map/assets/nibiru-harta-oficiala-2026.webp`).
-- **Live Brand Design Tokens:**
-  - **NIBIRU:** Verified directly from `https://nibiru.net` production CSS tokens (`#000000`, `#FFA0D1`, `#FF93D9`, `#FF3DB8`, `#C1A5FC`, `#BCE7FF`, `#DDBB63`, `Syne`, `Space Grotesk`).
-  - **BEACH, PLEASE!:** Verified directly from `https://beach-please.ro` production CSS tokens (`#050505`, `#0C0D0C`, `#00FF00`, `#73F84C`, `#E24CF8`, `#FFC94D`, condensed poster display + `Montserrat`).
-- **Complete Research Dossiers & Citations:** See [map/docs/nibiru-research.md](./docs/nibiru-research.md), [map/docs/nibiru-layout.json](./docs/nibiru-layout.json), [map/docs/beach-please-research.md](./docs/beach-please-research.md), and [map/docs/beach-please-layout.json](./docs/beach-please-layout.json) for full architectural specs, production partner credits, press citations, and coordinate tables.
+| Shortcut | Action |
+| :--- | :--- |
+| `Left-Drag` | Orbit smoothly around target |
+| `Right-Drag` | Pan horizontally across grounds & coastline |
+| `Scroll` / `Q` `E` | Zoom altitude & focus range |
+| `W` `A` `S` `D` / `Arrows` | Smooth camera pan |
+| `Keys 1 – 8` | Fly to curated edition camera viewpoints |
+| `R` | Reset to Edition Overview camera |
+| `M` | Toggle between 3D WebGL & 2026 2D Official Map |
+| `Esc` | Close active Place Card / Search Explorer |

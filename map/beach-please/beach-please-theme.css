@@ -1,741 +1,93 @@
 /* ==========================================================================
-   BEACH, PLEASE! Official 3D Festival Map Theme
-   Extracted from live beach-please.ro production visual tokens:
-   Obsidian Pitch-Black (#050505 / #0C0D0C) · Electric Acid Neon Green (#00FF00)
-   Electric Magenta (#E24CF8) · VIP Gold (#FFC94D) · Alert Red (#FF453A)
-   Brutalist Industrial Streetwear Hip-Hop Poster Aesthetic
+   BEACH, PLEASE! 2026 — Official beach-please.ro Visual System × Apple Liquid Glass
+   Tokens extracted from live beach-please.ro CSS:
+   --bp-bg: #050505 | --bp-material: rgba(14,16,14,0.78) | --bp-green: #00FF00
+   --bp-gold: #FFC94D | --bp-magenta: #E24CF8 | --bp-red: #FF453A
    ========================================================================== */
 
 :root,
 .edition-beach-please {
   --bg: #050505;
-  --bg-pure: #000000;
-  --surface: rgba(12, 13, 12, 0.90);
-  --surface-elevated: rgba(18, 20, 18, 0.95);
-  --surface-hover: #232523;
-  --accent: #00FF00;
-  --accent-hover: #3DFF3D;
-  --accent-lime: #73F84C;
-  --accent-2: #E24CF8;
-  --accent-2-vivid: #F12AFF;
-  --gold: #FFC94D;
-  --danger: #FF453A;
-  --nibiru-pink: #ffa0d1;
-  --nibiru-lavender: #c1a5fc;
-  --text: #FFFFFF;
-  --text-muted: rgba(255, 255, 255, 0.66);
-  --border: rgba(255, 255, 255, 0.14);
-  --border-neon: rgba(0, 255, 0, 0.28);
-  --depth-inset: inset 0 1px 0 #ffffff21, inset 0 -1px 0 #00000080, inset 0 0 0 1px #ffffff14;
-  --neon-glow: 0 0 20px #00ff004d, 0 0 30px #00ff0080;
-  --neon-glow-soft: 0 0 14px rgba(0, 255, 0, 0.28);
-  --magenta-glow: 0 0 18px rgba(226, 76, 248, 0.38);
+  --glass: rgba(12, 14, 12, 0.78);
+  --glass-elevated: rgba(18, 20, 18, 0.9);
+  --accent: #00ff00;
+  --accent-ink: #050505;
+  --accent-2: #e24cf8;
+  --gold: #ffc94d;
+  --danger: #ff453a;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-strong: rgba(255, 255, 255, 0.24);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
   --font-eyebrow: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --radius: 6px;
-  --topbar-h: 62px;
-  --ease-bp: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --radius-card: 14px;
 }
 
-html,
-body {
-  background: #050505;
-  color: #FFFFFF;
-}
-
-/* Subtle obsidian concert vignette + film-grain overlay (pointer-events: none) */
-.edition-beach-please::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(0, 255, 0, 0.06) 0%, transparent 52%),
-    radial-gradient(ellipse at 85% 95%, rgba(226, 76, 248, 0.06) 0%, transparent 45%),
-    radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.52) 100%);
-}
-
-.edition-beach-please::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  mix-blend-mode: overlay;
-}
-
-/* ==================== Top Navigation Bar ==================== */
-.edition-beach-please .hud-topbar {
-  background: linear-gradient(180deg, rgba(16, 18, 16, 0.94) 0%, rgba(8, 9, 8, 0.92) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 3px solid var(--accent);
-  border-bottom-color: var(--border-neon);
-  border-radius: 5px;
-  box-shadow: var(--depth-inset), 0 14px 36px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(0, 255, 0, 0.14);
-  backdrop-filter: blur(16px) saturate(1.15);
-  padding: 7px 14px;
-}
-
-/* Custom BEACH, PLEASE! Brutalist Brand Lockup */
 .bp-brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-width: 0;
 }
 
-.bp-brand-svg {
-  height: 36px;
-  width: auto;
-  display: block;
-  flex-shrink: 0;
-  filter: drop-shadow(0 0 10px rgba(0, 255, 0, 0.25));
-}
-
-.bp-brand-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.bp-brand-badge-row {
+.bp-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #0c0d0c;
+  border: 1px solid rgba(0, 255, 0, 0.45);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.bp-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 1px;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent), 0 0 16px rgba(0, 255, 0, 0.7);
-  animation: bpPulseDot 1.6s ease-in-out infinite;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-@keyframes bpPulseDot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.8);
-  }
+.bp-brand-mark svg {
+  width: 15px;
+  height: 15px;
 }
 
-.bp-brand-tag {
-  font-family: var(--font-eyebrow);
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
+.bp-wordmark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: 0.04em;
   line-height: 1;
+  color: #ffffff;
 }
 
 .bp-brand-sub {
   font-family: var(--font-eyebrow);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-/* Brutalist Controls & Buttons */
-.edition-beach-please .hud-seg {
-  background: rgba(0, 0, 0, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 4px;
-  padding: 2px;
-  gap: 2px;
-  box-shadow: var(--depth-inset);
-}
-
-.edition-beach-please .hud-btn {
-  font-family: var(--font-eyebrow);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  border-radius: 3px;
-  padding: 6px 10px;
-  color: rgba(255, 255, 255, 0.72);
-  transition: all 0.16s var(--ease-bp);
-}
-
-.edition-beach-please .hud-btn:hover {
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.09);
-}
-
-.edition-beach-please .hud-btn.active {
-  background: var(--accent);
-  color: #000000;
-  font-weight: 900;
-  border-color: var(--accent-hover);
-  box-shadow: 0 0 18px rgba(0, 255, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-
-.edition-beach-please .hud-btn.outline {
-  background: rgba(18, 20, 18, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
-  box-shadow: var(--depth-inset);
-}
-
-.edition-beach-please .hud-btn.outline:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(0, 255, 0, 0.08);
-  box-shadow: var(--neon-glow-soft);
-}
-
-.edition-beach-please .hud-btn.outline.active {
-  background: var(--accent);
-  color: #000000;
-  border-color: var(--accent);
-  box-shadow: 0 0 16px rgba(0, 255, 0, 0.45);
-}
-
-/* Cross-Edition Switcher -> Subtle NIBIRU Cosmic Pink Hover Glow */
-.edition-beach-please .hud-btn.switch-edition {
-  border: 1px solid rgba(255, 160, 209, 0.45);
-  color: #ffd6ec;
-  background: linear-gradient(135deg, rgba(255, 160, 209, 0.14) 0%, rgba(193, 165, 252, 0.12) 100%);
-  box-shadow: var(--depth-inset), 0 0 12px rgba(255, 160, 209, 0.14);
-}
-
-.edition-beach-please .hud-btn.switch-edition:hover {
-  background: linear-gradient(135deg, var(--nibiru-pink) 0%, var(--nibiru-lavender) 100%);
-  border-color: var(--nibiru-pink);
-  color: #080510;
-  box-shadow: 0 0 22px rgba(255, 160, 209, 0.55), 0 0 34px rgba(193, 165, 252, 0.32);
-}
-
-.edition-beach-please .hud-btn:focus-visible,
-.edition-beach-please .hud-cam-btn:focus-visible,
-.edition-beach-please .hud-cat-chip:focus-visible,
-.edition-beach-please .hud-poi-item:focus-visible,
-.edition-beach-please .hud-pin:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px #000000, 0 0 0 4px var(--accent);
-}
-
-/* ==================== Live Festival Ticker Strip ==================== */
-.edition-beach-please .hud-ticker {
-  top: calc(var(--topbar-h) + 19px);
-  height: 30px;
-  background: linear-gradient(90deg, rgba(5, 8, 5, 0.94) 0%, rgba(12, 13, 12, 0.92) 50%, rgba(14, 6, 16, 0.94) 100%);
-  border: 1px solid rgba(0, 255, 0, 0.28);
-  border-left: 3px solid var(--accent-2);
-  border-right: 3px solid var(--accent);
-  border-radius: 4px;
-  box-shadow: var(--depth-inset), 0 8px 24px rgba(0, 0, 0, 0.65);
-}
-
-.edition-beach-please .hud-ticker-track {
-  font-family: var(--font-eyebrow);
-  font-size: 10.5px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  color: var(--accent);
-  text-shadow: 0 0 12px rgba(0, 255, 0, 0.45);
-  gap: 44px;
-  animation-duration: 38s;
-}
-
-.edition-beach-please .hud-ticker-track span:nth-child(even) {
-  color: #FFFFFF;
-  text-shadow: 0 0 10px rgba(226, 76, 248, 0.55);
-}
-
-/* ==================== Collapsible Explorer Drawer ==================== */
-.edition-beach-please.has-ticker .hud-drawer-wrap {
-  top: calc(var(--topbar-h) + 57px);
-}
-
-.edition-beach-please .hud-drawer {
-  background: var(--surface);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top: 2px solid var(--accent);
-  border-radius: 6px;
-  box-shadow: var(--depth-inset), 0 18px 46px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(18px);
-}
-
-.edition-beach-please .hud-drawer-toggle {
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-neon);
-  border-radius: 4px;
-  color: var(--accent);
-  box-shadow: var(--depth-inset), 0 8px 20px rgba(0, 0, 0, 0.65);
-  font-weight: 900;
-}
-
-.edition-beach-please .hud-drawer-toggle:hover {
-  background: var(--accent);
-  color: #000000;
-  border-color: var(--accent);
-  box-shadow: var(--neon-glow);
-}
-
-.edition-beach-please .hud-drawer-head {
-  background: rgba(0, 0, 0, 0.38);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 12px 12px 10px;
-}
-
-.edition-beach-please .hud-search-row {
-  background: #070807;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
-  padding: 7px 10px;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-
-.edition-beach-please .hud-search-row:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(0, 255, 0, 0.25);
-}
-
-.edition-beach-please .hud-search-input {
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.edition-beach-please .hud-count-badge {
-  font-family: var(--font-eyebrow);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: #000000;
-  background: var(--accent);
-  border-radius: 3px;
-  padding: 2px 6px;
-}
-
-.edition-beach-please .hud-cat-chip {
-  font-family: var(--font-eyebrow);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-radius: 3px;
-  padding: 5px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.74);
-  transition: all 0.15s var(--ease-bp);
-}
-
-.edition-beach-please .hud-cat-chip:hover {
-  border-color: rgba(0, 255, 0, 0.45);
-  color: #FFFFFF;
-  background: rgba(0, 255, 0, 0.08);
-}
-
-.edition-beach-please .hud-cat-chip.active {
-  background: var(--accent);
-  color: #000000;
-  border-color: var(--accent);
-  font-weight: 900;
-  box-shadow: 0 0 12px rgba(0, 255, 0, 0.45);
-}
-
-.edition-beach-please .hud-cat-dot {
-  border-radius: 2px;
-}
-
-.edition-beach-please .hud-poi-item {
-  border-radius: 4px;
-  border: 1px solid transparent;
-  border-left: 2px solid transparent;
-  padding: 8px 10px;
-}
-
-.edition-beach-please .hud-poi-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-  border-left-color: var(--accent-2);
-}
-
-.edition-beach-please .hud-poi-item.selected {
-  background: linear-gradient(90deg, rgba(0, 255, 0, 0.16) 0%, rgba(0, 255, 0, 0.04) 100%);
-  border-color: rgba(0, 255, 0, 0.4);
-  border-left: 3px solid var(--accent);
-}
-
-.edition-beach-please .hud-poi-item-name {
-  font-family: var(--font-eyebrow);
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #FFFFFF;
-}
-
-.edition-beach-please .hud-poi-item-meta {
-  font-family: var(--font-eyebrow);
-  font-size: 9.5px;
-  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   margin-top: 2px;
-}
-
-/* ==================== Interactive POI Detail Card ==================== */
-.edition-beach-please.has-ticker .hud-detail-card {
-  top: calc(var(--topbar-h) + 57px);
-}
-
-.edition-beach-please .hud-detail-card {
-  width: 356px;
-  background: linear-gradient(180deg, rgba(16, 18, 16, 0.96) 0%, rgba(8, 9, 8, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-top: 3px solid var(--accent);
-  border-radius: 6px;
-  padding: 16px;
-  box-shadow: var(--depth-inset), 0 24px 60px rgba(0, 0, 0, 0.82), 0 0 28px rgba(0, 255, 0, 0.12);
-}
-
-.edition-beach-please .hud-pill {
-  font-family: var(--font-eyebrow);
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  border-radius: 3px;
-  padding: 3px 7px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.edition-beach-please .hud-pill.accent {
-  background: rgba(0, 255, 0, 0.16);
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 12px rgba(0, 255, 0, 0.22);
-}
-
-.edition-beach-please .hud-pill.gold {
-  background: linear-gradient(135deg, rgba(255, 201, 77, 0.26) 0%, rgba(255, 201, 77, 0.08) 100%);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.edition-beach-please .hud-close-btn {
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-weight: 700;
-}
-
-.edition-beach-please .hud-close-btn:hover {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #FFFFFF;
 }
 
 .edition-beach-please .hud-detail-title {
   font-family: var(--font-display);
-  font-size: 27px;
   font-weight: 400;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  line-height: 1.04;
-  color: #FFFFFF;
+  font-size: 20px;
+  letter-spacing: 0.02em;
 }
 
-.edition-beach-please .hud-detail-sub {
+.edition-beach-please .hud-detail-eyebrow {
   font-family: var(--font-eyebrow);
-  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
+  letter-spacing: 0.1em;
 }
 
-.edition-beach-please .hud-detail-desc {
-  font-size: 13px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.edition-beach-please .hud-detail-tag {
-  font-family: var(--font-eyebrow);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border-radius: 3px;
-  padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
-}
-
-.edition-beach-please .hud-detail-tag:first-child {
-  border-color: rgba(226, 76, 248, 0.45);
-  color: #f4b8ff;
-}
-
-.edition-beach-please .hud-detail-gps {
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: rgba(115, 248, 76, 0.78);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: 7px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ==================== Floating 3D Category Pins ==================== */
-.edition-beach-please .hud-pin {
-  border-radius: 4px;
-  padding: 4px 9px 4px 5px;
-  background: rgba(10, 11, 10, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: var(--depth-inset), 0 8px 22px rgba(0, 0, 0, 0.72);
-  font-family: var(--font-eyebrow);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #FFFFFF;
-}
-
-.edition-beach-please .hud-pin::after {
-  width: 7px;
-  height: 7px;
-  bottom: -4px;
-  border-right-color: rgba(255, 255, 255, 0.22);
-  border-bottom-color: rgba(255, 255, 255, 0.22);
-}
-
-.edition-beach-please .hud-pin:hover,
-.edition-beach-please .hud-pin.selected {
-  background: #050805;
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--neon-glow);
-}
-
-.edition-beach-please .hud-pin:hover::after,
-.edition-beach-please .hud-pin.selected::after {
-  border-right-color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-
-.edition-beach-please .hud-pin-dot {
-  width: 17px;
-  height: 17px;
-  border-radius: 3px;
-  color: #000000;
-  font-weight: 900;
-}
-
-/* ==================== Bottom Cinematic Camera Dock ==================== */
-.edition-beach-please .hud-camera-dock {
-  background: linear-gradient(180deg, rgba(14, 16, 14, 0.94) 0%, rgba(6, 7, 6, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 2px solid var(--accent);
-  border-radius: 6px;
-  padding: 6px 8px;
-  gap: 5px;
-  box-shadow: var(--depth-inset), 0 16px 42px rgba(0, 0, 0, 0.78);
-}
-
+.edition-beach-please .hud-seg-btn,
 .edition-beach-please .hud-cam-btn {
   font-family: var(--font-eyebrow);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-radius: 4px;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.85);
-  transition: all 0.16s var(--ease-bp);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
 
-.edition-beach-please .hud-cam-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(0, 255, 0, 0.1);
-  box-shadow: var(--neon-glow-soft);
-}
-
-.edition-beach-please .hud-cam-btn.active {
-  background: var(--accent);
-  color: #000000;
-  border-color: var(--accent-hover);
-  font-weight: 900;
-  box-shadow: 0 0 18px rgba(0, 255, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-
-.edition-beach-please .hud-cam-key {
-  font-family: var(--font-eyebrow);
-  font-size: 9.5px;
-  font-weight: 900;
-  border-radius: 2px;
-  padding: 1px 5px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.edition-beach-please .hud-cam-btn.active .hud-cam-key {
-  background: #000000;
-  color: var(--accent);
-  border-color: #000000;
-}
-
-/* ==================== Compass & Minimap Tactical Radar ==================== */
-.edition-beach-please .hud-compass {
-  border-radius: 5px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-neon);
-  box-shadow: var(--depth-inset), 0 10px 26px rgba(0, 0, 0, 0.7);
-}
-
-.edition-beach-please .hud-compass:hover {
-  border-color: var(--accent);
-  box-shadow: var(--neon-glow-soft);
-}
-
-.edition-beach-please .hud-compass-n {
-  font-family: var(--font-eyebrow);
-  color: var(--accent);
-}
-
-.edition-beach-please .hud-compass-needle {
-  background: linear-gradient(to bottom, var(--accent) 50%, rgba(255, 255, 255, 0.35) 50%);
-}
-
-.edition-beach-please .hud-minimap-box {
-  border-radius: 6px;
-  border: 1px solid var(--border-neon);
-  background: #070907;
-  box-shadow: var(--depth-inset), 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 18px rgba(0, 255, 0, 0.12);
-}
-
-.edition-beach-please .hud-minimap-label {
-  font-family: var(--font-eyebrow);
-  font-size: 8.5px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: var(--accent-lime);
-  text-shadow: 0 1px 4px #000000;
-}
-
-/* ==================== 2D Official Map Overlay Controls ==================== */
-.edition-beach-please .map-2d-overlay {
-  background: #050505;
-}
-
-.edition-beach-please .map-2d-stage img {
-  border-radius: 6px;
-  border: 1px solid var(--border-neon);
-}
-
-.edition-beach-please .map-2d-controls {
-  border-radius: 5px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-neon);
-  box-shadow: var(--depth-inset), 0 16px 40px rgba(0, 0, 0, 0.8);
-}
-
-.edition-beach-please .map-2d-controls button {
-  font-family: var(--font-eyebrow);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  border-radius: 3px;
-}
-
-.edition-beach-please .map-2d-controls button:hover {
-  background: var(--accent);
-  color: #000000;
-  border-color: var(--accent);
-  box-shadow: var(--neon-glow-soft);
-}
-
-/* ==================== Loading Overlay ==================== */
-.edition-beach-please .hud-loader {
-  background:
-    radial-gradient(circle at 50% 45%, rgba(0, 255, 0, 0.14) 0%, rgba(226, 76, 248, 0.06) 35%, #050505 70%),
-    #050505;
-}
-
-.edition-beach-please .hud-loader-title {
-  font-family: var(--font-display);
-  font-size: 44px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #FFFFFF;
-  text-shadow: 0 0 28px rgba(0, 255, 0, 0.45);
-}
-
-.edition-beach-please .hud-loader-bar-wrap {
-  width: 300px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(0, 255, 0, 0.22);
-}
-
-.edition-beach-please .hud-loader-bar {
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
-  border-radius: 2px;
-  box-shadow: 0 0 16px rgba(0, 255, 0, 0.7);
-}
-
-.edition-beach-please .hud-loader-status {
-  font-family: var(--font-eyebrow);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent-lime);
-}
-
-/* ==================== Custom Industrial Scrollbars ==================== */
-.edition-beach-please .hud-poi-list::-webkit-scrollbar,
-.edition-beach-please .hud-detail-card::-webkit-scrollbar,
-.edition-beach-please .hud-cat-strip::-webkit-scrollbar,
-.edition-beach-please .hud-camera-dock::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.edition-beach-please .hud-poi-list::-webkit-scrollbar-track,
-.edition-beach-please .hud-detail-card::-webkit-scrollbar-track,
-.edition-beach-please .hud-cat-strip::-webkit-scrollbar-track,
-.edition-beach-please .hud-camera-dock::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.edition-beach-please .hud-poi-list::-webkit-scrollbar-thumb,
-.edition-beach-please .hud-detail-card::-webkit-scrollbar-thumb,
-.edition-beach-please .hud-cat-strip::-webkit-scrollbar-thumb,
-.edition-beach-please .hud-camera-dock::-webkit-scrollbar-thumb {
-  background: rgba(0, 255, 0, 0.35);
-  border-radius: 2px;
-}
-
-.edition-beach-please .hud-poi-list::-webkit-scrollbar-thumb:hover,
-.edition-beach-please .hud-detail-card::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+.edition-beach-please .hud-pin.selected .hud-pin-label {
+  font-weight: 700;
 }

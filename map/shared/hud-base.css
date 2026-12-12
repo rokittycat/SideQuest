@@ -1,18 +1,32 @@
+/* ==========================================================================
+   Shared Spatial Map HUD — Apple Maps Liquid Glass Base System
+   Edition CSS overrides tokens for NIBIRU & BEACH, PLEASE! 2026
+   ========================================================================== */
+
 :root {
-  --bg: #07070c;
-  --surface: rgba(14, 14, 24, 0.84);
-  --surface-elevated: rgba(24, 24, 38, 0.94);
+  --bg: #07080b;
+  --glass: rgba(20, 20, 26, 0.72);
+  --glass-elevated: rgba(24, 24, 30, 0.84);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --glass-active: rgba(255, 255, 255, 0.16);
   --accent: #ffa0d1;
+  --accent-ink: #08080c;
   --accent-2: #c1a5fc;
   --gold: #ffc94d;
   --danger: #ff453a;
-  --text: #f5f7ff;
-  --text-muted: #a2a8c2;
-  --border: rgba(255, 255, 255, 0.14);
-  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-  --radius: 14px;
-  --topbar-h: 58px;
+  --text: #f5f5f7;
+  --text-secondary: rgba(245, 245, 247, 0.68);
+  --text-tertiary: rgba(245, 245, 247, 0.44);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-strong: rgba(255, 255, 255, 0.22);
+  --specular: inset 0 0.5px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Space Grotesk', system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -32,8 +46,16 @@ body {
   color: var(--text);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+button,
+input,
+a {
+  font-family: inherit;
+}
+
+/* ==================== Root Canvas Layer ==================== */
 .map-app-root {
   position: relative;
   width: 100vw;
@@ -57,12 +79,22 @@ body {
   outline: none;
 }
 
+/* ==================== Shared Glass Surface Mixin ==================== */
+.glass-panel {
+  background: var(--glass);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--specular), var(--shadow-float);
+}
+
 /* ==================== 2D Official Map Viewer ==================== */
 .map-2d-overlay {
   position: absolute;
   inset: 0;
   z-index: 15;
-  background: #090a10;
+  background: rgba(8, 9, 12, 0.96);
+  backdrop-filter: blur(24px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -87,47 +119,50 @@ body {
 }
 
 .map-2d-stage img {
-  max-width: 90vw;
+  max-width: 92vw;
   max-height: 82vh;
-  border-radius: var(--radius);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
-  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--hairline);
   pointer-events: none;
 }
 
 .map-2d-controls {
   position: absolute;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  padding: 8px 12px;
-  border-radius: 999px;
-  backdrop-filter: blur(14px);
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--radius-pill);
   z-index: 18;
 }
 
 .map-2d-controls button {
-  background: rgba(255, 255, 255, 0.08);
+  background: transparent;
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .map-2d-controls button:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--glass-hover);
 }
 
-/* ==================== Floating 3D Category Pins ==================== */
+.map-2d-controls button[data-2d='back-3d'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ==================== Floating 3D Apple Maps Pins ==================== */
 .hud-pins-layer {
   position: absolute;
   inset: 0;
@@ -140,401 +175,303 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  transform: translate(-50%, -100%);
   pointer-events: auto;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border-radius: 999px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  transition: opacity 0.18s ease, transform 0.12s ease;
 }
 
-.hud-pin::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 8px;
-  height: 8px;
-  background: inherit;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  transform: translateX(-50%) rotate(45deg);
-}
-
-.hud-pin:hover,
-.hud-pin.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent), 0 10px 26px rgba(0, 0, 0, 0.6);
-  z-index: 20;
-}
-
-.hud-pin-dot {
-  width: 18px;
-  height: 18px;
+.hud-pin-badge {
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  color: #05050a;
-  font-weight: 800;
-  flex-shrink: 0;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+  transition: transform 0.18s var(--ease-spring), box-shadow 0.18s ease;
 }
 
-/* ==================== Top Navigation Bar ==================== */
-.hud-topbar {
+.hud-pin-badge svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-pin-label {
+  max-width: 146px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 8px rgba(0, 0, 0, 0.72);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(10, 10, 14, 0.56);
+  backdrop-filter: blur(6px);
+}
+
+.hud-pin:hover .hud-pin-badge,
+.hud-pin.selected .hud-pin-badge {
+  transform: scale(1.18);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+.hud-pin.selected {
+  z-index: 20;
+}
+
+.hud-pin.selected .hud-pin-label {
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-shadow: none;
+}
+
+/* ==================== Top-Left Floating Search & Explorer ==================== */
+.hud-explorer {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  min-height: var(--topbar-h);
-  z-index: 30;
+  top: 16px;
+  left: 16px;
+  width: 338px;
+  max-width: calc(100vw - 32px);
+  z-index: 28;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  transition: box-shadow 0.25s var(--ease-spring);
+}
+
+.hud-explorer-head {
+  padding: 12px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.hud-brand-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.hud-brand {
+.hud-brand-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
 }
 
 .hud-brand-title {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--text);
 }
 
 .hud-brand-sub {
-  font-size: 11px;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
-.hud-controls-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.hud-seg {
+.hud-head-actions {
   display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 0.65);
-  padding: 2px;
-  gap: 2px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
-.hud-btn {
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 10px;
-  border-radius: calc(var(--radius) * 0.55);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  text-decoration: none;
-  transition: all 0.16s ease;
-  white-space: nowrap;
-}
-
-.hud-btn:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.hud-btn.active {
-  background: var(--accent);
-  color: #06060b;
-  font-weight: 700;
-}
-
-.hud-btn.outline {
-  border-color: var(--border);
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.hud-btn.outline:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.hud-btn.switch-edition {
-  border-color: var(--accent-2);
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
-}
-
-.hud-btn.switch-edition:hover {
-  background: var(--accent-2);
-  color: #06060b;
-}
-
-/* ==================== Optional Live Ticker ==================== */
-.hud-ticker {
-  position: absolute;
-  top: calc(var(--topbar-h) + 20px);
-  left: 12px;
-  right: 12px;
+.hud-icon-btn {
+  width: 28px;
   height: 28px;
-  z-index: 25;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 0.55);
-  backdrop-filter: blur(12px);
-  pointer-events: none;
-}
-
-.hud-ticker-track {
-  display: inline-flex;
-  gap: 32px;
-  white-space: nowrap;
-  padding-left: 100%;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-  animation: hudTickerScroll 34s linear infinite;
-}
-
-@keyframes hudTickerScroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
-
-/* ==================== Collapsible Explorer Drawer ==================== */
-.hud-drawer-wrap {
-  position: absolute;
-  top: calc(var(--topbar-h) + 22px);
-  left: 12px;
-  bottom: 92px;
-  z-index: 26;
-  display: flex;
-  align-items: flex-start;
-  pointer-events: none;
-}
-
-.has-ticker .hud-drawer-wrap {
-  top: calc(var(--topbar-h) + 56px);
-}
-
-.hud-drawer {
-  width: 316px;
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  pointer-events: auto;
-  transition: transform 0.24s ease, opacity 0.24s ease;
-}
-
-.hud-drawer.collapsed {
-  transform: translateX(-336px);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.hud-drawer-toggle {
-  pointer-events: auto;
-  margin-left: 8px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: calc(var(--radius) * 0.65);
-  padding: 9px 11px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  backdrop-filter: blur(12px);
-  transition: all 0.16s ease;
-}
-
-.hud-drawer-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.hud-drawer.collapsed + .hud-drawer-toggle {
-  margin-left: -316px;
-}
-
-.hud-drawer-head {
-  padding: 12px 12px 10px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.hud-search-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  border-radius: 50%;
+  border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 0.65);
-  padding: 6px 10px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.2s var(--ease-spring);
 }
 
-.hud-search-row:focus-within {
-  border-color: var(--accent);
+.hud-icon-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-icon-btn:hover {
+  background: var(--glass-hover);
+  color: var(--text);
+}
+
+.hud-icon-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hud-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.hud-search-box:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--hairline-strong);
+}
+
+.hud-search-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
 .hud-search-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
   color: var(--text);
-  font-family: var(--font-body);
   font-size: 13px;
-  user-select: text;
+  font-weight: 400;
 }
 
 .hud-search-input::placeholder {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
-.hud-count-badge {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+.hud-count-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
 }
 
-.hud-cat-strip,
-.hud-cat-bar {
+.hud-cat-strip {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 5px;
   overflow-x: auto;
-  padding-bottom: 2px;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  padding-bottom: 1px;
+  padding-right: 16px;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 
-.hud-cat-strip::-webkit-scrollbar,
-.hud-cat-bar::-webkit-scrollbar {
+.hud-cat-strip::-webkit-scrollbar {
   display: none;
 }
 
 .hud-cat-chip {
   flex-shrink: 0;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 9px;
-  border-radius: 999px;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
 }
 
 .hud-cat-chip:hover {
+  background: var(--glass-hover);
   color: var(--text);
-  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .hud-cat-chip.active {
   background: var(--accent);
-  color: #05050a;
-  border-color: var(--accent);
-  font-weight: 700;
+  border-color: transparent;
+  color: var(--accent-ink);
 }
 
 .hud-cat-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
 .hud-poi-list {
-  flex: 1;
+  display: none;
+  max-height: min(410px, calc(100vh - 220px));
   overflow-y: auto;
+  border-top: 1px solid var(--hairline);
   padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.hud-explorer.expanded .hud-poi-list {
+  display: block;
 }
 
 .hud-poi-item {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: calc(var(--radius) * 0.65);
   padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
   color: var(--text);
+  text-align: left;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background 0.14s ease;
 }
 
 .hud-poi-item:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: var(--border);
 }
 
 .hud-poi-item.selected {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.11);
 }
 
 .hud-poi-item-info {
@@ -543,181 +480,251 @@ body {
 }
 
 .hud-poi-item-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .hud-poi-item-meta {
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 10.5px;
+  color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-top: 1px;
 }
 
-/* ==================== Interactive POI Detail Card ==================== */
-.hud-detail-card {
+/* ==================== Top-Right Floating Controls ==================== */
+.hud-top-controls {
   position: absolute;
-  top: calc(var(--topbar-h) + 22px);
-  right: 12px;
-  width: 340px;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - var(--topbar-h) - 240px);
-  overflow-y: auto;
+  top: 16px;
+  right: 16px;
   z-index: 28;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.62);
-  display: none;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.has-ticker .hud-detail-card {
-  top: calc(var(--topbar-h) + 56px);
-}
-
-.hud-detail-card.visible {
   display: flex;
-}
-
-.hud-detail-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
-}
-
-.hud-detail-badges {
-  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: flex-end;
+  max-width: calc(100vw - 386px);
 }
 
-.hud-pill {
+.hud-seg {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  border: 1px solid var(--border);
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
 }
 
-.hud-pill.accent {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.hud-pill.gold {
-  background: color-mix(in srgb, var(--gold) 20%, transparent);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.hud-close-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border);
-  color: var(--text);
-  width: 28px;
+.hud-seg-btn {
   height: 28px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.hud-close-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.hud-detail-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.15;
-}
-
-.hud-detail-sub {
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: 12px;
-  color: var(--accent);
   font-weight: 600;
-}
-
-.hud-detail-desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-.hud-detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.hud-detail-tag {
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.hud-detail-gps {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  color: var(--text-muted);
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
-}
-
-.hud-detail-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.hud-detail-actions button {
-  flex: 1;
-  min-width: 110px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
-/* ==================== Bottom Cinematic Camera Dock ==================== */
-.hud-camera-dock {
+.hud-seg-btn svg {
+  width: 13.5px;
+  height: 13.5px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-seg-btn.icon-only {
+  width: 30px;
+  padding: 0;
+}
+
+.hud-seg-btn:hover {
+  color: var(--text);
+  background: var(--glass-hover);
+}
+
+.hud-seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hud-portal-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.hud-portal-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-portal-btn:hover {
+  background: var(--glass-elevated);
+}
+
+/* ==================== Right-Edge Vertical Apple Maps Control Rail ==================== */
+.hud-rail {
   position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 220px);
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 26;
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hud-rail-stack {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.hud-rail-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 7px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.hud-rail-btn + .hud-rail-btn {
+  border-top: 1px solid var(--hairline);
+}
+
+.hud-rail-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-rail-btn:hover {
+  background: var(--glass-hover);
+}
+
+.hud-rail-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hud-compass {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.hud-compass-dial {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s linear;
+}
+
+.hud-compass-n {
+  position: absolute;
+  top: 0;
+  font-size: 7.5px;
+  font-weight: 800;
+  color: var(--danger);
+  line-height: 1;
+}
+
+.hud-compass-needle {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--danger) 0 50%, rgba(255, 255, 255, 0.65) 50% 100%);
+  margin-top: 3px;
+}
+
+/* Pop-out Minimap Overlay (toggled via Rail Radar button) */
+.hud-minimap-pop {
+  position: absolute;
+  right: 64px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.96);
+  z-index: 26;
+  border-radius: 14px;
+  padding: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s var(--ease-spring);
+}
+
+.hud-minimap-pop.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+
+.hud-minimap-pop canvas {
+  display: block;
+  width: 224px;
+  height: 184px;
+  border-radius: 10px;
+  cursor: crosshair;
+}
+
+/* ==================== Bottom-Center Viewpoints Dock ==================== */
+.hud-camera-dock {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 360px);
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -728,135 +735,186 @@ body {
 }
 
 .hud-cam-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border-radius: calc(var(--radius) * 0.6);
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: 11.5px;
+  flex-shrink: 0;
+  height: 29px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  letter-spacing: -0.01em;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .hud-cam-btn:hover {
-  border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  background: var(--glass-hover);
 }
 
 .hud-cam-btn.active {
   background: var(--accent);
-  color: #05050a;
-  font-weight: 700;
+  color: var(--accent-ink);
 }
 
-.hud-cam-key {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.25);
-  color: inherit;
-}
-
-/* ==================== Compass + Interactive 2D Minimap Radar ==================== */
-.hud-radar-widget {
+/* ==================== Floating Apple Maps Place Card ==================== */
+.hud-detail-card {
   position: absolute;
-  right: 12px;
-  bottom: 14px;
-  z-index: 26;
+  bottom: 16px;
+  left: 16px;
+  width: 316px;
+  max-width: calc(100vw - 32px);
+  z-index: 27;
+  border-radius: var(--radius-card);
+  padding: 14px 15px;
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.26s var(--ease-spring);
+}
+
+.hud-detail-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.hud-detail-top {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.hud-compass {
-  width: 44px;
-  height: 44px;
+.hud-detail-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.hud-detail-close {
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  display: flex;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  position: relative;
+  flex-shrink: 0;
 }
 
-.hud-compass-dial {
-  width: 30px;
-  height: 30px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.hud-detail-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text);
 }
 
-.hud-compass-n {
-  position: absolute;
-  top: -2px;
-  font-size: 9px;
-  font-weight: 900;
-  color: var(--danger);
+.hud-detail-close svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
-.hud-compass-needle {
-  width: 2px;
-  height: 18px;
-  background: linear-gradient(to bottom, var(--danger) 50%, var(--text-muted) 50%);
-  border-radius: 2px;
-}
-
-.hud-minimap-box {
-  width: 176px;
-  height: 152px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-  position: relative;
-  cursor: crosshair;
-}
-
-.hud-minimap-box canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.hud-minimap-label {
-  position: absolute;
-  left: 8px;
-  bottom: 5px;
-  font-size: 9px;
+.hud-detail-title {
+  margin: 6px 0 2px;
+  font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  pointer-events: none;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-/* ==================== Loading Overlay ==================== */
+.hud-detail-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.hud-detail-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.hud-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.hud-detail-tag {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--text-secondary);
+}
+
+.hud-detail-gps {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+}
+
+.hud-detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.hud-action-btn {
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.hud-action-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hud-action-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+/* ==================== Minimal Loading Curtain ==================== */
 .hud-loader {
   position: absolute;
   inset: 0;
-  z-index: 100;
+  z-index: 60;
   background: var(--bg);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  transition: opacity 0.45s ease, visibility 0.45s ease;
+  gap: 12px;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
 }
 
 .hud-loader.hidden {
@@ -867,49 +925,69 @@ body {
 
 .hud-loader-title {
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .hud-loader-bar-wrap {
-  width: 260px;
-  height: 5px;
+  width: 200px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
 
 .hud-loader-bar {
-  width: 12%;
+  width: 20%;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   border-radius: 999px;
   transition: width 0.25s ease;
 }
 
 .hud-loader-status {
   font-size: 12px;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
 }
 
-/* ==================== Responsive Tweaks ==================== */
+/* ==================== Responsive Rules ==================== */
 @media (max-width: 960px) {
-  .hud-drawer {
-    width: 270px;
+  .hud-explorer {
+    width: 280px;
   }
-  .hud-drawer.collapsed + .hud-drawer-toggle {
-    margin-left: -270px;
-  }
-  .hud-minimap-box {
-    width: 132px;
-    height: 114px;
+  .hud-top-controls {
+    max-width: calc(100vw - 320px);
   }
   .hud-camera-dock {
-    left: 12px;
+    max-width: calc(100vw - 80px);
+  }
+}
+
+@media (max-width: 680px) {
+  .hud-explorer {
+    top: 10px;
+    left: 10px;
+    width: calc(100vw - 20px);
+  }
+  .hud-top-controls {
+    top: auto;
+    bottom: 58px;
+    right: 10px;
+    max-width: calc(100vw - 20px);
+  }
+  .hud-camera-dock {
+    bottom: 10px;
+    max-width: calc(100vw - 20px);
+  }
+  .hud-rail {
+    top: 128px;
     transform: none;
-    max-width: calc(100vw - 165px);
+    right: 10px;
+  }
+  .hud-detail-card {
+    left: 10px;
+    bottom: 58px;
+    width: calc(100vw - 20px);
   }
 }

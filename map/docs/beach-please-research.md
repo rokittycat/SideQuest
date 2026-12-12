@@ -10,15 +10,15 @@
 
 **Beach, Please!** is the world's largest hip-hop and urban music festival, founded in 2022 by Romanian creator/entrepreneur **Andrei Șelaru (Selly)** alongside **Global Records** (Ștefan Lucian) and partners. Held annually in **Costinești, Constanța County, Romania** on the Black Sea coast, the festival scaled from **35,000 attendees (2022)** to **150,000 (2023)**, **300,000+ (2024)**, **500,000+ (2025, ~155,000 peak daily)**, and **600,000+ total visits across 5 days in 2026** (8–12 July 2026).
 
-Crucially for 3D spatial modeling, **starting in 2026 (and continuing for 7–11 July 2027), Beach, Please! is hosted inside the permanent coastal entertainment complex _NIBIRU_**—built on the same expanded **~21–22 hectare** coastal site in northern Costinești stretching toward Tuzla. While `beach-please.ro` hosts its interactive festival map exclusively inside the Beach, Please! mobile app, **`https://nibiru.net/harta` publishes an accessible official 2D vector site map (`harta-oficiala-2026-v2.webp`) and a proprietary 3D web map viewer** covering the exact shared 21-hectare grounds, coastal roads, railway, camping, parking, heliport, arena, secondary stage, promenade, and Black Sea shoreline (including the iconic **Evangelia Shipwreck** offshore).
+Crucially for 3D spatial modeling, **starting in 2026 (and continuing for 7–11 July 2027), Beach, Please! takes over the Costinești coastal grounds alongside NIBIRU** on an expanded **~21–22 hectare** site in northern Costinești stretching toward Tuzla. Crucially, the **July 8–12, 2026 Beach, Please! layout differs significantly from NIBIRU's seasonal setup**: official July 2026 site maps (`beach-please-map-2026.webp` and `gc-main-stage-2026.webp`, archived locally in `map/assets/beach-please-map-2026.webp`) show a dedicated **~104 m wide 8-bay chevron Main Stage built in the southwest field** facing NNE across the Golden Circle trapezoidal pit and 4 delay towers, flanked along the west CFR rail boundary by a **3-tier West VIP & Ultra VIP platform** (`surf-126`), paired with **The Essence Stage** on the NE cliffside (`nib-350`) and **Nibiru Arena Stage** (`nib-189`) in the south courtyard—while **`https://nibiru.net/harta`** contributes the underlying WGS84 GeoJSON roadways, promenade stands, Costinești–Black Sea surroundings (`nibiru-surroundings.json`), and **Epava Evanghelia** offshore (`549.3 m, 456.7 m`).
 
 ---
 
 ## 1. Existing Accessible 3D / 2D Map Investigation (CRITICAL)
 
-### 1.1 Official `beach-please.ro` Platform
-* **Public Web Map:** **None.** Direct inspection of `https://beach-please.ro/robots.txt`, `https://beach-please.ro/sitemap_index.xml`, and `https://beach-please.ro/sitemap.xml` confirms all public web routes (`/`, `/vip`, `/goldencircle`, `/vip/table`, `/camping`, `/news`, `/guide`, `/line-up`, `/how-to-get-here`, `/where-to-stay`, `/crew`, `/discount`, `/buses`, `/faq`, `/about`, `/get-the-app`, `/partners`, `/previous-editions`, `/rules`, `/refund-policy`, `/privacy`, `/cookies`). There is no `/map`, `/harta`, or downloadable static SVG/PNG/GeoJSON map endpoint on `beach-please.ro`.
-* **Mobile App Map:** Beach, Please! distributes its festival-specific interactive GPS map exclusively inside the **Official Beach, Please! Mobile App** (iOS App Store & Google Play via `https://beach-please.ro/get-the-app`), displaying real-time pin locations for stages, VIP/Ultra VIP decks, food courts, bars, cashless top-up points, water stations, lockers, camping, and medical stations.
+### 1.1 Official `beach-please.ro` Platform & 2026 Official Map Asset
+* **Web Routes & App Map:** Public routes on `https://beach-please.ro` (`/`, `/vip`, `/goldencircle`, `/vip/table`, `/camping`, `/news`, `/guide`, `/line-up`, `/how-to-get-here`, `/get-the-app`, `/previous-editions`) pair with the **Official Beach, Please! Mobile App** (iOS & Android) for live GPS wayfinding.
+* **Archived 2026 Official Festival Masterplan (`map/assets/beach-please-map-2026.webp`):** High-resolution July 8–12, 2026 2D festival map (`beach-please-map-2026.webp`, `351 KB`) supplemented by the official `gc-main-stage-2026.webp` schematic—providing direct ground truth for the **SW Main Stage**, **Trapezoidal Golden Circle**, **2-story FOH**, **4 Delay Towers**, **3-tier West VIP & Ultra VIP platform**, **NE Essence Stage**, and **Nibiru Arena Stage**.
 
 ### 1.2 Shared Venue Platform: `https://nibiru.net/harta` (and `/en/map`)
 Because NIBIRU and Beach, Please! share the same founding team, coastal grounds, and CDN infrastructure (`beach-please.b-cdn.net` serves NIBIRU's favicon alongside `cdn.nibiru.net`), **`https://nibiru.net/harta` provides critical, publicly accessible spatial ground truth for the exact 2026/2027 site**:
@@ -50,7 +50,11 @@ Because NIBIRU and Beach, Please! share the same founding team, coastal grounds,
 ### 2.2 Spatial Relationship Between Beach, Please! and NIBIRU
 * **2022–2023:** Held on the beach in Costinești (smaller beachfront footprint).
 * **2024–2025:** Expanded onto the dedicated **21-hectare** coastal plain north of Costinești off Str. Henri Coandă to handle 300k–500k+ attendees and 82 m–130 m+ main stage structures.
-* **2026–2027 (Full NIBIRU Integration):** The Beach, Please! grounds were upgraded into **NIBIRU**, a permanent seasonal "entertainment city by the sea" operating daily from late June through early September (50,000+ m² promenade, 30+ restaurants, amusement park, beer garden, comedy club, open-air club/arena). **Beach, Please! (8–12 July 2026; 7–11 July 2027)** acts as the flagship 5-day mega-festival anchor of NIBIRU, taking over the entire 21-hectare complex (`Nibiru Arena` serves as the **Main Stage**, `Nibiru Central Stage` aligns with the **Essence Stage** secondary concert pad, central music spots host the **Tram Stage** & **Rapstalgia Stage**, and the Promenade/Amusement/Lidl/Sports zones operate seamlessly inside the festival perimeter).
+* **2026–2027 (Shared Grounds, Distinct Festival Layout):** Starting in summer 2026, Beach, Please! (8–12 July 2026) shares the paved Costinești–Tuzla promenade, utilities, Camping, Parking, Bus Terminal, Heliport, Amusement Park / 40m Ferris Wheel, and eastern Lidl/Promenade corridor with **NIBIRU**, **but reconfigures the stage architecture specifically for the 155,000/day hip-hop festival**:
+  * **Main Stage** is erected on the open **SW festival lawn** (`surf-125`/`surf-200`, centered around `x=-232, z=86` facing NNE), leaving the western `surf-126` strip free for the towering **3-tier West VIP & Ultra VIP terrace** looking ESE straight at the Main Stage and **Trapezoidal Golden Circle**.
+  * **Essence Stage** occupies the **NE cliffside stage pad** (`nib-350`, `(178.9, -35.5)`) with twin `21m` open-lattice truss towers flanking stacked modular LED cubes.
+  * **Nibiru Arena Stage** (`nib-189` + `nib-155`, `(-70.1, 164.5)`) serves as **Stage 3** on the south-central courtyard.
+  * **NIBIRU-Only Zones Excluded During Festival Week:** All 21 **Muzeul Planetelor** illuminated spheres (`nib-planet`) and the NW **Berăria NIBIRU by Ursus** (`nib-162`, `nib-195`, and its bars) are **not active** on the July 2026 Beach, Please! festival map; likewise **Tram Stage** and **Rapstalgia Stage** were **2024–2025 configurations** absent from the July 2026 Costinești map.
 
 ### 2.3 Real-World Compass Orientation & Coordinate System Clarification
 > [!IMPORTANT]
@@ -66,27 +70,24 @@ Because NIBIRU and Beach, Please! share the same founding team, coastal grounds,
 
 ## 3. Complete Inventory of Stages, Ticket Zones, Attractions & Amenities
 
-### 3.1 Official Stages (2024–2026 Editions & NIBIRU Venue Mapping)
+### 3.1 Official Stages (Verified July 8–12, 2026 Festival Layout vs. Historical / NIBIRU Counterparts)
 
-| Stage Name | Edition History | NIBIRU Map Counterpart | Music Focus / Lineup | Dimensions & Tech Specs (Verified) | Est. Capacity |
+| Stage Name | Edition History | 2026 Three.js Coordinates / Anchor | Music Focus / Lineup | Dimensions & Tech Specs (Verified) | Est. Capacity |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Main Stage** | 2022–2027 | **Nibiru Arena** (`A`) | Global hip-hop/trap headliners (2024: Travis Scott, Wiz Khalifa, Don Toliver, Anitta; 2025: A$AP Rocky, 21 Savage, Young Thug, Lil Baby, Ken Carson; 2026: Playboi Carti, Future, Don Toliver, Tyla, Yeat, Quavo) | **2024:** 82m W × 26m H × 16m D, ~1,000 m² LED. **2025:** >130m W × ~30m H, ~2,500 m² built decor. **2026:** ~1,100 m² LED screens, >70,000 scaffolding pieces, ~2-ton overhead rigging, Claypaky Skylos searchlight beams, lasers, CO2 & pyro. | 80,000–120,000+ (peak site 155,000/day) |
-| **Essence Stage** | 2024–2026 | **Nibiru Central Stage** (`B`, NE corner) | 2nd largest stage: Romanian trap/hip-hop stars, underground showcases, artist takeovers & Day 0 warm-up (Killa Fonic, Șatra B.E.N.Z., Albert NBN, Petre Ștefan, RAVA & Friends, Ian, Azteca, M.G.L., Oscar) | Medium-large open-air truss stage (~48m W × 18m H × 14m D est.), panoramic LED backdrop + dual IMAG wings, club/festival lighting & cryo jets. | 25,000–35,000 |
-| **Tram Stage** | 2024–2026 | **The Bus / Central Music Spot** (`T`, central park) | Electronic, house, techno, bass & club-remix DJ sets | Signature repurposed & brightly graffiti-painted vintage tram carriage retrofitted into an elevated DJ booth with surround sound towers & ambient neon/strobe lighting (~22m × 6m × 8m). | 5,000–8,000 |
-| **Rapstalgia Stage** | 2024 (prominent), 2025–2026 throwback zone | **Piațeta Nibiru / Eclipse Spot** (`V`/`R`, east-central plaza) | 2000s hip-hop classics, golden-era rap & nostalgic throwbacks | Retro-themed urban stage (~28m W × 12m H × 10m D est.) with throwback graffiti signage, LED backdrop, and circular crowd plaza. | 8,000–12,000 |
-| **Berăria Nibiru Stage** *(NIBIRU venue)* | 2026–2027 | **Berăria Nibiru by Ursus** (`C`, NW) | Live Romanian rock/pop/party bands & social beer-garden concerts | 1,000-seat open-air beer hall & covered wooden/steel stage pavilion (~32m × 10m × 18m). | 1,000 seated / 2,500 standing |
-| **Nibiru Space Theatre** *(NIBIRU venue)* | 2026–2027 | **Nibiru Space Theatre** (`I`, east-central) | MINA immersive 360° audio-visual projections & late-night visual showcases | Geodesic/cylindrical projection dome (~32m diameter × 14m H). | 1,500–2,500 |
-| **The Fool Comedy Stage** *(NIBIRU venue)* | 2026–2027 | **The Fool Stand-Up** (`D`, east-central) | Live stand-up comedy & creator talks on a sand-floor open-air amphitheater | Intimate open-air sand amphitheater (~26m × 9m × 22m). | 1,000–1,500 |
+| **Main Stage (SW Mega-Stage)** | 2022–2027 (`bp-main-stage` in 2026) | **SW Lawn** (`(-232, 0, 86)` on `surf-125`/`surf-200`, facing NNE `+0.37 rad`) | Global Hip-Hop, Trap & Urban Headliners (Playboi Carti, Future, Don Toliver, Tyla, Yeat, Quavo) | **~104 m wide × ~30 m high 8-bay cantilevered chevron mega-stage**, `~1,100 m²` panoramic LED, `>70,000` scaffold elements, **36 m catwalk + octagonal B-stage**, **Trapezoidal Golden Circle**, 2-story FOH, 4 Delay Towers, Claypaky Skylos vertical beams & pyro towers. | 80,000–120,000+ (peak site 155,000/day) |
+| **The Essence Stage** | 2024–2026 | **NE Cliffside Pad** (`nib-350` at `(178.9, 0, -35.5)`) | 2nd stage: Romanian trap/hip-hop stars, underground showcases & Day 0 warm-up (Killa Fonic, Șatra B.E.N.Z., Albert NBN, Petre Ștefan, RAVA, Ian, Azteca, M.G.L., Oscar) | Twin **21 m open-lattice scaffold truss towers** flanking stacked **modular glowing LED cubes** (`essence.jpg` verified rig), strobe trusses & cryo jets near the Black Sea cliff. | 25,000–35,000 |
+| **Nibiru Arena Stage** | 2026–2027 (`Stage 3`) | **South Courtyard** (`nib-189` / `nib-155` at `(-70.1, 0, 164.5)`) | Stage 3 festival showcases, late-night urban/electronic takeovers & DJ sets | Concentric planetary portal arch (`nib-189`) + 3-tier LED wings opening north onto the `nib-155` paved amphitheater courtyard. | 15,000–25,000 |
+| **Tram Stage** *(Historical)* | **2024–2025 only** | Absent from July 2026 map | 2024–2025 electronic / remix tram carriage booth | Retired prior to the July 2026 permanent NIBIRU infrastructure takeover (excluded from the 2026 3D scene). | — |
+| **Rapstalgia Stage** *(Historical)* | **2024–2025 only** | Absent from July 2026 map | 2024–2025 2000s hip-hop throwback zone | Retired prior to the July 2026 3-stage layout (excluded from the 2026 3D scene). | — |
+| **Berăria Nibiru** *(NIBIRU venue only)* | NIBIRU Resort summer season | NW Entrance (`nib-162` / `nib-195`) — **inactive during BP 2026** | Seasonal NIBIRU beer hall | Closed/excluded during Beach, Please! July 2026 takeover; replaced westwards by the West VIP compound. | — |
 
-### 3.2 Ticket & Viewing Tiers (Verified from `beach-please.ro/vip`, `/goldencircle`, `/faq`)
+### 3.2 Ticket & Viewing Tiers (Verified from `beach-please.ro/vip`, `/goldencircle`, `gc-main-stage-2026.webp`, `bp-festival-map-2026.webp`)
 All passes are **strictly nominal** (ID-verified at check-in; minimum age 14+ with parental consent rules for minors):
-1. **General Access (GA):** Standard 5-day (or single-day) standing access across the main festival lawn, secondary stages, food courts, and promenade.
-2. **General Access Plus (GA+):** All GA areas plus **Fast Lane (`Acces Rapid`)** priority entry lanes at the NW and SE gates.
-3. **Golden Circle:** Dedicated high-energy front-of-stage standing pit directly in front of the **Main Stage** (with Fast Lane entry). Does *not* include elevated VIP decks unless bundled.
-4. **VIP / Premium VIP:** Access to the elevated **VIP Platform** flanking the **East side** of the Main Stage (verified on official 2026 map), featuring elevated sightlines, private VIP bars, dedicated VIP restrooms, and Fast Lane entry.
-5. **Ultra VIP (`UVIP`):** Access to the exclusive multi-tier **Ultra VIP Elevated Platform** flanking the **West side** of the Main Stage (verified on official 2026 map alongside the **Glo Hilo / BELLEVIEW** premium deck), with luxury lounge seating, private Ultra VIP bars, dedicated restrooms, Fast Lane entry, and VIP table reservation service (`/vip/table`).
-6. **Ultra VIP + Golden Circle:** Combined all-access luxury tier granting both the front-stage **Golden Circle** pit and the **Ultra VIP** elevated deck + table reservations.
-7. **Backstage & Artist Village:** Restricted production/artist compound located directly behind (south of) the Main Stage, with private backstage tables (`Mese Backstage` referenced on NIBIRU ticketing diagrams), artist trailers, and direct load-in access from Str. Henri Coandă.
+1. **General Access (GA):** Standard 5-day (or single-day) standing access across the massive NNE SW Main Stage lawn behind FOH & Delay Towers, Essence Stage, Nibiru Arena Stage, food courts, and promenade.
+2. **General Access Plus (GA+):** All GA areas plus **Fast Lane (`Acces Rapid`)** priority entry lanes at the gates.
+3. **Golden Circle (`bp-golden-circle`):** Verified **trapezoidal front-of-stage standing pit** enclosing the **36 m catwalk and octagonal B-stage** directly in front of the SW Main Stage (`(-202, 0, 11)`–`(-232, 0, 86)`), bounded by perimeter crush barriers and the 2-story FOH mixing deck.
+4. **VIP & Ultra VIP 3-Tier West Elevated Platform (`bp-vip-west`):** Verified from `bp-vip-1.webp`, `bp-vip-2.webp`, and `bp-festival-map-2026.webp` on surveyed **`surf-126`** (`(-268.9, 0, -26.2)` parallel to the CFR railway corridor, well south of `nib-095` Hospital): a dramatic **3-tier gold-slat & navy-truss cascading grandstands deck** facing ESE across the Golden Circle & Main Stage chevron, housing private VIP/UVIP lounges, bottle-service bars, and dedicated restrooms.
+5. **Backstage & Artist Village:** Restricted production/artist compound and **12+ backstage trailers** nestled directly southwest behind the SW Main Stage chevron wall (`(-262, 0, 134)`) with direct perimeter service load-in.
 
 ### 3.3 Festival Infrastructure, Food, Activations & Services
 * **Entrances, Check-In & Cashless System:**
@@ -125,25 +126,20 @@ All passes are **strictly nominal** (ID-verified at check-in; minimum age 14+ wi
 
 ## 4. Points of View & Stage / Crowd Visual References
 
-To capture the unmistakable atmosphere of Beach, Please! in 3D, key visual landmarks and camera perspectives should emphasize:
+To capture the unmistakable atmosphere of Beach, Please! in 3D, key visual landmarks and camera perspectives emphasize the verified July 2026 layout:
 
-1. **Main Stage Brutalist-Urban Architecture:**
-   * Monumental **130 m wide × 30 m high** raw dark-steel modular scaffolding mega-structure (>70,000 truss elements) inspired by American hip-hop mega-festivals (Rolling Loud / Astroworld energy).
-   * **~1,100 m² panoramic high-contrast LED wall** spanning a massive central screen + angled architectural LED columns + giant left/right IMAG broadcast screens.
-   * **Signature Lighting & FX:** Dense arrays of **Claypaky Skylos** vertical white/acid-green sky-piercing searchlight beams (visible tens of kilometers along the Black Sea coast), synchronized laser fans, towering flame/pyro columns along the stage lip, and cryo CO2 blasts.
-   * **Giant 3D Signage:** Oversized illuminated **`BEACH, PLEASE!`** block lettering / neon green emblem crowning the stage roof and standing as an iconic photo-op monument inside the entrance plaza.
-2. **Main Entrance Portal & Fast-Lane Approach:**
-   * Sweeping industrial truss arch spanning the NW main entry plaza with glowing `#00FF00` neon accents, LED ticker banners, security lanes, and dramatic arrival sightlines toward the Ferris Wheel and glowing Main Stage towers in the distance.
-3. **Golden Circle Pit POV (Crowd-Level Immersion):**
-   * Low-angle perspective (`y ≈ 2.2 m`) inside the packed front-stage pit looking straight up at the colossal 30 m steel-and-LED cliff of the Main Stage, framed by mosh-pit energy, flame plumes, and towering speaker delay towers.
-4. **VIP & Ultra VIP Elevated Deck POV:**
-   * Elevated side-stage overlook (`y ≈ 7.5 m`) from the multi-tiered dark-steel scaffolding decks (`UVIP` west / `VIP` east), showcasing plush lounge tables, glowing bottle-service bars, sweeping oblique sightlines across the entire 100,000+ crowd sea, and the Main Stage LED wall.
-5. **Secondary Stages (Essence & Tram Stage):**
-   * **Essence Stage:** High-energy street-trap amphitheater in the NE corner with aggressive neon magenta (`#E24CF8`) and acid-green (`#00FF00`) strobe trusses and the Black Sea horizon just behind it.
-   * **Tram Stage:** Street-art centerpiece—a brightly graffiti-wrapped vintage urban tram sitting in the central park surrounded by dancing crowds, palm trees, and overhead neon string lights.
-6. **Aerial Drone & Coastline Sunset Views:**
-   * **Golden Hour (`18:00`—matching NIBIRU's own 3D viewer default!):** Warm amber-pink sunset coming from the west (inland over DN 39) casting long silhouettes across the 21-hectare festival city, illuminated 40 m Ferris Wheel, glowing Planets Museum spheres, and deep teal Black Sea waves crashing around the rusted **Evangelia Shipwreck** to the southeast.
-   * **Midnight Peak (`00:30`):** Pitch-black obsidian coastal night lit solely by 1,100 m² LED glare, acid-green & magenta laser skies, fireworks bursting over the Black Sea, and tens of thousands of glowing phone flashlights across the Main Stage lawn.
+1. **SW 8-Bay Cantilevered Chevron Main Stage (`(-232, 0, 86)`):**
+   * Monumental **~104 m wide × ~30 m high** raw dark-steel modular scaffolding mega-structure (`>70,000` truss elements) with sweeping cantilevered chevron wings, central **1,100 m² UHD LED wall**, towering top logo truss, and **36 m runway catwalk + octagonal B-stage** thrusting NNE into the lawn.
+   * **Signature Lighting & FX:** Dense arrays of **Claypaky Skylos** vertical white/acid-green searchlight beams, synchronized laser fans, stage-lip flame/pyro columns, and **4 delay audio/video towers** spanning the massive open-air field.
+2. **Trapezoidal Golden Circle & 2-Story FOH Pit POV:**
+   * Wide front-stage trapezoidal standing zone enclosing the catwalk and B-stage, anchored at the rear by a **2-story front-of-house sound/lighting mixing deck**, looking straight toward the illuminated chevron wings.
+3. **West 3-Tier VIP & Ultra VIP Platform (`surf-126`, `(-268.9, 0, -26.2)`):**
+   * Multi-tiered gold-slat & deep-navy luxury deck flanking the western railway boundary and angled **ESE directly onto the SW Main Stage & Golden Circle**, featuring plush tiered balustrades, private bars, and panoramic crowd sightlines.
+4. **The Essence Stage (`nib-350`, NE Cliffside) & Nibiru Arena Stage (`nib-189`, Stage 3):**
+   * **Essence Stage:** Iconic twin **21 m open-lattice truss towers flanking stacked modular glowing LED cubes** (per `essence.jpg`) right above the eastern promenade and Black Sea cliffside.
+   * **Nibiru Arena Stage:** Retained on the southern `nib-155` amphitheater courtyard as **Stage 3** with its concentric planetary ring arch and flanking LED wings.
+5. **Coastline, Promenade & Epava Evanghelia (`(549.3, 456.7)`):**
+   * Real OpenStreetMap Black Sea coastline and **Epava Evanghelia** hull polygon offshore SE (`~136.2 m` long), balanced against the northern Camping village, 40 m Ferris Wheel (`nib-006`), Hype Play geodesic dome (`nib-002`), and West Railway / Parking / Heliport logistics.
 
 ---
 
