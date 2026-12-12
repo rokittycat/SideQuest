@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
 import { SCENARIO, formatClock } from '../lib/entities'
 import { getPasscode, tryStoredPasscode } from '../lib/passcode'
@@ -42,6 +43,7 @@ function Simulation() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
       <p className="font-display text-2xl">QUESTLINE · Admin</p>
       <p className="font-mono text-5xl font-bold tabular-nums">{formatClock(clock)}</p>
+      <Timelapse clock={clock} speed={speed} />
       <button
         onClick={() => setRunning(!running)}
         className={`min-h-16 rounded-2xl text-xl font-bold text-night ${running ? 'bg-bad' : 'bg-ok'}`}

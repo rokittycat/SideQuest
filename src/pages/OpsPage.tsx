@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
 import SiteMap from '../components/SiteMap'
+import Timelapse from '../components/Timelapse'
 import {
   HOST_STALE_MS,
   TICK_MS,
@@ -112,6 +113,7 @@ function OpsConsole() {
             Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
             {SCENARIO.headliner_event.end.slice(11, 16)})
           </p>
+          <Timelapse clock={state.sim.clock} speed={state.sim.speed} />
         </div>
         <div className="rounded-xl bg-panel px-4 py-2 text-center">
           <p className="font-mono text-2xl font-bold tabular-nums">{formatClock(state.sim.clock)}</p>
