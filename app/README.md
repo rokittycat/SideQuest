@@ -105,6 +105,10 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
 ## Layout
 
 - `src/app/`: shell, demo panel, emergency screen, edition loading.
+- `src/live/locationShare.ts`: phone location telemetry. The position (the simulated dot in the demo, GPS on a
+  real phone) goes to Alexa's `shareLocation` (migration 0022) as latitude/longitude, once when the app opens and
+  then at most every 5 s while it moves. Her backend keeps it only for a linked band with the location switch on;
+  after a rejection or a failed call the app tries again 30 s later.
 - `src/live/`: Live/Local mode, the festival clock, `LocalHost.tsx` + `localTick.ts` (in Local this tab plays
   Alexa's `/admin` and `/ops` roles: it feeds the night at a quarter of her pace, about 4 real minutes at 1x,
   starts a new night by itself, ticks once a second, never while hidden, and never takes a role an open

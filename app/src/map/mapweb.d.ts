@@ -21,6 +21,13 @@ declare module '@map/core/data.js' {
   export const EDITIONS: string[]
   export function loadEdition(name: string): Promise<Edition>
 }
+declare module '@map/core/project.js' {
+  export const LAT0: number
+  export const LON0: number
+  /** Map metres (x east, y north of the origin) to [lon, lat]. */
+  export function toWgs(x: number, y: number): [number, number]
+}
+
 declare module '@map/core/walkgrid.js' {
   export interface WalkGrid { w: number; h: number; cell: number; x0: number; y0: number; cells: Uint8Array; enclosure?: Uint8Array }
   export const UNKNOWN: 0, WALK: 1, BLOCK: 2

@@ -35,6 +35,8 @@ import { entityName } from '@vendor/lib/entities'
 import { byPlace, entityIdOf } from '../live/entityIds'
 import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
 import { WristbandTab, WRISTBAND_ICON } from '../onboarding/WristbandTab'
+import { profiles } from '../onboarding/profiles'
+import { startLocationShare } from '../live/locationShare'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -58,6 +60,8 @@ function Shell({ data }: { data: EditionData }) {
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
   useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
+  // Phone location telemetry for /ops, tied to the wristband profile (kept only while its location switch is on)
+  useEffect(() => startLocationShare({ band: live.band, share: profiles.shareLocation }), [live.band])
   const select = (p: Place | null) => {
     setPlace(p)
     if (p) setDetent('half')
