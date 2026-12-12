@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import RunScript from '../components/RunScript'
 import Timelapse from '../components/Timelapse'
 import { TICK_MS, feedTick, needsPasscode, resetState, setRunning, setSpeed, useLiveState, verifyPasscode } from '../lib/api'
 import { RUN_MIN } from '../engine/engine'
@@ -100,6 +101,7 @@ function Simulation() {
           Reset
         </button>
       </div>
+      <RunScript clock={clock} speed={speed} />
       <Link to="/ops" className="text-sm text-sea underline">
         Open the control room
       </Link>

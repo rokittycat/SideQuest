@@ -11,7 +11,7 @@ import { SIM_MIN_PER_SEC } from './engine'
 
 export const ACCEPT_RATE = 0.5
 /** The only seed campaigns a run promotes. */
-const RUN_CAMPAIGNS = ['KAF sample', 'Enterprise challenge', 'Burgr Factory merch']
+export const RUN_CAMPAIGNS = ['KAF sample', 'Enterprise challenge', 'Burgr Factory merch']
 
 const FANS = mocks.fans.filter((f) => f.partner_offers && f.age_band === '18+')
 const used = new Set<string>() // a fan is offered one thing per run
