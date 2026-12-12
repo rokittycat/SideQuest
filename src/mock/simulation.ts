@@ -4,6 +4,7 @@
 import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
+import { distill } from '../engine/distill'
 import { fromTaps, toTaps, type Trend } from '../engine/crowd'
 import { type LiveState, type Quest } from '../lib/types'
 import { entityName } from '../lib/entities'
@@ -20,7 +21,16 @@ const trend: Trend = {}
 // /ops: crowd numbers from the latest taps, then the quest lifecycle and new quests
 function step(d: LiveState) {
   const now = Date.now()
-  if (d.feed) fromTaps(d, d.feed.taps, trend)
+  if (d.feed && Object.keys(d.feed.taps).length) {
+    fromTaps(d, d.feed.taps, trend)
+    distill(
+      d,
+      d.offers.filter((o) => o.state === 'completed').flatMap((o) => {
+        const q = d.quests.find((x) => x.quest_id === o.quest_id)
+        return q ? [{ from_entity: q.from_entity, to_entity: q.to_entity, completed: 1 }] : []
+      }),
+    )
+  }
 
   // Quest lifecycle (the database does this in Supabase mode)
   for (const q of d.quests) {
@@ -90,8 +100,6 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
       advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed), carry)
     d.sim.clock = truth.sim.clock
-    d.impact = truth.impact
-    d.history = truth.history
     d.quests = truth.quests
     d.feed = { tab_id, at: Date.now(), taps: toTaps(truth) }
     return true

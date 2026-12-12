@@ -28,20 +28,10 @@ begin
     return jsonb_build_object('ok', true);
   end if;
 
-  update sim_state set clock = (p_payload ->> 'clock')::real,
-         people_moved = (p_payload #>> '{impact,people_moved}')::real,
-         queue_min_saved = (p_payload #>> '{impact,queue_min_saved}')::real
-   where id = 1;
+  update sim_state set clock = (p_payload ->> 'clock')::real where id = 1;
 
   insert into sim_taps (entity_id, taps) select t.key, t.value::int from jsonb_each_text(p_payload -> 'taps') t;
   delete from sim_taps where at < now() - interval '2 minutes';
-
-  if jsonb_typeof(p_payload -> 'history') = 'object' then
-    insert into sim_history (clock, actual, forecast_no_quest)
-    values ((p_payload #>> '{history,clock}')::real, (p_payload #>> '{history,actual}')::real,
-            (p_payload #>> '{history,forecast_no_quest}')::real);
-    delete from sim_history where id < (select max(id) - 300 from sim_history);
-  end if;
 
   -- simulated fans following a quest
   for x in select * from jsonb_to_recordset(p_payload -> 'quest_progress')
@@ -155,3 +145,107 @@ begin
   end loop;
 end $function$
 ;
+
+-- as before, plus the impact on its own
+CREATE OR REPLACE FUNCTION public.sim_write_state(p_passcode text, p_tab_id text, p_payload jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare h sim_host; cfg game_config; x record; v_qid uuid; v_tier text;
+begin
+  perform ops_check(p_passcode);
+  select * into cfg from game_config where id = 1;
+  select * into h from sim_host where id = 1 for update;
+  if not found or h.tab_id <> p_tab_id then
+    return jsonb_build_object('ok', false, 'reason', 'not_host');
+  end if;
+  update sim_host set heartbeat = now() where id = 1;
+  update sim_state set host_heartbeat = now() where id = 1;
+
+  if p_payload ? 'clock' then
+    update sim_state set clock = (p_payload ->> 'clock')::real,
+           people_moved = coalesce((p_payload #>> '{impact,people_moved}')::real, people_moved),
+           queue_min_saved = coalesce((p_payload #>> '{impact,queue_min_saved}')::real, queue_min_saved)
+     where id = 1;
+  end if;
+
+  -- /ops distils the impact from the taps and does not own the clock
+  if p_payload ? 'impact' then
+    update sim_state set people_moved = (p_payload #>> '{impact,people_moved}')::real,
+           queue_min_saved = (p_payload #>> '{impact,queue_min_saved}')::real
+     where id = 1;
+  end if;
+
+  for x in select * from jsonb_to_recordset(p_payload -> 'entities')
+      as t(entity_id text, occupancy int, queue_len int, wait_min real, forecast_wait_10 real, flag text, confidence real) loop
+    update entity_state set occupancy = x.occupancy, queue_len = x.queue_len, wait_min = x.wait_min,
+           forecast_wait_10 = x.forecast_wait_10, flag = coalesce(x.flag, 'none'),
+           confidence = coalesce(x.confidence, 0), updated_at = now()
+     where entity_id = x.entity_id;
+  end loop;
+
+  if jsonb_typeof(p_payload -> 'history') = 'object' then
+    insert into sim_history (clock, actual, forecast_no_quest)
+    values ((p_payload #>> '{history,clock}')::real, (p_payload #>> '{history,actual}')::real,
+            (p_payload #>> '{history,forecast_no_quest}')::real);
+    delete from sim_history where id < (select max(id) - 300 from sim_history);
+  end if;
+
+  for x in select * from jsonb_to_recordset(p_payload -> 'quest_progress')
+      as t(quest_id uuid, sim_accepts_delta int, sim_completed_delta int) loop
+    update quests set
+      sim_accepts = least(sim_accepts + x.sim_accepts_delta, greatest(cap - accepts, sim_accepts)),
+      sim_completed = least(sim_completed + x.sim_completed_delta,
+                            least(sim_accepts + x.sim_accepts_delta, greatest(cap - accepts, sim_accepts)))
+     where quest_id = x.quest_id and status = 'approved';
+  end loop;
+
+  -- lifecycle first so proposals see which quests are really still open
+  perform run_quest_lifecycle();
+
+  for x in select * from jsonb_to_recordset(p_payload -> 'proposals')
+      as t(from_entity text, to_entity text, title text, body text, copy jsonb,
+           risk_tier text, window_min int, cap int, alert text) loop
+    -- the server re-checks everything: allowed entities, density below the cap, no open or recent quest
+    if (select quest_allowed from entities where id = x.from_entity)
+       and (select quest_allowed from entities where id = x.to_entity)
+       and entity_fill(x.to_entity) < cfg.density_cap
+       and not exists (select 1 from quests where campaign_id is null and from_entity = x.from_entity
+                        and (status in ('proposed', 'approved') or created_at > now() - interval '60 seconds')) then
+      v_tier := coalesce(x.risk_tier, 'medium');
+      -- low risk auto-approves, medium waits for one click and expires after 2 minutes
+      insert into quests (from_entity, to_entity, title, body, copy, window_min, cap, status, risk_tier, expires_at)
+      values (x.from_entity, x.to_entity, x.title, x.body, coalesce(x.copy, '{}'), 
+              coalesce(x.window_min, 5), x.cap,
+              case when v_tier = 'low' then 'approved' else 'proposed' end, v_tier,
+              now() + make_interval(secs => case when v_tier = 'low' then cfg.quest_duration_s else cfg.approval_s end))
+      returning quest_id into v_qid;
+      perform add_alert('warn', x.alert, v_qid);
+    end if;
+  end loop;
+
+  for x in select * from jsonb_to_recordset(p_payload -> 'alerts') as t(level text, text text) loop
+    if not exists (select 1 from alerts where text = x.text and ts > now() - interval '60 seconds') then
+      perform add_alert(coalesce(x.level, 'info'), x.text);
+    end if;
+  end loop;
+
+  return jsonb_build_object('ok', true);
+end $function$
+;
+
+-- completed quests, i.e. the fans whose tap arrived, by where they left and where they went
+create function sim_moves(p_passcode text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform ops_check(p_passcode);
+  return (select coalesce(jsonb_agg(m), '[]') from (
+            select q.from_entity, q.to_entity, count(*)::int as completed
+              from quest_offers o join quests q using (quest_id)
+             where o.state = 'completed' group by q.from_entity, q.to_entity) m);
+end $$;
+
+revoke execute on function sim_moves(text) from public, anon, authenticated;
+grant execute on function sim_moves(text) to anon, authenticated;

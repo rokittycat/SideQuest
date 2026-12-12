@@ -8,12 +8,13 @@ import { useSyncExternalStore } from 'react'
 import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
+import { distill, type Move } from '../engine/distill'
 import { fromTaps, toTaps, type TapCounts, type Trend } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
 import { withAllEntities } from '../lib/entityStates'
-import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
+import type { LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
 import { supabasePartner } from './partnerSupabase'
 import type { Backend } from './types'
@@ -187,11 +188,14 @@ async function hostTick(tab_id: string) {
     if (Object.keys(taps).length) {
       const draft: LiveState = structuredClone(state)
       fromTaps(draft, taps, trend)
+      const point = distill(draft, await rpc<Move[]>('sim_moves', { p_passcode: passcode() }))
       const { proposals, alerts, close } = decide(draft, Date.now())
       // closed first, so the server accepts a replacement quest
       for (const c of close) await rpc('ops_close_quest', { p_passcode: passcode(), p_quest_id: c.quest_id, p_reason: c.reason })
 
       Object.assign(payload, {
+        impact: draft.impact,
+        history: point,
         entities: Object.values(draft.entities).map((z) => ({
           entity_id: z.entity_id,
           occupancy: z.occupancy,
@@ -224,7 +228,7 @@ async function hostTick(tab_id: string) {
 // ---------------------------------------------------------------- simulation (/admin)
 
 const carry: CarryRef = { v: 0 }
-let local: { epoch: number; clock: number; impact: LiveState['impact']; history: HistoryPoint[] } | null = null
+let local: { epoch: number; clock: number } | null = null
 let feeding = false
 let fed = true
 
@@ -236,28 +240,22 @@ async function feedTick(tab_id: string, realSeconds: number) {
     if (!loaded) return fed
     // first tick, or the live data was reset: start from the database
     if (!local || (state.sim.epoch ?? 0) !== local.epoch) {
-      local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock, impact: { ...state.impact }, history: [...state.history] }
+      local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock }
       carry.v = 0
     }
     const payload: Record<string, unknown> = {}
     if (state.sim.running) {
       const draft: LiveState = structuredClone(state)
       draft.sim.clock = local.clock
-      draft.impact = { ...local.impact }
-      draft.history = [...local.history]
       const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
-      const last = local.history[local.history.length - 1]
 
       const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - local.clock)
       advance(draft, Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed), carry)
 
-      local = { ...local, clock: draft.sim.clock, impact: { ...draft.impact }, history: draft.history }
-      const next = draft.history[draft.history.length - 1]
+      local = { ...local, clock: draft.sim.clock }
       Object.assign(payload, {
         clock: draft.sim.clock,
-        impact: draft.impact,
         taps: toTaps(draft),
-        history: next && next.clock !== last?.clock ? next : null,
         quest_progress: draft.quests
           .map((q) => ({
             quest_id: q.quest_id,

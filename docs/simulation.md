@@ -58,7 +58,7 @@ On every `/ops` tick:
 | Data | Where | Source |
 | --- | --- | --- |
 | Live | Heatmap, quests, alerts, campaign counts and Promoted / Active | Taps and engine |
-| Tonight | Wait chart and impact | Written by `/admin` from the script, not worked out from taps |
+| Tonight | Wait chart and impact card | Distilled from the taps by `/ops` (`src/engine/distill.ts`): the wait from crowd taps; people moved are fans whose tap completed a quest; the "without quests" line adds them back to the hot bar's queue. Simulated followers of a crowd quest leave no tap, so they are not counted |
 | Past nights | Offered and completed per campaign | Seed data (`campaign_history`) |
 
 ## 6. Known limits
