@@ -18,7 +18,7 @@ flowchart LR
 2. `npm run db:setup` links the project, applies the migrations and loads the seed.
 3. In the Supabase SQL editor run `select set_ops_passcode('your-passcode');`. There is no default: the passcode is a secret, set in the database and never stored in the repo.
 4. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` and in Vercel, then `npm run dev`.
-5. When `nibiru-data/` or `demo-data/zones.json` changes: `npm run db:update`. It syncs reference data (including removals) and never touches taps, bands or quests.
+5. When `nibiru-data/` or `demo-data/zones.json` changes: `npm run db:update`. It pushes new migrations, then runs `seed.sql` itself (the CLI's own seeding skips a file it has loaded before) and asks you to confirm the write. It syncs reference data, including removals; quests that point at a removed place go with it.
 
 Without the two `VITE_` variables the app runs on the in-browser mock.
 

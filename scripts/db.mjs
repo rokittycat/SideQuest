@@ -65,8 +65,10 @@ Database is ready. Next:
   case 'update':
     requireEnv('SUPABASE_PROJECT_REF', 'SUPABASE_DB_PASSWORD')
     generate()
-    supabase('db', 'push', '--remote', '--include-seed')
-    console.log('\nReference data synced. Live game data (taps, bands, quests) was not touched.')
+    supabase('db', 'push', '--remote')
+    // `db push --include-seed` skips a seed it has loaded before, even after the file changed.
+    supabase('db', 'query', '--remote', '--file', 'supabase/seed.sql')
+    console.log('\nReference data synced. Taps, bands and quests were not touched. Press Reset on /ops.')
     break
   case 'test':
     requireEnv('TEST_DB_URL')
