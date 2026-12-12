@@ -4,10 +4,10 @@
  "assumptions": {
   "people": 120000,
   "sources": {
-   "bp-main-stage": 0.61,
+   "bp-main-stage": 0.59,
    "bp-golden-circle": 0.09,
-   "bp-arena-stage": 0.15,
-   "bp-essence-stage": 0.15
+   "bp-arena-stage": 0.16,
+   "bp-essence-stage": 0.16
   },
   "dests": {
    "town (Faleza gate)": [
@@ -33,7 +33,7 @@
   }
  },
  "flow_p_per_m_per_min": 72.0,
- "variant": "unverified fence gaps open",
+ "variant": "all unverified gaps and connectors open",
  "image": "flow-beach-please-unverified-open.png",
  "image_bounds_m": [
   -544.0,
@@ -46,122 +46,142 @@
   {
    "from": "bp-main-stage",
    "to": "town (Faleza gate)",
-   "people": 25620,
-   "metres": 611
+   "people": 24780,
+   "metres": 583,
+   "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "town (Faleza gate)",
    "people": 3780,
-   "metres": 656
+   "metres": 596,
+   "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "town (Faleza gate)",
-   "people": 6300,
-   "metres": 375
+   "people": 6720,
+   "metres": 375,
+   "enters_enclosure": true
   },
   {
    "from": "bp-essence-stage",
    "to": "town (Faleza gate)",
-   "people": 6300,
-   "metres": 415
+   "people": 6720,
+   "metres": 415,
+   "enters_enclosure": false
   },
   {
    "from": "bp-main-stage",
    "to": "camping",
-   "people": 21960,
-   "metres": 1124
+   "people": 21240,
+   "metres": 1118,
+   "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "camping",
    "people": 3240,
-   "metres": 1169
+   "metres": 1169,
+   "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "camping",
-   "people": 5400,
-   "metres": 1027
+   "people": 5760,
+   "metres": 1027,
+   "enters_enclosure": true
   },
   {
    "from": "bp-essence-stage",
    "to": "camping",
-   "people": 5400,
-   "metres": 726
+   "people": 5760,
+   "metres": 726,
+   "enters_enclosure": false
   },
   {
    "from": "bp-main-stage",
    "to": "train station",
-   "people": 7320,
-   "metres": 1293
+   "people": 7080,
+   "metres": 1239,
+   "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "train station",
    "people": 1080,
-   "metres": 1302
+   "metres": 1302,
+   "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "train station",
-   "people": 1800,
-   "metres": 1002
+   "people": 1920,
+   "metres": 1002,
+   "enters_enclosure": true
   },
   {
    "from": "bp-essence-stage",
    "to": "train station",
-   "people": 1800,
-   "metres": 1477
+   "people": 1920,
+   "metres": 1477,
+   "enters_enclosure": false
   },
   {
    "from": "bp-main-stage",
    "to": "Parking 1",
-   "people": 10980,
-   "metres": 2293
+   "people": 10620,
+   "metres": 2239,
+   "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "Parking 1",
    "people": 1620,
-   "metres": 2302
+   "metres": 2302,
+   "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "Parking 1",
-   "people": 2700,
-   "metres": 2002
+   "people": 2880,
+   "metres": 2002,
+   "enters_enclosure": true
   },
   {
    "from": "bp-essence-stage",
    "to": "Parking 1",
-   "people": 2700,
-   "metres": 2489
+   "people": 2880,
+   "metres": 2489,
+   "enters_enclosure": false
   },
   {
    "from": "bp-main-stage",
    "to": "Parking 2",
-   "people": 7320,
-   "metres": 2554
+   "people": 7080,
+   "metres": 2500,
+   "enters_enclosure": false
   },
   {
    "from": "bp-golden-circle",
    "to": "Parking 2",
    "people": 1080,
-   "metres": 2563
+   "metres": 2563,
+   "enters_enclosure": false
   },
   {
    "from": "bp-arena-stage",
    "to": "Parking 2",
-   "people": 1800,
-   "metres": 2263
+   "people": 1920,
+   "metres": 2263,
+   "enters_enclosure": true
   },
   {
    "from": "bp-essence-stage",
    "to": "Parking 2",
-   "people": 1800,
-   "metres": 2750
+   "people": 1920,
+   "metres": 2750,
+   "enters_enclosure": false
   }
  ],
  "openings": [
@@ -169,9 +189,9 @@
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
-   "people": 43800,
-   "share": 0.36,
-   "minutes_per_10m_width": 60.8
+   "people": 43920,
+   "share": 0.37,
+   "minutes_per_10m_width": 61.0
   },
   {
    "opening": "open-unverified-osm-1539057623-6",
@@ -185,9 +205,9 @@
    "opening": "open-gate-general-access-parcare",
    "kind": "gate",
    "status": "open",
-   "people": 33900,
+   "people": 33360,
    "share": 0.28,
-   "minutes_per_10m_width": 47.1
+   "minutes_per_10m_width": 46.3
   },
   {
    "opening": "open-rail-2406320011",
@@ -201,25 +221,36 @@
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 11700,
+   "people": 12480,
    "share": 0.1,
-   "minutes_per_10m_width": 16.2
+   "minutes_per_10m_width": 17.3
   },
   {
    "opening": "open-unverified-osm-1539057617-4",
    "kind": "gap",
    "status": "unverified",
-   "people": 6300,
-   "share": 0.05,
-   "minutes_per_10m_width": 8.8
+   "people": 6720,
+   "share": 0.06,
+   "minutes_per_10m_width": 9.3
   },
   {
    "opening": "open-nib-155-4",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 6300,
-   "share": 0.05,
-   "minutes_per_10m_width": 8.8
+   "people": 6720,
+   "share": 0.06,
+   "minutes_per_10m_width": 9.3
+  }
+ ],
+ "unverified_connectors": [
+  {
+   "feature": "connector-camping-parcare",
+   "width_m": 3.0,
+   "people": 0,
+   "share": 0.0,
+   "minutes_per_10m_width": 0.0,
+   "minutes_at_its_width": 0.0,
+   "routes": []
   }
  ],
  "narrowest_per_route": [
@@ -230,8 +261,8 @@
    "near_m": 16,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 43800,
-   "share": 0.36
+   "people": 43920,
+   "share": 0.37
   },
   {
    "x": 301,
@@ -250,7 +281,7 @@
    "near_m": 38,
    "width_m": 5.7,
    "width_src": "geometry",
-   "people": 33900,
+   "people": 33360,
    "share": 0.28
   },
   {

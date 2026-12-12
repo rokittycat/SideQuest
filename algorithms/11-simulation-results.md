@@ -2,16 +2,16 @@
 
 ## Setup
 
-**Site.** The rebuilt map (`map/data/built/`, commit 7183f6a: Golden Circle, GA crowd point outside it), with walk times from `data/zone-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
+**Site.** The rebuilt map (`map/data/built/`, commit a8858bb: Golden Circle on both sides of the catwalk; Main Stage crowd point on the audience lawn surf-125; the map's own enclosure mask), with walk times from `data/zone-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
 - **NIBIRU** uses the app's 11 zones.
-- **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 1.2–4.2 min from the crowd (3 of them inside the Arena). The same 4 activations serve as time-shift destinations.
+- **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 0.1–4.7 min from the crowd (3 of them inside the Arena). The same 4 activations serve as time-shift destinations.
 
 **Night.** A set ends at minute 20. Leavers walk to bars, chosen by a logit on walk time plus the queues they can see. Background demand keeps the bars at 75–78% utilisation before the surge. Runs last 80 min.
 
 | Event | Surge source | Bars |
 |---|---|---|
 | NIBIRU | 3,000 at Center Stage, 65% leave, 30% of them want a drink | 5.5 POS each (app's 8/min) |
-| Beach, Please! (Sat 11 Jul, 155k on site) | ~100k at the Main Stage at the Future → Che changeover (02:50), 35% leave, 15% want a drink. The Arena (03:00) and Essence (04:00) change over later, so they are not in this surge | 14 POS each; the 6 modelled bars get 52% of the drinkers (logit on walk over all 19 poster bars) |
+| Beach, Please! (Sat 11 Jul, 155k on site) | ~81,500 at the Main Stage at the Future → Che changeover (02:50). This is an ASSUMPTION from the mapped area × density: lawn 15,436 m² × 3 + overflow 12,184 m² × 2 + Golden Circle 3,609 m² × 3 p/m². The 2025 "100k in front" figure is not used. 35% leave, 15% want a drink. The Arena (03:00) and Essence (04:00) change over later, so they are not in this surge | 14 POS each; the 6 modelled bars get 54% of the drinkers (logit on walk over all 19 poster bars) |
 
 **Truth vs engine (`sim/sim.py`).** The simulated crowd draws its own parameters every night:
 - crowd ±20%

@@ -1,7 +1,7 @@
 {
  "generated_by": "algorithms/prototypes/walkgraph.py",
  "edition": "beach-please",
- "key": "b1b38746bbc07301",
+ "key": "6f8bb87e452d63f9",
  "gridCheck": {
   "cell": 2.0,
   "w": 901,
@@ -27,8 +27,8 @@
    "offset_bytes": 98660,
    "in_enclosure": false,
    "point": [
-    -219.0,
-    -43.0
+    -237.0,
+    15.0
    ]
   },
   {
@@ -37,8 +37,8 @@
    "offset_bytes": 322966,
    "in_enclosure": true,
    "point": [
-    -67.0,
-    -155.0
+    -73.0,
+    -123.0
    ]
   },
   {

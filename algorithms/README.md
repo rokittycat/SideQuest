@@ -1,6 +1,6 @@
 # algorithms/
 
-Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit 7183f6a): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
+Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit a8858bb): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
 
 ## TL;DR
 
@@ -45,8 +45,8 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
 
 ```bash
 python -I -X utf8 algorithms/prototypes/walkgraph.py       # matrices + app fields: 63 s, cached on gridCheck (0.3 s)
-python -I -X utf8 algorithms/prototypes/test_walk.py       # 6 checks, 35 s
-python -I -X utf8 algorithms/prototypes/flowmap.py         # exit flow, 28 s
+python -I -X utf8 algorithms/prototypes/test_walk.py       # 6 checks, 49 s
+python -I -X utf8 algorithms/prototypes/flowmap.py         # exit flow (3 variants), 47 s
 python -I -X utf8 algorithms/sim/tune.py 80 6              # random search, ~21 min
 python -I -X utf8 algorithms/sim/export_fixtures.py        # engine/tuned.ts + parity fixtures, 1 s
 python -I -X utf8 algorithms/sim/holdout.py 12             # held-out table, 77 s
@@ -59,7 +59,7 @@ npx tsx algorithms/engine/fields.test.ts                   # app fields == Pytho
 
 | Piece | State |
 |---|---|
-| Walking graph on the rebuilt map | Done (7183f6a); gridCheck matched; 6 correctness checks pass |
+| Walking graph on the rebuilt map | Done (a8858bb); gridCheck matched; 6 correctness checks pass |
 | Simulator + tuning + held-out eval | Done; tuned V2 +0.052, zero breaches; current rule and untuned V2 disqualified (breach) |
 | TS planner + adapter | Done; parity 0/320 mismatches, plan() p99 4–7 ms (Node 24). **Not yet type-checked with `tsc`, not wired into `src/`** (left to the app owner; one call site, see `engine/README.md`) |
 | Reward bandit, causal holdout | Designed (06, 07); needs live data |

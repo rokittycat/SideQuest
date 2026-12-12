@@ -4,7 +4,7 @@ Every decision needs "how long to walk from A to B, and is the way safe?". The m
 
 ## Method (implemented: `prototypes/fields.py`, `walkgraph.py`)
 
-Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (map commit 7183f6a). The format is in `map/docs/data-format.md`. Local metres are x east, y north of 43.964672 N, 28.643956 E.
+Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (map commit a8858bb). The format is in `map/docs/data-format.md`. Local metres are x east, y north of 43.964672 N, 28.643956 E.
 
 1. **Raster.** `map/tools/walkgrid.py` is the map's reference rasteriser and is imported, not re-implemented. It is a 2 m grid over `walkBounds` (site, station, parking, camping):
    - outside streets and paths (OSM, with width) are walkable;
@@ -13,9 +13,9 @@ Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (ma
    - the fence, the Arena and Beer Garden walls, the railway and the Beach, Please! block zones (VIP platform, **Golden Circle**) are blocked;
    - only openings with `status: open` are passable.
 
-   The raster must match each file's `gridCheck` exactly, or the run stops. Beach, Please! is currently walk 112,145 / block 13,784.
+   The raster must match each file's `gridCheck` exactly, or the run stops. Beach, Please! is currently walk 112,153 / block 13,776.
 2. **Points.** Stages are reached at `crowdX/crowdY`; everything else at `entry || [x, y]`. The map guarantees these are walkable, and the test suite asserts it for every place, so there is no snapping on our side. The Golden Circle is a place whose `entry` is its gate (`bp-golden-circle-gate`).
-3. **No shortcuts through enclosures.** A route may use the Arena's (or Beer Garden's) openings only if it starts or ends inside. Otherwise the openings are shut on a copy of the grid. In the NIBIRU season the Arena is ticketed separately; during Beach, Please! it is a packed stage.
+3. **No shortcuts through enclosures.** A route may enter the Arena (or Beer Garden) only if it starts or ends inside. The map now gives a per-cell enclosure number (`g.enclosure` in `walkgrid.py`, the same rule `core/astar.js` and `walkgrid.astar` apply). `fields.closed_copy` blocks every enclosure cell on a copy of the grid, and a pair uses the full grid if either end is inside. In the NIBIRU season the Arena is ticketed separately; during Beach, Please! it is a packed stage.
 4. **Distance fields, not searches.**
    - `fields.field()` runs one Dijkstra from a destination over typed arrays, with the 8-connected, no-corner-cutting rule of `walkgrid.astar`. For matrix rows it stops early once the row's targets are settled.
    - `fields.descend()` is the downhill step: an agent walks to its destination by stepping to the neighbour that minimises distance + step. That is O(1) per agent per tick, with no per-agent search.
@@ -37,31 +37,46 @@ Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (ma
 
 | | NIBIRU (the app's zone ids) | Beach, Please! (map place ids) |
 |---|---|---|
-| Surge source | `center-stage` (entry) | `bp-main-stage` (crowd point −218.9, −42.7: GA field, outside the Golden Circle) |
-| Bars | ursus-beer-station 2.2, ursus-remix 1.9, ursus-cooler 4.7, beer-garden 6.9 min | 6 poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena: `bp-bar-669x725` 1.2, `-678x700` 1.4, `-859x940` 2.4*, `-889x881` 2.6*, `-985x995` 4.0*, `-889x820` 4.2 min (* inside the Arena) |
-| Time-shift activations | aryo-gaming 1.8, hype-play 4.1, roller rink 7.0, ferris wheel 5.8 min | same places: roller rink 2.3, ferris wheel 2.7, aryo-gaming 6.1, hype-play 6.8 min |
-| Gates | Faleza 6.9, Parcare 8.1 min | Parcare 4.8, Faleza 10.2 min |
+| Surge source | `center-stage` (entry) | `bp-main-stage` (crowd point −236.0, 15.2: the GA audience lawn surf-125, outside the Golden Circle) |
+| Bars | ursus-beer-station 2.2, ursus-remix 1.9, ursus-cooler 4.7, beer-garden 6.9 min | 6 poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena: `bp-bar-669x725` 0.1, `-678x700` 0.3, `-896x683` 2.8, `-859x940` 3.1*, `-889x881` 3.3*, `-985x995` 4.7* min (* inside the Arena) |
+| Time-shift activations | aryo-gaming 1.8, hype-play 4.1, roller rink 7.0, ferris wheel 5.8 min | same places: roller rink 1.4, ferris wheel 1.9, aryo-gaming 6.0, hype-play 6.3 min |
+| Gates | Faleza 6.9, Parcare 8.1 min | Parcare 3.9, Faleza 9.7 min |
 
 The Beach, Please! bars are the poster's own (`bp-bar-*`). The festival hides NIBIRU's `ursus-*` and Beer Garden objects, so the app's NIBIRU bar ids do not exist in that edition.
 
 ## Exit flow and bottlenecks (`prototypes/flowmap.py`)
 
-End-of-night exit on the same grid: one distance field per destination, and each source walks downhill on it. Stage crowds (and, at Beach, Please!, the Golden Circle via its gate: ~3,600 m² at an assumed 3 p/m² = ~10,800 people; capacity unpublished) walk to camping, the station, the two car parks and Costinești town (the Faleza gate) along shortest routes. The script counts the people through every opening and draws `data/flow-<edition>.png`. The crowd split and the destination shares are **assumptions** (listed in the script and in `flow-*.json`); no source publishes them.
+End-of-night exit on the same grid: one distance field per destination, and each source walks downhill on it. The script counts the people through every opening (an Arena gap counts only for routes that actually enter the Arena) and on every unverified connector, and draws `data/flow-<edition>[-variant].png`. The crowd split and the destination shares are **assumptions** (listed in the script and in `flow-*.json`); no source publishes them.
 
-Beach, Please! Saturday, 120,000 leaving:
+**Crowd sizes are derived, not quoted.** "100k/120k in front of the stage" is a 2025 design figure and is not used. ASSUMPTION: mapped area × an assumed density:
+- the Main Stage audience lawn (surf-125, 15,436 m² free) at 3 p/m² = 46,300;
+- the overflow lawns (surf-069 + surf-070, 12,184 m²) at 2 p/m² = 24,400;
+- the Golden Circle (~3,609 m², inferred outline) at 3 p/m² = 10,800, leaving by its gate.
 
-| Opening | People through it | Share |
-|---|---|---|
-| Faleza gate (SE) | 81,600 | **68%** |
-| Parcare gate (NW) | 38,400 | 32% |
-| South rail crossing (to the station) | 30,000 | 25% |
-| Arena gaps 1 and 2 (Arena crowd leaving) | 18,000 | 15% |
+So ~70,700 GA plus 10,800 in the Golden Circle, which is 68% of the 120,000 assumed to leave on Saturday (155k on site). Arena and Essence take 16% each.
 
-**Finding:** everyone going to camping leaves by the Faleza gate and walks up the coast road (Main Stage → camping 1.6 km). The map has no outside path from the Parcare gate to the camping. Two of the 3 `unverified` fence gaps would change this: the service road by the Lidl store on the east side, and the service-road gap beside the Parcare gate.
-- In the `-unverified-open` variant, campers leave by the east service-road gap by the Lidl store; the Parcare-side gap carries nobody.
-- Faleza then drops to 36% and Main Stage → camping to 1.1 km.
+Beach, Please! Saturday, 120,000 leaving, three variants:
 
-Which is true decides where the exit bottleneck is. Gate widths are not in the data: the map draws each OSM gate node as a ~7 m stroke. So we report minutes per 10 m of real gate width at 72 p/m/min (Green Guide level flow, derated for alcohol). 81,600 people through Faleza is 113 min per 10 m of gate.
+| Opening | Map default (only `open`) | All unverified open (`include_unverified`) | Only `connector-camping-parcare` open |
+|---|---|---|---|
+| Faleza gate (SE) | 81,840 (**68%**, 114 min per 10 m) | 43,920 (37%) | 81,840 (68%) |
+| Parcare gate (NW) | 38,160 (32%) | 33,360 (28%) | 38,160 (32%) |
+| East service-road gap by Lidl (`open-unverified-osm-1539057623-6`) | shut | 36,000 (30%) | shut |
+| South rail crossing (to the station) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) |
+| Arena gaps (Arena crowd leaving) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) |
+| `connector-camping-parcare` | shut | 0 | 0 |
+| Main Stage → camping | 1,576 m | 1,118 m | 1,576 m |
+
+**Finding.** The exit bottleneck is the Faleza gate unless the east gap by Lidl is real. All campers (30%) leave by Faleza and walk up the coast road.
+- With every unverified feature open, they use the east gap instead. Faleza drops from 68% to 37% (114 → 61 min per 10 m of gate), and the east gap becomes the second bottleneck (30%).
+- **The connector changes nothing as drawn.** Its line crosses `site-perimeter` with no opening, and its south end (−207.7, 243.3) is ~3 m inside the fence. So in the grid it is cut and joins nothing. Camping → Parcare is 1,710 m by default and with the connector alone. The 1,164 m with `include_unverified` comes entirely from the east gap (`osm-1539057623-6`): opening that gap alone gives 1,164 m, with or without the connector.
+- Even if the connector were joined, it would not take stage-exit flow: it shortens camping ↔ Parcare (campers' arrivals and trips to the car parks), not stage → camping.
+
+**Open question for the organiser.** Is the service-road gap by Lidl (`osm-1539057623-6`) open to the public at night? Is there a public path from the camping's west end to the Parcare gate street, and if so, is there a gate in the perimeter where it meets the fence? The first decides whether a third of the exit uses Faleza or the east side; the second decides the camping ↔ Parcare route.
+
+Gate widths are not in the data: the map draws each OSM gate node as a ~7 m stroke. So we report minutes per 10 m of real gate width at 72 p/m/min (Green Guide level flow, derated for alcohol).
+
+NIBIRU (30,000 leaving): Faleza 70% by default; with unverified gaps open, the west gap (`osm-1539057617-4`) takes 45% and camping drops from 1,408 m to 726 m.
 
 ## For the phone app (`engine/fields.ts`)
 
@@ -74,7 +89,7 @@ Which is true decides where the exit bottleneck is. Gate widths are not in the d
   That is 9 fields for NIBIRU (1.28 MB gzipped) and 10 for Beach, Please! (1.40 MB). `distanceTo()` is one array read. `pathDownhill()` walks the field to the destination, giving the "river" polyline without a search.
 - The mask ships with the fields, so indexing never depends on the app's own rasteriser (the JS one matches Python only to 0.2%).
 - **One A\* at most**, for "walk here" to an arbitrary stand: `map/web/core/astar.js`, which already uses typed arrays and a binary heap. Run it in a Web Worker so nothing above 16 ms lands on the main thread during animation.
-- **Caveat for the app:** `astar.js` has no enclosure rule. It cuts through the Arena (Main Stage → camping 1,534 m vs 1,604 m on the fields). Use the fields for the main destinations; for stand routes, consider shutting the Arena openings unless an end is inside.
+- `astar.js` applies the enclosure rule since map a8858bb (Main Stage → camping 1,576 m, the same as the fields).
 
 Measured (desktop Node 24; a phone is typically 3–5× slower):
 
@@ -94,8 +109,8 @@ Measured (desktop Node 24; a phone is typically 3–5× slower):
 | `walkgrid.build` + gridCheck, per edition | 0.6 s |
 | One full distance field | 0.5 s; early-stopped matrix row 0.1–0.3 s; one agent step 5 µs; downhill path 4 ms |
 | `walkgraph.py --force` (both editions: planner matrices 13×13 + 15×15, reference 58×58 + 38×38, 19 app fields) | 63 s (cache hit: 0.3 s) |
-| `flowmap.py` (2 editions × 2 variants) | 28 s (6 s each, of which 5 s are distance fields) |
-| `test_walk.py` (6 checks) | 35 s |
+| `flowmap.py` (2 editions × 3 variants) | 47 s (7 s each, of which 5.5 s are distance fields) |
+| `test_walk.py` (6 checks) | 49 s |
 | `tune.py 80 6` (80 configs × 6 seeds × 5 scenarios × 2 events) | 1,241 s |
 | `export_fixtures.py` | 1.2 s |
 | `holdout.py 12` | 77 s |
@@ -126,7 +141,7 @@ A quest route must not cross an area whose density is above `ρ_route_max` (prop
 ## Known gaps (from the map team; not invented here)
 
 - No ticket checkpoint or bag-check positions, so gate service times are not modelled.
-- No Golden Circle outline, so GA routes may cross the pit.
+- The Golden Circle outline is inferred from the 2025 layout (block zone, ~3,609 m²); its 2026 outline and capacity are unpublished.
 - Gate and opening widths are not measured.
 - No ride throughput.
 - The bus stop is a hand-drawn position (±150 m).
