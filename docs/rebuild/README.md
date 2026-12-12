@@ -14,7 +14,7 @@ Run the parts in order. For each one, give an agent its plan; the plan names its
 | 2 Venue data | [spec](specs/02-venue-data.md) | [plan](plans/02-venue-data.md) | 1 | Alexa |
 | 3 Rules, database and mock | [spec](specs/03-game-core.md) | [plan](plans/03-game-core.md) | 2 | Alexa |
 | 4 Simulation and screens | [spec](specs/04-screens.md) | [plan](plans/04-screens.md) | 3 | Alexa |
-| 5 Profiles and partners | [spec](specs/05-partners.md) | [plan](plans/05-partners.md) | 4 | Alexa |
+| 5 Profiles and partner quests | [spec](specs/05-partners.md) | [plan](plans/05-partners.md) | 4 | Alexa |
 | 6 Quest planner | [spec](specs/06-planner.md) | [plan](plans/06-planner.md) | 4 | David |
 | 7 Map | [spec](specs/07-map.md) | [plan](plans/07-map.md) | 2 | David |
 | 8 Fan app | [spec](specs/08-fan-app.md) | [plan](plans/08-fan-app.md) | 3, 7 | David |
@@ -46,7 +46,7 @@ Secrets (`.env.local`, the ops passcode) are never copied into the repo.
 | NIBIRU Arena capacity 1,500 | 30,000, the official figure |
 | Two map projection origins | One: `43.964672 N, 28.643956 E` |
 | One 400-line ops page, no error boundary | Panels in their own files, each inside an error boundary |
-| Minor review findings on partner offers left open | Fixed in the part 5 spec |
+| Partner offer cards | Partner activations run as quests |
 
 ## 4. Open questions
 
