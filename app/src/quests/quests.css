@@ -52,3 +52,37 @@
 .good { color: var(--ink); font-weight: 650; }
 .pending-note { top: calc(var(--top) + 98px); }
 .quest-reward.quiet { background: var(--hairline); color: var(--ink); }
+
+/* Missions */
+.mission-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.mission-mark { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); transform: rotate(45deg); flex: none; }
+.mission-left { margin-left: auto; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.quest-card .quest-reward { margin: 2px 0 8px; }
+.mission-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 14px; }
+.mission-numbers div { background: var(--hairline); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.mission-numbers.n2 { grid-template-columns: repeat(2, 1fr); }
+.mission-numbers dt { font-size: 11px; line-height: 1.3; color: var(--ink-soft); overflow-wrap: anywhere; } /* full names, on two lines if need be */
+.mission-numbers dd { margin: 2px 0 0; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.mission-numbers.crowd div:first-child dd { color: var(--st-packed); } /* the packed place you'd leave */
+
+/* Mission passed: a band across the screen, then the reward */
+.mission-passed { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(8, 8, 14, .28); cursor: pointer; }
+.mp-band { width: 100%; padding: 22px 16px 20px; background: linear-gradient(90deg, rgba(12,12,20,.0), rgba(12,12,20,.86) 12%, rgba(12,12,20,.86) 88%, rgba(12,12,20,0)); border-top: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); text-align: center; transform-origin: center; }
+.mp-title { margin: 0; font-family: var(--display); font-size: 30px; font-weight: 700; text-transform: uppercase; color: #fff; }
+.mp-sub { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: color-mix(in srgb, #fff 78%, transparent); }
+.reward-screen { border-top: 6px solid var(--accent); }
+.reward-screen .big-credit { margin: 2px 0 0; font-size: 32px; line-height: 1.1; } /* beats .float-panel p */
+.saved-line { font-weight: 650; color: var(--ink) !important; }
+.live-stamp { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink) !important; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-free, #12b76a); animation: live-dot 1s ease-in-out infinite alternate; }
+@keyframes live-dot { from { opacity: 1; } to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Quests tab rows */
+.mission-title { font-weight: 700; font-size: 17px; }
+.mission-row { display: flex; flex-direction: column; gap: 8px; }
+.mission-row .quest-reward { align-self: flex-start; }
+.done-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.done-list li { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--hairline); }
+.done-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.done-title { font-weight: 650; }

@@ -212,7 +212,7 @@ const roll = (s: string) => Math.abs([...s].reduce((h, ch) => (h * 31 + ch.charC
 // Simulated fans: a few are offered a quest each tick, six in ten accept, and seven in ten of those walk
 // to the stand (10 real seconds per walking minute). The others never arrive.
 function demoFans(d: PartnerState, game: LiveState) {
-  if (game.emergency) return
+  if (game.emergency || game.feed) return // with /admin in use, its fans tap for real
   const sources = new Set(game.quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => q.from_entity))
   let offered = 0
   for (const f of mocks.fans) {

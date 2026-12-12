@@ -2,16 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
-import SiteMap from '../components/SiteMap'
-import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
+import VenueMap from '../components/VenueMap'
+import { questAccept, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
-import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
 import { partner, usePolled } from '../lib/partnerApi'
 import { REWARD_LABEL } from '../lib/partnerLabels'
 import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { entityId, entityName } from '../lib/entities'
+import { ENTITIES, entityLevel, entityName } from '../lib/entities'
+import { STATUS, metricOf } from '../lib/venue'
 
 const JOINED_KEY = 'questline:joined'
 
@@ -19,15 +19,6 @@ type Toast = { id: number; tone: 'ok' | 'pending' | 'reward' | 'info'; text: str
 
 // Side padding that also clears the notch and rounded corners.
 const SAFE_X = 'pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]'
-
-// Label sides that do not collide once the map is turned (the data's sides are for north-up).
-const TAP_LABELS = {
-  [entityId('ursus-remix')]: 'right',
-  [entityId('ursus-beer-station')]: 'right',
-  [entityId('aryo-gaming')]: 'left',
-  [entityId('beer-garden')]: 'above',
-  [entityId('energy-games-roller-rink')]: 'below',
-} as const
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -156,6 +147,9 @@ function TapGame() {
     return popup
   }, 4000)
 
+  const [selected, setSelected] = useState<string | null>(null)
+  const place = selected ? ENTITIES.find((z) => z.id === selected) : undefined
+
   const onEntityTap = async (entity_id: string) => {
     if (card) return
     // Spec 5.1: audience map taps are always type "totem"
@@ -168,16 +162,12 @@ function TapGame() {
   const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
     if (quest.partner) {
       if (reply.result === 'accepted') pushToast('pending', `Quest accepted. Head to ${quest.partner.name}.`)
-      else if (reply.result === 'declined') pushToast('info', 'No problem.')
       else if (reply.result !== 'already_done') pushToast('info', 'That quest has closed.')
       return
     }
     switch (reply.result) {
       case 'accepted':
         pushToast('pending', `Quest accepted. Head to ${entityName(quest.to_entity)}.`)
-        break
-      case 'declined':
-        pushToast('info', `Original tap logged · ${entityName(quest.from_entity)}`)
         break
       case 'closed':
         pushToast(
@@ -195,14 +185,14 @@ function TapGame() {
     }
   }
 
-  // Accept and decline need the network (spec 9): the card shows "Connecting…" and retries.
-  const answerOffer = async (accept: boolean) => {
+  // Accepting needs the network (spec 9): the card shows "Connecting…" and retries.
+  const acceptOffer = async () => {
     if (!card || card.connecting) return
     const { quest, offer_id } = card
     setCard({ ...card, connecting: true })
     for (let attempt = 1; ; attempt++) {
       try {
-        const reply = await (accept ? questAccept : questDecline)(offer_id, band_id)
+        const reply = await questAccept(offer_id, band_id)
         if (alive.current) setCard(null)
         reportOffer(reply, quest)
         return
@@ -219,12 +209,27 @@ function TapGame() {
   }
 
   return (
-    // One screen, no scrolling: the map takes whatever height the other rows leave.
-    <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
+    // The map is the canvas; everything else floats on it as glass.
+    <main className="sea-light mx-auto flex h-dvh max-w-md flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      {state.emergency && (
+        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
+          ⚠ {state.emergency}
+        </div>
+      )}
+
+      <section className="relative min-h-0 flex-1">
+        <VenueMap
+          state={state}
+          showAudience
+          ownBand={band_id}
+          highlightEntities={acceptedQuest ? [acceptedQuest.to_entity] : []}
+          onEntitySelect={setSelected}
+          className="absolute inset-0"
+        />
+      <header className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 rounded-full bg-panel px-4 py-1">
         <Link to="/profile" className="flex min-h-11 flex-col justify-center">
           <span className="font-display text-lg leading-none">QUESTLINE</span>
-          <span className="font-mono text-xs text-white/60">
+          <span className="whitespace-nowrap font-mono text-[11px] text-white/60">
             band {band_id.slice(0, 8)} · <span className="text-sea underline">profile</span>
           </span>
         </Link>
@@ -239,48 +244,37 @@ function TapGame() {
           />
         </label>
         <div className="text-right">
-          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
+          <HypeStars level={band?.hype_level ?? 0} className="text-xs" />
         </div>
       </header>
-
-      {state.emergency && (
-        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
-          ⚠ {state.emergency}
-        </div>
-      )}
-
-      <section className="relative min-h-[26rem] flex-1">
-        <SiteMap
-          state={state}
-          showAudience
-          ownBand={band_id}
-          highlightEntities={acceptedQuest ? [acceptedQuest.to_entity] : []}
-          onEntityTap={onEntityTap}
-          rotate={TAP_ROTATION}
-          labels={TAP_LABELS}
-          className="absolute inset-0 h-full w-full"
-        />
-        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-white/70 ${SAFE_X}`}>
-          {online ? (
-            <>
-              Tap an entity like you'd
-              <br />
-              tap your wristband.
-            </>
-          ) : (
-            <span className="text-warn">
-              Offline: taps saved
-              <br />
-              on this phone.
-            </span>
-          )}
+        <p className="pointer-events-none absolute inset-x-0 top-20 text-center text-sm font-semibold text-white/80">
+          {online ? 'Pick a place to tap your wristband there.' : <span className="text-warn">Offline: taps saved on this phone.</span>}
         </p>
-        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-white/60">
-          <span className="text-lg leading-none" style={{ transform: `rotate(${TAP_ROTATION}deg)` }}>
-            ↑
-          </span>
-          N
-        </div>
+
+        {place && !card && (
+          <div className="absolute inset-x-0 bottom-0 z-10 rounded-t-3xl border border-edge bg-panel p-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl font-bold">{place.name}</h2>
+                <p className="text-sm text-white/70">
+                  {STATUS[entityLevel(state.entities[place.id])][1]} · {metricOf(place, state)}
+                </p>
+              </div>
+              <button onClick={() => setSelected(null)} aria-label="Close" className="min-h-11 min-w-11 text-xl text-white/60">
+                ×
+              </button>
+            </div>
+            <button
+              onClick={() => {
+                setSelected(null)
+                void onEntityTap(place.id)
+              }}
+              className="min-h-12 w-full rounded-2xl bg-hot font-bold text-night active:scale-95"
+            >
+              Tap wristband here
+            </button>
+          </div>
+        )}
 
         <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col gap-2 ${SAFE_X}`}>
           {toasts.map((t) => (
@@ -352,8 +346,8 @@ function TapGame() {
               quest={card.quest}
               expiresAt={card.quest.expires_at}
               busy={card.connecting}
-              onAccept={() => answerOffer(true)}
-              onDecline={() => answerOffer(false)}
+              onAccept={() => acceptOffer()}
+              onClose={() => setCard(null)}
             />
           </div>
         </div>

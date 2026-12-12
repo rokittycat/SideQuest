@@ -2,8 +2,8 @@
 .map { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; overflow: hidden; }
 .map:active { cursor: grabbing; }
 .map > svg, .map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.map2d-heat { transform-origin: 0 0; width: auto; height: auto; inset: auto; left: 0; top: 0; image-rendering: auto; filter: blur(2px); pointer-events: none; mix-blend-mode: multiply; }
-:root[data-mode="dark"] .map2d-heat { mix-blend-mode: screen; }
+/* Crowd heat: smoothed and masked in core/heat.js; plain alpha so it reads the same in 2D, 3D and the legend. */
+.map2d-heat { transform-origin: 0 0; width: auto; height: auto; inset: auto; left: 0; top: 0; image-rendering: auto; pointer-events: none; will-change: transform; }
 .map2d-top { pointer-events: none; }
 
 /* Pins: a coloured disc with a white glyph, a thin ring in the panel colour, and a text label with a halo
@@ -21,6 +21,7 @@
   text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo); }
 .pin.cat-stage .pin-label { font-size: 13px; font-weight: 700; letter-spacing: .01em; }
 .pin.labelled .pin-label { display: block; }
+.pin.label-left .pin-label { position: absolute; top: 0; right: calc(var(--size, 20px) + 5px); margin: calc(var(--size, 20px) / -2) 0 0 0; }
 .pin:hover .pin-dot { transform: scale(1.12); }
 .pin.selected { z-index: 3; }
 .pin.selected .pin-dot { transform: scale(1.3); box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4.5px var(--accent), 0 3px 10px rgba(0,0,0,.3); }

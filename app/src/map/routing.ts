@@ -36,10 +36,11 @@ export function createRouter(ed: Edition, grid?: WalkGrid, footprints?: Footprin
       const ownIdx = new Set(fp.polys.map((p, k) => (inside.has(p.id) ? k + 1 : 0)).filter(Boolean))
       let crowd: ((i: number) => number) | undefined
       if (field) {
-        const k = Math.max(1, Math.round(field.cell / g.cell))
+        // The field may cover only part of the grid (heatField.ts crops it to the site): place by metres.
         crowd = (i) => {
-          const r = Math.floor(Math.floor(i / g.w) / k), c = Math.floor((i % g.w) / k)
-          const d = r < field.h && c < field.w ? field.values[r * field.w + c] : 0
+          const x = g.x0 + ((i % g.w) + 0.5) * g.cell, y = g.y0 + (Math.floor(i / g.w) + 0.5) * g.cell
+          const c = Math.floor((x - field.x0) / field.cell), r = Math.floor((y - field.y0) / field.cell)
+          const d = r >= 0 && c >= 0 && r < field.h && c < field.w ? field.values[r * field.w + c] : 0
           return 1 + 1.5 * Math.min(d, 4)
         }
       }

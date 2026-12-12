@@ -2,7 +2,7 @@
 // API (shared with render3d): setHeat(field|null), setRoute(path|null), select(id), fit(), flyTo(x,y,mpp),
 // setLayers({accuracy, context}), on('select'|'view', fn), destroy()
 import { createOverlay } from '../ui/overlay.js'
-import { fieldToCanvas } from '../core/heat.js'
+import { fieldToCanvas, heatOpacity } from '../core/heat.js'
 import { centroid } from '../core/project.js'
 import { stageSymbol } from '../core/stage.js'
 
@@ -46,12 +46,14 @@ export function createMap2D(container, ed, theme) {
   // screen or is scaled past 3x. Pins and heat follow the live view every frame, and several input events
   // within one frame are drawn once (requestAnimationFrame).
   const M = 0.25
-  const dim = { W: 1, H: 1 }
+  // Container size, cached: reading clientWidth in the per-frame draw forces a layout whenever the
+  // page has pending DOM changes. Updated by the ResizeObserver below.
+  const dim = { W: container.clientWidth || 1, H: container.clientHeight || 1 }
   let marked = false, committed = null, raf = 0, idle = 0, lastCommit = 0, flying = false
   for (const svg of [base, top]) svg.style.willChange = 'transform'
   function draw(commit) {
     raf = 0
-    const W = dim.W = container.clientWidth, H = dim.H = container.clientHeight
+    const { W, H } = dim
     const s = committed ? committed.mpp / view.mpp : 1
     const tx = committed ? (W / 2) * (1 - s) + (committed.cx - view.cx) / view.mpp : 0
     const ty = committed ? (H / 2) * (1 - s) + (view.cy - committed.cy) / view.mpp : 0
@@ -75,14 +77,15 @@ export function createMap2D(container, ed, theme) {
       base.style.transform = top.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${s.toFixed(5)})`
     }
     if (heat) {
-      const x0 = heat.x0, yTop = heat.y0 + heat.h * heat.cell
-      const sx = (x0 - view.cx) / view.mpp + W / 2, sy = (view.cy - yTop) / view.mpp + H / 2
-      const k = heat.cell / view.mpp
-      heatCanvas.style.transform = `translate(${sx}px, ${sy}px) scale(${k})`
+      const hp = heatCanvas.heat
+      const sx = (hp.x0 - view.cx) / view.mpp + W / 2, sy = (view.cy - hp.yTop) / view.mpp + H / 2
+      heatCanvas.style.transform = `translate(${sx.toFixed(2)}px, ${sy.toFixed(2)}px) scale(${(hp.px / view.mpp).toFixed(5)})`
+      const op = heatOpacity(view.mpp).toFixed(2)
+      if (heatCanvas.style.opacity !== op) heatCanvas.style.opacity = op
     }
     overlay.update(project, view.mpp)
     emit('view', { ...view })
-    if (!marked && W) { marked = true; performance.mark('map:first-frame') }
+    if (!marked && W > 1) { marked = true; performance.mark('map:first-frame') }
   }
   // Moving: draw on the next frame, commit when still. apply(true): draw and commit now.
   function apply(now = false) {
@@ -92,11 +95,11 @@ export function createMap2D(container, ed, theme) {
     idle = setTimeout(() => { cancelAnimationFrame(raf); draw(true) }, 140)
   }
   const project = (x, y) => [(x - view.cx) / view.mpp + dim.W / 2, (view.cy - y) / view.mpp + dim.H / 2]
-  const unproject = (sx, sy) => [view.cx + (sx - container.clientWidth / 2) * view.mpp, view.cy - (sy - container.clientHeight / 2) * view.mpp]
+  const unproject = (sx, sy) => [view.cx + (sx - dim.W / 2) * view.mpp, view.cy - (sy - dim.H / 2) * view.mpp]
   const clampMpp = (m) => Math.min(4, Math.max(0.06, m))
 
   function fit(box = ed.focus, pad = 24) {
-    const W = container.clientWidth, H = container.clientHeight
+    const { W, H } = dim
     view.cx = (box[0] + box[2]) / 2; view.cy = (box[1] + box[3]) / 2
     view.mpp = clampMpp(Math.max((box[2] - box[0]) / (W - 2 * pad), (box[3] - box[1]) / (H - 2 * pad)))
     apply(true)
@@ -154,7 +157,7 @@ export function createMap2D(container, ed, theme) {
     if (redraw) apply()
   }
 
-  const ro = new ResizeObserver(() => apply(true))
+  const ro = new ResizeObserver(() => { dim.W = container.clientWidth || 1; dim.H = container.clientHeight || 1; apply(true) })
   ro.observe(container)
   requestAnimationFrame(() => fit())
   if (/[?&]shot=1/.test(location.search)) setTimeout(() => fit(), 0)  // headless screenshots: no rAF
@@ -163,12 +166,14 @@ export function createMap2D(container, ed, theme) {
     kind: '2d',
     on(k, f) { handlers[k].push(f) },
     fit, flyTo, project,
+    // p.rects: the UI panels' rectangles (container px): pins and labels avoid them.
+    setPadding(p = {}) { if (p.rects) overlay.setChrome(p.rects) },
     get view() { return { ...view } },
-    zoomBy(k) { zoomAt(container.clientWidth / 2, container.clientHeight / 2, k) },
+    zoomBy(k) { zoomAt(dim.W / 2, dim.H / 2, k) },
     setHeat(field) {
       heat = field
       heatCanvas.hidden = !field
-      if (field) { fieldToCanvas(field, heatCanvas); heatCanvas.style.width = field.w + 'px'; heatCanvas.style.height = field.h + 'px' }
+      if (field) { fieldToCanvas(field, heatCanvas, theme.mode === 'dark'); heatCanvas.style.width = heatCanvas.width + 'px'; heatCanvas.style.height = heatCanvas.height + 'px' }
       apply()
     },
     setRoute(path) {

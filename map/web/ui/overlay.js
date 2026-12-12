@@ -56,13 +56,14 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
   items.sort((a, b) => b.prio - a.prio)
 
   const hide = (it) => { if (it.shown !== false) { it.el.hidden = true; it.shown = false } }
-  let W = 0, H = 0, tierCap = 3
+  let W = 0, H = 0, tierCap = 3, chrome = []
   const ro = new ResizeObserver(() => { W = container.clientWidth; H = container.clientHeight })
   ro.observe(container)
   function update(project, mpp) {
     lastArgs = [project, mpp]
     if (!W) { W = container.clientWidth; H = container.clientHeight }
-    const taken = []
+    // The page's own panels count as taken, so pins and labels never sit under them.
+    const taken = chrome.slice()
     const hit = (r) => { for (const t of taken) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return true; return false }
     // The selected pin goes first so nothing hides it.
     const order = selected ? [...items.filter((i) => i.p.id === selected), ...items.filter((i) => i.p.id !== selected)] : items
@@ -77,11 +78,17 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       const box = [s[0] - r, s[1] - r, s[0] + r, s[1] + r]
       if (!isSel && hit(box)) { hide(it); continue }
       taken.push(box)
-      let labelled = false
+      // The label goes right of its pin, or left of it when the right side runs off the screen or into
+      // something already placed; with neither side free it is dropped (the selected pin always keeps it).
+      let labelled = false, left = false
       if (isSel || (!it.generic && m < LABEL_AT[it.tier])) {
-        const lbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
-        if (isSel || !hit(lbox)) { taken.push(lbox); labelled = true }
+        const rbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
+        const lbox = [s[0] - r - it.labelW, s[1] - 9, s[0] - r, s[1] + 9]
+        const fitsR = rbox[2] <= W - 4 && !hit(rbox), fitsL = lbox[0] >= 4 && !hit(lbox)
+        if (fitsR || fitsL) { left = !fitsR; taken.push(left ? lbox : rbox); labelled = true }
+        else if (isSel) { left = rbox[2] > W - 4 && lbox[0] >= 4; taken.push(left ? lbox : rbox); labelled = true }
       }
+      if (it.left !== left) { el.classList.toggle('label-left', left); it.left = left }
       // Write only what changed: this runs every frame while the 3D camera follows the visitor.
       if (it.shown !== true) { el.hidden = false; it.shown = true }
       if (it.labelled !== labelled) { el.classList.toggle('labelled', labelled); it.labelled = labelled }
@@ -97,6 +104,8 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     select(id) { selected = id; if (lastArgs) update(...lastArgs) },
     // Show pins up to this tier only (the 3D map uses 2 while navigating: stages, entrances, aid, toilets, top-up).
     setTierCap(n) { tierCap = n; if (lastArgs) update(...lastArgs) },
+    // rects: [[x0, y0, x1, y1], ...] in container px, covered by the page's UI.
+    setChrome(rects = []) { chrome = rects.map((r) => r.slice()); if (lastArgs) update(...lastArgs) },
     // states: { [placeId]: 'free' | 'busy' | 'packed' | 'unknown' }; places not listed lose their state.
     setStates(states = {}) {
       for (const it of items) {
