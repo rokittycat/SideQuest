@@ -304,7 +304,13 @@ test('simulated fans are offered quests, and only some arrive', async () => {
     }
   })
   const state = () => game.getState()
-  for (let i = 0; i < 40; i++) await p.tick('t')
+  for (let i = 0; i < 40; i++) {
+    await p.tick('t')
+    // skip the 3-minute cooldown, so there are enough offers to see every outcome
+    game.update((d) => {
+      for (const b of Object.values(d.bands)) b.last_interrupt_at = null
+    })
+  }
   const of = (s) => state().offers.filter((o) => o.state === s).length
   assert.ok(of('accepted') > 0 && of('declined') > 0, 'some accept, some do not')
   game.update((d) => {
