@@ -154,3 +154,19 @@ describe('walkMinutes', () => {
     expect(walkMinutes(210)).toBe(4)
   })
 })
+
+describe('routeTo with a crowd field that does not start at the grid origin', () => {
+  it('reads the crowd from where the field really is', () => {
+    const g: WalkGrid = { w: 60, h: 40, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(60 * 40).fill(WALK) }
+    // Field covers x 40..80, y 0..80 only; a dense band across it at x 48..72 except a gap at y 72..80.
+    const f: Field = { w: 10, h: 20, cell: 4, x0: 40, y0: 0, mask: new Uint8Array(200).fill(1), values: new Float32Array(200) }
+    for (let r = 0; r < 18; r++) for (let c = 2; c <= 7; c++) f.values[r * 10 + c] = 4
+    const r = createRouter(ed, g).routeTo([20, 20], [100, 20], f)!
+    const throughWall = r.path.some(([x, y], k) => k > 0 && (() => {
+      const [px, py] = r.path[k - 1]
+      for (let s = 0; s <= 50; s++) { const xx = px + (x - px) * s / 50, yy = py + (y - py) * s / 50; if (xx >= 48 && xx < 72 && yy < 72) return true }
+      return false
+    })())
+    expect(throughWall).toBe(false)
+  })
+})
