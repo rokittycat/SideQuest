@@ -70,6 +70,7 @@ export interface QuestCopy {
 
 // Set on a partner's activation; crowd quests have neither.
 export interface QuestPartner {
+  demo?: boolean
   name: string
   reward: 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
   disclaimer: { en: string; ro: string } // the partner's own words

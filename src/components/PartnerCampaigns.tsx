@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import type { OpsCampaignView } from '../backend/partnerTypes'
 import { partner, usePolled } from '../lib/partnerApi'
-import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
+import { DEMO_LABEL, INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { zoneName } from '../lib/zones'
 
 // Ops side of partner quests: each one is approved once, then launches by itself when conditions are right.
 export default function PartnerCampaigns() {
   const [campaigns, refresh, failed] = usePolled(() => partner.opsCampaigns(), 2000)
   const [note, setNote] = useState('')
-  const open = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live' || c.status === 'paused') ?? []
+  const running = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live' || c.status === 'paused') ?? []
+  // Dozens can be switched on: list what needs a click or is on screen now, the rest on request.
+  const [all, setAll] = useState(false)
+  const open = all ? running : running.filter((c) => c.status === 'pending' || c.launched)
 
   const decide = async (c: OpsCampaignView, action: 'approve' | 'reject' | 'end') => {
     try {
@@ -25,8 +28,14 @@ export default function PartnerCampaigns() {
       <h2 className="mb-3 font-semibold">Partner quests</h2>
       {failed && <p className="text-sm text-warn">Partner service not reachable.</p>}
       {note && <p role="status" className="mb-2 text-sm text-warn">{note}</p>}
-      {open.length === 0 && <p className="text-sm text-white/50">None waiting.</p>}
-      <ul className="space-y-3">
+      {open.length === 0 && <p className="text-sm text-white/50">None waiting or launched.</p>}
+      {running.some((c) => c.demo) && <p className="mb-2 text-xs text-warn">{DEMO_LABEL}</p>}
+      {running.length > 0 && (
+        <button onClick={() => setAll((v) => !v)} className="mb-2 min-h-11 text-sm text-sea underline">
+          {all ? 'Show launched only' : `Show all ${running.length}`}
+        </button>
+      )}
+      <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
         {open.map((c) => (
           <li key={c.campaign_id} className="rounded-lg border border-edge p-3 text-sm">
             <p className="font-semibold">

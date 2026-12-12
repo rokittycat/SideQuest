@@ -3,7 +3,12 @@
 import type { Campaign, CampaignBrief, ConsentEntry, Estimate, Profile, Results } from '../lib/partnerRules'
 import type { QuestCard } from '../lib/types'
 
-export type CampaignView = Campaign & { launched: boolean; results: Results }
+export type CampaignView = Campaign & {
+  launched: boolean
+  results: Results
+  /** Earlier evenings, hour by hour. */
+  trend: { label: string; offered: number; completed: number }[]
+}
 export type OpsCampaignView = CampaignView & { estimate: Estimate }
 export interface Mine {
   profile: Profile | null
@@ -22,6 +27,8 @@ export interface Pattern {
   fill: number
   wait_min: number
   history: { clock: number; fill: number; wait_min: number }[]
+  /** Fill hour by hour on the last earlier evening. */
+  past: number[]
 }
 
 export interface PartnerBackend {

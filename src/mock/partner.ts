@@ -1,5 +1,6 @@
 // In-browser stand-in for the partner tables and functions (supabase/migrations/0008_partner_quests.sql).
 import type { OpsCampaignView, PartnerBackend, Popup } from '../backend/partnerTypes'
+import mocks from '../data/mocks.json'
 import { uuid } from '../lib/band'
 import {
   ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearZones,
@@ -27,8 +28,28 @@ interface PartnerState {
 
 const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
 
-function load(): PartnerState {
+const night = (h: number) => (h < 6 ? h + 24 : h) // hours after midnight belong to the same evening
+const PAST = new Map(mocks.campaigns.map((c) => [c.campaign_id, mocks.history.filter((h) => h.campaign_id === c.campaign_id)]))
+const LAST_DAY = mocks.crowds.reduce((a, c) => (c.day > a ? c.day : a), '')
+
+// What a reset goes back to: the demo fans, with every demo campaign on.
+function demoState(): PartnerState {
   const d = empty()
+  for (const f of mocks.fans) {
+    d.profiles[f.band_id] = {
+      band_id: f.band_id, age_band: f.age_band as Profile['age_band'], interests: f.interests as Profile['interests'],
+      language: f.language as Profile['language'],
+      switches: { personalised_quests: false, location: false, partner_offers: f.partner_offers },
+    }
+  }
+  d.campaigns = (mocks.campaigns as unknown as Campaign[]).map((c) => ({
+    ...c, partner_id: c.stand_id, status: 'live', created_at: 0, approved_at: 1, demo: true,
+  }))
+  return d
+}
+
+function load(): PartnerState {
+  const d = demoState()
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     for (const k of Object.keys(d) as (keyof PartnerState)[]) {
@@ -97,10 +118,13 @@ export function inStock(game: LiveState, campaign_id: string): boolean {
 
 /** Offers a launched partner quest reachable from one of the zones: fewest accepts first, once per campaign. */
 export function partnerOffer(game: LiveState, band_id: string, zones: string[]): Popup | null {
+  return offerFrom(load(), game, band_id, zones)
+}
+
+function offerFrom(d: PartnerState, game: LiveState, band_id: string, zones: string[]): Popup | null {
   const band = game.bands[band_id]
   const now = Date.now()
   if (game.emergency || !band || (band.last_interrupt_at !== null && now - band.last_interrupt_at < COOLDOWN_MS)) return null
-  const d = load()
   const had = new Set(game.offers.filter((o) => o.band_id === band_id).map((o) => game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id))
   const q = game.quests
     .filter((x) => x.campaign_id && x.status === 'approved' && zones.includes(x.from_zone) && !had.has(x.campaign_id))
@@ -150,7 +174,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       if (ok && !q) {
         game.quests.push({
           quest_id: uuid(), from_zone: source.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
-          partner: { name: c.partner_name, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
+          partner: { name: c.partner_name, demo: c.demo, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
           title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
           window_min: Math.ceil(walk * 1.5) + 2, cap: 1_000_000, accepts: 0, completed: 0, declined: 0,
           status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
@@ -166,13 +190,60 @@ function launchOrPause(d: PartnerState, game: LiveState) {
   }
 }
 
+// A number from 0 to 9 that is always the same for the same text.
+const roll = (s: string) => Math.abs([...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % 10
+
+// Simulated fans: a few are offered a quest each tick, six in ten accept, and seven in ten of those walk
+// to the stand (10 real seconds per walking minute). The others never arrive.
+function demoFans(d: PartnerState, game: LiveState) {
+  if (game.emergency) return
+  const sources = new Set(game.quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => q.from_zone))
+  let offered = 0
+  for (const f of mocks.fans) {
+    if (offered >= 5) break
+    if (!sources.has(f.zone_id) || !d.profiles[f.band_id]?.switches.partner_offers) continue
+    game.bands[f.band_id] ??= { band_id: f.band_id, hype_level: 0, last_interrupt_at: null }
+    const popup = offerFrom(d, game, f.band_id, [f.zone_id])
+    if (!popup) continue
+    offered++
+    const offer = game.offers.find((o) => o.offer_id === popup.offer_id)!
+    const q = game.quests.find((x) => x.quest_id === offer.quest_id)!
+    if (roll(f.band_id + q.campaign_id) < 6) {
+      offer.state = 'accepted'
+      offer.accepted_at = Date.now()
+      offer.deadline_at = Date.now() + q.window_min * 60_000
+      q.accepts++
+    } else {
+      offer.state = 'declined'
+      q.declined++
+    }
+  }
+  const fans = new Set(mocks.fans.map((f) => f.band_id))
+  for (const o of game.offers) {
+    if (o.state !== 'accepted' || !fans.has(o.band_id) || roll(o.band_id + o.quest_id + 'arrive') >= 7) continue
+    const q = game.quests.find((x) => x.quest_id === o.quest_id)!
+    if (!q.campaign_id || Date.now() - (o.accepted_at ?? 0) < walkMinutes(q.from_zone, q.to_zone) * 10_000) continue
+    const c = d.campaigns.find((x) => x.campaign_id === q.campaign_id)
+    if (c?.status === 'live' && c.cap > arrivals(game, c.campaign_id)) {
+      o.state = 'completed'
+      o.completed_at = Date.now()
+      q.completed++
+    } else o.state = 'expired'
+  }
+}
+
 function view(d: PartnerState, game: LiveState, c: Campaign) {
   const quests = game.quests.filter((q) => q.campaign_id === c.campaign_id)
   const offers = game.offers.filter((o) => quests.some((q) => q.quest_id === o.quest_id))
-  const show = (n: number, k: string) => showCount(n, d.secret + c.campaign_id + k)
+  const past = c.demo ? (PAST.get(c.campaign_id) ?? []) : []
+  const before = (k: 'offered' | 'accepted' | 'declined' | 'completed') => past.reduce((n, h) => n + h[k], 0)
+  const show = (n: number, k: 'offered' | 'accepted' | 'declined' | 'completed') => showCount(before(k) + n, d.secret + c.campaign_id + k)
   return {
     ...c,
     launched: quests.some((q) => q.status === 'approved'),
+    trend: [...past]
+      .sort((a, b) => a.day.localeCompare(b.day) || night(a.hour) - night(b.hour))
+      .map((h) => ({ label: `${h.day.slice(5)} ${String(h.hour).padStart(2, '0')}`, offered: h.offered, completed: h.completed })),
     results: {
       offered: show(offers.length, 'offered'),
       accepted: show(offers.filter((o) => o.accepted_at).length, 'accepted'),
@@ -286,6 +357,7 @@ export const mockPartner: PartnerBackend = {
     if (!c) return []
     return near(c.stand_id).map((z) => ({
       zone_id: z.id, fill: fillOf(game, z.id), wait_min: game.zones[z.id]?.wait_min ?? 0,
+      past: mocks.crowds.filter((h) => h.zone_id === z.id && h.day === LAST_DAY).sort((a, b) => night(a.hour) - night(b.hour)).map((h) => h.fill),
       history: d.history
         .filter((h) => h.zone_id === z.id && h.clock >= game.sim.clock - HISTORY_MIN)
         .map(({ clock, fill, wait_min }) => ({ clock, fill, wait_min })),
@@ -315,6 +387,11 @@ export const mockPartner: PartnerBackend = {
     })
   },
   async tick() {
-    update((d) => updateGame((game) => launchOrPause(d, game)))
+    update((d) =>
+      updateGame((game) => {
+        launchOrPause(d, game)
+        demoFans(d, game)
+      }),
+    )
   },
 }

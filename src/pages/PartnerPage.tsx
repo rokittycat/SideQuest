@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { CampaignView } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import { partner, usePolled } from '../lib/partnerApi'
-import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
+import { INTEREST_LABEL, DEMO_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
 import { zoneName } from '../lib/zones'
@@ -272,6 +272,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
         <div>
           <p className="font-bold">{c.copy.en.title}</p>
           <p className="text-xs text-white/60">{TYPE_LABEL[c.type]}</p>
+          {c.demo && <p className="text-xs text-warn">{DEMO_LABEL}</p>}
         </div>
         {(c.status === 'live' || c.status === 'paused') && (
           <button onClick={toggle} disabled={busy} className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-50 ${c.status === 'live' ? 'border border-white/30' : 'bg-ok text-night'}`}>
@@ -286,8 +287,29 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
           {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
         </p>
       )}
+      {c.trend.length > 0 && <Trend rows={c.trend} />}
       {c.status === 'live' && <Patterns standId={c.stand_id} campaignId={c.campaign_id} />}
     </div>
+  )
+}
+
+const line = (fills: number[]) => fills.map((f, i) => `${(i / Math.max(1, fills.length - 1)) * 100},${20 - f * 20}`).join(' ')
+
+// Offered and completed per hour on the earlier evenings.
+function Trend({ rows }: { rows: CampaignView['trend'] }) {
+  const max = Math.max(1, ...rows.map((r) => r.offered))
+  return (
+    <figure className="mt-2">
+      <svg viewBox={`0 0 ${rows.length * 6} 30`} preserveAspectRatio="none" className="h-8 w-full" role="img" aria-label="Offered and completed per hour, earlier evenings">
+        {rows.map((r, i) => (
+          <g key={r.label}>
+            <rect x={i * 6} width="5" y={30 - (r.offered / max) * 30} height={(r.offered / max) * 30} style={{ fill: 'var(--color-edge)' }} />
+            <rect x={i * 6} width="5" y={30 - (r.completed / max) * 30} height={(r.completed / max) * 30} style={{ fill: 'var(--color-sea)' }} />
+          </g>
+        ))}
+      </svg>
+      <figcaption className="text-xs text-white/60">Earlier evenings, by hour: offered (dark), completed (teal)</figcaption>
+    </figure>
   )
 }
 
@@ -301,13 +323,10 @@ function Patterns({ standId, campaignId }: { standId: string; campaignId: string
       {patterns.map((z) => (
         <div key={z.zone_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
           <span>{zoneName(z.zone_id)}</span>
+          {/* dashed: the last earlier evening, hour by hour; solid: tonight so far */}
           <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-24" aria-hidden>
-            <polyline
-              fill="none"
-              strokeWidth="1.5"
-              style={{ stroke: 'var(--color-sea)' }}
-              points={z.history.map((h, i) => `${(i / Math.max(1, z.history.length - 1)) * 100},${20 - h.fill * 20}`).join(' ')}
-            />
+            <polyline fill="none" strokeWidth="1" strokeDasharray="3 2" style={{ stroke: 'var(--color-edge)' }} points={line(z.past)} />
+            <polyline fill="none" strokeWidth="1.5" style={{ stroke: 'var(--color-sea)' }} points={line(z.history.map((h) => h.fill))} />
           </svg>
           <span className="tabular-nums">{Math.round(z.fill * 100)}% · {Math.round(z.wait_min)} min</span>
         </div>

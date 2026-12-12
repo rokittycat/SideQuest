@@ -13,6 +13,7 @@ export const TYPE_LABEL: Record<CampaignType, string> = { sample: 'Free sample',
 export const SWITCH_LABEL: Record<SwitchName, string> = {
   personalised_quests: 'Personalised quests', location: 'Location while the app is open', partner_offers: 'Partner offers',
 }
+export const DEMO_LABEL = 'Demo data, not a real offer'
 export const questStatus = (c: { status: string; launched: boolean }) =>
   c.status === 'pending' ? 'Waiting for ops' : c.status === 'rejected' ? 'Rejected by ops' : c.status === 'closed' ? 'Ended'
     : c.status === 'paused' ? 'Switched off' : c.launched ? 'Launched' : 'Ready, waiting for the right conditions'

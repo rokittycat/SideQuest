@@ -60,6 +60,7 @@ const launched = async () => {
 beforeEach(() => {
   store.clear()
   resetPartner()
+  store.set('questline:partner:v2', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
   game.resetState()
   game.update((d) => void (d.zones[stand.id].fill = 0.3)) // room at the stand
 })
@@ -162,7 +163,7 @@ test('partners see hidden small counts and crowd patterns for their own stand on
 
 test('corrupt storage does not crash', async () => {
   store.set('questline:partner:v2', '{"campaigns":null}')
-  assert.deepEqual(await p.partnerCampaigns(stand.id), [])
+  assert.ok(Array.isArray(await p.partnerCampaigns(stand.id)))
 })
 
 test('a stage cannot be a partner stand', async () => {
@@ -275,4 +276,41 @@ test('launched quests hold between 70% and 80%, and the crowd engine leaves them
   set(HOT, { fill: 0.6 })
   await p.tick('t')
   assert.equal(open().length, 0)
+})
+
+const demo = () => resetPartner()
+
+test('the demo set is there after a reset, with history', async () => {
+  demo()
+  const list = await p.partnerCampaigns('kaf')
+  assert.equal(list.length, 3)
+  assert.ok(list.every((c) => c.demo && c.status === 'live' && c.results.offered >= 50 && c.results.completed >= 50))
+  assert.equal(list[0].trend.length, 16)
+  assert.equal((await p.patterns('kaf', list[0].campaign_id))[0].past.length, 8)
+  await p.setEnabled('kaf', list[0].campaign_id, false)
+  demo()
+  assert.ok((await p.partnerCampaigns('kaf')).every((c) => c.status === 'live'))
+})
+
+test('simulated fans are offered quests, and only some arrive', async () => {
+  demo()
+  flag('bottleneck')
+  game.update((d) => {
+    for (const z of ZONES) {
+      if (z.kind === 'stand') d.zones[z.id].fill = 0.3
+      if (z.kind === 'bar') d.zones[z.id].flag = 'bottleneck'
+      if (z.kind === 'activation') d.zones[z.id].fill = 0.85
+    }
+  })
+  const state = () => game.getState()
+  for (let i = 0; i < 40; i++) await p.tick('t')
+  const of = (s) => state().offers.filter((o) => o.state === s).length
+  assert.ok(of('accepted') > 0 && of('declined') > 0, 'some accept, some do not')
+  game.update((d) => {
+    for (const o of d.offers) if (o.state === 'accepted') o.accepted_at -= 600_000
+  })
+  await p.tick('t')
+  assert.ok(of('completed') > 0, 'some arrive')
+  assert.ok(of('accepted') > 0, 'some never do')
+  assert.ok(state().quests.find((q) => q.campaign_id).partner.demo)
 })

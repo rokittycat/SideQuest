@@ -51,6 +51,7 @@ export interface Campaign extends CampaignBrief {
   status: CampaignStatus // live = approved: it launches and pauses by itself
   created_at: number
   approved_at: number | null
+  demo?: boolean // invented for the demo, not a real offer
 }
 
 export interface Counts {

@@ -1,6 +1,8 @@
 -- SQL tests for profiles and partner quests (0005 to 0008). Everything is rolled back.
 begin;
 
+-- older cases start without the demo set
+create function pg_temp.clean() returns void language sql as $$ delete from campaigns; delete from profiles; delete from consent_log $$;
 create function pg_temp.fan(p_band text, p_age text default '18+', p_interest text default 'gaming', p_on boolean default true)
 returns void language sql as $$
   select profile_save(p_band, jsonb_build_object('age_band', p_age, 'interests', jsonb_build_array(p_interest), 'language', 'en',
@@ -20,6 +22,7 @@ declare
 begin
   perform set_ops_passcode(pass);
   perform ops_reset(pass);
+  perform pg_temp.clean();
   select hot_bar_zone, quiet_zone into hot, quiet from scenario where id = 1;
   -- a stand that is not a game zone, a short walk from the hot bar, with room around it
   select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
@@ -128,7 +131,7 @@ begin
 
   -- ---- reset removes stands and keeps the game zones
   perform ops_reset(pass);
-  assert (select count(*) from zones) = 26 and not exists (select 1 from campaigns) and not exists (select 1 from zone_history);
+  assert (select count(*) from zones) = 26 and not exists (select 1 from campaigns where not demo) and not exists (select 1 from zone_history);
 
   set local role anon;
   begin perform 1 from campaigns; assert false, 'anon campaigns'; exception when insufficient_privilege then null; end;
@@ -146,6 +149,7 @@ declare
   taker text := gen_random_uuid()::text; orphan text := gen_random_uuid()::text;
 begin
   perform ops_reset(pass);
+  perform pg_temp.clean();
   select hot_bar_zone into hot from scenario where id = 1;
   select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
    where partner_walk_min(hot, e.public_id) <= 5
@@ -211,6 +215,7 @@ declare
   partner text := gen_random_uuid()::text;
 begin
   perform ops_reset(pass);
+  perform pg_temp.clean();
   select hot_bar_zone into hot from scenario where id = 1;
   select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
    where partner_walk_min(hot, e.public_id) <= 5
@@ -256,6 +261,7 @@ declare
   a text := gen_random_uuid()::text; b text := gen_random_uuid()::text; c text := gen_random_uuid()::text;
 begin
   perform ops_reset(pass);
+  perform pg_temp.clean();
   select hot_bar_zone into hot from scenario where id = 1;
   select e.* into stand from entities e join zones z on z.zone_id = e.public_id and z.kind = 'stand'
    where partner_walk_min(hot, e.public_id) <= 5
@@ -296,6 +302,50 @@ begin
   assert partner_set_enabled(stand.public_id, cid, true);
   perform partner_tick(pass, 'tabA');
   assert exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'back on';
+end $$;
+
+-- ---- the demo set (0013)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand text; cid uuid; r jsonb; n int;
+begin
+  perform ops_reset(pass);
+  select hot_bar_zone into hot from scenario where id = 1;
+  assert (select count(*) from campaigns where demo and status = 'live') = 34, 'demo campaigns are on';
+  assert (select count(*) from profiles) = 200, 'demo fans';
+  select campaign_id, stand_id into cid, stand from campaigns order by campaign_id limit 1;
+  assert partner_set_enabled(stand, cid, false);
+  perform ops_reset(pass);
+  perform ops_reset(pass);
+  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 34
+     and (select count(*) from profiles) = 200, 'reset restores, without duplicates';
+
+  r := partner_campaigns(stand) -> 0;
+  assert (r ->> 'demo')::boolean and (r -> 'results' ->> 'offered')::int >= 50 and (r -> 'results' ->> 'completed')::int >= 50
+     and jsonb_array_length(r -> 'trend') = 16, format('history shows at once: %s', r);
+  assert jsonb_array_length(partner_patterns(stand, (r ->> 'campaign_id')::uuid) -> 0 -> 'past') = 8, 'last evening''s crowd';
+
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  update demo_fans set zone_id = hot;
+  update zone_state s set occupancy = (select capacity * 0.3 from zones z where z.zone_id = s.zone_id)
+   where zone_id in (select zone_id from zones where kind = 'stand');
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  select count(*) into n from quest_offers where band_id in (select band_id from demo_fans);
+  assert n between 1 and 5, format('a few simulated fans a tick: %s', n);
+  for i in 1..10 loop perform partner_tick(pass, 'tabA'); end loop;
+  assert exists (select 1 from quest_offers where state = 'accepted') and exists (select 1 from quest_offers where state = 'declined');
+  assert not exists (select 1 from quest_offers o join demo_fans f using (band_id) join profiles p using (band_id) where p.age_band <> '18+'), 'adults only';
+  update quest_offers set accepted_at = now() - interval '10 minutes', deadline_at = now() + interval '5 minutes' where state = 'accepted';
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quest_offers where state = 'completed'), 'some arrive';
+  assert exists (select 1 from quest_offers where state = 'accepted'), 'some never do';
+  assert exists (select 1 from jsonb_array_elements(public_snapshot(null) -> 'quests') q where (q -> 'partner' ->> 'demo')::boolean), 'cards know they are demo';
+
+  set local role anon;
+  begin perform 1 from demo_fans; assert false, 'anon demo_fans'; exception when insufficient_privilege then null; end;
+  begin perform restore_demo(); assert false, 'anon restore'; exception when insufficient_privilege then null; end;
+  reset role;
 end $$;
 
 rollback;

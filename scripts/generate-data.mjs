@@ -298,12 +298,30 @@ delete from events where id not in (${ids(events, (e) => num(e.id))});
 delete from entities where id not in (${ids(entities, (e) => str(e.id))});
 delete from locations where id not in (${ids(locations, (l) => num(l.id))});
 `)
+// ---------- the demo set (scripts/generate-mocks.mjs) -----------------------
+const mocks = {
+  fans: readJson(join(DATA, 'mocks', 'fans.json')),
+  campaigns: readJson(join(DATA, 'mocks', 'campaigns.json')),
+  ...readJson(join(DATA, 'mocks', 'history.json')),
+}
+const plain = (table, cols, rows) => `insert into ${table} (${cols.join(', ')}) values\n${rows.map((r) => `  (${r.join(', ')})`).join(',\n')};\n`
+sql.push('delete from demo_fans;\ndelete from demo_campaigns;\ndelete from campaign_history;\ndelete from place_history;\n')
+sql.push(plain('demo_fans', ['band_id', 'age_band', 'interests', 'language', 'partner_offers', 'zone_id'],
+  mocks.fans.map((f) => [str(f.band_id), str(f.age_band), textArr(f.interests), str(f.language), bool(f.partner_offers), str(f.zone_id)])))
+sql.push(plain('demo_campaigns', ['campaign_id', 'brief'],
+  mocks.campaigns.map(({ campaign_id, ...brief }) => [str(campaign_id), json(brief)])))
+sql.push(plain('campaign_history', ['campaign_id', 'day', 'hour', 'offered', 'accepted', 'declined', 'completed'],
+  mocks.history.map((h) => [str(h.campaign_id), str(h.day), num(h.hour), num(h.offered), num(h.accepted), num(h.declined), num(h.completed)])))
+sql.push(plain('place_history', ['zone_id', 'day', 'hour', 'fill'], mocks.crowds.map((h) => [str(h.zone_id), str(h.day), num(h.hour), num(h.fill)])))
+sql.push('select restore_demo();\n')
+
 sql.push('commit;\n')
 
 write('supabase/seed.sql', sql.join('\n'))
 write('src/data/zones.json', JSON.stringify({ projection: { lat0: LAT0, lng0: LNG0 }, bounds, zones }, null, 1) + '\n')
 write('src/data/scenario.json', JSON.stringify(scenario, null, 1) + '\n')
 write('public/site-map.json', JSON.stringify(siteMap))
+write('src/data/mocks.json', JSON.stringify(mocks) + '\n')
 write('src/data/partners.json', JSON.stringify(partners) + '\n')
 
 console.log(

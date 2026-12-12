@@ -1,5 +1,5 @@
 import type { QuestCard as QuestCardData } from '../lib/types'
-import { REWARD_LABEL } from '../lib/partnerLabels'
+import { DEMO_LABEL, REWARD_LABEL } from '../lib/partnerLabels'
 import { formatCountdown, useNow } from '../lib/useNow'
 
 interface Props {
@@ -48,6 +48,7 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
         )}
         <span className="text-white/70">{brand ? `Tap your band at the ${brand.name} stand` : 'Tap your band at the destination'}</span>
       </div>
+      {brand?.demo && <p className={`mt-2 font-semibold text-warn ${led ? 'text-2xl' : 'text-xs'}`}>{DEMO_LABEL}</p>}
       {disclaimers.map((d, i) => (
         <p key={i} className={`mt-2 whitespace-pre-line break-words text-white/60 ${led ? 'text-2xl' : 'text-xs'}`}>{d}</p>
       ))}
