@@ -23,14 +23,14 @@ const HISTORY_MIN = 30
 interface PartnerState {
   profiles: Record<string, Profile>
   log: Record<string, ConsentEntry[]>
-  locations?: Record<string, Position> // latest only; missing in older saved state
+  locations: Record<string, Position> // latest only, per band
   campaigns: Campaign[]
   estimated: Record<string, number> // partner_id -> last estimate
   history: { entity_id: string; clock: number; fill: number; wait_min: number }[]
   secret: string // seeds the noise, so a partner cannot work it out
 }
 
-const empty = (): PartnerState => ({ profiles: {}, log: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
+const empty = (): PartnerState => ({ profiles: {}, log: {}, locations: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
 
 const night = (h: number) => (h < 6 ? h + 24 : h) // hours after midnight belong to the same evening
 const PAST = new Map(mocks.campaigns.map((c) => [c.campaign_id, mocks.history.filter((h) => h.campaign_id === c.campaign_id)]))
