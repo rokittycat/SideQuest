@@ -42,18 +42,23 @@ export default function PhoneLayer({ state, show, showSim }: Props) {
           return (
             <g key={i} opacity={fade}>
               <circle cx={x} cy={y} r={Math.max(4, p.accuracy_m)} style={{ fill: 'var(--color-sea)' }} opacity="0.18" />
-              <circle cx={x} cy={y} r="4" fill="none" strokeWidth="1.5" style={{ stroke: 'var(--color-sea)' }}>
-                <animate attributeName="r" values="4;13" dur="2s" repeatCount="indefinite" />
-                <animate attributeName="opacity" values="0.8;0" dur="2s" repeatCount="indefinite" />
+              <circle cx={x} cy={y} r="6" fill="none" strokeWidth="2" style={{ stroke: 'var(--color-sea)' }}>
+                <animate attributeName="r" values="6;22" dur="2s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.9;0" dur="2s" repeatCount="indefinite" />
               </circle>
-              <circle cx={x} cy={y} r="3.6" strokeWidth="1.2" style={{ fill: 'var(--color-sea)', stroke: '#fff' }} />
+              <circle cx={x} cy={y} r="5.5" strokeWidth="2.5" style={{ fill: '#fff', stroke: 'var(--color-sea)' }} />
+              {live.length <= 3 && (
+                <text x={x + 9} y={y + 4} fontSize="11" fontWeight="600" style={{ fill: '#fff', paintOrder: 'stroke', stroke: 'var(--color-night)', strokeWidth: 3 }}>
+                  Phone
+                </text>
+              )}
             </g>
           )
         })}
       </svg>
       <p className="absolute bottom-2 left-2 rounded-lg bg-night/80 px-2.5 py-1 text-xs text-white/80">
         <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-sea align-middle" />
-        Phones sharing location: {failed ? 'unavailable' : `${live.length} live`}
+        Sharing location: {failed ? 'unavailable' : `${live.length} ${live.length === 1 ? 'phone' : 'phones'}`}
         {showSim && ` · ${sim.length} simulated`}
       </p>
     </>
