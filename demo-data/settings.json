@@ -1,14 +1,14 @@
 {
  "scenario": {
   "headliner_event_id": 298,
-  "headliner_zone": "center-stage",
-  "hot_bar_zone": "ursus-beer-station",
-  "quiet_zone": "aryo-gaming",
+  "headliner_entity": "center-stage",
+  "hot_bar_entity": "ursus-beer-station",
+  "quiet_entity": "aryo-gaming",
   "minutes_before_headliner_end": 7
  },
- "zones": [
+ "entities": [
   {
-   "id": "center-stage",
+   "public_id": "center-stage",
    "short": "Center Stage",
    "kind": "stage",
    "capacity": 3000,
@@ -16,7 +16,7 @@
    "quest_allowed": false
   },
   {
-   "id": "nibiru-arena",
+   "public_id": "nibiru-arena",
    "short": "Arena",
    "kind": "stage",
    "capacity": 30000,
@@ -25,7 +25,7 @@
    "quest_allowed": false
   },
   {
-   "id": "the-fool",
+   "public_id": "the-fool",
    "short": "The Fool",
    "kind": "stage",
    "capacity": 300,
@@ -33,7 +33,7 @@
    "quest_allowed": false
   },
   {
-   "id": "ursus-beer-station",
+   "public_id": "ursus-beer-station",
    "short": "Ursus Beer Station",
    "kind": "bar",
    "capacity": 250,
@@ -42,7 +42,7 @@
    "service_rate": 8
   },
   {
-   "id": "ursus-remix",
+   "public_id": "ursus-remix",
    "short": "Ursus Remix",
    "kind": "bar",
    "capacity": 200,
@@ -51,7 +51,7 @@
    "service_rate": 8
   },
   {
-   "id": "ursus-cooler",
+   "public_id": "ursus-cooler",
    "short": "Ursus Cooler",
    "kind": "bar",
    "capacity": 200,
@@ -60,7 +60,7 @@
    "service_rate": 8
   },
   {
-   "id": "beer-garden",
+   "public_id": "beer-garden",
    "short": "Beer Garden",
    "kind": "bar",
    "capacity": 400,
@@ -69,7 +69,7 @@
    "service_rate": 8
   },
   {
-   "id": "aryo-gaming",
+   "public_id": "aryo-gaming",
    "name": "Aryo Gaming",
    "short": "Aryo Gaming",
    "kind": "activation",
@@ -78,7 +78,7 @@
    "quest_allowed": true
   },
   {
-   "id": "hype-play",
+   "public_id": "hype-play",
    "short": "Hype Play",
    "kind": "activation",
    "capacity": 500,
@@ -86,7 +86,7 @@
    "quest_allowed": true
   },
   {
-   "id": "energy-games-roller-rink",
+   "public_id": "energy-games-roller-rink",
    "short": "Roller Rink",
    "kind": "activation",
    "capacity": 300,
@@ -94,7 +94,7 @@
    "quest_allowed": true
   },
   {
-   "id": "ferris-wheel",
+   "public_id": "ferris-wheel",
    "short": "Ferris Wheel",
    "kind": "activation",
    "capacity": 200,
@@ -102,7 +102,7 @@
    "quest_allowed": true
   },
   {
-   "id": "treevi-bao-house",
+   "public_id": "treevi-bao-house",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -116,7 +116,7 @@
    }
   },
   {
-   "id": "burgr-factory",
+   "public_id": "burgr-factory",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "cartofisserie-2",
+   "public_id": "cartofisserie-2",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -144,7 +144,7 @@
    }
   },
   {
-   "id": "lidl-2",
+   "public_id": "lidl-2",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -158,7 +158,7 @@
    }
   },
   {
-   "id": "girl-code",
+   "public_id": "girl-code",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -172,7 +172,7 @@
    }
   },
   {
-   "id": "noriel",
+   "public_id": "noriel",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -186,7 +186,7 @@
    }
   },
   {
-   "id": "enterprise",
+   "public_id": "enterprise",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -200,7 +200,7 @@
    }
   },
   {
-   "id": "scena-2",
+   "public_id": "scena-2",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -214,7 +214,7 @@
    }
   },
   {
-   "id": "hama",
+   "public_id": "hama",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -228,7 +228,7 @@
    }
   },
   {
-   "id": "padel-court-2",
+   "public_id": "padel-court-2",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -242,7 +242,7 @@
    }
   },
   {
-   "id": "nuba-2",
+   "public_id": "nuba-2",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -256,7 +256,7 @@
    }
   },
   {
-   "id": "sound-waves",
+   "public_id": "sound-waves",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -270,7 +270,7 @@
    }
   },
   {
-   "id": "kaf",
+   "public_id": "kaf",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -284,7 +284,7 @@
    }
   },
   {
-   "id": "buzz-over",
+   "public_id": "buzz-over",
    "kind": "stand",
    "capacity": 120,
    "label": "below",
@@ -298,7 +298,7 @@
    }
   },
   {
-   "id": "bt",
+   "public_id": "bt",
    "kind": "stand",
    "capacity": 120,
    "label": "below",

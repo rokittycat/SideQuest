@@ -41,6 +41,25 @@ export const THEMES = {
     stage: { deck: '#5a5166', structure: '#3a3245', canopy: '#ffffff', roof: '#3a3245', trim: '#ff2fa8' },
     zone: { vip: '#c9a227', audience: '#ff2fa8', 'golden-circle': '#e0a100' },
     sun: { color: '#fff4e6', intensity: 2.1, sky: '#ffffff', ground: '#d9d4c8', hemi: 1.55 },
+    kiosk: { body: '#fbf8fd', wall: '#e6deee', roof: '#ffffff', roofEdge: '#d9cfe2', stripe: '#ffffff' },
+    ride: { frame: '#ffffff', cabins: ['#ff2fa8', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#ffd6f0', court: '#d0673a', padel: '#2f6fd6', rink: '#d9e8f5' },
+    fence: { panel: '#6f6880', opacity: 0.32, post: '#5a536a', wall: '#ddd6e3', wallTop: '#f4f0f7', gate: '#2a2433' },
+    // The detailed 3D view: a night scene in NIBIRU's own violet (as on nibiru.net/harta).
+    night: {
+      mode: 'dark', accent: '#ff2fa8',
+      sky: '#100e24', land: '#16142d', town: '#221f45', townEdge: '#2f2b5b', sea: '#13103a', beach: '#2d2948', green: '#162520',
+      road: '#2c2954', roadCase: '#1f1c40', path: '#36326b', rail: '#47436f', parking: '#1d1a41',
+      venue: '#17261f', venueEdge: '#284034',
+      ground: { 'iarbă': '#1b3427', alee: '#4c4977', 'piațetă': '#55527f', 'terasă': '#47446f', beton: '#42406a', nisip: '#5c5571', sine: '#35325b' },
+      building: { roof: '#bdb9dc', wall: '#706c9e', edge: '#e2deff', open: '#302d5e', shadow: '#000000' },
+      tree: '#24704a', treeDark: '#185436', trunk: '#4a3a3a', planet: '#c4bfe8',
+      stage: { deck: '#2a2552', structure: '#17132f', canopy: '#ece9ff', roof: '#17132f', trim: '#ff2fa8' },
+      zone: { vip: '#e0b030', audience: '#ff2fa8', 'golden-circle': '#ffb020' },
+      kiosk: { body: '#efeaff', wall: '#a7a1d8', roof: '#ffffff', roofEdge: '#cfc9f0', stripe: '#ffffff' },
+      ride: { frame: '#f4f2ff', cabins: ['#ff2fa8', '#3cc8ff', '#ff9a3c', '#a06bff', '#2fd49a'], lights: '#ffd6f0', court: '#c0633a', padel: '#2f6fd6', rink: '#c9dcf2' },
+      fence: { panel: '#b9b3e6', opacity: 0.28, post: '#d6d1f5', wall: '#6f6aa8', wallTop: '#9a95cf', gate: '#17132f' },
+      sun: { color: '#ebe6ff', intensity: 1.05, sky: '#aca5dc', ground: '#16142d', hemi: 1.45 },
+    },
   },
   'beach-please': {
     id: 'beach-please',
@@ -79,6 +98,9 @@ export const THEMES = {
     stage: { deck: '#2c3243', structure: '#1d2230', canopy: '#d8dde8', roof: '#232938', trim: '#c6ff00' },
     zone: { vip: '#e6b422', audience: '#c6ff00', 'golden-circle': '#ffb020' },
     sun: { color: '#c9d6ff', intensity: 1.3, sky: '#9aaad0', ground: '#1a1f2c', hemi: 2.0 },
+    kiosk: { body: '#4a5268', wall: '#30374a', roof: '#5a637a', roofEdge: '#3a4256', stripe: '#e8ecf4' },
+    ride: { frame: '#e8ecf4', cabins: ['#c6ff00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#9a4f2e', padel: '#2a5fbf', rink: '#556a85' },
+    fence: { panel: '#8a93a8', opacity: 0.28, post: '#9aa3b8', wall: '#2e3446', wallTop: '#3e465b', gate: '#0d0f14' },
   },
 }
 

@@ -1,10 +1,10 @@
 // The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
 // shared by the in-browser mock and by the sim host that publishes to Supabase.
-//   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
+//   advance(): sense + predict   (entity numbers, flags, impact, simulated agents following a quest)
 //   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
-import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
+import { SCENARIO, ENTITIES, walkMinutes, entityName } from '../lib/entities'
 
 export const AGENTS_PER_SIM_MIN = 60
 export const FLAG_FORECAST_MIN = 17
@@ -13,9 +13,9 @@ export const REPROPOSE_AFTER_MS = 60_000
 // Simulated minutes per real second at 1×
 export const SIM_MIN_PER_SEC = 0.1
 
-const HEADLINER = SCENARIO.headliner_zone
-const HOT_BAR = SCENARIO.hot_bar_zone
-const QUIET = SCENARIO.quiet_zone
+const HEADLINER = SCENARIO.headliner_entity
+const HOT_BAR = SCENARIO.hot_bar_entity
+const QUIET = SCENARIO.quiet_entity
 const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // minutes after the night starts
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -25,8 +25,8 @@ const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed
 export const brandFill = (w: Wave, t: number) => clamp(w.base + w.amp * Math.sin((2 * Math.PI * t) / w.period_min + w.phase), 0, 1)
 
 export interface Proposal {
-  from_zone: string
-  to_zone: string
+  from_entity: string
+  to_entity: string
   title: string
   body: string
   copy: Quest['copy']
@@ -49,8 +49,8 @@ function hotBarBaseline(t: number) {
 }
 
 export function questCopy(from: string, to: string, wait: number) {
-  const f = zoneName(from)
-  const t = zoneName(to)
+  const f = entityName(from)
+  const t = entityName(to)
   const walk = walkMinutes(from, to)
   const en = {
     title: `Side quest: ${t}`,
@@ -64,7 +64,7 @@ export function questCopy(from: string, to: string, wait: number) {
 }
 
 function movedFromHotBar(d: LiveState) {
-  return d.quests.filter((q) => !q.campaign_id && q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
+  return d.quests.filter((q) => !q.campaign_id && q.from_entity === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
@@ -74,7 +74,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   // Simulated agents follow an active quest away from the bottleneck
   for (const q of d.quests) {
-    if (q.campaign_id || q.status !== 'approved' || q.from_zone !== HOT_BAR) continue
+    if (q.campaign_id || q.status !== 'approved' || q.from_entity !== HOT_BAR) continue
     carry.v += AGENTS_PER_SIM_MIN * dtSimMin
     const whole = Math.floor(carry.v)
     carry.v -= whole
@@ -85,12 +85,12 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t)
   const hotWait = Math.max(3, base.wait - moved * 0.03)
-  const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_zone === HOT_BAR)
+  const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
 
-  ZONES.forEach((z, i) => {
-    const s = d.zones[z.id]
+  ENTITIES.forEach((z, i) => {
+    const s = d.entities[z.id]
     if (z.id === HEADLINER) {
       s.fill = clamp(t < HEADLINER_END ? 0.92 : 0.92 - afterHeadliner * 0.05, 0.4, 1)
       s.wait_min = 1
@@ -135,7 +135,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   // Impact: each person moved saves the gap between the two queues
   const gained = moved - d.impact.people_moved
   if (gained > 0) {
-    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.zones[QUIET].wait_min)
+    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.entities[QUIET].wait_min)
     d.impact.people_moved = moved
   }
 
@@ -149,19 +149,19 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 }
 
 // Rule-based quest picker: for each bottleneck with no open or recent quest, send people to the
-// emptiest activation zone below 50% full. The LLM (when added) only writes the copy, never the destination.
+// emptiest activation entity below 50% full. The LLM (when added) only writes the copy, never the destination.
 export function propose(d: LiveState, now: number): { proposals: Proposal[]; alerts: string[] } {
   const proposals: Proposal[] = []
   const alerts: string[] = []
   if (d.emergency) return { proposals, alerts }
-  for (const z of ZONES) {
-    const s = d.zones[z.id]
+  for (const z of ENTITIES) {
+    const s = d.entities[z.id]
     if (s.flag !== 'bottleneck') continue
-    const open = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && isOpenQuest(q))
-    const recent = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
+    const open = d.quests.some((q) => !q.campaign_id && q.from_entity === z.id && isOpenQuest(q))
+    const recent = d.quests.some((q) => !q.campaign_id && q.from_entity === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
     if (open || recent) continue
-    const dest = ZONES.filter((c) => c.kind === 'activation' && c.quest_allowed && d.zones[c.id].fill < 0.5).sort(
-      (a, b) => d.zones[a.id].fill - d.zones[b.id].fill,
+    const dest = ENTITIES.filter((c) => c.kind === 'activation' && c.quest_allowed && d.entities[c.id].fill < 0.5).sort(
+      (a, b) => d.entities[a.id].fill - d.entities[b.id].fill,
     )[0]
     if (!dest) {
       alerts.push(`Bottleneck at ${z.name}, no destination below density cap`)
@@ -169,8 +169,8 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
     }
     const wait = Math.round(Math.min(s.forecast_wait_10, 25))
     proposals.push({
-      from_zone: z.id,
-      to_zone: dest.id,
+      from_entity: z.id,
+      to_entity: dest.id,
       ...questCopy(z.id, dest.id, wait),
       risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
       window_min: 5,

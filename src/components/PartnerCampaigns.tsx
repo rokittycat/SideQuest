@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { OpsCampaignView } from '../backend/partnerTypes'
 import { partner, usePolled } from '../lib/partnerApi'
 import { DEMO_LABEL, INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
-import { zoneName } from '../lib/zones'
+import { entityName } from '../lib/entities'
 
 // Ops side of partner quests: each one is approved once, then launches by itself when conditions are right.
 export default function PartnerCampaigns() {
@@ -49,7 +49,7 @@ export default function PartnerCampaigns() {
               </div>
             ))}
             <p className="mt-1 text-xs text-white/60">
-              {zoneName(c.stand_id)} · 18+ opted in · {c.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'all interests'} ·
+              {entityName(c.stand_id)} · 18+ opted in · {c.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'all interests'} ·
               language {LANGUAGE_LABEL[c.language]} · {REWARD_LABEL[c.reward]} · cap {c.cap}
             </p>
             {c.status === 'pending' || !c.results ? (

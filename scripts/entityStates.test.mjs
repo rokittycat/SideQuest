@@ -1,4 +1,4 @@
-// Run: node --test scripts/zoneStates.test.mjs
+// Run: node --test scripts/entityStates.test.mjs
 // A database or saved mock state older than the app knows fewer places. No screen may crash on that.
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
@@ -10,21 +10,21 @@ globalThis.BroadcastChannel = undefined
 
 const vite = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false } })
 after(() => vite.close())
-const { ZONES } = await vite.ssrLoadModule('/src/lib/zones.ts')
-const { withAllZones } = await vite.ssrLoadModule('/src/lib/zoneStates.ts')
+const { ENTITIES, entityId } = await vite.ssrLoadModule('/src/lib/entities.ts')
+const { withAllEntities } = await vite.ssrLoadModule('/src/lib/entityStates.ts')
 
-const old = { 'center-stage': { zone_id: 'center-stage', fill: 0.92, wait_min: 1, flag: 'none' } }
+const old = { [entityId('center-stage')]: { entity_id: entityId('center-stage'), fill: 0.92, wait_min: 1, flag: 'none' } }
 
 test('every place the app knows gets numbers, and the gap is reported', () => {
-  const r = withAllZones(old)
+  const r = withAllEntities(old)
   assert.equal(r.outdated, true)
-  assert.equal(r.zones['center-stage'].fill, 0.92, 'real numbers are kept')
-  for (const z of ZONES) assert.equal(typeof r.zones[z.id].wait_min, 'number', z.id)
-  assert.equal(withAllZones(r.zones).outdated, false)
+  assert.equal(r.entities[entityId('center-stage')].fill, 0.92, 'real numbers are kept')
+  for (const z of ENTITIES) assert.equal(typeof r.entities[z.id].wait_min, 'number', z.id)
+  assert.equal(withAllEntities(r.entities).outdated, false)
 })
 
 test('the mock survives state saved before the places were added', async () => {
-  store.set('questline:state:v5', JSON.stringify({ zones: old, quests: [], offers: [], bands: {} }))
+  store.set('questline:state:v6', JSON.stringify({ entities: old, quests: [], offers: [], bands: {} }))
   const { getState } = await vite.ssrLoadModule('/src/mock/store.ts')
-  for (const z of ZONES) assert.ok(getState().zones[z.id], z.id)
+  for (const z of ENTITIES) assert.ok(getState().entities[z.id], z.id)
 })

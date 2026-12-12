@@ -1,4 +1,7 @@
-// Semi-3D map (tilted camera, simplified extruded blocks), same API as render2d.
+// 3D map, same API as render2d, in two presets:
+//   tilt (default)  the semi-3D map: a tilted map camera over simplified blocks
+//   full            the detailed 3D map: night scene, stand kiosks, rides, fences and gates, and a free
+//                   camera that can come down to street level (createMap3D(el, ed, theme, { detail: 'full' }))
 // World axes: X = east, Y = up, Z = south (so local (x, y) -> (x, h, -y)).
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
@@ -6,22 +9,29 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas } from '../core/heat.js'
 import { stageSymbol } from '../core/stage.js'
+import { standParts, isStand, special, buildFences, buildTrees, buildPlanets, edgeLines, pavingTexture, grassTexture } from './detail.js'
 
-const FOV = 30
-const MAX_TILT = THREE.MathUtils.degToRad(62)
+const deg = THREE.MathUtils.degToRad
+const PRESETS = {
+  tilt: { fov: 30, maxTilt: deg(62), tilt: deg(48), near: 5, minDistance: 60 },
+  full: { fov: 40, maxTilt: deg(80), tilt: deg(56), near: 1, minDistance: 14 },
+}
 // Default bearing: railway vertical on screen, the orientation fans know from the official NIBIRU poster.
-const DEFAULT_BEARING = THREE.MathUtils.degToRad(-22.5)
-const DEFAULT_TILT = THREE.MathUtils.degToRad(48)
+const DEFAULT_BEARING = deg(-22.5)
 // Headless test/screenshot mode (?shot=1): rAF does not tick under virtual time, so drive frames with timers.
 const SHOT = typeof location !== 'undefined' && /[?&]shot=1/.test(location.search)
 const nextFrame = SHOT ? (f) => setTimeout(() => f(performance.now()), 16) : (f) => requestAnimationFrame(f)
 const cancelFrame = SHOT ? clearTimeout : cancelAnimationFrame
 
-export function createMap3D(container, ed, theme) {
+export function createMap3D(container, ed, theme, opts = {}) {
+  const full = opts.detail === 'full'
+  const P = full ? PRESETS.full : PRESETS.tilt
+  const FOV = P.fov, MAX_TILT = P.maxTilt, DEFAULT_TILT = P.tilt
+  const world3 = (full && theme.night) || theme      // the scene's palette; the pins keep the edition theme
   container.classList.add('map3d')
   const handlers = { select: [], view: [] }
   const emit = (k, v) => handlers[k].forEach((f) => f(v))
-  const dark = theme.mode === 'dark'
+  const dark = world3.mode === 'dark'
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -29,22 +39,22 @@ export function createMap3D(container, ed, theme) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = dark ? 1.5 : 1.0
+  renderer.toneMappingExposure = dark ? (full ? 1.3 : 1.5) : 1.0
   container.appendChild(renderer.domElement)
   // Headless Chrome does not composite WebGL into --screenshot output; mirror frames into a 2D canvas there.
   const mirror = SHOT ? container.appendChild(document.createElement('canvas')) : null
   if (mirror) mirror.style.pointerEvents = 'none'
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(theme.land)
-  scene.fog = new THREE.Fog(theme.land, 1400, 3200)
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 8000)
+  scene.background = new THREE.Color(world3.sky || world3.land)
+  scene.fog = new THREE.Fog(world3.sky || world3.land, full ? 900 : 1400, full ? 2600 : 3200)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, P.near, 8000)
   if (SHOT) window.__map3d = { renderer, scene, camera }
 
   // Lights: sky fill + one sun from the south-west. Shadows: the shadow camera is fitted to the venue
   // (about 0.3 m per texel), only the ground receives them, and buildings cast but do not receive. That
   // removes the self-shadowing stripes ("acne") on walls, and the walls are shaded by the sun anyway.
-  const L = theme.sun
+  const L = world3.sun
   const hemi = new THREE.HemisphereLight(L.sky, L.ground, L.hemi)
   scene.add(hemi)
   const sun = new THREE.DirectionalLight(L.color, L.intensity)
@@ -62,7 +72,7 @@ export function createMap3D(container, ed, theme) {
 
   const world = new THREE.Group()
   scene.add(world)
-  buildWorld(world, ed, theme)
+  buildWorld(world, ed, world3, full)
 
   const heatMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.85, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending })
   const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heatMat)
@@ -83,7 +93,7 @@ export function createMap3D(container, ed, theme) {
   controls.enableDamping = true
   controls.dampingFactor = 0.12
   controls.maxPolarAngle = MAX_TILT
-  controls.minDistance = 60
+  controls.minDistance = P.minDistance
   controls.maxDistance = 2600
   controls.zoomSpeed = 1.2
   controls.screenSpacePanning = false
@@ -199,7 +209,16 @@ export function createMap3D(container, ed, theme) {
     on(k, f) { handlers[k].push(f) },
     fit, project,
     get view() { return { mpp: mpp(), bearing: bearingDeg() } },
-    flyTo(x, y, m = mpp()) { animateTo(x, y, distForMpp(m), undefined, undefined) },
+    // Flying to a stage in the detailed map turns the camera to the crowd's side, so the stage is seen
+    // from the front (from behind, all you see is the back wall).
+    flyTo(x, y, m = mpp()) {
+      let bearing
+      const p = full && ed.places.find((q) => q.cat === 'stage' && q.x === x && q.y === y && q.building)
+      const b = p && ed.buildings.find((q) => q.id === p.building && q.model === 'stage')
+      const f = b && stageSymbol(ed, b).house?.frame
+      if (f) bearing = Math.atan2(f.fx, -f.fy)
+      animateTo(x, y, distForMpp(m), f ? THREE.MathUtils.degToRad(66) : undefined, bearing)
+    },
     zoomBy(k) {
       const off = camera.position.clone().sub(controls.target).multiplyScalar(k)
       const d = THREE.MathUtils.clamp(off.length(), controls.minDistance, controls.maxDistance)
@@ -315,24 +334,38 @@ function mix(a, b, k) {
 // roof on two front columns, PA towers either side), facing the crowd. The house is a symbol scaled
 // from the data (footprint, height, facing); the only accent is a thin light strip on the roof fascia.
 // Without a known front the stage is drawn as its deck only.
-function stageParts(ed, b, t) {
+function stageParts(ed, b, t, full = false) {
   const H = Math.max(8, heightOf(b))   // symbol height: placeholder heights (3.6 m) would read as a box
   const deckH = Math.min(1.6, Math.max(0.8, H * 0.1))
   const { deck, house } = stageSymbol(ed, b)
   const parts = [[extrude(deck, deckH), t.stage.deck, t.stage.deck]]
-  const trims = []
-  if (!house) return { parts, trims }
+  const trims = [], screens = []
+  if (!house) return { parts, trims, screens }
   const { cu, hw, vb, vf, quad } = house
   const roofT = Math.max(0.6, H * 0.07), col = Math.max(0.5, H * 0.05)
   parts.push([extrude(quad(cu - hw, cu + hw, vb, vb + Math.max(0.8, H * 0.08)), H - deckH, deckH), t.stage.structure, t.stage.structure])  // back wall
-  parts.push([extrude(quad(cu - hw - col, cu + hw + col, vb, vf + col), roofT, H), t.stage.canopy, t.stage.structure])                    // roof
+  parts.push([extrude(quad(cu - hw - col, cu + hw + col, vb, vf + col), roofT, H), full ? mix(t.stage.roof, t.stage.canopy, 0.25) : t.stage.canopy, t.stage.structure])                    // roof
   for (const u of [cu - hw - col, cu + hw]) parts.push([extrude(quad(u, u + col, vf - col, vf), H - deckH, deckH), t.stage.structure, t.stage.structure]) // columns
   for (const q of house.towers) parts.push([extrude(q, H * 0.72 - deckH, deckH), t.stage.structure, t.stage.structure])               // PA towers
   trims.push(extrude(quad(cu - hw - col, cu + hw + col, vf + col - 0.1, vf + col + Math.max(0.35, H * 0.03)), roofT * 0.7, H + roofT * 0.15)) // light strip
-  return { parts, trims }
+  // LED screen on the inside of the back wall, facing the crowd.
+  const wallT = Math.max(0.8, H * 0.08)
+  screens.push(extrude(quad(cu - hw * 0.78, cu + hw * 0.78, vb + wallT, vb + wallT + 0.12), (H - deckH) * 0.72, deckH + (H - deckH) * 0.12))
+  return { parts, trims, screens }
 }
 
-function buildWorld(world, ed, t) {
+// A stage screen: a soft gradient in the edition's accent, lit (unaffected by the night lighting).
+function screenTexture(t) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 64)
+  gr.addColorStop(0, t.stage.trim); gr.addColorStop(0.55, '#3a2a8a'); gr.addColorStop(1, '#0d1030')
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64)
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  tex.repeat.set(1 / 20, 1 / 12)
+  return tex
+}
+
+function buildWorld(world, ed, t, full = false) {
   const ctx = ed.context
   const dark = t.mode === 'dark'
   const mat = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o })
@@ -381,10 +414,17 @@ function buildWorld(world, ed, t) {
   for (const s of ed.ground) venueFlat.push([flat(s.poly, order[s.type] ?? 0.15), t.ground[s.type] || t.path])
   for (const z of ed.zones || []) if (z.kind === 'audience') venueFlat.push([flat(z.poly, 0.22), mix(t.ground.alee, t.zone.audience, dark ? 0.06 : 0.08)])
   for (const z of ed.zones || []) if (z.kind === 'golden-circle') venueFlat.push([flat(z.poly, 0.24), mix(t.ground.alee, t.zone['golden-circle'], dark ? 0.3 : 0.35)])
-  add(mergeColored(venueFlat), mat(), 'ground')
+  if (full) {
+    // Detailed: paving on paths and plazas, mottled grass elsewhere (UVs are metres, from the shapes).
+    const paved = new Set(['alee', 'piațetă', 'terasă', 'beton'])
+    const soft = [[flat(ctx.venue, 0.13), t.venue], ...ed.ground.filter((s) => !paved.has(s.type)).map((s) => [flat(s.poly, order[s.type] ?? 0.15), t.ground[s.type] || t.path])]
+    const hard = [...ed.ground.filter((s) => paved.has(s.type)).map((s) => [flat(s.poly, order[s.type]), t.ground[s.type]]), ...venueFlat.slice(1 + ed.ground.length)]
+    add(mergeColored(soft), mat({ map: grassTexture() }), 'ground')
+    add(mergeColored(hard), mat({ map: pavingTexture() }), 'paving')
+  } else add(mergeColored(venueFlat), mat(), 'ground')
 
   // Buildings and stages: one merged mesh with a face -> building lookup for picking.
-  const items = [], ranges = [], trims = []
+  const items = [], ranges = [], trims = [], screens = []
   let faces = 0
   const push = (g, roof, wall, id) => {
     g = g.index ? g.toNonIndexed() : g
@@ -393,16 +433,37 @@ function buildWorld(world, ed, t) {
     faces += g.attributes.position.count / 3
   }
   const B = t.building
+  const placeOf = new Map(ed.places.filter((p) => p.building).map((p) => [p.building, p]))
+  const awnings = [], glow = [], lit = [], glass = [], outlines = []
   for (const b of ed.buildings) {
     if (b.model === 'stage') {
-      const s = stageParts(ed, b, t)
+      const s = stageParts(ed, b, t, full)
       for (const [g, roof, wall] of s.parts) push(g, roof, wall, b.id)
-      trims.push(...s.trims)
+      trims.push(...s.trims); screens.push(...s.screens)
       continue
+    }
+    if (full) {
+      const place = placeOf.get(b.id)
+      if (isStand(b, place)) {
+        const s = standParts(b, place, t)
+        for (const [g, roof, wall] of s.blocks) push(g, roof, wall, b.id)
+        awnings.push(...s.awnings); glow.push(...s.glow)
+        continue
+      }
+      const sp = special(b, ed, t)
+      if (sp) {
+        for (const [g, roof, wall] of sp.blocks) push(g, roof, wall, b.id)
+        lit.push(...sp.lit); glass.push(...sp.glass)
+        for (const o of sp.extra) world.add(o)
+        continue
+      }
     }
     const h = heightOf(b)
     const roof = b.open ? B.open : B.roof
-    for (const g of [extrude(b.poly, h), ...(b.tiers || []).filter((q) => q.h > h).map((q) => extrude(q.poly, q.h - h, h))]) push(g, roof, B.wall, b.id)
+    for (const g of [extrude(b.poly, h), ...(b.tiers || []).filter((q) => q.h > h).map((q) => extrude(q.poly, q.h - h, h))]) {
+      push(g, roof, B.wall, b.id)
+      if (full && !b.open) outlines.push(g)
+    }
   }
   for (const z of ed.zones || []) {
     if (z.kind !== 'vip') continue
@@ -411,7 +472,17 @@ function buildWorld(world, ed, t) {
   const bmesh = add(mergeGeometries(items), mat(), 'buildings', { r: false, c: true })
   bmesh.userData.faceToBuilding = (fi) => (ranges.find((r) => fi >= r[0] && fi < r[1]) || [])[2] || null
   if (trims.length) world.add(new THREE.Mesh(mergeGeometries(trims.map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshBasicMaterial({ color: t.stage.trim })))
+  if (screens.length) world.add(new THREE.Mesh(mergeGeometries(screens), new THREE.MeshBasicMaterial({ map: screenTexture(t) })))
+  if (awnings.length) { const a = new THREE.Mesh(mergeGeometries(awnings), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); a.castShadow = true; world.add(a) }
+  if (glow.length) world.add(new THREE.Mesh(mergeGeometries(glow), new THREE.MeshBasicMaterial({ color: '#ffe2a0' })))
+  if (lit.length) world.add(new THREE.Mesh(mergeGeometries(lit), new THREE.MeshBasicMaterial({ color: '#ffffff' })))
+  if (glass.length) world.add(new THREE.Mesh(mergeGeometries(glass), new THREE.MeshLambertMaterial({ color: '#bfe3ff', transparent: true, opacity: 0.25, depthWrite: false })))
+  if (outlines.length) world.add(edgeLines(outlines, t.building.edge))
 
+  // The surveyed fence, enclosure walls and gate arches (both presets; posts only in the detailed one).
+  world.add(buildFences(ed, t, full))
+
+  if (full) { world.add(buildTrees(ed, t)); world.add(buildPlanets(ed)); return }
   // Trees: low-poly crowns + trunks, instanced.
   const trees = ed.props.filter((p) => p.kind === 'tree' || p.kind === 'tree2')
   if (trees.length) {

@@ -111,7 +111,7 @@ Every place whose `x, y` a walker cannot stand on (a closed building, a raised p
 
 How the entry side is chosen (`entry_src`):
 - `official-face` / `official-vector`: NIBIRU's own facing tables (`face` letters, facing vectors). Checked against the geometry: the chosen front is more open than the back for 57 of 59 NIBIRU stands with a face.
-- `official-camera`: the official camera default, used only for the stages.
+- `enclosure-floor`: a stage inside a walled area (Arena, Beer Garden) faces that floor; its `crowdX/crowdY` is the floor centroid (`crowd_src`). Replaces the official camera angle, which no stage uses any more.
 - `poster-front`: a front read off a source drawing (the BP Main Stage: its catwalk direction, towards the crowd).
 - `inferred-path-side`: no official facing; the side with the most walkable ground in front.
 - `…+snapped`, `…+nearest-reachable`: the entry was moved (`entry_moved_m`) to the nearest walkable cell reachable from the gates.
