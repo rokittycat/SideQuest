@@ -5,8 +5,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas } from '../core/heat.js'
-import { centroid } from '../core/project.js'
-import { stageFront, stageFrame } from '../core/stage.js'
+import { stageSymbol } from '../core/stage.js'
 
 const FOV = 30
 const MAX_TILT = THREE.MathUtils.degToRad(62)
@@ -234,9 +233,10 @@ export function createMap3D(container, ed, theme) {
       if (b) {
         // Light the roof (or a stage's deck) in the accent, and ring the footprint on the ground.
         const top = b.model === 'stage' ? 1.7 : Math.max(0.4, heightOf(b)) + 0.05
-        const cap = extrude(b.poly, 0.12, top)
+        const outline = b.model === 'stage' ? stageSymbol(ed, b).deck : b.poly
+        const cap = extrude(outline, 0.12, top)
         selGroup.add(new THREE.Mesh(cap, new THREE.MeshBasicMaterial({ color: theme.accent, transparent: true, opacity: b.model === 'stage' ? 0.28 : 0.55, depthWrite: false })))
-        const ring = b.poly.map(([x, y]) => new THREE.Vector3(x, 0.4, -y))
+        const ring = outline.map(([x, y]) => new THREE.Vector3(x, 0.4, -y))
         selGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineBasicMaterial({ color: theme.accent })))
       }
       invalidate()
@@ -318,35 +318,17 @@ function mix(a, b, k) {
 function stageParts(ed, b, t) {
   const H = Math.max(8, heightOf(b))   // symbol height: placeholder heights (3.6 m) would read as a box
   const deckH = Math.min(1.6, Math.max(0.8, H * 0.1))
-  const parts = [[extrude(b.poly, deckH), t.stage.deck, t.stage.deck]]
+  const { deck, house } = stageSymbol(ed, b)
+  const parts = [[extrude(deck, deckH), t.stage.deck, t.stage.deck]]
   const trims = []
-  const front = stageFront(ed, b)
-  if (!front) return { parts, trims }
-  const f = stageFrame(b.poly, front)
-  const [cx, cy] = centroid(b.poly)
-  const cu = cx * f.ux + cy * f.uy
-  // Where the centre line across the stage meets the footprint: the back and front of the deck there.
-  const vs = []
-  for (let i = 0; i < b.poly.length; i++) {
-    const [ax, ay] = b.poly[i], [bx, by] = b.poly[(i + 1) % b.poly.length]
-    const ua = ax * f.ux + ay * f.uy, ub = bx * f.ux + by * f.uy
-    if ((ua - cu) * (ub - cu) > 0 || ua === ub) continue
-    const k = (cu - ua) / (ub - ua)
-    vs.push((ax + (bx - ax) * k) * f.fx + (ay + (by - ay) * k) * f.fy)
-  }
-  const dBack = vs.length ? Math.min(...vs) : f.v0, dFront = vs.length ? Math.max(...vs) : f.v1
-  const dd = dFront - dBack
-  const hw = Math.min(f.width * 0.42, Math.max(6, dd * 1.4)) / 2      // half the house width
-  const depth = Math.min(dd * 0.62, Math.max(4, hw * 0.9))
-  const vb = dBack + Math.min(dd * 0.08, 2), vf = vb + depth             // back and front of the house
-  const quad = (u0, u1, v0, v1) => [f.at(u0, v0), f.at(u1, v0), f.at(u1, v1), f.at(u0, v1)]
+  if (!house) return { parts, trims }
+  const { cu, hw, vb, vf, quad } = house
   const roofT = Math.max(0.6, H * 0.07), col = Math.max(0.5, H * 0.05)
-  parts.push([extrude(quad(cu - hw, cu + hw, vb, vb + Math.max(0.8, H * 0.08)), H - deckH, deckH), t.stage.structure, t.stage.structure])        // back wall
-  parts.push([extrude(quad(cu - hw - col, cu + hw + col, vb, vf + col), roofT, H), t.stage.canopy, t.stage.structure])                          // roof
+  parts.push([extrude(quad(cu - hw, cu + hw, vb, vb + Math.max(0.8, H * 0.08)), H - deckH, deckH), t.stage.structure, t.stage.structure])  // back wall
+  parts.push([extrude(quad(cu - hw - col, cu + hw + col, vb, vf + col), roofT, H), t.stage.canopy, t.stage.structure])                    // roof
   for (const u of [cu - hw - col, cu + hw]) parts.push([extrude(quad(u, u + col, vf - col, vf), H - deckH, deckH), t.stage.structure, t.stage.structure]) // columns
-  const tw = Math.max(1.4, hw * 0.16)
-  for (const u of [cu - hw - col - tw * 1.4, cu + hw + col + tw * 0.4]) parts.push([extrude(quad(u, u + tw, vf - tw, vf), H * 0.72 - deckH, deckH), t.stage.structure, t.stage.structure]) // PA towers
-  trims.push(extrude(quad(cu - hw - col, cu + hw + col, vf + col - 0.1, vf + col + Math.max(0.35, H * 0.03)), roofT * 0.7, H + roofT * 0.15))              // light strip
+  for (const q of house.towers) parts.push([extrude(q, H * 0.72 - deckH, deckH), t.stage.structure, t.stage.structure])               // PA towers
+  trims.push(extrude(quad(cu - hw - col, cu + hw + col, vf + col - 0.1, vf + col + Math.max(0.35, H * 0.03)), roofT * 0.7, H + roofT * 0.15)) // light strip
   return { parts, trims }
 }
 

@@ -4,7 +4,7 @@
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas } from '../core/heat.js'
 import { centroid } from '../core/project.js'
-import { stageFront, frontEdges } from '../core/stage.js'
+import { stageSymbol } from '../core/stage.js'
 
 const NS = 'http://www.w3.org/2000/svg'
 const el = (tag, attrs = {}, parent) => {
@@ -149,7 +149,7 @@ export function createMap2D(container, ed, theme) {
       const p = id && ed.placeById.get(id)
       if (!p) return
       const b = p.building && ed.buildings.find((q) => q.id === p.building)
-      if (b) el('path', { d: d(b.poly), class: 'sel-outline' }, selG)
+      if (b) el('path', { d: d(b.model === 'stage' ? stageSymbol(ed, b).deck : b.poly), class: 'sel-outline' }, selG)
     },
     setPlaceStates(states) { overlay.setStates(states) },
     setLayers({ accuracy, hiddenCats } = {}) {
@@ -222,12 +222,16 @@ function drawBase(svg, ed, t) {
   el('path', { d: open.join(''), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   el('path', { d: roofs.join(''), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   if (tiers.length) el('path', { d: tiers.join(''), fill: 'none', stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
-  // Stages: dark deck, the accent along the side that faces the crowd.
+  // Stages, drawn like the 3D view from above: a dark deck (the footprint, tracing noise smoothed),
+  // the stage house roof in the canopy colour, two PA towers, and one accent line along its front.
   for (const b of ed.buildings.filter((b) => b.model === 'stage')) {
-    el('path', { d: d(b.poly.map(([x, y]) => [x + 0.8, y - 1.2])), fill: t.building.shadow, 'fill-opacity': dark ? 0.6 : 0.18 }, B)
-    el('path', { d: d(b.poly), fill: t.stage.structure, stroke: t.stage.trim, 'stroke-width': 1, ...NS_STROKE, 'data-id': b.id }, B)
-    const front = stageFront(ed, b)
-    if (front) el('path', { d: frontEdges(b.poly, front).map(([a, c]) => d([a, c], false)).join(''), fill: 'none', stroke: t.stage.trim, 'stroke-width': 3.5, 'stroke-linecap': 'round', ...NS_STROKE }, B)
+    const { deck, house } = stageSymbol(ed, b)
+    el('path', { d: d(deck.map(([x, y]) => [x + 0.8, y - 1.2])), fill: t.building.shadow, 'fill-opacity': dark ? 0.6 : 0.18 }, B)
+    el('path', { d: d(deck), fill: t.stage.deck, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE, 'data-id': b.id }, B)
+    if (!house) continue
+    el('path', { d: d(house.roof), fill: t.stage.canopy, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE }, B)
+    el('path', { d: house.towers.map((q) => d(q)).join(''), fill: t.stage.structure }, B)
+    el('path', { d: d(house.frontLine, false), fill: 'none', stroke: t.stage.trim, 'stroke-width': 3.5, 'stroke-linecap': 'round', ...NS_STROKE }, B)
   }
   // Trees, and the planet sculptures as quiet landmarks (one muted tone, not a box of coloured balls).
   const P = g('props')
