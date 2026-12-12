@@ -14,6 +14,8 @@ export function getMode(): Mode {
   const saved = localStorage.getItem(MODE_KEY)
   if (saved === 'local') return 'local'
   if (saved === 'live' && supabaseConfigured) return 'live'
+  // The public demo build opens in Local, where it shares the in-browser festival with the Ops page.
+  if (import.meta.env.VITE_DEFAULT_MODE === 'local') return 'local'
   return supabaseConfigured ? 'live' : 'local'
 }
 

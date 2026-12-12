@@ -11,7 +11,7 @@ import type { useQuestFlow } from './useQuestFlow'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
-import { CLOSED, countdown, credit, pendingText } from './copy'
+import { CLOSED, CROWD_THANKS, countdown, pendingText, rewardLabel } from './copy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -59,8 +59,12 @@ export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
       {flow.s === 'complete' && (
         <div className="float-panel glass-thick result-good" role="status">
           <h3>Quest complete</h3>
-          <p className="big-credit">{credit(flow.reward_lei)}</p>
-          {flow.hype_level != null && <p>Hype level {flow.hype_level} of 5</p>}
+          {flow.reward
+            ? <>
+                <p className="big-credit">{rewardLabel(flow.reward)}</p>
+                <p>From {flow.partner}. Show this screen at {flow.place ? nameOf(flow.place) : 'the stand'} to collect it.</p>
+              </>
+            : <p>{CROWD_THANKS}</p>}
           <button className="btn primary block" onClick={quest.dismiss}>Nice</button>
         </div>
       )}

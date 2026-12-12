@@ -7,7 +7,9 @@
 import { useSyncExternalStore } from 'react'
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { BAND_KEY } from '../lib/band'
-import { PASSCODE_KEY, getSupabase } from '../lib/supabase'
+import { getPasscode, savePasscode } from '../lib/passcode'
+import { getSupabase } from '../lib/supabase'
+import { withAllZones } from '../lib/zoneStates'
 import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
 import { supabasePartner } from './partnerSupabase'
@@ -22,7 +24,7 @@ let serverOffset = 0 // local clock minus server clock, so countdowns are right 
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
 
-const passcode = () => sessionStorage.getItem(PASSCODE_KEY) ?? ''
+const passcode = getPasscode
 const onOpsRoute = () => typeof location !== 'undefined' && location.pathname.startsWith('/ops')
 
 // ---------------------------------------------------------------- reading
@@ -52,7 +54,7 @@ function fromSnapshot(s: any): LiveState {
   return {
     sim: s.sim,
     host: s.host ? { tab_id: s.host.tab_id, heartbeat: Date.now() - s.host.age_ms } : null,
-    zones: s.zones,
+    ...withAllZones(s.zones),
     quests: s.quests.map(shiftQuest),
     offers: s.offers.map(shiftOffer),
     bands: Object.fromEntries(
@@ -260,7 +262,7 @@ export const supabaseBackend: Backend = {
   needsPasscode: true,
   async verifyPasscode(p) {
     const ok = await rpc<boolean>('ops_verify', { p_passcode: p })
-    if (ok) sessionStorage.setItem(PASSCODE_KEY, p)
+    if (ok) savePasscode(p)
     return ok
   },
   useLiveState: () => useSyncExternalStore(subscribe, () => state, () => state),

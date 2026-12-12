@@ -20,7 +20,7 @@
 .chip.bad .dot { background: var(--st-packed); }
 
 /* Tab bar */
-.tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--bottom); display: flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); z-index: 15; }
+.tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--bottom); display: flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); z-index: 20; }
 .tab { position: relative; border: 0; background: none; border-radius: var(--r-pill); min-width: 92px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: var(--ink-soft); transition: background .25s var(--spring), color .25s; }
 .tab[aria-selected="true"] { background: var(--hairline); color: var(--accent); }
 .tab-icon { width: 24px; height: 24px; display: grid; place-items: center; }

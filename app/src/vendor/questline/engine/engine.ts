@@ -3,13 +3,12 @@
 //   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
 //   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
-import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
+import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
 import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
 
 export const AGENTS_PER_SIM_MIN = 60
 export const FLAG_FORECAST_MIN = 17
 export const QUEST_CAP = 600
-export const REWARD_LEI = 10
 export const REPROPOSE_AFTER_MS = 60_000
 // Simulated minutes per real second at 1×
 export const SIM_MIN_PER_SEC = 0.1
@@ -22,10 +21,12 @@ const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // min
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed) * amp
 
+/** A brand's simulated crowd at minute t of the night. */
+export const brandFill = (w: Wave, t: number) => clamp(w.base + w.amp * Math.sin((2 * Math.PI * t) / w.period_min + w.phase), 0, 1)
+
 export interface Proposal {
   from_zone: string
   to_zone: string
-  reward_lei: number
   title: string
   body: string
   copy: Quest['copy']
@@ -47,17 +48,17 @@ function hotBarBaseline(t: number) {
   return { wait, slope: rising ? 2.2 * ramp : 0 }
 }
 
-export function questCopy(from: string, to: string, wait: number, reward: number) {
+export function questCopy(from: string, to: string, wait: number) {
   const f = zoneName(from)
   const t = zoneName(to)
   const walk = walkMinutes(from, to)
   const en = {
     title: `Side quest: ${t}`,
-    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
+    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min.`,
   }
   const ro = {
     title: `Misiune: ${t}`,
-    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min.`,
   }
   return { title: en.title, body: en.body, copy: { en, ro } }
 }
@@ -103,6 +104,9 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     } else if (z.kind === 'bar') {
       s.wait_min = 6 + Math.min(3, afterHeadliner * 0.4) + wobble(t, i, 0.6)
       s.fill = clamp(s.wait_min / 22, 0.1, 1)
+    } else if (z.wave) {
+      s.fill = brandFill(z.wave, t)
+      s.wait_min = 1
     } else if (z.idle_fill != null) {
       // Nothing on: a few people around, unaffected by the headliner ending elsewhere
       s.fill = clamp(z.idle_fill + wobble(t, i, 0.005), 0, 1)
@@ -167,8 +171,7 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
     proposals.push({
       from_zone: z.id,
       to_zone: dest.id,
-      reward_lei: REWARD_LEI,
-      ...questCopy(z.id, dest.id, wait, REWARD_LEI),
+      ...questCopy(z.id, dest.id, wait),
       risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
       window_min: 5,
       cap: QUEST_CAP,

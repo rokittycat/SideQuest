@@ -18,7 +18,7 @@ describe('routeTo on NIBIRU', () => {
   const r = router.routeTo(from, destinationOf(aryo))!
 
   it('center-stage to aryo-gaming is within 25% of the zone-walk table', () => {
-    const ref = zoneWalk.metres['center-stage']['aryo-gaming']
+    const ref = zoneWalk.editions.nibiru.metres['center-stage']['aryo-gaming']
     expect(r).not.toBeNull()
     expect(r.metres).toBeGreaterThan(ref * 0.75)
     expect(r.metres).toBeLessThan(ref * 1.25)
