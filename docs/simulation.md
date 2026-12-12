@@ -65,6 +65,7 @@ flowchart TD
 | **Other bars** (Ursus Remix, Cooler, Beer Garden) | Wait rises slightly after the headliner, plus small wobble. |
 | **NIBIRU Arena** | About 5% full (`idle_fill`): nothing is on there that night. |
 | **Other stages and activations** | About 45% full with wobble. |
+| **Brands** | Each rises and falls on its own wave (`demo-data/zones.json`), so different ones get crowded or have room. |
 
 ## 5. Agents and impact
 

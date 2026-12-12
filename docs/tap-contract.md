@@ -38,7 +38,7 @@ Tables are described by purpose and fields. Types are indicative; exact SQL is w
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `zone_id` | text, primary key | **(built)** The real NIBIRU entity id, e.g. `ursus-beer-station`, `aryo-gaming`, `center-stage`. The 11 zones are listed in `supabase/zones.config.json`. Examples elsewhere in this spec (`bar_b`, `gaming`) are illustrative |
+| `zone_id` | text, primary key | **(built)** The real NIBIRU entity id, e.g. `ursus-beer-station`, `aryo-gaming`, `center-stage`. The zones are listed in `demo-data/zones.json`. Examples elsewhere in this spec (`bar_b`, `gaming`) are illustrative |
 | `name` | text | Display name |
 | `kind` | enum | `bar`, `stage`, `gate`, `activation`, `rest` (the build uses `bar`, `stage`, `activation`) |
 | `capacity` | integer | People the zone holds comfortably |
@@ -321,7 +321,7 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 
 | # | Question | Decision |
 | --- | --- | --- |
-| 1 | Final zone list and ids | 11 real NIBIRU zones in `supabase/zones.config.json`; ids are entity ids (for example `ursus-beer-station`). The demo scenario is "Smiley @ NIBIRU Center Stage" ending at 23:45, a clogged Ursus Beer Station and a quiet Aryo Gaming |
+| 1 | Final zone list and ids | 11 game places (plus 15 brands) in `demo-data/zones.json`; ids are entity ids (for example `ursus-beer-station`). The demo scenario is "Smiley @ NIBIRU Center Stage" ending at 23:45, a clogged Ursus Beer Station and a quiet Aryo Gaming |
 | 2 | Audience tap `type` | Always `totem` |
 | 3 | Clock-skew and rate limits | 10 minutes; 5 taps in 10 seconds (both in `game_config`) |
 | 4 | Reward display | Hype stars for crowd quests; the partner's reward for partner quests |
@@ -336,18 +336,18 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 
 ## 16. Profiles and partner quests
 
-Added by `0005` to `0009`. Rules: [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock.
+Added by `0005` to `0013`. Rules: [the demo data design](superpowers/specs/2026-12-12-demo-data-design.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock.
 
-A partner is any real entity. Its activation is a quest: ops approves it once, then the sim host launches it for a bar while the bar is a bottleneck, the stand is within 5 min walk, no game zone within 150 m of the stand is 80% full and there is no emergency. A partner quest is a row in `quests` with `campaign_id` and `partner` (name, reward, disclaimer). The stand becomes a zone of kind `stand`: a tap point with no crowd numbers.
+A partner is one of the 15 demo brands, a permanent zone of kind `stand` with its own simulated crowd. Each campaign (sample, merch or challenge) is switched on or off by the brand. It launches as a quest from any crowded place (80% full, wait 12 min or bottleneck; never a stage) to a stand within 5 min walk and under 60% full, with no game place within 150 m at 80% and no emergency. A launched quest holds until the source drops below 70% or the stand reaches 70%.
 
-In `tap()` step 7 an eligible partner quest (fewest accepts first) comes before the crowd quest. Eligible: 18+, partner offers on, interests and language match. One offer per band per activation.
+In `tap()` step 7 an eligible partner quest (fewest arrivals first) comes before the crowd quest. Eligible: 18+, partner offers on, interests and language match. One offer per band per campaign. Accepting reserves nothing: stock counts arrivals, and a tap after the campaign is off or out of stock replies `ok` with `note: ran_out`.
 
 | Call | Caller | Purpose |
 | --- | --- | --- |
 | `profile_get`, `profile_save`, `profile_delete` | `/profile` | The band's own profile and consent log |
 | `partner_pop` | `/tap` | The app pop-up: an eligible fan near a launched quest, without a new tap |
-| `partner_submit`, `partner_estimate`, `partner_campaigns`, `partner_patterns` | `/partner` | Brief, audience estimate (once per 10 s), results, crowd around the stand. Demo login: no password |
-| `ops_campaigns`, `ops_campaign_decide` | `/ops` (passcode) | Approve, reject or end |
-| `partner_tick` | sim host (passcode) | Launch, pause, and sample crowd history |
+| `partner_submit`, `partner_estimate`, `partner_campaigns`, `partner_patterns`, `partner_set_enabled` | `/partner` | Brief, audience estimate (once per 10 s), results, crowd around the stand, on/off. Demo login: no password |
+| `ops_campaigns`, `ops_campaign_decide` | `/ops` (passcode) | Approve a new brief, reject or end |
+| `partner_tick` | sim host (passcode) | Launch, pause, move the simulated fans, sample crowd history |
 
-Partner counts under 50 are hidden. Content is not filtered: responsibility sits in the event's terms with partners.
+Partner counts under 50 are hidden. Invented campaigns and numbers are marked as demo data.

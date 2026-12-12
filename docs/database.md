@@ -2,13 +2,13 @@
 
 **Last updated:** 2026-12-12
 
-Postgres on Supabase holds all live activity. The place names, stands and schedule are the real NIBIRU data from `nibiru-data/`.
+Postgres on Supabase holds all live activity. It loads the demo set in `demo-data/`: 11 game places, 15 brands and the events of 4 and 5 September, copied from the raw extraction in `nibiru-data/`.
 
 ## 1. Setup in one minute
 
 ```mermaid
 flowchart LR
-  A["nibiru-data/*.json<br/>supabase/zones.config.json"] -->|"npm run db:generate"| B["supabase/seed.sql<br/>src/data/zones.json, scenario.json<br/>public/site-map.json"]
+  A["demo-data/*.json"] -->|"npm run db:generate"| B["supabase/seed.sql<br/>src/data/zones.json, scenario.json<br/>public/site-map.json"]
   B -->|"npm run db:setup (first time)<br/>npm run db:update (later)"| C[("Supabase project")]
   M["supabase/migrations/*.sql"] -->|db:setup| C
   C --> D["/tap /ops /led<br/>VITE_SUPABASE_URL + ANON_KEY"]
@@ -18,7 +18,7 @@ flowchart LR
 2. `npm run db:setup` links the project, applies the migrations and loads the seed.
 3. In the Supabase SQL editor run `select set_ops_passcode('your-passcode');`. There is no default: the passcode is a secret, set in the database and never stored in the repo.
 4. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` and in Vercel, then `npm run dev`.
-5. When `nibiru-data/` or `supabase/zones.config.json` changes: `npm run db:update`. It syncs reference data (including removals) and never touches taps, bands or quests.
+5. When `nibiru-data/` or `demo-data/zones.json` changes: `npm run db:update`. It syncs reference data (including removals) and never touches taps, bands or quests.
 
 Without the two `VITE_` variables the app runs on the in-browser mock.
 
@@ -29,10 +29,10 @@ The schema and calls follow [tap-contract.md](tap-contract.md). Where the build 
 | Source file | Table | Rows | Notes |
 | --- | --- | --- | --- |
 | `locations.json` | `locations` | 8 | Center Stage sits under Promenade |
-| `entities.json` | `entities` | 175 | Real stands only (`is_dummy = false`) |
-| `events.json` | `events` | 145 | Bucharest local times converted to `timestamptz` |
+| `entities.json` | `entities` | 26 | 11 game places and 15 brands |
+| `events.json` | `events` | 8 | Bucharest local times converted to `timestamptz` |
 | `venue-geometry.geojson` | not in the database | | Kept as a static file; `public/site-map.json` is a slim projected copy for the SVG map |
-| `supabase/zones.config.json` | `zones`, `scenario` | 11 zones | Game zones are real entities; the scenario names the real headliner (event 298) |
+| `demo-data/zones.json` | `zones`, `scenario` | 26 zones | Game zones are real entities; the scenario names the real headliner (event 298) |
 
 ## 3. Tables
 
@@ -55,6 +55,7 @@ erDiagram
 | --- | --- |
 | Reference (seeded) | `locations`, `entities`, `events`, `zones`, `scenario`, `game_config` |
 | Live (written only by functions) | `taps`, `bands`, `quests`, `quest_offers`, `zone_state`, `alerts`, `sim_history`, `sim_state` |
+| Demo set (seeded, functions only) | `demo_fans`, `demo_campaigns`, `campaign_history`, `place_history`; `restore_demo()` copies them into the live tables on every reset |
 | Partner (live, functions only) | `profiles`, `consent_log`, `campaigns`, `partner_estimates`, `zone_history`, `partner_secret` (kept on reset) |
 | Private | `sim_host` (host lock row), `ops_config` (passcode hash) |
 
@@ -78,7 +79,7 @@ flowchart TD
   p --> L["run_quest_lifecycle()<br/>expiry, cap, density"]
 ```
 
-Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` to `0009_partner_quest_fixes.sql` (`0007` adds `zones.idle_fill`); on a project set up earlier, apply them with `npm run db:update`, before deploying the app that needs them.
+Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` to `0013_demo_mocks.sql` (`0007` adds `zones.idle_fill`); on a project set up earlier, apply them with `npm run db:update`, before deploying the app that needs them.
 
 The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
 

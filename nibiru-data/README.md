@@ -5,6 +5,8 @@ Place: the NIBIRU amusement park in Costinești, on the Black Sea coast. The cen
 
 > The data is public, but it belongs to NIBIRU / OMNIS. Use it as demo or prototype data; production use needs their permission.
 
+This folder is the raw extraction and is not edited. The app and its database load a small demo selection from [demo-data/](../demo-data/), built by `node scripts/build-demo-data.mjs`.
+
 ## Files
 
 | File | Contents |
