@@ -82,7 +82,7 @@ declare module '@map/render3d/map3d.js' {
     setMe(x: number | null, y?: number, headingDeg?: number | null, accuracyM?: number): void
     setFollow(mode: 'off' | 'north' | 'heading'): void
     readonly follow: 'off' | 'north' | 'heading'
-    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: { x: number; y: number; w: number; h: number }[] }): void
+    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: [number, number, number, number][] }): void
     setTarget(x: number | null, y?: number, label?: string | null): void
   }
   export function hasWebGL(): boolean

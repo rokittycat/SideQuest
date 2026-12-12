@@ -36,7 +36,7 @@ export function MapView({ data, onSelect, children }: { data: EditionData; onSel
     if (mode === '3d') {
       // Three.js loads only when 3D is chosen. No WebGL (or any failure): back to 2D.
       import('@map/render3d/map3d.js')
-        .then(({ createMap3D }) => mount(createMap3D(el.current!, data.ed, data.theme, { detail: 'full', time: 'day' })))
+        .then(({ createMap3D }) => { if (!gone) mount(createMap3D(el.current!, data.ed, data.theme, { detail: 'full', time: 'day' })) }) // a cancelled mount builds nothing: destroy() would empty the shared container
         .catch((e) => { console.warn('3D map unavailable, using 2D', e); if (!gone) viewMode.set('2d') })
     } else mount(createMap2D(el.current!, data.ed, data.theme))
     return () => { gone = true; setMap(null); m?.destroy() }
