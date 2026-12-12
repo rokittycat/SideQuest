@@ -1,33 +1,29 @@
 // Your (simulated) position on the map, and the walking capsule.
 import { useEffect, useRef } from 'react'
 import { useMapHandle } from './useMapHandle'
-import { position, usePosition } from './usePosition'
+import { position, usePositionValue } from './usePosition'
 import { walkMinutes } from './routing'
 
+/** Moves the dot by writing its transform directly: no React render per walking frame or per map move. */
 export function MeDot() {
   const map = useMapHandle()
-  const { pos } = usePosition()
   const el = useRef<HTMLDivElement>(null)
-  const posRef = useRef(pos)
-  posRef.current = pos
-
-  const place = () => {
-    const p = posRef.current, d = el.current
-    if (!map || !d) return
-    const s = p && map.project(p[0], p[1])
-    d.style.display = s ? '' : 'none'
-    if (s) d.style.transform = `translate(${s[0]}px, ${s[1]}px)`
-  }
 
   useEffect(() => {
     if (!map) return
     let alive = true
-    map.on('view', () => { if (alive) place() }) // the map has no off(); the flag retires this listener
+    const place = () => {
+      const p = position.get().pos, d = el.current
+      if (!alive || !d) return
+      const s = p && map.project(p[0], p[1])
+      d.style.display = s ? '' : 'none'
+      if (s) d.style.transform = `translate(${s[0]}px, ${s[1]}px)`
+    }
+    map.on('view', place) // the map has no off(); the flag retires this listener
+    const stop = position.watch((s) => s.pos, place)
     place()
-    return () => { alive = false }
-  }, [map]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(place, [pos]) // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { alive = false; stop() }
+  }, [map])
 
   return (
     <div ref={el} className="me-dot" aria-label="Simulated position">
@@ -39,9 +35,9 @@ export function MeDot() {
 }
 
 export function WalkCapsule() {
-  const { walking, route, done } = usePosition()
-  if (!walking || !route) return null
-  const min = walkMinutes(route.metres - done)
+  // Only the minutes left: re-renders when the number changes, not every frame.
+  const min = usePositionValue((s) => (s.walking && s.route ? walkMinutes(s.route.metres - s.done) : null))
+  if (min == null) return null
   return (
     <div className="walk-capsule glass" role="status">
       <span>Walking · {min} min</span>

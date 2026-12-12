@@ -21,7 +21,7 @@ import { createRouter, type Route } from '../map/routing'
 import { destinationOf } from '../map/crowd'
 import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
-import { position, usePosition } from '../map/usePosition'
+import { position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
 import { QuestLayer } from '../quests/QuestLayer'
@@ -175,7 +175,7 @@ function CrowdLayer({ crowd }: { crowd: Crowd }) {
 
 function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => void }) {
   const map = useMapHandle()
-  const { arrived } = usePosition()
+  const arrived = usePositionValue((s) => s.arrived)
   useEffect(() => {
     if (!map) return
     showRiver(map, route)
