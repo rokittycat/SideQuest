@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
-import SiteMap from '../components/SiteMap'
+import VenueMap from '../components/VenueMap'
 import Timelapse from '../components/Timelapse'
 import {
   HOST_STALE_MS,
@@ -86,7 +86,6 @@ function OpsConsole() {
   const [tabId] = useState(() => `ops_${Math.random().toString(36).slice(2, 8)}`)
   const state = useLiveState()
   const now = useNow(500)
-  const [showSim, setShowSim] = useState(true)
   const [showAudience, setShowAudience] = useState(true)
 
   const otherHostLive = !!state.host && state.host.tab_id !== tabId && now - state.host.heartbeat < HOST_STALE_MS
@@ -105,7 +104,7 @@ function OpsConsole() {
   const audienceBands = new Set(state.audience.map((a) => a.band_id)).size
 
   return (
-    <main className="min-h-screen p-4 lg:p-6">
+    <main className="sea-dark min-h-screen p-4 lg:p-6">
       <header className="flex flex-wrap items-center gap-3 border-b border-edge pb-4">
         <div className="mr-auto">
           <p className="font-display text-xl leading-none">QUESTLINE · Ops</p>
@@ -166,15 +165,11 @@ function OpsConsole() {
             <div className="mb-2 flex items-center gap-4 text-sm">
               <p className="mr-auto font-semibold">Live heatmap</p>
               <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
-                <span className="inline-block h-2 w-2 rounded-full bg-white/70" /> Simulated
-              </label>
-              <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
                 <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Audience
               </label>
             </div>
-            <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
+            <VenueMap dark state={state} showAudience={showAudience} className="relative h-[34rem] w-full rounded-2xl" />
           </div>
           <EntityTable state={state} />
         </section>
