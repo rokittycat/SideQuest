@@ -1,0 +1,102 @@
+// In-browser stand-in for Supabase tables + Realtime.
+// State lives in localStorage and changes are broadcast to every open tab
+// (/tap, /ops, /led) on the same machine. Replace with Supabase for multi-device use.
+import type { LiveState, ZoneState } from '../lib/types'
+import { ZONES } from '../lib/zones'
+
+const KEY = 'questline:state:v1'
+const CHANNEL = 'questline'
+
+export const START_CLOCK = 23 * 60 + 38
+
+export function initialState(): LiveState {
+  const zones: Record<string, ZoneState> = {}
+  for (const z of ZONES) {
+    zones[z.id] = {
+      zone_id: z.id,
+      wait_min: z.kind === 'bar' ? 4 : 1,
+      forecast_min: z.kind === 'bar' ? 5 : 1,
+      fill: z.id === 'main' ? 0.92 : z.id === 'gaming' ? 0.22 : 0.45,
+      flag: null,
+      confidence: 0,
+      audience_taps: 0,
+    }
+  }
+  return {
+    sim: { clock: START_CLOCK, speed: 1, running: true, agents: 5000 },
+    host: null,
+    zones,
+    quests: [],
+    offers: [],
+    bands: {},
+    alerts: [],
+    audience: [],
+    history: [],
+    impact: { people_moved: 0, queue_min_saved: 0 },
+    emergency: null,
+    seen_events: [],
+  }
+}
+
+let cache: LiveState | null = null
+const listeners = new Set<() => void>()
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null
+
+function load(): LiveState {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) return JSON.parse(raw) as LiveState
+  } catch {
+    // corrupted state: fall through to a fresh one
+  }
+  return initialState()
+}
+
+function notify() {
+  for (const l of listeners) l()
+}
+
+function refresh() {
+  cache = load()
+  notify()
+}
+
+channel?.addEventListener('message', refresh)
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) refresh()
+  })
+}
+
+export function getState(): LiveState {
+  if (!cache) cache = load()
+  return cache
+}
+
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// Read-modify-write against the latest persisted state, then fan out to other tabs.
+export function update<T>(fn: (draft: LiveState) => T): T {
+  const draft = load()
+  const result = fn(draft)
+  localStorage.setItem(KEY, JSON.stringify(draft))
+  cache = draft
+  notify()
+  channel?.postMessage('changed')
+  return result
+}
+
+export function resetState() {
+  update((d) => {
+    const fresh = initialState()
+    fresh.host = d.host
+    Object.assign(d, fresh)
+  })
+}
+
+export function uid(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
+}
