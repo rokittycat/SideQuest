@@ -16,7 +16,7 @@ flowchart LR
   DB --> PH
 ```
 
-Keep `/admin` and `/ops` both open and visible. Without `/admin` no taps arrive; without `/ops` nothing is calculated or promoted. Only one tab of each is active at a time.
+Keep `/admin` open and visible: without it no taps arrive. On the database the host runs on the server ([deploy.md](deploy.md)); in the mock, or with `/ops?host=browser`, keep `/ops` open too. Only one tab of each is active at a time.
 
 ## 2. A run
 
