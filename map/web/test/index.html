@@ -105,6 +105,22 @@ for (const edName of ['nibiru', 'beach-please']) {
   }
 }
 
+// Pin states (used by the fan app to colour places Free / Busy / Packed)
+await test('nibiru: setPlaceStates marks pins with data-status', async () => {
+  const { createMap2D } = await import('../render2d/map2d.js')
+  const { THEMES } = await import('../editions/themes.js')
+  const ed = await loadEdition('nibiru')
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:600px;visibility:hidden'
+  document.body.appendChild(host)
+  const map = createMap2D(host, ed, THEMES.nibiru)
+  const pin = () => [...host.querySelectorAll('.pin')].find((e) => e.dataset.id === 'ursus-beer-station')
+  map.setPlaceStates({ 'ursus-beer-station': 'packed' })
+  assert(pin() && pin().dataset.status === 'packed', 'status not set')
+  map.setPlaceStates({})
+  assert(!pin().dataset.status, 'status not cleared')
+  map.destroy(); host.remove()
+})
+
 function inside(x, y, pts) {
   let s = false
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {

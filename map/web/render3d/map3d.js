@@ -226,6 +226,7 @@ export function createMap3D(container, ed, theme) {
       }
       invalidate()
     },
+    setPlaceStates(states) { overlay.setStates(states) },
     setLayers({ accuracy, hiddenCats } = {}) {
       if (accuracy !== undefined) accGroup.visible = accuracy
       if (hiddenCats) overlay.setHiddenCats(hiddenCats)

@@ -20,6 +20,7 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     el.type = 'button'
     el.className = `pin cat-${p.cat}${meta.always ? ' pin-major' : ''}`
     el.style.setProperty('--pin', pinColor(theme, p.cat))
+    el.dataset.id = p.id
     el.innerHTML = `<span class="pin-dot">${iconSvg(meta.icon, meta.always ? 16 : 13)}</span><span class="pin-label">${escapeHtml(shortName(p))}</span>`
     el.setAttribute('aria-label', `${p.name}, ${meta.label}`)
     el.addEventListener('click', (e) => { e.stopPropagation(); onSelect?.(p) })
@@ -64,6 +65,14 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     update,
     setHiddenCats(set) { hiddenCats = new Set(set); if (lastArgs) update(...lastArgs) },
     select(id) { selected = id; if (lastArgs) update(...lastArgs) },
+    // states: { [placeId]: 'free' | 'busy' | 'packed' | 'unknown' }; places not listed lose their state.
+    setStates(states = {}) {
+      for (const it of items) {
+        const v = states[it.p.id]
+        if (v) it.el.dataset.status = v
+        else delete it.el.dataset.status
+      }
+    },
     destroy() { root.remove() },
   }
 }

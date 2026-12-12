@@ -149,6 +149,7 @@ export function createMap2D(container, ed, theme) {
       const b = p.building && ed.buildings.find((q) => q.id === p.building)
       if (b) el('path', { d: d(b.poly), class: 'sel-outline' }, selG)
     },
+    setPlaceStates(states) { overlay.setStates(states) },
     setLayers({ accuracy, hiddenCats } = {}) {
       if (accuracy !== undefined) accG.style.display = accuracy ? '' : 'none'
       if (hiddenCats) overlay.setHiddenCats(hiddenCats)
