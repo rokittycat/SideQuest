@@ -9,7 +9,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs and on/off switches, demo login).
+Screens: `/tap` (fan phone), `/admin` (start and stop the simulation, which sends taps), `/ops` (control room, works out the crowd from the taps; keep both open), `/led` (projector with QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs and on/off switches, demo login).
 
 Demo data lives in `demo-data/`: `node scripts/build-demo-data.mjs` picks it from `nibiru-data/`, `node scripts/generate-mocks.mjs` invents fans, campaigns and history, and `npm run db:generate` builds the seed.
 

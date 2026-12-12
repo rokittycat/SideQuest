@@ -10,8 +10,10 @@ export const AGENTS_PER_SIM_MIN = 60
 export const FLAG_FORECAST_MIN = 17
 export const QUEST_CAP = 600
 export const REPROPOSE_AFTER_MS = 60_000
-// Simulated minutes per real second at 1×
-export const SIM_MIN_PER_SEC = 0.1
+// Simulated minutes per real second at 1×: 1 real minute is 30 festival minutes
+export const SIM_MIN_PER_SEC = 0.5
+// One run of the simulation, in festival minutes from the start of the night
+export const RUN_MIN = 30
 
 const HEADLINER = SCENARIO.headliner_entity
 const HOT_BAR = SCENARIO.hot_bar_entity

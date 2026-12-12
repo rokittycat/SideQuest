@@ -4,20 +4,34 @@ import { useOutbox } from '@vendor/lib/outbox'
 import { newEventId } from '@vendor/lib/band'
 import type { OfferReply, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
 import { backend, useOnline } from '../live/mode'
-import { loadFlow, saveFlow, step, type Flow, type FlowEvent } from './questFlow'
+import { loadFlow, saveFlow, step, type Est, type Flow, type FlowEvent } from './questFlow'
 import { entityIdOf, placeIdOf } from '../live/entityIds'
 import { REJECTED, SAVED_OFFLINE, SENDING } from './copy'
+import { logTap, loadTapLog, tapEntry, type TapLogEntry } from './tapLog'
+import { MIN_GAP_MS, addDone, gateOffer, loadMissions, markShown, notNow as snooze, saveMissions, type Missions } from './missions'
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
 const RETRY_MS = 2000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** offers(): this band's offers from the live snapshot (for the server's deadline). */
-export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[]) {
+/**
+ * offers(): this band's offers from the live snapshot (for the server's deadline).
+ * opts.busy(from): true while the fan is on the way somewhere other than the offer's place (no pop-ups then);
+ * opts.gapMs: least time between pop-up cards.
+ */
+export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number } = {}) {
   const online = useOnline()
   const [flow, setFlow] = useState<Flow>(() => loadFlow())
   const flowRef = useRef(flow)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [missions, setMissionsState] = useState<Missions>(() => loadMissions())
+  const missionsRef = useRef(missions)
+  const setMissions = useCallback((m: Missions) => { missionsRef.current = m; saveMissions(m); setMissionsState(m) }, [])
+  // The offer shown as a pop-up card; other offers wait quietly in the Quests tab.
+  const [cardFor, setCardFor] = useState<string | null>(null)
+  const [taps, setTaps] = useState<TapLogEntry[]>(() => loadTapLog())
+  const optsRef = useRef(opts)
+  optsRef.current = opts
 
   const dispatch = useCallback((ev: FlowEvent) => {
     const next = step(flowRef.current, ev, Date.now())
@@ -39,12 +53,18 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
   const onReply = useCallback((reply: TapReply, event: TapEvent) => {
     const before = flowRef.current
     const after = dispatch({ t: 'tapReply', reply, place_id: placeIdOf(event.entity_id) })
+    setTaps(logTap(tapEntry(placeIdOf(event.entity_id), event.ts, reply)))
     if (reply.result === 'rejected') say(REJECTED[reply.reason], 'warn')
-    else if (reply.result === 'quest_complete') say('Quest complete', 'good')
-    else if (reply.result === 'ok' && !(after.s === 'pending' && before.s !== 'pending')) {
+    else if (reply.result === 'quest_complete') {
+      if (after.s === 'complete') {
+        const m = missionsRef.current
+        setMissions({ ...m, done: addDone(m.done, { quest_id: reply.quest_id, title: after.title ?? 'Mission', partner: after.partner, reward: after.reward, place: after.place, saved: after.saved, at: Date.now() }) })
+      }
+    } else if (reply.result === 'ok' && !(after.s === 'pending' && before.s !== 'pending')) {
       say(`Tapped at ${placeName(placeIdOf(event.entity_id))}. Wait about ${Math.round(reply.entity.wait_min)} min.`)
     }
-  }, [dispatch, say, placeName])
+    if (after.s === 'offer' && !(before.s === 'offer' && before.offer_id === after.offer_id)) onNewOffer(after.card, after.offer_id)
+  }, [dispatch, say, placeName]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const outbox = useOutbox(online, backend.tap, onReply)
 
@@ -76,12 +96,29 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     }
   }, [band, dispatch])
 
-  const answer = useCallback((kind: 'accept' | 'decline') => {
+  const answer = useCallback((kind: 'accept' | 'decline', est?: Est, title?: string) => {
     const f = flowRef.current
     if (f.s !== 'offer') return
-    dispatch({ t: kind })
+    dispatch(kind === 'accept' ? { t: 'accept', est, title } : { t: 'decline' })
     void send(kind, f.card, f.offer_id)
   }, [dispatch, send])
+
+  // A new offer: a card only when it's welcome (see missions.ts), else it waits in the Quests tab.
+  // An offer from a partner you said "Not now" to is declined for you.
+  function onNewOffer(card: QuestCard, offer_id: string) {
+    const now = Date.now(), m = missionsRef.current
+    const gate = gateOffer(card, m.prefs, { now, busy: optsRef.current.busy?.(placeIdOf(card.from_entity)) ?? false, gapMs: optsRef.current.gapMs ?? MIN_GAP_MS })
+    if (gate === 'snoozed') return answer('decline')
+    if (gate === 'show') { setCardFor(offer_id); setMissions({ ...m, prefs: markShown(m.prefs, now) }) }
+  }
+
+  const notNow = useCallback(() => {
+    const f = flowRef.current
+    if (f.s !== 'offer') return
+    const m = missionsRef.current
+    setMissions({ ...m, prefs: snooze(m.prefs, f.card, Date.now()) })
+    answer('decline')
+  }, [answer, setMissions])
 
   // An accept that was in flight when the app was closed or reloaded: send it again (safe to repeat).
   useEffect(() => {
@@ -90,7 +127,12 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const id = setInterval(() => dispatch({ t: 'tick' }), 1000)
+    const id = setInterval(() => {
+      // An open offer the server already closed (the crowd moved on): end the card now, not at its timer.
+      const f = flowRef.current
+      if (f.s === 'offer' && offersRef.current().find((o) => o.offer_id === f.offer_id)?.state === 'expired') dispatch({ t: 'offerGone' })
+      dispatch({ t: 'tick' })
+    }, 1000)
     return () => clearInterval(id)
   }, [dispatch])
 
@@ -98,10 +140,19 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     flow,
     toast,
     waiting: outbox.items.length,
+    /** Taps saved on the phone and not yet sent (offline or retrying), oldest first. */
+    pending: outbox.items.map((i) => i.event),
     online,
     tapAt,
-    accept: () => answer('accept'),
+    /** The current offer pops up as a card (otherwise it waits in the Quests tab). */
+    showCard: (flow.s === 'offer' || flow.s === 'accepting') && cardFor === flow.offer_id,
+    done: missions.done,
+    /** Every answered tap on this phone, newest first (the last 50; localStorage sq:taps, see tapLog.ts). */
+    taps,
+    /** est: the numbers shown on the offer (only like-for-like ones, so "saved" is honest); title: the card's plain-words title. */
+    accept: (est?: Est, title?: string) => answer('accept', est, title),
     decline: () => answer('decline'),
+    notNow,
     dismiss: () => dispatch({ t: 'dismiss' }),
   }
 }

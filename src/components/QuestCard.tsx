@@ -6,13 +6,14 @@ interface Props {
   quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'partner'>
   expiresAt: number
   onAccept?: () => void
-  onDecline?: () => void
+  /** Puts the card away. Nothing is recorded: the offer just runs out. */
+  onClose?: () => void
   /** Accept/decline need the network: the card shows "Connecting…" while the call retries. */
   busy?: boolean
   size?: 'phone' | 'led'
 }
 
-export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy = false, size = 'phone' }: Props) {
+export default function QuestCard({ quest, expiresAt, onAccept, onClose, busy = false, size = 'phone' }: Props) {
   const now = useNow(250)
   const left = expiresAt - now
   const led = size === 'led'
@@ -52,14 +53,14 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
       {disclaimers.map((d, i) => (
         <p key={i} className={`mt-2 whitespace-pre-line break-words text-white/60 ${led ? 'text-2xl' : 'text-xs'}`}>{d}</p>
       ))}
-      {(onAccept || onDecline) && (
+      {(onAccept || onClose) && (
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
-            onClick={onDecline}
+            onClick={onClose}
             disabled={busy}
             className="min-h-12 rounded-2xl border border-white/30 py-3 font-semibold text-white/80 active:scale-95 disabled:opacity-60"
           >
-            No thanks
+            Not now
           </button>
           <button
             onClick={onAccept}

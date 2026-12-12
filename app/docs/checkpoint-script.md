@@ -1,7 +1,7 @@
 # Checkpoint walkthrough (NIBIRU fan app)
 
 About 1 to 2 minutes on the iPhone, opened from the Home Screen. Rehearsed automatically
-(headless Chrome, iPhone size): 45 s of taps end to end, no errors. Add talking time on top.
+(headless Chrome, iPhone size): about 55 s of taps end to end, no errors. Add talking time on top.
 
 ## Where
 
@@ -25,6 +25,8 @@ twice so it picks up the new build (the first launch still shows the previous on
    mark (a few seconds), tap **1×**.
 4. Tap **Approve proposed quest** (it names "Side quest: Aryo Gaming"). Close the panel.
 5. Make sure **Offline** is off.
+6. For a **partner** mission (a free item) the wristband must be linked with partner offers on:
+   use the first-run "Link your wristband" sheet (adult, partner offers on).
 
 The status can drift between Packed and Busy at 1×. Either is fine for the story: it is busy, there's a wait.
 
@@ -36,11 +38,14 @@ The status can drift between Packed and Busy at 1×. Either is fine for the stor
    "It's busy. The app already knows a better option." Point at **Better option: BAR 09 · Free · 1 min walk**.
 3. Tap **Go**. The river flows to BAR 09 around the crowd. "Walking directions that avoid the crowd."
 4. Tap the Ursus Beer Station pin again. **Hold "Tap wristband here"** (the ring fills).
-   The **quest card** springs in: "+10 lei credit, walk to Aryo Gaming, 1 to 2 min."
-   "The festival moves people from where it's packed to where there's room, and pays them for it."
-5. **Accept.** The river goes to Aryo Gaming; the capsule under the top bar counts down.
+   The **mission card** slides up: the queue here against the queue there, and the walk.
+   "The festival moves people from where it's packed to where there's room. Partners pay for it with
+   something real: a free sample, merch, a ride pass or the fast lane."
+5. **Start mission.** The river goes to the mission place; the capsule under the top bar counts down.
 6. **Walk me there.** The dot walks the river ("Walking · 1 min", **Skip** if short on time).
-7. At Aryo Gaming: **hold "Tap wristband here"** → **Quest complete, +10 lei credit**. Tap **Nice**.
+7. On arrival it **checks in by itself** → **MISSION PASSED** (with "~N min saved"), then the reward
+   screen: "Show this screen at {place}", with a live clock so staff know it isn't a screenshot. Tap **Done**.
+   The **Missions** tab now lists it under Done.
 8. **Offline.** Top-right chip → **Offline** on → close. Tap Ursus, hold to tap:
    "Saved on your phone" and the chip says **Offline · 1 waiting to sync**.
    "A festival field has no signal. Taps are never lost."
@@ -51,7 +56,10 @@ In Live mode, use airplane mode instead of the Offline switch in step 8.
 
 ## If something goes wrong
 
-- A quest card doesn't come in step 4: open Demo, **Approve** again (a new quest may be proposed), tap again.
+- A mission card doesn't come in step 4: open Demo, **Approve** again (a new quest may be proposed), tap again.
+  Or Demo → **Try a mission**: it runs the festival fast until a partner mission is live at a real queue,
+  puts your dot there and taps (up to 45 s).
+- A second offer within 30 s (3 min in Live) doesn't pop up by design: it waits in the Missions tab.
 - Tapped too fast: "Too many taps. Wait a few seconds." Wait 10 s.
 - Anything stuck: Demo → **Reset**, then redo "Before going on" (1 minute).
 - Phone dead: the same URL in Chrome on the Note 20. Last resort: the laptop, same URL.

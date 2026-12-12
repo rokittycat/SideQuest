@@ -1,0 +1,46 @@
+// Event profiles for the planner. Same numbers as algorithms/sim/profiles.py (the planner's
+// nominal beliefs; the simulator draws the "truth" around them). Sources: algorithms/10-parameters.md
+import type { PlannerProfile } from './planner'
+
+// Entities are place ids in map/data/built/<edition>.json (walk times: ../data/entity-walk.json, per edition).
+const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden'] // the app's 4 bar entities
+// Beach, Please! poster bars: 4 nearest the Main Stage crowd + 2 nearest the Arena (walkgraph.py bp_bars)
+const BP_BARS = ['bp-bar-669x725', 'bp-bar-678x700', 'bp-bar-859x940', 'bp-bar-889x881', 'bp-bar-985x995', 'bp-bar-889x820']
+const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // in both editions
+
+export interface EventProfile extends PlannerProfile {
+  label: string
+  bar_capacity: Record<string, number> // density guard denominator per bar entity
+  service_rate: Record<string, number> // people/min; falls back to the entity's service_rate
+}
+
+export const NIBIRU: EventProfile = {
+  name: 'nibiru',
+  label: 'NIBIRU night: Smiley @ Center Stage ends 23:45',
+  bars: NIBIRU_BARS,
+  activations: ACTIVATIONS,
+  stages: [{ entity: 'center-stage', crowd: 3000, leave_share: 0.65 }],
+  drink_share: 0.3,
+  modelled_bar_share: 1,
+  activation_capacity: { 'aryo-gaming': 600, 'hype-play': 500, 'energy-games-roller-rink': 300, 'ferris-wheel': 200 },
+  bar_capacity: { 'ursus-beer-station': 250, 'ursus-remix': 200, 'ursus-cooler': 200, 'beer-garden': 400 },
+  service_rate: {},
+}
+
+// Worst case: Sat 11 Jul 2026 (155k on site, the record day). Main Stage changes over Future -> Che
+// at 02:50 (map ops schedule; start times only). Arena (03:00) and Essence (04:00) change over later:
+// not simultaneous, not modelled. Same numbers as algorithms/sim/profiles.py.
+export const BEACH_PLEASE: EventProfile = {
+  name: 'beach-please',
+  label: 'Beach, Please! Sat 11 Jul 2026: Main Stage changeover Future -> Che at 02:50',
+  bars: BP_BARS,
+  activations: ACTIVATIONS,
+  stages: [{ entity: 'bp-main-stage', crowd: 100_000, leave_share: 0.35 }],
+  drink_share: 0.15,
+  modelled_bar_share: 0.52, // logit on walk over all 19 poster bars (beta 0.3)
+  activation_capacity: { 'aryo-gaming': 1500, 'hype-play': 2500, 'energy-games-roller-rink': 800, 'ferris-wheel': 400 },
+  bar_capacity: Object.fromEntries(BP_BARS.map((b) => [b, 600])),
+  service_rate: Object.fromEntries(BP_BARS.map((b) => [b, 14 * 1.45])), // 14 POS x 1.45/min
+}
+
+export const PROFILES: Record<string, EventProfile> = { nibiru: NIBIRU, 'beach-please': BEACH_PLEASE }
