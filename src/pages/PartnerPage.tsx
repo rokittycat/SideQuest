@@ -6,6 +6,7 @@ import { INTEREST_LABEL, DEMO_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, q
 import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
 import { entityName } from '../lib/entities'
+import PartnerCopilot from '../overwatch/PartnerCopilot'
 
 const SESSION_KEY = 'questline:partner'
 const IDS_KEY = 'questline:partner-ids'
@@ -102,6 +103,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
         </button>
       </header>
       {failed && <p role="alert" className="rounded-lg border border-bad p-3 text-sm text-bad">The partner service is not reachable.</p>}
+      <PartnerCopilot partnerName={session.name} partnerId={session.partner_id} stands={stands} onSubmitted={refresh} />
       <div className="grid gap-4 lg:grid-cols-2">
         <BriefForm session={session} onSubmitted={refresh} />
         <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">

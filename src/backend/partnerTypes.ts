@@ -45,6 +45,8 @@ export type LocationReply = { result: 'ok' } | { result: 'rejected'; reason: 'ba
 export interface PartnerBackend {
   /** The app's position for this wristband. Kept only while the profile's location switch is on. */
   shareLocation(band_id: string, at: Position): Promise<LocationReply>
+  /** Ops: positions phones shared in the last 2 minutes, newest first. No band ids. */
+  opsLocations(): Promise<Position[]>
   getMine(band_id: string): Promise<Mine>
   /** Throws on invalid input. Switches the age band does not allow are forced off. */
   saveProfile(band_id: string, input: ProfileInput): Promise<Profile>
