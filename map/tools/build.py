@@ -476,18 +476,8 @@ def build_bp(nib=None):
                            "building": s["id"], "src": "poster-fit", "err_m": fit.err(s["front"]), "note": s["src"]})
     cw = ov["catwalk"]
     a, b2 = fit.xy(cw["line"][0]), fit.xy(cw["line"][1])
-    half = cw["width_px"] * fit.m_per_px / 2
-    dx, dy = b2[0] - a[0], b2[1] - a[1]
-    n = math.hypot(dx, dy)
-    nx, ny = -dy / n * half, dx / n * half
-    ed["buildings"].append({"id": "bp-catwalk", "name": "Catwalk", "h": 1.6, "model": "stage", "open": False,
-                            "src": "poster-fit", "poly": [[r1(a[0] + nx), r1(a[1] + ny)], [r1(b2[0] + nx), r1(b2[1] + ny)],
-                                                          [r1(b2[0] - nx), r1(b2[1] - ny)], [r1(a[0] - nx), r1(a[1] - ny)]]})
-    c = fit.xy(cw["bstage"]["c"])
-    r = cw["bstage"]["r_px"] * fit.m_per_px
-    ed["buildings"].append({"id": "bp-bstage", "name": "B-stage", "h": 1.6, "model": "stage", "open": False,
-                            "src": "poster-fit", "poly": [[r1(c[0] + r * math.cos(t * math.pi / 8)),
-                                                           r1(c[1] + r * math.sin(t * math.pi / 8))] for t in range(16)]})
+    # The catwalk and B-stage are not drawn or labelled: they serve no visitor, and the Golden Circle
+    # (built from the catwalk line below) already blocks that ground for routing.
     # Zones
     ground_by_id = {g["id"]: g for g in nib["ground"]}
     for z in ov["zones"]:
