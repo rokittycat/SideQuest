@@ -8,7 +8,7 @@ import {
 } from '../lib/partnerRules'
 import { PARTNERS, STAND_BY_ID } from '../lib/partners'
 import type { LiveState, Quest, QuestOffer } from '../lib/types'
-import { ZONES, walkMinutes } from '../lib/zones'
+import { ZONES, ZONE_BY_ID, walkMinutes } from '../lib/zones'
 import { getState, update as updateGame } from './store'
 
 const KEY = 'questline:partner:v2'
@@ -80,6 +80,13 @@ export const card = (q: Quest, expires_at: number): Popup['quest'] => ({
 export function mayTake(band_id: string, campaign_id: string): boolean {
   const d = load()
   const c = d.campaigns.find((x) => x.campaign_id === campaign_id)
+  return c?.status === 'live' && eligible(d.profiles[band_id], c)
+}
+
+/** Completion only needs the profile to still fit: an accepted offer outlives its campaign. */
+export function stillFits(band_id: string, campaign_id: string): boolean {
+  const d = load()
+  const c = d.campaigns.find((x) => x.campaign_id === campaign_id)
   return !!c && eligible(d.profiles[band_id], c)
 }
 
@@ -95,6 +102,7 @@ export function partnerOffer(game: LiveState, band_id: string, zones: string[]):
   const had = new Set(game.offers.filter((o) => o.band_id === band_id).map((o) => game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id))
   const q = game.quests
     .filter((x) => x.campaign_id && x.status === 'approved' && zones.includes(x.from_zone) && !had.has(x.campaign_id))
+    .filter((x) => d.campaigns.some((c) => c.campaign_id === x.campaign_id && c.status === 'live'))
     .filter((x) => {
       const c = d.campaigns.find((y) => y.campaign_id === x.campaign_id)
       return !!c && eligible(d.profiles[band_id], c)
@@ -125,9 +133,14 @@ function launchOrPause(d: PartnerState, game: LiveState) {
     const stand = STAND_BY_ID[c.stand_id]
     if (!stand) continue
     const taken = accepts(game, c.campaign_id)
+    if (taken >= c.cap) {
+      c.status = 'closed'
+      for (const q of game.quests) if (q.campaign_id === c.campaign_id && q.status === 'approved') closeLaunch(game, q, 'closed_by_ops', 'cap reached')
+      continue
+    }
     for (const bar of ZONES.filter((z) => z.kind === 'bar' && z.quest_allowed && z.id !== c.stand_id)) {
       const walk = walkMinutes(bar.id, c.stand_id)
-      const ok = taken < c.cap && canLaunch({
+      const ok = ZONE_BY_ID[c.stand_id]?.quest_allowed !== false && canLaunch({
         flag: game.zones[bar.id].flag, walkMin: walk,
         nearFills: near(c.stand_id).map((z) => fillOf(game, z.id)), emergency: !!game.emergency,
       })
@@ -214,9 +227,11 @@ export const mockPartner: PartnerBackend = {
     }
     const zone = lastZone(state, band_id)
     if (!zone || !d.profiles[band_id]) return null
-    // near: at the crowded bar, or within 150 m of the stand
+    // near: at the crowded bar or within 150 m of it; never from a no-quest zone
+    const me = ZONE_BY_ID[zone]
+    if (!me?.quest_allowed) return null
     const zones = state.quests
-      .filter((q) => q.campaign_id && q.status === 'approved' && (q.from_zone === zone || near(q.to_zone).some((z) => z.id === zone)))
+      .filter((q) => q.campaign_id && q.status === 'approved' && nearZones(me, [ZONE_BY_ID[q.from_zone]]).length > 0)
       .map((q) => q.from_zone)
     return zones.length ? updateGame((game) => partnerOffer(game, band_id, zones)) : null
   },
@@ -233,6 +248,7 @@ export const mockPartner: PartnerBackend = {
     if (!PARTNERS.some((x) => x.name === brief.partner_name && x.stands.some((s) => s.id === brief.stand_id))) {
       errors.push('Choose a partner and a stand.')
     }
+    if (ZONE_BY_ID[brief.stand_id]?.quest_allowed === false) errors.push('No quest can send people to that place (no-quest zone).')
     if (errors.length) return { result: 'rejected', errors }
     return update((d) => {
       const c: Campaign = {

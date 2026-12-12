@@ -137,4 +137,70 @@ begin
   reset role;
 end $$;
 
+-- ---- review fixes (0009)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; brief jsonb; r jsonb; cid uuid; oid text;
+  partner text := gen_random_uuid()::text;
+  beside text := gen_random_uuid()::text; front text := gen_random_uuid()::text;
+  taker text := gen_random_uuid()::text; orphan text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e
+   where not exists (select 1 from zones z where z.zone_id = e.public_id)
+     and partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
+   order by e.public_id limit 1;
+  brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+
+  -- no quest may send people to a no-quest zone
+  r := partner_submit(partner, brief || jsonb_build_object('stand_id', 'the-fool',
+         'partner_name', (select name from entities where public_id = 'the-fool')));
+  assert r ->> 'result' = 'rejected', format('a stage cannot be a stand: %s', r);
+
+  cid := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  perform pg_temp.fan(beside); perform pg_temp.fan(front); perform pg_temp.fan(taker); perform pg_temp.fan(orphan);
+  perform pg_temp.tap_at(beside, 'ursus-remix');   -- beside the crowded bar
+  perform pg_temp.tap_at(front, 'the-fool');       -- front of a stage
+  perform pg_temp.tap_at(orphan, hot);
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+
+  -- the pop-up: near the crowded bar, never in a no-quest zone
+  assert partner_pop(front) is null, 'no pop-up at a stage';
+  assert partner_pop(beside) is not null, 'pop-up beside the crowded bar';
+
+  -- exact per-quest counts are not public
+  r := pg_temp.tap_at(taker, hot);
+  oid := r ->> 'offer_id';
+  assert quest_accept(oid, taker) ->> 'result' = 'accepted';
+  select q into r from jsonb_array_elements(public_snapshot(null) -> 'quests') q where q ->> 'campaign_id' = cid::text limit 1;
+  assert (r ->> 'accepts')::int = 0 and (r ->> 'cap')::int = 0, format('counts hidden in the snapshot: %s', r);
+  set local role anon;
+  assert not exists (select 1 from quests where campaign_id is not null), 'anon sees no partner quest rows';
+  reset role;
+
+  -- only eligible fans complete
+  perform pg_temp.fan(taker, '16-17');
+  r := pg_temp.tap_at(taker, stand.public_id);
+  assert r ->> 'result' = 'ok', format('no longer eligible, no completion: %s', r);
+
+  -- a quest left over from an ended campaign is never offered and is closed by the next tick
+  update campaigns set status = 'closed' where campaign_id = cid;
+  assert partner_pop(orphan) is null, 'ended campaign is not offered';
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'orphan closed';
+
+  -- reaching the cap ends the campaign
+  update campaigns set status = 'live', cap = 1 where campaign_id = cid;
+  perform partner_tick(pass, 'tabA');
+  assert (select status from campaigns where campaign_id = cid) = 'closed', 'cap reached ends it';
+end $$;
+
 rollback;

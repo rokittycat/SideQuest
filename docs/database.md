@@ -78,7 +78,7 @@ flowchart TD
   p --> L["run_quest_lifecycle()<br/>expiry, cap, density"]
 ```
 
-Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` to `0008_partner_quests.sql` (`0007` adds `zones.idle_fill`); on a project set up earlier, apply them with `npm run db:update`.
+Profile and partner calls are listed in [tap-contract.md](tap-contract.md), section 16. They ship in migrations `0005_partner.sql` to `0009_partner_quest_fixes.sql` (`0007` adds `zones.idle_fill`); on a project set up earlier, apply them with `npm run db:update`, before deploying the app that needs them.
 
 The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
 

@@ -43,9 +43,9 @@ export default function PartnerCampaigns() {
               {zoneName(c.stand_id)} · 18+ opted in · {c.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'all interests'} ·
               language {LANGUAGE_LABEL[c.language]} · {REWARD_LABEL[c.reward]} · cap {c.cap}
             </p>
-            {c.status === 'pending' ? (
+            {c.status === 'pending' || !c.results ? (
               <p className="mt-1 text-xs">
-                Matching near the stand {shownCount(c.estimate.near)} (includes simulated) · capacity {c.estimate.capacity}
+                Matching near the stand {shownCount(c.estimate?.near ?? null)} (includes simulated) · capacity {c.estimate?.capacity}
               </p>
             ) : (
               <p className="mt-1 text-xs tabular-nums">

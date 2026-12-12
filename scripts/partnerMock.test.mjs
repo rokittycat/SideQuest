@@ -22,6 +22,7 @@ const engine = await load('/src/engine/engine.ts')
 const { PARTNERS } = await load('/src/lib/partners.ts')
 const { ZONES, ZONE_BY_ID, walkMinutes } = await load('/src/lib/zones.ts')
 const { nearZones } = await load('/src/lib/partnerRules.ts')
+const { ledQuests } = await load('/src/lib/ledQuests.ts')
 
 const HOT = 'ursus-beer-station'
 // a stand that is not a game zone, a short walk from the hot bar, away from the full main stage
@@ -160,4 +161,50 @@ test('partners see hidden small counts and crowd patterns for their own stand on
 test('corrupt storage does not crash', async () => {
   store.set('questline:partner:v2', '{"campaigns":null}')
   assert.deepEqual(await p.partnerCampaigns('partner-1'), [])
+})
+
+test('a stage cannot be a partner stand', async () => {
+  const name = PARTNERS.find((x) => x.stands.some((s) => s.id === 'the-fool')).name
+  assert.equal((await p.submit('x', brief({ partner_name: name, stand_id: 'the-fool' }))).result, 'rejected')
+})
+
+test('the pop-up is near the crowded bar, never in a no-quest zone', async () => {
+  await fan('beside')
+  await fan('front')
+  tapAt('beside', 'ursus-remix')
+  tapAt('front', 'the-fool')
+  await launched()
+  assert.equal(await p.popup('front'), null)
+  assert.ok(await p.popup('beside'))
+})
+
+test('no completion once the fan is no longer eligible', async () => {
+  await fan('a')
+  await launched()
+  const { offer_id } = tapAt('a', HOT)
+  rules.questAccept(offer_id, 'a')
+  await fan('a', '16-17')
+  assert.equal(tapAt('a', stand.id).result, 'ok')
+})
+
+test('reaching the cap ends the campaign', async () => {
+  await fan('a')
+  const id = await launched()
+  const d = JSON.parse(store.get('questline:partner:v2'))
+  d.campaigns[0].cap = 1
+  store.set('questline:partner:v2', JSON.stringify(d))
+  const { offer_id } = tapAt('a', HOT)
+  rules.questAccept(offer_id, 'a')
+  await p.tick('t')
+  assert.equal((await p.partnerCampaigns('partner-1')).find((c) => c.campaign_id === id).status, 'closed')
+  assert.equal(open().length, 0)
+})
+
+test('the LED wall always shows crowd quests and rotates partner ones', () => {
+  const q = (id, campaign_id) => ({ quest_id: id, campaign_id, status: 'approved' })
+  const all = [q('p1', 'a'), q('p1b', 'a'), q('p2', 'b'), q('p3', 'c'), q('c1', null)]
+  const at = (t) => ledQuests(all, t).map((x) => x.quest_id)
+  assert.deepEqual(at(0), ['c1', 'p1'])
+  assert.deepEqual(at(10_000), ['c1', 'p2'])
+  assert.equal(ledQuests(all.slice(0, 4), 0).length, 2)
 })

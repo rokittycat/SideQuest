@@ -338,7 +338,7 @@ A local script on the laptop reads the card UID, hashes it, and calls `tap` with
 
 ## 16. Profiles and partner quests
 
-Added by `0005` to `0008`. Rules: [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock.
+Added by `0005` to `0009`. Rules: [the partner quests design](superpowers/specs/2026-12-12-partner-quests-design.md); `src/lib/partnerRules.ts` holds the same values for the app and the mock.
 
 A partner is any real entity. Its activation is a quest: ops approves it once, then the sim host launches it for a bar while the bar is a bottleneck, the stand is within 5 min walk, no game zone within 150 m of the stand is 80% full and there is no emergency. A partner quest is a row in `quests` with `campaign_id` and `partner` (name, reward, disclaimer). The stand becomes a zone of kind `stand`: a tap point with no crowd numbers.
 

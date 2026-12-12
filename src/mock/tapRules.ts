@@ -2,7 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
-import { capOf, isStand, mayTake, partnerOffer } from './partner'
+import { capOf, isStand, mayTake, partnerOffer, stillFits } from './partner'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -121,6 +121,10 @@ export function tap(event: TapEvent): TapReply {
     )
     if (accepted) {
       const quest = d.quests.find((q) => q.quest_id === accepted.quest_id)!
+      if (quest.campaign_id && !stillFits(band.band_id, quest.campaign_id)) {
+        accepted.state = 'expired'
+        return finish(d, event, ok())
+      }
       if ((zs?.fill ?? 0) >= DENSITY_CAP) {
         recompute(d, band.band_id)
         return finish(d, event, ok('reward_pending_zone_full'))

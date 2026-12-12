@@ -251,7 +251,7 @@ function CampaignRow({ partnerId, campaign: c }: { partnerId: string; campaign: 
     <div className="rounded-lg border border-edge p-3 text-sm">
       <p className="font-bold">{c.copy.en.title}</p>
       <p className={c.launched ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
-      {(c.status === 'live' || c.status === 'closed') && (
+      {(c.status === 'live' || c.status === 'closed') && c.results && (
         <p className="mt-1 tabular-nums">
           Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}
           {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
