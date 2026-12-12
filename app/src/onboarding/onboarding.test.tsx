@@ -81,7 +81,7 @@ describe('<Onboarding>', () => {
     expect(p?.switches.partner_offers).toBe(true)
     expect(eligible(p ?? undefined, anyActivation)).toBe(true)
     expect(outcome()).toBe('linked')
-  })
+  }, 15_000) // real link and done-step pauses; a loaded full run can pass 5 s
 
   it('skips with Not now and does not open again on the next visit', async () => {
     const first = render(<Onboarding band={BAND} backend={mockPartner} />)
@@ -106,4 +106,15 @@ describe('<Onboarding>', () => {
     expect(screen.getByRole('button', { name: 'Rock' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('switch', { name: 'Partner perks' })).toHaveProperty('checked', true)
   })
+
+  it('stays calm when no mission turns up', async () => {
+    render(<Onboarding band={BAND} backend={mockPartner} onStartMission={async () => 'no_mission'} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Tap wristband' }))
+    await screen.findByText('Make it yours', {}, { timeout: 3000 })
+    fireEvent.click(screen.getByRole('radio', { name: '18+' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try your first mission' }))
+    await screen.findByText(/No mission right now/, {}, { timeout: 3000 })
+    expect(screen.getByRole('button', { name: 'Explore the map' })).toBeTruthy()
+    expect(outcome()).toBe('linked')
+  }, 15_000)
 })

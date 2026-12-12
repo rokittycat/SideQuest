@@ -10,7 +10,7 @@ import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
-import { fieldToCanvas } from '../core/heat.js'
+import { heatValues, heatMask, heatLut, heatOpacity } from '../core/heat.js'
 import { stageSymbol } from '../core/stage.js'
 import { buildRibbon, createMe, createBeacon, navColors } from './nav.js'
 import { standParts, isStand, special, buildFences, buildTrees, buildPlanets, edgeLines, pavingTexture, grassTexture } from './detail.js'
@@ -98,7 +98,29 @@ export function createMap3D(container, ed, theme, opts = {}) {
   world.updateMatrixWorld(true)
   world.traverse((o) => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false })
 
-  const heatMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.85, blending: dark ? THREE.AdditiveBlending : THREE.NormalBlending })
+  // Crowd heat, coloured on the GPU with the same smoothing, walk mask and ramp as the 2D canvas
+  // (core/heat.js): each repaint uploads one byte per 4 m cell, not a full-resolution image.
+  // The ramp's sRGB bytes go straight to the screen (no tone mapping or colour conversion), as in 2D.
+  const heatMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uVal: { value: null }, uMask: { value: null }, uLut: { value: null }, uMap: { value: new THREE.Vector4() }, uOpacity: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D uVal, uMask, uLut; uniform vec4 uMap; uniform float uOpacity; varying vec2 vUv;
+      void main() {
+        float m = texture2D(uMask, vec2(vUv.x, 1.0 - vUv.y)).r;
+        if (m < 0.004) discard;
+        float d = texture2D(uVal, uMap.xy + vUv * uMap.zw).r;
+        vec4 c = texture2D(uLut, vec2(d * (511.0 / 512.0) + 0.5 / 512.0, 0.5));
+        gl_FragColor = vec4(c.rgb, c.a * m * uOpacity);
+      }`,
+  })
+  const heatTex = (data, w, h, format) => {
+    const t = new THREE.DataTexture(data, w, h, format)
+    t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true
+    return t
+  }
+  heatMat.uniforms.uLut.value = heatTex(heatLut(dark), 512, 1, THREE.RGBAFormat)
+  let heatField = null
   const heatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heatMat)
   heatMesh.rotation.x = -Math.PI / 2
   heatMesh.renderOrder = 5
@@ -139,6 +161,13 @@ export function createMap3D(container, ed, theme, opts = {}) {
   const mppAt = (x, y) => (camera.position.distanceTo(pv.set(x, 0, -y)) * k) / Math.max(1, size.H)
   const bearingDeg = () => THREE.MathUtils.radToDeg(controls.getAzimuthalAngle())
 
+  // The scene is centred in the area the page's UI leaves free (setPadding top/bottom).
+  function applyOffset() {
+    const d = Math.round(((pad.top || 0) - (pad.bottom || 0)) / 2)
+    if (d) camera.setViewOffset(size.W, size.H, 0, -d, size.W, size.H)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+  }
   // ------------------------------------------------------------ navigation: me, follow camera, beacon
   const NC = navColors(theme, world3.mode === 'dark')
   const meView = createMe(NC); meView.group.visible = false; scene.add(meView.group)
@@ -251,6 +280,10 @@ export function createMap3D(container, ed, theme, opts = {}) {
     needs = false
     govern(t - lastDraw); lastDraw = t
     if (ribbon) ribbon.setSize(size.H)
+    // Fog follows the camera: the far town fades, the part you are looking at never does.
+    const cd = camera.position.distanceTo(controls.target)
+    scene.fog.near = cd * 1.1 + 300; scene.fog.far = cd * 2.6 + 1200
+    if (heatMesh.visible) heatMat.uniforms.uOpacity.value = heatOpacity(mpp())
     renderer.render(scene, camera)
     if (mirror) {
       const c = renderer.domElement
@@ -327,7 +360,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     renderer.setSize(W, H, false)
     renderer.domElement.style.width = W + 'px'; renderer.domElement.style.height = H + 'px'
     camera.aspect = W / Math.max(1, H)
-    camera.updateProjectionMatrix()
+    applyOffset()
     invalidate()
   })
   ro.observe(container)
@@ -361,13 +394,23 @@ export function createMap3D(container, ed, theme, opts = {}) {
     setHeat(field) {
       heatMesh.visible = !!field
       if (field) {
-        const cv = fieldToCanvas(field, heatMat.map?.image)
-        if (!heatMat.map) { heatMat.map = new THREE.CanvasTexture(cv); heatMat.map.colorSpace = THREE.SRGBColorSpace; heatMat.map.magFilter = THREE.LinearFilter }
-        heatMat.map.needsUpdate = true
-        heatMat.needsUpdate = true
-        const w = field.w * field.cell, h = field.h * field.cell
-        heatMesh.scale.set(w, h, 1)
-        heatMesh.position.set(field.x0 + w / 2, 0.35, -(field.y0 + h / 2))
+        const U = heatMat.uniforms
+        if (heatField !== field.mask) {
+          // A field of a new shape (fields of one shape share their mask array): new value and mask
+          // textures, and the plane over its walkable ground.
+          heatField = field.mask
+          U.uVal.value?.dispose(); U.uMask.value?.dispose()
+          U.uVal.value = heatTex(new Uint8Array(field.w * field.h), field.w, field.h, THREE.RedFormat)
+          const mk = heatMask(field), w = mk.w * mk.px, h = mk.h * mk.px, yBot = mk.yTop - h
+          U.uMask.value = heatTex(mk.wt, mk.w, mk.h, THREE.RedFormat)
+          const FW = field.w * field.cell, FH = field.h * field.cell
+          U.uMap.value.set((mk.x0 - field.x0) / FW, (yBot - field.y0) / FH, w / FW, h / FH)
+          heatMesh.scale.set(w, h, 1)
+          heatMesh.position.set(mk.x0 + w / 2, 0.35, -(yBot + h / 2))
+          heatMesh.updateMatrixWorld()
+        }
+        heatValues(field, U.uVal.value.image.data)
+        U.uVal.value.needsUpdate = true
       }
       invalidate()
     },
@@ -388,7 +431,14 @@ export function createMap3D(container, ed, theme, opts = {}) {
     setFollow(mode = 'off') { setFollowMode(['north', 'heading'].includes(mode) ? mode : 'off') },
     get follow() { return follow },
     // How much of each screen edge the app's own UI covers (px): the beacon chip stays clear of it.
-    setPadding(p = {}) { Object.assign(pad, p); invalidate() },
+    // p.rects: the UI panels' rectangles (container px): pins and labels avoid them. top/bottom also
+    // centre the scene in the free area between the app's top bar and bottom sheet.
+    setPadding(p = {}) {
+      const { rects, ...edges } = p
+      Object.assign(pad, edges)
+      if (rects) overlay.setChrome(rects)
+      applyOffset(); invalidate()
+    },
     // The mission destination: a beacon with a label chip (label null: no chip). setTarget(null) clears it.
     setTarget(x, y, labelText = null) {
       if (x == null) { target = null; beacon.group.visible = false; label.hidden = true; invalidate(); return }
@@ -420,6 +470,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     destroy() {
       cancelFrame(raf); ro.disconnect(); controls.dispose()
       scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => { m.map?.dispose(); m.dispose() }) })
+      for (const u of ['uVal', 'uMask', 'uLut']) heatMat.uniforms[u].value?.dispose()
       meView.dispose(); beacon.dispose(); ribbon?.dispose(); label.remove()
       renderer.dispose(); overlay.destroy(); container.replaceChildren(); container.classList.remove('map3d')
     },
@@ -634,7 +685,7 @@ function buildWorld(world, ed, t, full = false) {
   // The surveyed fence, enclosure walls and gate arches (both presets; posts only in the detailed one).
   world.add(buildFences(ed, t, full))
 
-  if (full) { world.add(buildTrees(ed, t)); world.add(buildPlanets(ed)); return }
+  if (full) { world.add(buildTrees(ed, t)); world.add(buildPlanets(ed, t)); return }
   // Trees: low-poly crowns + trunks, instanced.
   const trees = ed.props.filter((p) => p.kind === 'tree' || p.kind === 'tree2')
   if (trees.length) {

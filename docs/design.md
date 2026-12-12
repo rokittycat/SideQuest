@@ -121,7 +121,7 @@ Reuse these before making new ones.
 | Component | Rules |
 | --- | --- |
 | [QuestCard](../src/components/QuestCard.tsx) | The only way to show a quest, crowd or partner. A partner quest shows the brand, "Partner quest", the reward label and the partner's disclaimer. Order: title, countdown, body, reward, actions. Sizes `phone` and `led`. |
-| [SiteMap](../src/components/SiteMap.tsx) | The only live zone map. Zones are circles at their real position, with the short name plus wait (bars) or fill % (stages, activations). `/tap` turns the map (`TAP_ROTATION` in `mapFrame.ts`) so it fills a tall phone screen with the main stage on top and a north arrow; `/ops` stays north-up. Brands are small unlabelled dots until a quest points at one. Zones are keyboard accessible buttons with a larger invisible hit area. Own dot is larger with a white ring. |
+| [SiteMap](../src/components/SiteMap.tsx) | The live site map: a fixed view, no zoom or drag. Entities are dots at their real position, coloured Free, Busy or Packed, with the short name plus wait or fill %. the `/tap` map is light like the fan app on an otherwise dark page, `/ops` is dark, after the fan app ([seaglass.css](../src/seaglass.css)). |
 | [HypeStars](../src/components/HypeStars.tsx) | 0 to 5 stars in `warn`, with an `aria-label`. Cosmetic only. |
 | [PartnerCampaigns](../src/components/PartnerCampaigns.tsx) | Ops review of partner quests. Each is approved once (active), then promoted (10 minute slot) by itself during crowd control. |
 

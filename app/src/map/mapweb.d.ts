@@ -41,6 +41,7 @@ declare module '@map/core/heat.js' {
   export function demoHeat(ed: unknown, field: Field, t?: number): Field
   export const RAMP: [number, number[]][]
   export function rampColor(d: number): number[]
+  export const HEAT_STEPS: [string, string][]
 }
 declare module '@map/editions/themes.js' {
   export interface Theme { id: string; name: string; tagline: string; mode: 'light' | 'dark'; accent: string; accentInk: string; ink: string; inkSoft: string; panel: string; panelSolid: string; hairline: string; land: string; font: string; display?: string; [k: string]: any }
@@ -73,5 +74,17 @@ declare module '@map/render2d/map2d.js' {
 }
 declare module '@map/render3d/map3d.js' {
   import type { MapHandle } from '@map/render2d/map2d.js'
-  export function createMap3D(el: HTMLElement, ed: unknown, theme: unknown): MapHandle & { setTilt(deg: number): void }
+  export interface Map3DHandle extends MapHandle {
+    on(evt: 'select', fn: (p: import('@map/core/data.js').Place | null) => void): void
+    on(evt: 'view', fn: (v: { cx?: number; cy?: number; mpp: number; bearing?: number }) => void): void
+    on(evt: 'follow', fn: (mode: 'off' | 'north' | 'heading') => void): void
+    setTilt(deg: number): void
+    setMe(x: number | null, y?: number, headingDeg?: number | null, accuracyM?: number): void
+    setFollow(mode: 'off' | 'north' | 'heading'): void
+    readonly follow: 'off' | 'north' | 'heading'
+    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: { x: number; y: number; w: number; h: number }[] }): void
+    setTarget(x: number | null, y?: number, label?: string | null): void
+  }
+  export function hasWebGL(): boolean
+  export function createMap3D(el: HTMLElement, ed: unknown, theme: unknown, opts?: { detail?: 'tilt' | 'full'; time?: 'day' | 'night' }): Map3DHandle
 }

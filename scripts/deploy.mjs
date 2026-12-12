@@ -2,7 +2,7 @@
 // Deploy QUESTLINE to Vercel. Wraps the Vercel CLI (run through npx, nothing to install).
 //
 //   npm run deploy:setup     once: log in check, link/create the Vercel project, push the env vars
-//   npm run deploy:env       re-push VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY after changing them
+//   npm run deploy:env       re-push the Supabase variables and the host secrets after changing them
 //   npm run deploy:preview   deploy a preview (not the public address)
 //   npm run deploy           deploy to production, then smoke-test the live site
 //   npm run deploy:check     only run the pre-flight checks and a local build
@@ -32,6 +32,8 @@ const args = process.argv.slice(2)
 const cmd = args.find((a) => !a.startsWith('--')) ?? 'prod'
 const useMock = args.includes('--mock')
 const ENV_VARS = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
+// server only, for api/host.js: no VITE_ prefix, so they never reach the browser
+const SECRET_VARS = ['OPS_PASSCODE', 'HOST_SECRET']
 const scopeArgs = process.env.VERCEL_SCOPE ? ['--scope', process.env.VERCEL_SCOPE] : []
 
 const fail = (msg) => {
@@ -92,6 +94,10 @@ function pushEnv() {
     vercel(['env', 'add', name, '--environment', 'production,preview', '--force', '--no-sensitive'], {
       input: `${process.env[name]}\n`,
     })
+  }
+  for (const name of SECRET_VARS) {
+    if (!process.env[name]) console.warn(`  ! ${name} is not set: the sim host will not run on Vercel`)
+    else vercel(['env', 'add', name, '--environment', 'production,preview', '--force', '--sensitive'], { input: `${process.env[name]}\n` })
   }
 }
 

@@ -73,6 +73,7 @@ export interface QuestPartner {
   name: string
   reward: 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
   disclaimer: { en: string; ro: string } // the partner's own words
+  promo_until?: number // end of the 10 minute promotion slot
 }
 
 export interface Quest {
@@ -165,6 +166,8 @@ export interface TapLogEntry {
 }
 
 export interface LiveState {
+  /** Mock only: the latest taps from /admin (Supabase keeps them in sim_taps). */
+  feed?: { tab_id: string; at: number; taps: Record<string, number> } | null
   sim: {
     clock: number // simulated minutes since 00:00 of the festival day
     speed: 1 | 10

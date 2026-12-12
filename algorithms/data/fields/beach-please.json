@@ -1,13 +1,13 @@
 {
  "generated_by": "algorithms/prototypes/walkgraph.py",
  "edition": "beach-please",
- "key": "6f8bb87e452d63f9",
+ "key": "4b4f4d6f91f1fcb1",
  "gridCheck": {
   "cell": 2.0,
   "w": 901,
   "h": 876,
-  "walk": 112153,
-  "block": 13776
+  "walk": 110422,
+  "block": 15507
  },
  "grid": {
   "x0": -1100,
@@ -17,7 +17,7 @@
   "cell": 2.0
  },
  "cells": "walkable cells of the walk grid, row-major (row 0 = south)",
- "n_walk": 112153,
+ "n_walk": 110422,
  "mask_bytes": 98660,
  "encoding": "Uint16 little-endian, decimetres to the destination; 65535 = unreachable",
  "fields": [
@@ -34,17 +34,17 @@
   {
    "id": "bp-arena-stage",
    "name": "NIBIRU Arena",
-   "offset_bytes": 322966,
+   "offset_bytes": 319504,
    "in_enclosure": true,
    "point": [
     -73.0,
-    -123.0
+    -125.0
    ]
   },
   {
    "id": "bp-essence-stage",
    "name": "The Essence Stage",
-   "offset_bytes": 547272,
+   "offset_bytes": 540348,
    "in_enclosure": false,
    "point": [
     169.0,
@@ -54,7 +54,7 @@
   {
    "id": "bp-golden-circle",
    "name": "Golden Circle",
-   "offset_bytes": 771578,
+   "offset_bytes": 761192,
    "in_enclosure": false,
    "point": [
     -267.0,
@@ -64,7 +64,7 @@
   {
    "id": "gate-general-access-faleza",
    "name": "General Access · Faleza",
-   "offset_bytes": 995884,
+   "offset_bytes": 982036,
    "in_enclosure": false,
    "point": [
     139.0,
@@ -74,7 +74,7 @@
   {
    "id": "gate-general-access-parcare",
    "name": "General Access · Parcare",
-   "offset_bytes": 1220190,
+   "offset_bytes": 1202880,
    "in_enclosure": false,
    "point": [
     -229.0,
@@ -84,7 +84,7 @@
   {
    "id": "nib-camping",
    "name": "Camping",
-   "offset_bytes": 1444496,
+   "offset_bytes": 1423724,
    "in_enclosure": false,
    "point": [
     111.0,
@@ -94,7 +94,7 @@
   {
    "id": "costinesti-station",
    "name": "Costinești train station",
-   "offset_bytes": 1668802,
+   "offset_bytes": 1644568,
    "in_enclosure": false,
    "point": [
     -615.0,
@@ -104,7 +104,7 @@
   {
    "id": "nib-parking-1",
    "name": "Parking 1",
-   "offset_bytes": 1893108,
+   "offset_bytes": 1865412,
    "in_enclosure": false,
    "point": [
     -557.0,
@@ -114,7 +114,7 @@
   {
    "id": "nib-parking-2",
    "name": "Parking 2",
-   "offset_bytes": 2117414,
+   "offset_bytes": 2086256,
    "in_enclosure": false,
    "point": [
     -1029.0,

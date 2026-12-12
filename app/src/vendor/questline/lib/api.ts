@@ -8,6 +8,7 @@ const backend = supabaseConfigured ? supabaseBackend : mockBackend
 
 export const backendMode = backend.mode
 export const needsPasscode = backend.needsPasscode
+export const hostsInBrowser = backend.hostsInBrowser
 export const {
   verifyPasscode,
   useLiveState,
@@ -21,6 +22,7 @@ export const {
   setRunning,
   resetState,
   hostTick,
+  feedTick,
   takeOverHost,
   TICK_MS,
   HOST_STALE_MS,

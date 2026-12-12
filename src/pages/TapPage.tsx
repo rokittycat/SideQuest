@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
-import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
+import { questAccept, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
 import { TAP_ROTATION } from '../lib/mapFrame'
 import { backoffMs, useOutbox } from '../lib/outbox'
@@ -168,16 +168,12 @@ function TapGame() {
   const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
     if (quest.partner) {
       if (reply.result === 'accepted') pushToast('pending', `Quest accepted. Head to ${quest.partner.name}.`)
-      else if (reply.result === 'declined') pushToast('info', 'No problem.')
       else if (reply.result !== 'already_done') pushToast('info', 'That quest has closed.')
       return
     }
     switch (reply.result) {
       case 'accepted':
         pushToast('pending', `Quest accepted. Head to ${entityName(quest.to_entity)}.`)
-        break
-      case 'declined':
-        pushToast('info', `Original tap logged · ${entityName(quest.from_entity)}`)
         break
       case 'closed':
         pushToast(
@@ -195,14 +191,14 @@ function TapGame() {
     }
   }
 
-  // Accept and decline need the network (spec 9): the card shows "Connecting…" and retries.
-  const answerOffer = async (accept: boolean) => {
+  // Accepting needs the network (spec 9): the card shows "Connecting…" and retries.
+  const acceptOffer = async () => {
     if (!card || card.connecting) return
     const { quest, offer_id } = card
     setCard({ ...card, connecting: true })
     for (let attempt = 1; ; attempt++) {
       try {
-        const reply = await (accept ? questAccept : questDecline)(offer_id, band_id)
+        const reply = await questAccept(offer_id, band_id)
         if (alive.current) setCard(null)
         reportOffer(reply, quest)
         return
@@ -243,12 +239,6 @@ function TapGame() {
         </div>
       </header>
 
-      {state.emergency && (
-        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
-          ⚠ {state.emergency}
-        </div>
-      )}
-
       <section className="relative min-h-[26rem] flex-1">
         <SiteMap
           state={state}
@@ -258,9 +248,9 @@ function TapGame() {
           onEntityTap={onEntityTap}
           rotate={TAP_ROTATION}
           labels={TAP_LABELS}
-          className="absolute inset-0 h-full w-full"
+          className="sea-light absolute inset-0 h-full w-full"
         />
-        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-white/70 ${SAFE_X}`}>
+        <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-[#1c1824] ${SAFE_X}`}>
           {online ? (
             <>
               Tap an entity like you'd
@@ -268,21 +258,65 @@ function TapGame() {
               tap your wristband.
             </>
           ) : (
-            <span className="text-warn">
+            <span className="text-[#b45309]">
               Offline: taps saved
               <br />
               on this phone.
             </span>
           )}
         </p>
-        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-white/60">
+        <div aria-hidden className="pointer-events-none absolute top-2 right-3 flex flex-col items-center text-xs text-[#6c6677]">
           <span className="text-lg leading-none" style={{ transform: `rotate(${TAP_ROTATION}deg)` }}>
             ↑
           </span>
           N
         </div>
 
+        {state.emergency && (
+          <div role="alert" className="absolute inset-x-3 top-2 z-10 rounded-2xl bg-bad px-4 py-3 text-lg font-bold text-night shadow-lg">
+            ⚠ {state.emergency}
+          </div>
+        )}
+
         <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col gap-2 ${SAFE_X}`}>
+        {acceptedQuest && accepted && (
+          <div className="rounded-2xl bg-panel px-4 py-3 text-sm shadow-lg ring-1 ring-hot">
+            <p className="flex justify-between gap-3 font-bold">
+              Head to {entityName(acceptedQuest.to_entity)} and tap there
+              <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
+            </p>
+            <p className="text-white/70">
+              {acceptedQuest.partner
+                ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
+                : 'Tap there to complete it.'}
+            </p>
+          </div>
+        )}
+
+        {(outbox.items.length > 0 || !online) && (
+          <section className="max-h-28 overflow-hidden rounded-2xl bg-panel px-4 py-2 text-sm shadow-lg ring-1 ring-edge">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold">Outbox</p>
+              <p className="text-white/70">
+                {outbox.items.length} pending · {outbox.synced} synced
+              </p>
+            </div>
+            <ul className="mt-1 space-y-1">
+              {outbox.items.map((item) => (
+                <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
+                  <span>{entityName(item.event.entity_id)}</span>
+                  <span>
+                    {!online
+                      ? 'waiting for signal'
+                      : item.next_at > now
+                        ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
+                        : 'sending…'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
           {toasts.map((t) => (
             <div
               key={t.id}
@@ -302,46 +336,6 @@ function TapGame() {
         </div>
       </section>
 
-      {/* Lasting panels sit under the map, not over it, so they never hide an entity you need to tap. */}
-      {acceptedQuest && accepted && (
-        <div className={`border-t border-hot bg-hot/15 py-3 text-sm ${SAFE_X}`}>
-          <p className="flex justify-between gap-3 font-bold">
-            Head to {entityName(acceptedQuest.to_entity)} and tap there
-            <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
-          </p>
-          <p className="text-white/70">
-            {acceptedQuest.partner
-              ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
-              : 'Tap there to complete it.'}
-          </p>
-        </div>
-      )}
-
-      {(outbox.items.length > 0 || !online) && (
-        <section className={`max-h-28 shrink-0 overflow-y-auto border-t border-edge bg-panel py-2 text-sm ${SAFE_X}`}>
-          <div className="flex items-center justify-between">
-            <p className="font-semibold">Outbox</p>
-            <p className="text-white/70">
-              {outbox.items.length} pending · {outbox.synced} synced
-            </p>
-          </div>
-          <ul className="mt-1 space-y-1">
-            {outbox.items.map((item) => (
-              <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
-                <span>{entityName(item.event.entity_id)}</span>
-                <span>
-                  {!online
-                    ? 'waiting for signal'
-                    : item.next_at > now
-                      ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
-                      : 'sending…'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {card && !state.emergency && (
         <div className="fixed inset-0 z-20 flex items-end overflow-y-auto bg-night/80 p-4 backdrop-blur-sm sm:items-center">
           <div className="mx-auto max-h-full w-full max-w-md">
@@ -352,8 +346,8 @@ function TapGame() {
               quest={card.quest}
               expiresAt={card.quest.expires_at}
               busy={card.connecting}
-              onAccept={() => answerOffer(true)}
-              onDecline={() => answerOffer(false)}
+              onAccept={() => acceptOffer()}
+              onClose={() => setCard(null)}
             />
           </div>
         </div>

@@ -28,7 +28,7 @@ export default function PartnerCampaigns() {
 
   return (
     <section aria-label="Partner quests" className="rounded-2xl border border-edge bg-panel p-4">
-      <h2 className="font-semibold">Partner Quests</h2>
+      <h2 className="font-semibold">Partner Campaigns</h2>
       <p className="mb-3 text-xs text-white/60">{active.length} active · {promoted.length} promoted</p>
       {failed && <p className="text-sm text-warn">Partner service not reachable.</p>}
       {note && <p role="status" className="mb-2 text-sm text-warn">{note}</p>}
@@ -62,8 +62,13 @@ export default function PartnerCampaigns() {
               </p>
             ) : (
               <p className="mt-1 text-xs tabular-nums">
-                Offered {shownCount(c.results.offered)} · accepted {shownCount(c.results.accepted)} · declined{' '}
-                {shownCount(c.results.declined)} · completed {shownCount(c.results.completed)}
+                Offered {shownCount(c.results.offered)} · accepted {shownCount(c.results.accepted)} · completed {shownCount(c.results.completed)}
+              </p>
+            )}
+            {c.trend.length > 0 && (
+              <p className="mt-1 text-xs tabular-nums text-white/60">
+                Past nights: offered {c.trend.reduce((n, h) => n + h.offered, 0).toLocaleString()} · completed{' '}
+                {c.trend.reduce((n, h) => n + h.completed, 0).toLocaleString()}
               </p>
             )}
             <div className="mt-2 flex gap-2">

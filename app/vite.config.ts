@@ -26,6 +26,7 @@ export default defineConfig({
       '@map': resolve(here, '../map/web'),
       '@vendor': resolve(here, 'src/vendor/questline'),
     },
+    dedupe: ['three'], // map/web/render3d imports three; resolve it from app/node_modules
   },
   server: { fs: { allow: [resolve(here, '..')] } },
   build: {

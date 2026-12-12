@@ -21,10 +21,14 @@ import { createRouter, type Route } from '../map/routing'
 import { destinationOf } from '../map/crowd'
 import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
+import { is3D } from '../map/viewMode'
+import { ViewSwitch } from '../map/ViewSwitch'
 import { position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
-import { QuestLayer } from '../quests/QuestLayer'
+import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
+import { DEMO_GAP_MS, MIN_GAP_MS } from '../quests/missions'
+import { startDemoMission } from '../quests/demoMission'
 import { QuestsTab } from '../quests/QuestsTab'
 import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { entityName } from '@vendor/lib/entities'
@@ -73,7 +77,14 @@ function Shell({ data }: { data: EditionData }) {
   const nameOf = (id: string) => data.ed.placeById.get(id)?.name ?? entityName(entityIdOf(id))
   const offersRef = useRef(live.state.offers)
   offersRef.current = live.state.offers
-  const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band))
+  const navRef = useRef(nav)
+  navRef.current = nav
+  const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band), {
+    // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
+    busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
+    gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+  })
+  const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {
     const p = data.ed.placeById.get(id)
     if (!p) return
@@ -91,8 +102,8 @@ function Shell({ data }: { data: EditionData }) {
       <MapView data={data} onSelect={select}>
         <Selection id={place?.id ?? null} />
         <CrowdLayer crowd={crowd} />
-        <RiverLayer route={nav?.route ?? null} onArrive={() => { setNav(null); setPlace(null) }} />
-        <MeDot />
+        <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} onArrive={() => { setNav(null); setPlace(null) }} />
+        <MeDot route={nav?.route ?? null} />
       </MapView>
       <TopBar
         brand={data.theme.name}
@@ -101,18 +112,21 @@ function Shell({ data }: { data: EditionData }) {
         chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
+      {tab === 'map' && <ViewSwitch />}
       <WalkCapsule />
       {tab === 'quests' && (
-        <QuestsTab flow={quest.flow} band={live.state.bands[live.band]} toName={nameOf} now={now}
+        <QuestsTab quest={quest} ctx={missionCtx} now={now}
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
       )}
       {tab === 'wristband' && (
-        <WristbandTab state={live.state} band={live.band} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
+        <WristbandTab state={live.state} band={live.band} pending={quest.pending} done={quest.done} taps={quest.taps} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
       )}
-      <QuestLayer quest={quest} ed={data.ed} router={router} field={crowd.field} nameOf={nameOf} onGo={goTo} now={now} />
-      {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
+      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
+      {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
+        onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
-      <Onboarding band={live.band} />
+      <Onboarding band={live.band} onStartMission={mode === 'local'
+        ? async () => { setDemo(false); setTab('map'); setPlace(null); return startDemoMission(quest, data.ed) } : undefined} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}
@@ -131,6 +145,7 @@ function Shell({ data }: { data: EditionData }) {
           <PlaceBody
             place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
+            mission={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />
         )}
@@ -180,12 +195,21 @@ function CrowdLayer({ crowd }: { crowd: Crowd }) {
   return null
 }
 
-function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => void }) {
+function RiverLayer({ route, label, onArrive }: { route: Route | null; label: string | null; onArrive: () => void }) {
   const map = useMapHandle()
   const arrived = usePositionValue((s) => s.arrived)
   useEffect(() => {
     if (!map) return
     showRiver(map, route)
+    if (is3D(map)) {
+      // 3D: heading-up follow on the way, a beacon on the destination, the scene kept between the
+      // legend and the half sheet. Without a route: the free area above the tab bar, camera released.
+      const H = window.innerHeight
+      map.setPadding(route ? { top: 150, bottom: Math.round(H * 0.5) + 40 } : { top: 110, bottom: 100 })
+      const end = route?.path[route.path.length - 1]
+      if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
+      return
+    }
     if (route) {
       // Frame the route between the legend (top) and the half-height place sheet (bottom half).
       const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
@@ -193,7 +217,7 @@ function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => 
       map.fit(routeFrame([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }
-  }, [map, route])
+  }, [map, route, label])
   useEffect(() => { if (arrived && route) onArrive() }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

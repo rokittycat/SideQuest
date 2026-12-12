@@ -98,7 +98,8 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 
 - Row Level Security is on for every table. The anon key can read `entity_state` and `quests` (and so receive them over Realtime), call `tap`, `quest_accept` and `quest_decline`, and nothing else on the tables. It cannot read `taps`, `bands`, `quest_offers`, the host lock or the passcode hash, and cannot write any table.
 - Ops calls check the passcode inside the database. `set_ops_passcode()` is not callable from the browser.
-- Realtime publishes only `entity_state` and `quests`. Phones poll and never open a Realtime connection. The sim host writes at most once per second.
+- `/ops` and `/led` get an empty Realtime Broadcast ping (`questline-live`, `changed`) when the published picture changes, and poll every 4 s as backup. Phones poll and never open a Realtime connection. The sim host writes at most once per second.
+- `public_snapshot` serves the copy the host publishes (`live_cache`) plus the caller's own offers, and works it out live when that copy is older than 5 s.
 
 ### 5.1 Beyond the spec
 

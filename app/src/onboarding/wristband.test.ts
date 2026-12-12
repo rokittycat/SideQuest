@@ -59,6 +59,18 @@ describe('myTaps', () => {
   })
 })
 
+describe('myTaps with the phone log', () => {
+  it('uses the log instead of the short live window, and says what each tap did', () => {
+    const state: Pick<LiveState, 'audience'> = { audience: [{ band_id: ME, entity_id: URSUS, ts: 999 }] }
+    const log = [
+      { place: 'aryo-gaming', at: 300, result: 'quest_complete' },
+      { place: 'ursus-beer-station', at: 100, result: 'ok' },
+    ]
+    const rows = myTaps(state, ME, [], log)
+    expect(rows.map((r) => [r.place_id, r.note])).toEqual([['aryo-gaming', 'Mission passed'], ['ursus-beer-station', undefined]])
+  })
+})
+
 describe('redeemed marks', () => {
   it('are kept on this phone and can be undone', () => {
     markUsed('q1')

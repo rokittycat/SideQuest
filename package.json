@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint src scripts",
+    "build": "tsc -b && vite build && npm run host:build",
+    "host:build": "vite build --ssr worker/host.ts --outDir dist-host",
+    "lint": "oxlint src scripts worker api",
     "preview": "vite preview",
     "db:generate": "node scripts/db.mjs generate",
     "db:setup": "node scripts/db.mjs setup",
@@ -20,9 +21,10 @@
     "db:reset": "node scripts/reset-live.mjs",
     "test": "node --test \"scripts/*.test.mjs\"",
     "test:db": "node scripts/test-db.mjs",
-    "check": "tsc -b && oxlint src scripts && npm test && npm run test:db && vite build"
+    "check": "tsc -b && oxlint src scripts worker api && npm test && npm run test:db && vite build && npm run host:build"
   },
   "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

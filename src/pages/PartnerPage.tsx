@@ -283,8 +283,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
       <p className={c.promoted ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
       {c.status !== 'pending' && c.status !== 'rejected' && c.results && (
         <p className="mt-1 tabular-nums">
-          Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}
-          {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
+          Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Completed {shownCount(c.results.completed)}
         </p>
       )}
       {c.trend.length > 0 && <Trend rows={c.trend} />}

@@ -4,7 +4,7 @@ Every decision needs "how long to walk from A to B, and is the way safe?". The m
 
 ## Method (implemented: `prototypes/fields.py`, `walkgraph.py`)
 
-Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (map commit a8858bb). The format is in `map/docs/data-format.md`. Local metres are x east, y north of 43.964672 N, 28.643956 E.
+Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (map commit 8d78c4c). The format is in `map/docs/data-format.md`. Local metres are x east, y north of 43.964672 N, 28.643956 E.
 
 1. **Raster.** `map/tools/walkgrid.py` is the map's reference rasteriser and is imported, not re-implemented. It is a 2 m grid over `walkBounds` (site, station, parking, camping):
    - outside streets and paths (OSM, with width) are walkable;
@@ -13,7 +13,7 @@ Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (ma
    - the fence, the Arena and Beer Garden walls, the railway and the Beach, Please! block zones (VIP platform, **Golden Circle**) are blocked;
    - only openings with `status: open` are passable.
 
-   The raster must match each file's `gridCheck` exactly, or the run stops. Beach, Please! is currently walk 112,153 / block 13,776.
+   The raster must match each file's `gridCheck` exactly, or the run stops. Beach, Please! is currently walk 110,422 / block 15,507 (NIBIRU 113,693 / 12,224); map commit 8d78c4c.
 2. **Points.** Stages are reached at `crowdX/crowdY`; everything else at `entry || [x, y]`. The map guarantees these are walkable, and the test suite asserts it for every place, so there is no snapping on our side. The Golden Circle is a place whose `entry` is its gate (`bp-golden-circle-gate`).
 3. **No shortcuts through enclosures.** A route may enter the Arena (or Beer Garden) only if it starts or ends inside. The map now gives a per-cell enclosure number (`g.enclosure` in `walkgrid.py`, the same rule `core/astar.js` and `walkgrid.astar` apply). `fields.closed_copy` blocks every enclosure cell on a copy of the grid, and a pair uses the full grid if either end is inside. In the NIBIRU season the Arena is ticketed separately; during Beach, Please! it is a packed stage.
 4. **Distance fields, not searches.**
@@ -38,9 +38,9 @@ Input: the rebuilt map, `map/data/built/nibiru.json` and `beach-please.json` (ma
 | | NIBIRU (the app's zone ids) | Beach, Please! (map place ids) |
 |---|---|---|
 | Surge source | `center-stage` (entry) | `bp-main-stage` (crowd point −236.0, 15.2: the GA audience lawn surf-125, outside the Golden Circle) |
-| Bars | ursus-beer-station 2.2, ursus-remix 1.9, ursus-cooler 4.7, beer-garden 6.9 min | 6 poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena: `bp-bar-669x725` 0.1, `-678x700` 0.3, `-896x683` 2.8, `-859x940` 3.1*, `-889x881` 3.3*, `-985x995` 4.7* min (* inside the Arena) |
-| Time-shift activations | aryo-gaming 1.8, hype-play 4.1, roller rink 7.0, ferris wheel 5.8 min | same places: roller rink 1.4, ferris wheel 1.9, aryo-gaming 6.0, hype-play 6.3 min |
-| Gates | Faleza 6.9, Parcare 8.1 min | Parcare 3.9, Faleza 9.7 min |
+| Bars | ursus-beer-station 2.1, ursus-remix 1.9, ursus-cooler 4.7, beer-garden 7.0 min | 6 poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena: `bp-bar-669x725` 0.1, `-678x700` 0.3, `-896x683` 2.8, `-889x820` 3.1, `-859x940` 3.4*, `-889x881` 3.4* min (* inside the Arena) |
+| Time-shift activations | aryo-gaming 1.8, hype-play 4.0, roller rink 7.0, ferris wheel 5.8 min | same places: roller rink 2.0, ferris wheel 1.9, aryo-gaming 6.0, hype-play 6.9 min |
+| Gates | Faleza 6.9, Parcare 8.1 min | Parcare 4.1, Faleza 10.1 min |
 
 The Beach, Please! bars are the poster's own (`bp-bar-*`). The festival hides NIBIRU's `ursus-*` and Beer Garden objects, so the app's NIBIRU bar ids do not exist in that edition.
 
@@ -65,8 +65,8 @@ Beach, Please! Saturday, 120,000 leaving, four variants (the unverified features
 | Lidl gap | shut | shut | 36,000 (30%) | 5,760 (5%) |
 | South rail crossing (to the station) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) |
 | Arena gaps (Arena crowd leaving) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) |
-| Main Stage → camping | 1,576 m | 718 m | 1,118 m | 718 m |
-| Camping → Parcare gate | 1,710 m | 485 m | 1,164 m | 485 m |
+| Main Stage → camping | 1,596 m | 732 m | 1,118 m | 732 m |
+| Camping → Parcare gate | 1,723 m | 485 m | 1,164 m | 485 m |
 
 **Finding.** The exit bottleneck depends on two things the map cannot confirm:
 - **Default:** all campers (30%) leave by Faleza and walk up the coast road: 67% of the crowd through one gate.
@@ -77,7 +77,7 @@ Beach, Please! Saturday, 120,000 leaving, four variants (the unverified features
 
 Gate widths are not in the data: the map draws each OSM gate node as a ~7 m stroke. So we report minutes per 10 m of real gate width at 72 p/m/min (Green Guide level flow, derated for alcohol).
 
-NIBIRU (30,000 leaving): Faleza 60% by default. With all unverified open, the west gap (`osm-1539057617-4`) takes 45% and camping drops from 1,408 m to 726 m.
+NIBIRU (30,000 leaving): Faleza 64% by default. With all unverified open, the west gap (`osm-1539057617-4`) takes 45% and camping drops from 1,408 m to 726 m.
 
 ## For the phone app (`engine/fields.ts`)
 

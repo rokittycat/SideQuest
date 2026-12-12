@@ -4,6 +4,7 @@ import {
   HOST_STALE_MS,
   TICK_MS,
   hostTick as mockHostTick,
+  feedTick as mockFeedTick,
   setRunning as mockSetRunning,
   setSpeed as mockSetSpeed,
   takeOverHost as mockTakeOver,
@@ -16,6 +17,7 @@ import type { Backend } from './types'
 export const mockBackend: Backend = {
   mode: 'mock',
   needsPasscode: false,
+  hostsInBrowser: true,
   verifyPasscode: async () => true,
   useLiveState: () => useSyncExternalStore(subscribe, getState, getState),
   tap: async (event) => rules.tap(event),
@@ -30,7 +32,8 @@ export const mockBackend: Backend = {
     mockReset()
     resetPartner()
   },
-  hostTick: async (tab, secs) => mockHostTick(tab, secs),
+  hostTick: async (tab) => mockHostTick(tab),
+  feedTick: async (tab, secs) => mockFeedTick(tab, secs),
   takeOverHost: async (tab) => mockTakeOver(tab),
   TICK_MS,
   HOST_STALE_MS,

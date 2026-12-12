@@ -7,6 +7,8 @@ export interface Backend {
   mode: 'mock' | 'supabase'
   /** Ops calls need the ops passcode (Supabase only). */
   needsPasscode: boolean
+  /** True when an /ops tab is the sim host; false when the server is (api/host.js). */
+  hostsInBrowser: boolean
   verifyPasscode(passcode: string): Promise<boolean>
   useLiveState(): LiveState
   /** Throws on a network error; a rejected tap comes back as { result: 'rejected' }. */
@@ -19,8 +21,10 @@ export interface Backend {
   setSpeed(speed: 1 | 10): Promise<void>
   setRunning(running: boolean): Promise<void>
   resetState(): Promise<void>
-  /** Called by the /ops tab on every tick. Only the sim host actually advances the simulation. */
-  hostTick(tab_id: string, realSeconds: number): Promise<void>
+  /** Called by the /ops tab on every tick. Only the sim host works out the crowd and decides quests. */
+  hostTick(tab_id: string): Promise<void>
+  /** Called by the /admin tab: advances the simulation and sends its taps. False if another tab is sending. */
+  feedTick(tab_id: string, realSeconds: number): Promise<boolean>
   takeOverHost(tab_id: string): Promise<void>
   TICK_MS: number
   HOST_STALE_MS: number

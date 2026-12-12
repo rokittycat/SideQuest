@@ -35,13 +35,13 @@ function loadSiteMap() {
 }
 
 const SURFACE_FILL: Record<string, string> = {
-  iarbă: '#173a2a',
-  nisip: '#4a4036',
-  terasă: '#2c2859',
-  alee: '#26224a',
-  piațetă: '#26224a',
-  beton: '#2a2750',
-  sine: '#3a3a52',
+  iarbă: 'var(--map-green)',
+  nisip: 'var(--map-sand)',
+  terasă: 'var(--map-terrace)',
+  alee: 'var(--map-path)',
+  piațetă: 'var(--map-square)',
+  beton: 'var(--map-concrete)',
+  sine: 'var(--map-rail)',
 }
 
 function rand(seed: number) {
@@ -116,7 +116,7 @@ export default function SiteMap({
   return (
     <svg
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-      className={`select-none ${className}`}
+      className={`sitemap select-none ${className}`}
       // role="img" would hide the entity buttons from screen readers
       role={onEntityTap ? 'group' : 'img'}
       aria-label="NIBIRU site map"
@@ -126,14 +126,14 @@ export default function SiteMap({
           <path d="M0,0 L10,5 L0,10 z" style={{ fill: 'var(--color-hot)' }} />
         </marker>
       </defs>
-      <rect x="-2000" y="-2000" width="4000" height="4000" style={{ fill: 'var(--color-panel)' }} />
+      <rect x="-2000" y="-2000" width="4000" height="4000" style={{ fill: 'var(--map-land)' }} />
 
       <g transform={`rotate(${rotate})`}>
         {site?.surfaces.map((s, i) => (
-          <path key={i} d={s.p} fill={SURFACE_FILL[s.t] ?? '#26224a'} fillRule="evenodd" opacity="0.9" />
+          <path key={i} d={s.p} style={{ fill: SURFACE_FILL[s.t] ?? 'var(--map-path)' }} fillRule="evenodd" opacity="0.9" />
         ))}
         {site?.buildings.map((b) => (
-          <path key={b.id} d={b.p} fill="#3a3570" stroke="#524c96" strokeWidth="0.6" fillRule="evenodd" />
+          <path key={b.id} d={b.p} style={{ fill: 'var(--map-roof)', stroke: 'var(--map-edge)' }} strokeWidth="0.6" fillRule="evenodd" />
         ))}
       </g>
 
@@ -149,7 +149,7 @@ export default function SiteMap({
                 cx={z.x + Math.cos(ang) * rad}
                 cy={z.y + Math.sin(ang) * rad}
                 r="1.5"
-                fill="#f4f2ff"
+                style={{ fill: 'var(--ink)' }}
                 opacity="0.6"
                 pointerEvents="none"
               />
@@ -227,11 +227,11 @@ export default function SiteMap({
                   textAnchor={lp.anchor}
                   fontSize="11"
                   fontWeight="700"
-                  fill="#fff"
+                  fill="var(--ink)"
                   strokeWidth="3"
                   paintOrder="stroke"
                   pointerEvents="none"
-                  style={{ stroke: 'var(--color-night)' }}
+                  style={{ stroke: 'var(--halo)' }}
                 >
                   {z.short}
                 </text>
@@ -240,11 +240,11 @@ export default function SiteMap({
                   y={lp.y + 10}
                   textAnchor={lp.anchor}
                   fontSize="9.5"
-                  fill="#d6d3f0"
+                  fill="var(--ink-soft)"
                   strokeWidth="3"
                   paintOrder="stroke"
                   pointerEvents="none"
-                  style={{ stroke: 'var(--color-night)' }}
+                  style={{ stroke: 'var(--halo)' }}
                 >
                   {metric}
                 </text>
