@@ -379,6 +379,45 @@ class PosterFit:
         return round(georef.err_at(self.pairs, self.loo, px[0], px[1], self.m_per_px), 1)
 
 
+def golden_circle(spec, a, b, cw, fit, buildings, zones):
+    """Golden Circle pen, rebuilt from its 2025 arrangement on the 2026 geometry (see bp-overlay.json).
+
+    2025 official map + promo render: the pen fills the stage front between the catwalk and the VIP
+    platform side, reaches out as far as the catwalk tip, and is entered at the crowd-side corner of
+    the VIP platform. We keep that arrangement and take every size from 2026 geometry instead of the
+    2025 drawings (2026 stage and VIP platform differ in size)."""
+    if not spec:
+        return None
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(ux, uy)
+    ux, uy = ux / L, uy / L
+    vip = next(z for z in zones if z["kind"] == "vip")
+    vc = geo.ring_centroid(vip["poly"])
+    nx, ny = -uy, ux
+    if (vc[0] - a[0]) * nx + (vc[1] - a[1]) * ny < 0:
+        nx, ny = -nx, -ny
+    along = lambda p: (p[0] - a[0]) * ux + (p[1] - a[1]) * uy
+    perp = lambda p: (p[0] - a[0]) * nx + (p[1] - a[1]) * ny
+    # Width: out to the VIP corner nearest the stage (the 2025 gate corner). Depth: to the catwalk tip.
+    corner = min(vip["poly"], key=lambda p: math.hypot(p[0] - a[0], p[1] - a[1]))
+    W = perp(corner) - spec.get("lane_m", 0)
+    D = L + cw["bstage"]["r_px"] * fit.m_per_px
+    pt = lambda s, t: [r1(a[0] + ux * s + nx * t), r1(a[1] + uy * s + ny * t)]
+    stage = next(bb for bb in buildings if bb["id"] == "bp-main-stage")["poly"]
+    # The pen's stage side follows the 2026 stage front: the stage vertices inside the strip.
+    front = sorted((p for p in stage if 0 < perp(p) < W and along(p) > -15), key=perp)
+    back_s = min([along(p) for p in front] + [0.0])
+    poly = [pt(0, 0), pt(D, 0), pt(D, W)] + [[r1(p[0]), r1(p[1])] for p in reversed(front)]
+    if not front or perp(front[-1]) < W - 3:
+        poly.insert(3, pt(back_s, W))
+    err = round(max(fit.err(cw["line"][0]), 8.0) + spec.get("extra_err_m", 10.0), 1)
+    zone = {"id": "bp-golden-circle", "name": "Golden Circle", "kind": "golden-circle", "walk": False,
+            "block": True, "access": spec["access"], "poly": poly, "src": "inferred", "inferred": True,
+            "err_m": err, "note": spec["src"],
+            "size_m": {"depth": round(D, 1), "width": round(W, 1), "area_m2": round(abs(geo.ring_area(poly)))}}
+    return zone, pt(D, W)
+
+
 def build_bp(nib=None):
     nib = nib or build_nibiru()
     ov = load_json(SRC / "bp-overlay.json")
@@ -467,6 +506,20 @@ def build_bp(nib=None):
             cx, cy = geo.ring_centroid(poly)
             places.append({"id": z["id"], "name": z["name"], "cat": "vip", "x": r1(cx), "y": r1(cy),
                            "src": zone["src"], **({"err_m": zone["err_m"]} if "err_m" in zone else {})})
+    gc = golden_circle(ov.get("golden_circle"), a, b2, cw, fit, ed["buildings"], zones)
+    if gc:
+        zone, gate = gc
+        zones.append(zone)
+        places.append({"id": "bp-golden-circle", "name": "Golden Circle", "cat": "vip",
+                       "x": r1(geo.ring_centroid(zone["poly"])[0]), "y": r1(geo.ring_centroid(zone["poly"])[1]),
+                       "src": "inferred", "inferred": True, "err_m": zone["err_m"], "note": zone["note"],
+                       "entry": gate, "entry_src": "golden-circle-gate",
+                       "desc": "Fenced standing area in front of the Main Stage, for Golden Circle tickets "
+                               "(sold with Ultra VIP in 2025 and 2026). Shape from the official 2025 map, "
+                               "fitted to the 2026 stage, catwalk and VIP platform."})
+        places.append({"id": "bp-golden-circle-gate", "name": "Golden Circle entrance", "cat": "gate",
+                       "x": gate[0], "y": gate[1], "src": "inferred", "inferred": True, "err_m": zone["err_m"],
+                       "note": "2025 official map: 'Golden Circle gate access' at the crowd-side corner of the VIP platform"})
     # Gates
     for g in ov["gates"]:
         places.append(place_at(g["id"], g["name"], "gate", g["px"]))
@@ -491,7 +544,7 @@ def build_bp(nib=None):
         "loo_rms_m": round(georef.rms(fit.loo), 1),
         "m_per_poster_px": round(fit.m_per_px, 3),
         "notes": nib["accuracy"]["notes"] + [
-            "Golden Circle extent is not published; only 'in front of the main stage' is sourced.",
+            "Golden Circle: outline inferred from the official 2025 map's arrangement, sized from 2026 geometry (see zone bp-golden-circle).",
             "Essence Stage at the NIBIRU Center Stage structure is inferred (3 stages, 3 stage structures on the poster).",
         ],
     }

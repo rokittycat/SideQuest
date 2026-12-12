@@ -95,7 +95,7 @@ class NibiruBuildTest(unittest.TestCase):
 
     def test_every_position_has_a_source(self):
         for p in self.ed["places"]:
-            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity", "poster-fit", "osm", "nibiru-sketch"}, p["id"])
+            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity", "poster-fit", "osm", "nibiru-sketch", "inferred"}, p["id"])
             if p["src"] not in ("nibiru-geojson", "osm"):  # OSM lots are surveyed footprints
                 self.assertGreater(p["err_m"], 0, p["id"])
 
@@ -144,6 +144,8 @@ class BeachPleaseBuildTest(unittest.TestCase):
     def test_nibiru_only_objects_hidden(self):
         self.assertFalse(any(p["kind"] == "sphere" for p in self.ed["props"]))
         self.assertFalse(any(b["id"] == "nib-162" for b in self.ed["buildings"]))
+        # The Museum of Planets box stands on the Main Stage lawn; the BP poster draws lawn there.
+        self.assertFalse(any(b["id"] == "nib-planet" for b in self.ed["buildings"]))
 
     def test_vip_platform_confirmed_by_geometry(self):
         vip = next(z for z in self.ed["zones"] if z["id"] == "bp-vip-platform")

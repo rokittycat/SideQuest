@@ -72,7 +72,7 @@ class AccessMixin:
         self.assertLessEqual(len(moved), 5)
         self.assertTrue(all(m < 20 for m in moved), moved)
         # Free-standing icons snap to the path next to them; only the hand-drawn bus stop is far off.
-        snapped = {p["id"]: p["entry_moved_m"] for p in P if p.get("entry_src") == "position+snapped"}
+        snapped = {p["id"]: p.get("entry_moved_m", 0) for p in P if p.get("entry_src", "").endswith("+snapped")}
         self.assertTrue(all(m < 15 for k, m in snapped.items() if k not in ("nib-bus-stop", "bp-vip-platform")), snapped)
         # (the VIP platform is a raised block zone: its entry is the nearest lawn cell)
 
@@ -119,6 +119,19 @@ class BeachPleaseAccessTest(AccessMixin, unittest.TestCase):
     def setUpClass(cls):
         cls.ed = build.build_bp()
         cls.g = walkgrid.build(cls.ed)
+
+    def test_golden_circle(self):
+        z = next(z for z in self.ed["zones"] if z["id"] == "bp-golden-circle")
+        self.assertTrue(z["inferred"] and z["block"] and z["err_m"] >= 15)
+        self.assertTrue(1000 < z["size_m"]["area_m2"] < 4000, z["size_m"])
+        # General admission cannot walk through it.
+        cx, cy = geo.ring_centroid(z["poly"])
+        self.assertEqual(self.g.at(cx, cy), walkgrid.BLOCK)
+        # It lies on the VIP side of the catwalk, and its gate is near the VIP platform's stage end.
+        vip = next(v for v in self.ed["zones"] if v["kind"] == "vip")
+        P = {p["id"]: p for p in self.ed["places"]}
+        gate = P["bp-golden-circle-gate"]
+        self.assertLess(min(math.hypot(gate["x"] - x, gate["y"] - y) for x, y in vip["poly"]), 12)
 
     def test_schedule_stages_are_places(self):
         ids = {p["id"] for p in self.ed["places"]}

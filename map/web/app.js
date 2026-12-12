@@ -83,6 +83,7 @@ function select(id) {
     : p.src === 'nibiru-entity' ? ['NIBIRU listing pin', `± ${p.err_m} m`, 'acc-mid']
     : p.src === 'osm' ? ['OpenStreetMap footprint', '≈ 5 m', 'acc-good']
     : p.src === 'nibiru-sketch' ? ['Hand-drawn on the official map', `± ${p.err_m} m`, 'acc-bad']
+    : p.src === 'inferred' ? ['Inferred from the 2025 official map', `± ${p.err_m} m`, 'acc-bad']
     : ['Read off the official poster', `± ${p.err_m} m`, 'acc-mid']
   card.style.setProperty('--pin', pinColor(theme, p.cat))
   card.innerHTML = `

@@ -365,12 +365,12 @@ def ensure_reachable(ed, g, gates):
         x, y = p.get("entry") or (p["x"], p["y"])
         i = walkgrid.nearest_walkable(g, x, y)
         if i >= 0 and seen[i]:
-            if "entry" not in p and g.idx(x, y) != i:
+            if g.idx(x, y) != i:
                 # Free-standing place off the walk network (e.g. poster icon on a lawn edge): snap once, here,
                 # so every consumer routes to the same cell.
                 ex, ey = g.xy(i)
                 p["entry"] = [r1(ex), r1(ey)]
-                p["entry_src"] = "position+snapped"
+                p["entry_src"] = (p.get("entry_src") or "position") + "+snapped"
                 p["entry_moved_m"] = round(math.hypot(ex - x, ey - y), 1)
             continue
         c0, r0 = math.floor((x - g.x0) / g.cell), math.floor((y - g.y0) / g.cell)

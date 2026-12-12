@@ -38,7 +38,7 @@ Places also carry `lon` and `lat`.
                  "src": "nibiru-bundle-model"}],          // only on the two bundle-only models (model: "box")
   "props":     [{"id": "p3-020", "kind": "tree|tree2|sphere|dome", "x": 0, "y": 0, "h": 6, "color": "#f353e6"}],
   "places":    [{"id": "kfc", "name": "KFC", "cat": "food", "x": 0, "y": 0, "lon": 0, "lat": 0,
-                 "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit|osm|nibiru-sketch", "err_m": 9.6,
+                 "building": "nib-123", "src": "nibiru-geojson|nibiru-entity|poster-fit|osm|nibiru-sketch|inferred", "err_m": 9.6,
                  "aka": ["Ursus Sports Bar"],  // other names (OMNIS name when the official label differs, aliases)
                  "osm": "osm-1300278467",      // src osm: the OSM feature the label sits on
                  "legend": {"group": "food", "key": "20", "label": "Kfc"},
@@ -48,8 +48,9 @@ Places also carry `lon` and `lat`.
                  "entry_src": "official-face|official-vector|official-camera|inferred-path-side|position+snapped|...",
                  "face": "N",                  // the side the entry is on, when the stand has a front
                  "entry_moved_m": 4.7}],       // only when the entry had to move to reach the network
-  "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience", "poly": [...], "walk": false, "block": true,
-                 "src": "...", "err_m": 12.3, "poster_check_m": 2.4}],
+  "zones":     [{"id": "bp-vip-platform", "kind": "vip|audience|golden-circle", "poly": [...], "walk": false, "block": true,
+                 "src": "nibiru-geojson|poster-fit|inferred", "err_m": 12.3, "poster_check_m": 2.4,
+                 "access": "...", "size_m": {"depth": 35, "width": 56, "area_m2": 1970}}],  // golden-circle only
   "walkBounds": [-1100, -900, 700, 850], // the walk grid's extent: site, station, parking, camping
   "approach":  [{"id": "osm-road-1", "cls": "minor|path|...", "width": 5.0, "line": [...], "src": "osm"},
                 {"id": "...", "poly": [...], "src": "osm"}],      // streets and paths outside the venue

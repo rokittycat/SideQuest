@@ -344,6 +344,7 @@ function buildWorld(world, ed, t) {
   const venueFlat = [[flat(ctx.venue, 0.13), mix(t.ground['iarbă'], t.land, 0.45)]]
   for (const s of ed.ground) venueFlat.push([flat(s.poly, order[s.type] ?? 0.15), t.ground[s.type] || t.path])
   for (const z of ed.zones || []) if (z.kind === 'audience') venueFlat.push([flat(z.poly, 0.22), mix(t.ground['iarbă'], t.zone.audience, dark ? 0.25 : 0.35)])
+  for (const z of ed.zones || []) if (z.kind === 'golden-circle') venueFlat.push([flat(z.poly, 0.24), mix(t.ground['iarbă'], t.zone['golden-circle'], dark ? 0.55 : 0.6)])
   add(mergeColored(venueFlat), mat(), 'ground')
 
   // Buildings: one merged mesh, coloured per building, with a face -> building lookup for picking.
