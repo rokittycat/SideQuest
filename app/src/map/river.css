@@ -6,3 +6,7 @@
 .map .route-start { stroke: var(--accent); }
 .map .route-end { fill: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .map .route-flow { animation: none; } }
+/* The 2D | 3D switch: right edge, under the legend row. */
+.view-switch { position: fixed; right: var(--gap); top: calc(var(--top) + 92px); z-index: 15; display: flex; height: 30px; padding: 3px; gap: 2px; border-radius: var(--r-pill); }
+.view-switch button { border: 0; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 700; padding: 0 10px; border-radius: var(--r-pill); opacity: .6; cursor: pointer; }
+.view-switch button.on { background: var(--accent); color: #fff; opacity: 1; }

@@ -1,16 +1,35 @@
 // Your (simulated) position on the map, and the walking capsule.
 import { useEffect, useRef } from 'react'
 import { useMapHandle } from './useMapHandle'
-import { position, usePositionValue } from './usePosition'
-import { walkMinutes } from './routing'
+import { headingAt, position, usePositionValue } from './usePosition'
+import { walkMinutes, type Route } from './routing'
+import { is3D } from './viewMode'
 
-/** Moves the dot by writing its transform directly: no React render per walking frame or per map move. */
-export function MeDot() {
+/**
+ * Moves the dot by writing its transform directly: no React render per walking frame or per map move.
+ * In 3D the renderer draws the puck itself, pointing along the walk (or along `route`, the directions
+ * shown, before the walk starts).
+ */
+export function MeDot({ route = null }: { route?: Route | null }) {
   const map = useMapHandle()
   const el = useRef<HTMLDivElement>(null)
+  const planned = useRef(route)
+  planned.current = route
 
   useEffect(() => {
     if (!map) return
+    if (is3D(map)) {
+      const put = () => {
+        const s = position.get(), p = s.pos
+        if (!p) { map.setMe(null); return }
+        const r = s.route ?? planned.current
+        const h = s.route ? headingAt(s.route.path, s.done) : r && Math.hypot(r.path[0][0] - p[0], r.path[0][1] - p[1]) < 3 ? headingAt(r.path, 0) : null
+        map.setMe(p[0], p[1], h, 5)
+      }
+      const stop = position.watch((s) => s.pos, put)
+      put()
+      return stop
+    }
     let alive = true
     const place = () => {
       const p = position.get().pos, d = el.current
@@ -23,8 +42,9 @@ export function MeDot() {
     const stop = position.watch((s) => s.pos, place)
     place()
     return () => { alive = false; stop() }
-  }, [map])
+  }, [map, route])
 
+  if (map && is3D(map)) return null
   return (
     <div ref={el} className="me-dot" aria-label="Simulated position">
       <span className="me-pulse" />

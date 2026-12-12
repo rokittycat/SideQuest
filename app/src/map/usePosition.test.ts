@@ -28,3 +28,14 @@ describe('position store while walking', () => {
     expect(seen).toEqual([true])
   })
 })
+
+describe('headingAt', () => {
+  const path: [number, number][] = [[0, 0], [0, 100], [100, 100]]
+  it('is the compass heading towards the route 8 m ahead', async () => {
+    const { headingAt } = await import('./usePosition')
+    expect(headingAt(path, 10)).toBeCloseTo(0, 5) // walking north
+    expect(headingAt(path, 150)).toBeCloseTo(90, 5) // walking east
+    expect(headingAt(path, 96)).toBeGreaterThan(0) // turning the corner
+    expect(headingAt(path, 200)).toBeNull() // arrived
+  })
+})
