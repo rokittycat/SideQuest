@@ -3,59 +3,100 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0b0a1a" />
-<title>SideQuest · QUESTLINE</title>
+<meta name="theme-color" content="#f5f4f1" />
+<title>SideQuest · Control panel</title>
 <link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
 <style>
-  @font-face { font-family: 'Archivo Black'; src: local('Archivo Black'); }
-  :root { --night: #0b0a1a; --panel: #15132b; --edge: #2a2650; --hot: #ff3d8b; --sea: #2bb3c0; --ink: #fff; --soft: rgba(255,255,255,.66); }
+  :root {
+    --paper: #f5f4f1; --card: #fff; --ink: #1c1824; --ink-2: #565162; --ink-3: #8b8695; --line: rgba(28,24,36,.11);
+    --pink: #ff2fa8; --pink-ink: #c80d7d; --lime: #c6f24e; --night-soft: rgba(255,255,255,.7);
+    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 80% -10%, #2a1240 0%, transparent 60%), var(--night); color: var(--ink);
-    font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 1040px; margin: 0 auto; padding: max(48px, env(safe-area-inset-top)) 24px 48px; display: flex; flex-direction: column; gap: 36px; }
-  .kicker { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--hot); font-weight: 700; margin: 0; }
-  h1 { font-family: 'Archivo Black', 'Arial Black', system-ui, sans-serif; font-size: clamp(48px, 10vw, 84px); line-height: .95; margin: 8px 0 0; letter-spacing: -.01em; }
-  .lead { font-size: 18px; color: var(--soft); max-width: 640px; margin: 14px 0 0; }
-  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); margin: 0 0 12px; font-weight: 700; }
-  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  a.card { display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--edge); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
-  a.card:hover, a.card:focus-visible { border-color: var(--hot); transform: translateY(-2px); outline: none; }
-  a.card.feature { background: linear-gradient(160deg, #3a1236, var(--panel) 70%); border-color: #5a2050; }
-  .path { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--hot); }
-  .title { font-size: 19px; font-weight: 800; }
-  .body { font-size: 14px; color: var(--soft); }
-  .tag { align-self: flex-start; margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(43,179,192,.16); color: var(--sea); }
-  .how { background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; padding: 20px 22px; }
-  .how ol { margin: 0; padding-left: 20px; color: var(--soft); }
-  .how li { margin: 4px 0; }
-  .how b { color: var(--ink); }
-  footer { color: rgba(255,255,255,.4); font-size: 13px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1080px; margin: 0 auto; padding: max(40px, env(safe-area-inset-top)) clamp(18px, 4vw, 40px) 48px; display: flex; flex-direction: column; gap: 44px; }
+  :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--ink); position: relative; flex: none; }
+  .mark::after { content: ''; position: absolute; right: 6px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); }
+  h1 { margin: 0; font: 700 clamp(30px, 5vw, 40px)/1 var(--display); letter-spacing: -.03em; }
+  .kicker { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+  .kicker b { color: var(--ink); font-weight: 600; }
+  .demo { font: 600 11.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #b45309; background: rgba(217,119,6,.1); padding: 7px 10px; border-radius: 6px; }
+
+  /* the project intro tile */
+  a.intro { display: grid; gap: 18px; padding: clamp(22px, 3.4vw, 34px); border-radius: 22px; background: var(--ink); color: #fff; text-decoration: none;
+    box-shadow: 0 24px 48px -28px rgba(28,24,36,.6); transition: transform .2s cubic-bezier(.22,1,.36,1); position: relative; overflow: hidden; }
+  a.intro:hover { transform: translateY(-2px); }
+  a.intro::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 0 0 40px rgba(255,255,255,.025), 0 0 0 80px rgba(255,255,255,.02); pointer-events: none; }
+  @media (min-width: 820px) { a.intro { grid-template-columns: 1fr auto; align-items: end; gap: 40px; } }
+  .intro .tag { font: 600 12px/1 var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--lime); }
+  .intro .t { display: block; margin-top: 12px; font: 700 clamp(26px, 3.6vw, 36px)/1.08 var(--display); letter-spacing: -.03em; max-width: 20em; }
+  .intro .b { display: block; margin-top: 10px; color: var(--night-soft); font-size: 15.5px; max-width: 40em; }
+  .intro .go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: 15px; white-space: nowrap; }
+
+  h2 { margin: 0 0 14px; font: 600 12.5px/1 var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  a.card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 20px; border-radius: 16px; background: var(--card); color: inherit; text-decoration: none;
+    box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s, transform .15s; }
+  a.card:hover { box-shadow: 0 0 0 1px rgba(28,24,36,.28), 0 10px 24px -14px rgba(28,24,36,.35); transform: translateY(-1px); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .path { font: 13px var(--mono); color: var(--pink-ink); }
+  .arrow { color: var(--ink-3); }
+  .title { font: 600 18px/1.25 var(--display); letter-spacing: -.01em; }
+  .body { font-size: 14.5px; color: var(--ink-2); }
+  .pill { align-self: flex-start; margin-top: 4px; font: 600 11px/1 var(--ui); letter-spacing: .05em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; background: var(--paper); color: var(--ink-2); }
+  a.card.main { box-shadow: 0 0 0 1.5px var(--ink); }
+
+  .how { background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--line); padding: 22px 24px; }
+  .how ol { margin: 0; padding-left: 22px; color: var(--ink-2); }
+  .how li { margin: 6px 0; padding-left: 4px; }
+  .how b { color: var(--ink); font-weight: 600; }
+  .how p { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 15px; }
+  footer { color: var(--ink-3); font-size: 13.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+  footer a { color: var(--ink-2); }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <p class="kicker">SideQuest · NIBIRU · Costinești</p>
-    <h1>QUESTLINE</h1>
-    <p class="lead">The festival is the map. Your wristband is the controller. When a place gets packed, the crowd gets quests that move people to where there is room, and fans get something for walking.</p>
+  <header class="head">
+    <div>
+      <div class="brand"><span class="mark" aria-hidden="true"></span><h1>SideQuest</h1></div>
+      <p class="kicker"><b>NIBIRU</b> and <b>Beach, Please!</b> · Control panel for the demo screens</p>
+    </div>
+    <span class="demo">Demo · simulated crowd</span>
   </header>
+
+  <a class="intro" href="/intro/">
+    <span>
+      <span class="tag">Start here · Project intro</span>
+      <span class="t">Crowd operations for festivals, built for the moment the network fails.</span>
+      <span class="b">What SideQuest does, how the loop works, what sets it apart, and which parts are simulated. A three-minute read.</span>
+    </span>
+    <span class="go">Read the intro <span aria-hidden="true">→</span></span>
+  </a>
 
   <section>
     <h2>For fans</h2>
     <div class="grid">
-      <a class="card feature" href="/nibiru/">
-        <span class="path">/nibiru</span>
+      <a class="card main" href="/nibiru/">
+        <span class="top"><span class="path">/nibiru</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Fan app</span>
-        <span class="body">The phone app: live map with Free / Busy / Packed for every place, a better option when it's busy, walking routes around the crowd, quests, and taps that work offline. Add it to your Home Screen.</span>
-        <span class="tag">Installable · works offline</span>
+        <span class="body">Live map with Free, Busy and Packed for every place, a better option when it's busy, walking routes around the crowd, missions, and taps that work offline.</span>
+        <span class="pill">Installable · works offline</span>
       </a>
       <a class="card" href="/tap">
-        <span class="path">/tap</span>
-        <span class="title">Wristband tap screen</span>
-        <span class="body">The first audience prototype: tap map with quest interrupts and the offline outbox.</span>
+        <span class="top"><span class="path">/tap</span><span class="arrow" aria-hidden="true">→</span></span>
+        <span class="title">Wristband tap point</span>
+        <span class="body">The tap screen with quest interrupts and the offline outbox.</span>
       </a>
       <a class="card" href="/profile">
-        <span class="path">/profile</span>
+        <span class="top"><span class="path">/profile</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Fan profile</span>
         <span class="body">Optional age, interests and consent switches for personalised and partner quests.</span>
       </a>
@@ -63,47 +104,55 @@
   </section>
 
   <section>
-    <h2>For the festival</h2>
+    <h2>For the festival and partners</h2>
     <div class="grid">
-      <a class="card feature" href="/ops">
-        <span class="path">/ops</span>
+      <a class="card main" href="/ops">
+        <span class="top"><span class="path">/ops</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Ops control room</span>
-        <span class="body">Heatmap, alert feed, quest approvals and the impact card. Runs the crowd simulation.</span>
+        <span class="body">Crowd heat, alert feed, quest approvals and the impact card.</span>
+      </a>
+      <a class="card" href="/admin">
+        <span class="top"><span class="path">/admin</span><span class="arrow" aria-hidden="true">→</span></span>
+        <span class="title">Simulation</span>
+        <span class="body">Runs a simulated night and sends its wristband taps. Press START.</span>
       </a>
       <a class="card" href="/led">
-        <span class="path">/led</span>
+        <span class="top"><span class="path">/led</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">LED wall</span>
         <span class="body">Join QR code and live quest countdowns for the screens.</span>
       </a>
       <a class="card" href="/partner">
-        <span class="path">/partner</span>
+        <span class="top"><span class="path">/partner</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Partner portal</span>
         <span class="body">Brands send a campaign brief for an activation (free samples, merch) and see counts only.</span>
       </a>
       <a class="card" href="/map/web/app.html">
-        <span class="path">/map</span>
+        <span class="top"><span class="path">/map</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Site map</span>
-        <span class="body">The rebuilt NIBIRU site: every stand, gate, fence and entrance, walk grid and crowd heat, in 2D and 3D.</span>
+        <span class="body">The rebuilt site: every stand, gate, fence and entrance, walk grid and crowd heat, in 2D and 3D.</span>
       </a>
       <a class="card" href="/engine/">
-        <span class="path">/engine</span>
+        <span class="top"><span class="path">/engine</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">The engine</span>
-        <span class="body">How missions are planned: which queue to relieve, where to send people, and what it costs a partner. Simulated across a whole festival night.</span>
+        <span class="body">How missions are planned and what they cost a partner, tested on simulated nights, with the limits written down.</span>
       </a>
     </div>
   </section>
 
   <section class="how">
-    <h2>Try it in two tabs</h2>
+    <h2>Try it</h2>
     <ol>
-      <li>Open <b>Ops control room</b> in one tab and the <b>Fan app</b> in another, in the same browser. They share one simulated festival that runs in your browser.</li>
-      <li>In Ops, let the simulation run until a bar is packed, then approve the quest it proposes.</li>
-      <li>In the Fan app, tap that bar, tap your wristband: the quest card arrives. Accept, walk, tap at the destination.</li>
-      <li>Watch Ops: people moved, queue minutes saved.</li>
+      <li><b>Fan side, one tab:</b> open the <b>Fan app</b>, tap your wristband, choose 18+ and turn on Partner perks, then <b>Try your first mission</b>.</li>
+      <li><b>Full demo, same browser:</b> open <b>Simulation</b> and press START, then <b>Ops control room</b> and the <b>Fan app</b> in other tabs.</li>
+      <li>In Ops, approve the quest it proposes. In the Fan app, accept it, walk, and tap at the destination. Ops shows who moved.</li>
     </ol>
+    <p>The Fan app also runs alone. Each browser runs its own simulated night.</p>
   </section>
 
-  <footer>Demo data. Simulated crowd, simulated wristbands. Built at the hackathon, 12 December 2026.</footer>
+  <footer>
+    <span>Demo data: simulated crowd, simulated wristbands. HACKSTAGE, 12–13 December 2026.</span>
+    <a href="https://github.com/rokittycat/SideQuest" rel="noopener">Code on GitHub</a>
+  </footer>
 </main>
 </body>
 </html>
