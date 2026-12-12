@@ -37,5 +37,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     setupFiles: ['./src/test-setup.ts'],
+    // the planner's TS port is tested against the Python fixtures from a clean clone (algorithms/engine/*.test.ts)
+    include: ['src/**/*.test.{ts,tsx}', '../algorithms/engine/*.test.ts'],
   },
 })
