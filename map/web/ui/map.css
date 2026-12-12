@@ -8,8 +8,8 @@
 
 /* Pins: a coloured disc with a white glyph, a thin ring in the panel colour, and a text label with a halo
    (no label pills). Sizes come from the overlay (--size) by tier. */
-.pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-.pin { position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; display: flex; align-items: center; will-change: transform; font: inherit; }
+.pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; contain: strict; }
+.pin { contain: layout style; position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; display: flex; align-items: center; will-change: transform; font: inherit; }
 .pin[hidden] { display: none; }
 .pin-dot { position: relative; flex: none; width: var(--size, 20px); height: var(--size, 20px); margin: calc(var(--size, 20px) / -2) 0 0 calc(var(--size, 20px) / -2);
   border-radius: 50%; background: var(--pin); color: var(--pin-ink, #fff); display: grid; place-items: center;
@@ -46,3 +46,12 @@
 .pin[data-status="busy"] .pin-dot::after, .pin[data-status="packed"] .pin-dot::after {
   content: ''; position: absolute; width: 8px; height: 8px; top: -3px; right: -3px; border-radius: 50%; background: var(--st); border: 2px solid var(--panel-solid); }
 .pin[data-status="packed"] .pin-dot::after { border-radius: 2px; width: 10px; height: 6px; }
+
+/* 3D navigation: the mission beacon's label chip (gold, like the beacon), placed by render3d each frame. */
+.nav-target { contain: layout style; position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform;
+  display: flex; align-items: center; gap: 6px; max-width: 220px; padding: 5px 10px 5px 9px; border-radius: 999px;
+  background: #ffc23d; color: #1d1608; font-size: 13px; font-weight: 700; letter-spacing: -.005em; white-space: nowrap;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 14px rgba(0,0,0,.35); }
+.nav-target span { font-weight: 600; opacity: .72; font-variant-numeric: tabular-nums; }
+.nav-target span:only-child { opacity: 1; }
+.nav-target[hidden] { display: none; }

@@ -101,6 +101,22 @@ export const THEMES = {
     kiosk: { body: '#4a5268', wall: '#30374a', roof: '#5a637a', roofEdge: '#3a4256', stripe: '#e8ecf4' },
     ride: { frame: '#e8ecf4', cabins: ['#c6ff00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#9a4f2e', padel: '#2a5fbf', rink: '#556a85' },
     fence: { panel: '#8a93a8', opacity: 0.28, post: '#9aa3b8', wall: '#2e3446', wallTop: '#3e465b', gate: '#0d0f14' },
+    // Daylight for the 3D map (createMap3D opts.time 'day'): the beach in the sun, ink-black and lime kept for accents.
+    day: {
+      mode: 'light', accent: '#c6ff00',
+      land: '#eeeee8', town: '#e2e1da', townEdge: '#d2d1c8', sea: '#8fd0e8', beach: '#f3e4bd', green: '#d0e6bf',
+      road: '#ffffff', roadCase: '#d8d6cc', path: '#e9e6dc', rail: '#9f9c94', parking: '#e4e3dd',
+      venue: '#c8e5b0', venueEdge: '#98c882',
+      ground: { 'iarbă': '#acdc92', alee: '#f7f3ea', 'piațetă': '#f2ecdf', 'terasă': '#ede4d1', beton: '#e9e6df', nisip: '#f3e3b8', sine: '#d0ccc2' },
+      building: { roof: '#ffffff', wall: '#e2e4ea', edge: '#d4d7df', open: '#f4f5f7', shadow: '#6d7280' },
+      tree: '#86c86f', treeDark: '#66ad55', trunk: '#987a5a', planet: '#e6e8ee',
+      stage: { deck: '#4a505e', structure: '#2a2e38', canopy: '#ffffff', roof: '#2a2e38', trim: '#86b800' },
+      zone: { vip: '#c9a227', audience: '#86b800', 'golden-circle': '#e0a100' },
+      sun: { color: '#fff4e6', intensity: 2.1, sky: '#ffffff', ground: '#d6d3c8', hemi: 1.55 },
+      kiosk: { body: '#fbfbfc', wall: '#e2e4ea', roof: '#ffffff', roofEdge: '#d4d7df', stripe: '#ffffff' },
+      ride: { frame: '#ffffff', cabins: ['#9ccc00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#d0673a', padel: '#2f6fd6', rink: '#d9e8f5' },
+      fence: { panel: '#6c7282', opacity: 0.32, post: '#585e6c', wall: '#dcdfe6', wallTop: '#f2f3f6', gate: '#22252d' },
+    },
   },
 }
 

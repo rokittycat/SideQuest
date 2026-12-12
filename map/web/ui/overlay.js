@@ -55,9 +55,13 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
   }
   items.sort((a, b) => b.prio - a.prio)
 
+  const hide = (it) => { if (it.shown !== false) { it.el.hidden = true; it.shown = false } }
+  let W = 0, H = 0, tierCap = 3
+  const ro = new ResizeObserver(() => { W = container.clientWidth; H = container.clientHeight })
+  ro.observe(container)
   function update(project, mpp) {
     lastArgs = [project, mpp]
-    const W = container.clientWidth, H = container.clientHeight
+    if (!W) { W = container.clientWidth; H = container.clientHeight }
     const taken = []
     const hit = (r) => { for (const t of taken) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return true; return false }
     // The selected pin goes first so nothing hides it.
@@ -66,22 +70,24 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       const { p, el } = it
       const isSel = selected === p.id
       const m = typeof mpp === 'function' ? mpp(p.x, p.y) : mpp
-      let show = isSel || (!hiddenCats.has(p.cat) && m < SHOW_AT[it.tier])
+      let show = isSel || (it.tier <= tierCap && !hiddenCats.has(p.cat) && m < SHOW_AT[it.tier])
       const s = show ? project(p.x, p.y, it.lift) : null
-      if (!s || s[0] < -60 || s[1] < -60 || s[0] > W + 60 || s[1] > H + 60) { el.hidden = true; continue }
+      if (!s || s[0] < -60 || s[1] < -60 || s[0] > W + 60 || s[1] > H + 60) { hide(it); continue }
       const r = it.size / 2 + 2
       const box = [s[0] - r, s[1] - r, s[0] + r, s[1] + r]
-      if (!isSel && hit(box)) { el.hidden = true; continue }
+      if (!isSel && hit(box)) { hide(it); continue }
       taken.push(box)
       let labelled = false
       if (isSel || (!it.generic && m < LABEL_AT[it.tier])) {
         const lbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
         if (isSel || !hit(lbox)) { taken.push(lbox); labelled = true }
       }
-      el.hidden = false
-      el.classList.toggle('labelled', labelled)
-      el.classList.toggle('selected', isSel)
-      el.style.transform = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px)`
+      // Write only what changed: this runs every frame while the 3D camera follows the visitor.
+      if (it.shown !== true) { el.hidden = false; it.shown = true }
+      if (it.labelled !== labelled) { el.classList.toggle('labelled', labelled); it.labelled = labelled }
+      if (it.sel !== isSel) { el.classList.toggle('selected', isSel); it.sel = isSel }
+      const tf = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px)`
+      if (it.tf !== tf) { el.style.transform = tf; it.tf = tf }
     }
   }
 
@@ -89,6 +95,8 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     update,
     setHiddenCats(set) { hiddenCats = new Set(set); if (lastArgs) update(...lastArgs) },
     select(id) { selected = id; if (lastArgs) update(...lastArgs) },
+    // Show pins up to this tier only (the 3D map uses 2 while navigating: stages, entrances, aid, toilets, top-up).
+    setTierCap(n) { tierCap = n; if (lastArgs) update(...lastArgs) },
     // states: { [placeId]: 'free' | 'busy' | 'packed' | 'unknown' }; places not listed lose their state.
     setStates(states = {}) {
       for (const it of items) {
@@ -97,7 +105,7 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
         else delete it.el.dataset.status
       }
     },
-    destroy() { root.remove() },
+    destroy() { ro.disconnect(); root.remove() },
   }
 }
 
