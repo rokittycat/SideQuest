@@ -3,67 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1efe8">
 <title>QUESTLINE · The crowd-ops engine</title>
 <meta name="description" content="How the QUESTLINE planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
 <style>
-:root{--night:#0b0a1a;--panel:#15132b;--edge:#2a2650;--sand:#f5d9a8;--sea:#2bb3c0;--hot:#ff3d8b;--ok:#34d399;--warn:#fbbf24;--mute:#a9a6c4;--text:#f4f2ff}
+:root{--land:#f1efe8;--panel:#fff;--ink:#1c1824;--soft:#6c6677;--hair:rgba(28,24,36,.10);--accent:#ff2fa8;--accent-text:#c2187f;--busy:#f59e0b;--free:#38bdf8;--bad:#dc2626;--shadow:0 1px 2px rgba(20,10,30,.06),0 10px 30px rgba(20,10,30,.10);--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--night);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--sea)}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 var(--ui);-webkit-font-smoothing:antialiased}
+a{color:var(--accent-text)}
 .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-header{padding:44px 0 28px;border-bottom:1px solid var(--edge);background:radial-gradient(900px 300px at 80% -10%,rgba(255,61,139,.16),transparent),radial-gradient(700px 260px at 0% 0%,rgba(43,179,192,.14),transparent)}
-.kick{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--sand);margin:0 0 10px}
-h1{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-weight:900;font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 14px}
-h1 span{color:var(--hot)}
-.lede{font-size:clamp(17px,2.4vw,20px);color:#dcd9f2;max-width:720px;margin:0}
-h2{font-size:clamp(21px,3.4vw,28px);margin:0 0 6px;line-height:1.2}
-.sub{color:var(--mute);margin:0 0 22px;max-width:700px}
-section{padding:42px 0;border-bottom:1px solid var(--edge)}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
-.card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:20px}
-.big{font-family:"Archivo Black","Arial Black",system-ui,sans-serif;font-size:clamp(34px,6vw,46px);line-height:1;color:var(--sea)}
-.big small{font-size:.45em;color:var(--mute);font-family:system-ui,sans-serif;font-weight:500}
-.card p{margin:10px 0 0;color:#dcd9f2;font-size:15px;line-height:1.5}
-.card .vs{color:var(--mute);font-size:13px;margin-top:6px}
+header{padding:48px 0 30px;background:#fff;border-bottom:1px solid var(--hair)}
+.kick{letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;color:var(--accent-text);margin:0 0 10px}
+h1{font-weight:700;font-size:clamp(30px,5.6vw,46px);line-height:1.1;letter-spacing:-.01em;margin:0 0 14px}
+h1 span{color:var(--accent)}
+.lede{font-size:clamp(17px,2.3vw,19px);color:var(--soft);max-width:720px;margin:0}
+h2{font-size:clamp(21px,3.2vw,27px);font-weight:700;margin:0 0 6px;line-height:1.2;letter-spacing:-.005em}
+.sub{color:var(--soft);margin:0 0 22px;max-width:720px}
+section{padding:40px 0;border-bottom:1px solid var(--hair)}
+section:last-of-type{border-bottom:0}
+.claim{font-size:clamp(18px,2.6vw,22px);font-weight:600;line-height:1.35;margin:0 0 8px;max-width:800px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.card,.item,.chart,.tablewrap,.steps li{background:var(--panel);border:.5px solid var(--hair);box-shadow:var(--shadow)}
+.card{border-radius:18px;padding:20px}
+.big{font-weight:700;font-size:clamp(30px,5vw,40px);line-height:1.05;color:var(--ink);letter-spacing:-.01em}
+.big small{font-size:.42em;color:var(--soft);font-weight:600}
+.big em{font-style:normal;color:var(--accent-text)}
+.card p{margin:10px 0 0;color:var(--ink);font-size:15px;line-height:1.5}
+.card .vs{color:var(--soft);font-size:13px;margin-top:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.item{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
-.item h3{margin:0 0 6px;font-size:16px;color:var(--sand)}
-.item p{margin:0;color:#dcd9f2;font-size:15px;line-height:1.55}
-.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.steps li{counter-increment:s;position:relative;padding:14px 18px 14px 56px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;color:#dcd9f2;font-size:15px}
-.steps li:before{content:counter(s);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--hot);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
-.steps b{color:var(--text)}
+.item{border-radius:18px;padding:18px 20px}
+.item h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.item p{margin:0;color:var(--soft);font-size:15px;line-height:1.55}
+.item p b{color:var(--ink)}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;position:relative;padding:14px 18px 14px 58px;border-radius:16px;color:var(--soft);font-size:15px}
+.steps li:before{content:counter(s);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.steps b{color:var(--ink)}
 figure{margin:0}
-.chart{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px 14px 10px}
+.chart{border-radius:18px;padding:16px 14px 10px}
 .chart svg{width:100%;height:auto;display:block}
-.chart .grid{stroke:#2a2650;stroke-width:1}
-.chart .tick{fill:#a9a6c4;font-size:16px}
-.chart .set{stroke:#f5d9a8;stroke-dasharray:4 4;opacity:.7}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 4px 4px;font-size:13px;color:#dcd9f2}
+.chart .grid{stroke:rgba(28,24,36,.09);stroke-width:1}
+.chart .tick{fill:#6c6677;font-size:16px}
+.chart .set{stroke:#1c1824;stroke-dasharray:4 4;opacity:.45}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 4px 4px;font-size:13px}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle}
-.legend b{color:var(--mute);font-weight:500}
-figcaption{color:var(--mute);font-size:13.5px;margin:10px 4px 0}
-.tablewrap{overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:var(--panel);-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
-th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--edge)}
-thead th{color:var(--mute);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-tbody th{text-align:left;font-weight:500;text-transform:capitalize}
+.legend b{color:var(--soft);font-weight:500}
+figcaption{color:var(--soft);font-size:13.5px;margin:10px 4px 0}
+.tablewrap{overflow-x:auto;border-radius:18px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--hair)}
+thead th{color:var(--soft);font-weight:700;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+tbody th{text-align:left;font-weight:600;text-transform:capitalize}
 tr:last-child td,tr:last-child th{border-bottom:0}
-td.hl{color:var(--sea);font-weight:700}
-.spanrow th{text-align:center}
-h4{margin:22px 0 8px;font-size:15px;color:var(--sand)}
+td.hl{color:var(--accent-text);font-weight:700}
+h4{margin:24px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .limits{display:grid;gap:12px}
-.limit{border-left:3px solid var(--warn);background:var(--panel);border-radius:0 14px 14px 0;padding:14px 18px;color:#dcd9f2;font-size:15px}
-.limit b{color:var(--text)}
-.mapimg{border:1px solid var(--edge);border-radius:16px;width:100%;height:auto;display:block;background:#fff}
+.limit{border-left:4px solid var(--busy);background:var(--panel);border-radius:0 16px 16px 0;padding:14px 18px;color:var(--soft);font-size:15px;box-shadow:var(--shadow)}
+.limit b{color:var(--ink)}
+.note{background:#fff7e0;border:.5px solid #f3dfa2;border-radius:14px;padding:12px 16px;font-size:14px;color:#5b4a14;margin-top:16px;max-width:800px}
+.mapimg{border:.5px solid var(--hair);border-radius:18px;width:100%;height:auto;display:block;background:#fff;box-shadow:var(--shadow)}
 .two{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
-footer{padding:30px 0 60px;color:var(--mute);font-size:13.5px}
-code{background:#1d1a3a;padding:1px 6px;border-radius:5px;font-size:.9em}
+footer{padding:30px 0 60px;color:var(--soft);font-size:13.5px}
+code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 @media (max-width:760px){
  .cards,.grid2,.two{grid-template-columns:1fr}
- header{padding:32px 0 22px}
- section{padding:32px 0}
+ header{padding:34px 0 24px}
+ section{padding:30px 0}
 }
 </style>
 </head>
@@ -76,11 +82,12 @@ code{background:#1d1a3a;padding:1px 6px;border-radius:5px;font-size:.9em}
 
 <section><div class="wrap">
 <h2>The result, on nights it never saw</h2>
-<p class="sub">Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50. Compared with the rule-based engine the app uses today, over {{NSEEDS}} simulated nights that the tuning never saw (seeds {{SEED_RANGE}}). All figures are model output.</p>
+<p class="claim">About the same queue relief as the current rule ({{SAVED_V2}} vs {{SAVED_CUR}} less queueing), for {{LEI_CUT}} less reward cost and {{FLIPS_V2}} instead of {{FLIPS_CUR}} flag flips per night.</p>
+<p class="sub">Queue time saved is measured against sending no quests at all. Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50, compared with the rule-based engine the app uses today, over {{NSEEDS}} simulated nights the tuning never saw (seeds {{SEED_RANGE}}). All figures are model output.</p>
 <div class="cards">
- <div class="card"><div class="big">{{SAVED_V2}}</div><p>less time spent queueing at the bars near the stage.</p><div class="vs">Current rule: {{SAVED_CUR}}</div></div>
- <div class="card"><div class="big">{{LEI_CUT}}<small> lower</small></div><p>reward spend for that result: {{LEI_V2}} against {{LEI_CUR}} lei per night.</p><div class="vs">Flag flips per night: {{FLIPS_V2}} against {{FLIPS_CUR}}</div></div>
- <div class="card"><div class="big">{{BREACH_V2}}<small> breaches</small></div><p>{{BREACH_LINE}}. A breach means a quest pushed a bar area past its safe density.</p><div class="vs">Current rule: breaches in {{BREACH_CUR}} scenarios</div></div>
+ <div class="card"><div class="big"><em>{{SAVED_V2}}</em> <small>vs {{SAVED_CUR}}</small></div><p>less time queueing than with no quests: planner against current rule. Almost the same relief.</p></div>
+ <div class="card"><div class="big"><em>{{LEI_CUT}}</em> <small>less</small></div><p>reward cost for that relief: {{LEI_V2}} against {{LEI_CUR}} lei a night.</p><div class="vs">Lei is the modelled value of the free items that partners give away as quest rewards, paid by partners or the organiser. Fans earn no money, and the fan app shows no lei.</div></div>
+ <div class="card"><div class="big"><em>{{FLIPS_V2}}</em> <small>vs {{FLIPS_CUR}} flips</small></div><p>busy/quiet flag changes per night, so the signal stays steady. {{BREACH_LINE}}.</p><div class="vs">A breach means a quest pushed a bar area past its safe density. Current rule: breaches in {{BREACH_CUR}} scenarios.</div></div>
 </div>
 </div></section>
 
@@ -90,7 +97,7 @@ code{background:#1d1a3a;padding:1px 6px;border-radius:5px;font-size:.9em}
 <div class="grid2">
  <div class="item"><h3>Which quest</h3><p>Go to a quieter bar now (<b>substitute</b>), or do an activation first and come back after the surge (<b>time-shift</b>). After a set ends, time-shift turns out to be the stronger lever.</p></div>
  <div class="item"><h3>To whom</h3><p>Only people who are about to join a long queue, and only as many as it takes to even the lines out. It counts quests already in flight so it never sends the same crowd twice.</p></div>
- <div class="item"><h3>Which reward</h3><p>Information only, or a reward sized to how much waiting the move saves for everyone behind. The tuned sizes: {{REWARDS}}.</p></div>
+ <div class="item"><h3>Which reward</h3><p>Information only, or a free item from a partner, sized to how much waiting the move saves for everyone behind. The tuned sizes, in lei of item value: {{REWARDS}}.</p></div>
  <div class="item"><h3>When</h3><p>It forecasts each queue from the stage schedule, starting when the forecast wait passes {{T_ON}} min and stopping well below that, so quests do not flicker on and off.</p></div>
 </div>
 </div></section>
@@ -129,7 +136,7 @@ code{background:#1d1a3a;padding:1px 6px;border-radius:5px;font-size:.9em}
 
 <h4>Every scenario, Beach, Please!</h4>
 <div class="tablewrap"><table>
-<thead><tr><th></th><th colspan="2" style="text-align:center">Queue time saved</th><th colspan="2" style="text-align:center">Reward spend (lei)</th><th colspan="2" style="text-align:center">Breach (min)</th></tr>
+<thead><tr><th></th><th colspan="2" style="text-align:center">Queue time saved</th><th colspan="2" style="text-align:center">Reward cost (lei)</th><th colspan="2" style="text-align:center">Breach (min)</th></tr>
 <tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
 <tbody>{{BP_ROWS}}</tbody></table></div>
 <h4>The same, NIBIRU</h4>

@@ -36,7 +36,7 @@ Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engin
 | `prototypes/walkgraph.py` | Planner and reference walk matrices + app distance fields, cached on `gridCheck` |
 | `prototypes/flowmap.py` | End-of-night exit flow: people through each gate / rail crossing / Arena gap, `data/flow-*.png` |
 | `prototypes/test_walk.py` | Correctness checks (gridCheck, reachability, barriers/block zones/enclosures, 1,008 m) and speed budgets |
-| `web/engine.html` | **Public Engine page** (static, self-contained, no build step): what the planner decides, what it reads, how it was tested, held-out numbers, honest limits. Built by `web/build_engine.py` from `data/holdout-results.json`; link it from the app menu |
+| `web/engine.html` | **Public Engine page** (static, self-contained, no build step, styled like the fan app: light Seaglass, system fonts): what the planner decides, what it reads, how it was tested, held-out numbers, honest limits. Built by `web/build_engine.py` from `data/holdout-results.json`; link it from the app menu |
 | `sim/` | Simulator (`sim.py`), policies (`policy.py`), tuner, held-out eval, charts, fixture exporter |
 | `engine/` | TypeScript planner (`planner.ts`), app adapter, generated `tuned.ts`, parity test with a timing assertion, `fields.ts` (distance-field lookups for the phone) + test. **Integration guide in `engine/README.md`** |
 | `data/` | Generated: walk matrices, `fields/` (app distance fields), `flow-*` (exit flow), tuning/holdout results, parity fixtures, `chart-*.svg` |

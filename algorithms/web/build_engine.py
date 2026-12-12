@@ -40,7 +40,7 @@ def wait_chart(series):
     ymax = max(5.0, max(max(v) for v in series.values()) * 1.12)
     x = lambda i: L + (W - L - Rr) * i / (n - 1)  # noqa: E731
     y = lambda v: T + (Hh - T - B) * (1 - v / ymax)  # noqa: E731
-    col = {"No quests": "#8b88a8", "Current rule": "#fbbf24", "QUESTLINE planner": "#2bb3c0"}
+    col = {"No quests": "#9a96a8", "Current rule": "#f59e0b", "QUESTLINE planner": "#ff2fa8"}
     o = [f'<svg viewBox="0 0 {W} {Hh}" role="img" aria-label="Worst bar wait over the night for three policies">']
     for v in range(0, int(ymax) + 1, 5):
         o.append(f'<line x1="{L}" x2="{W - Rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>')
@@ -93,7 +93,7 @@ def main():
     rep = {
         "SAVED_V2": pct(b["saved_pct"]), "SAVED_CUR": pct(a["saved_pct"]),
         "LEI_CUT": f"{lei_cut:.0f}%", "LEI_V2": f"{b['lei']:.0f}", "LEI_CUR": f"{a['lei']:.0f}",
-        "BREACH_V2": "0" if bn_v2 == 0 else str(bn_v2), "BREACH_LINE": breach_line,
+        "BREACH_V2": "0" if bn_v2 == 0 else str(bn_v2), "BREACH_LINE": breach_line[0].upper() + breach_line[1:],
         "BREACH_CUR": f"{bn_cur} of {len(cur)}",
         "FLIPS_CUR": f"{a['flips']:.0f}", "FLIPS_V2": f"{b['flips']:.0f}",
         "PEAK_V2": f"{max(tr['QUESTLINE planner']):.0f}", "PEAK_NONE": f"{max(tr['No quests']):.0f}",
