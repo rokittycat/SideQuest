@@ -1,21 +1,36 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mockBackend } from '@vendor/backend/mock'
+import { SCENARIO } from '@vendor/lib/entities'
+import { RUN_MIN } from '@vendor/engine/engine'
 import { entityIdOf } from './entityIds'
 import { getState } from '@vendor/mock/store'
 
-describe('Local mode sim (vendored mock as host)', () => {
-  it('after Reset at 10x, the clock moves and Ursus Beer Station passes 12 min after 23:45', async () => {
+vi.mock('./mode', async () => ({ mode: 'local', backend: (await import('@vendor/backend/mock')).mockBackend }))
+import { localTick, startNightIfNew } from './localTick'
+
+describe('Local mode sim (vendored mock, fed and hosted by this tab)', () => {
+  it('a new night starts by itself, runs at 10x to its end, and Ursus Beer Station gets a real queue', async () => {
     await mockBackend.resetState()
     await mockBackend.takeOverHost('t')
+    await startNightIfNew()
+    expect(getState().sim.running).toBe(true)
     await mockBackend.setSpeed(10)
-    await mockBackend.setRunning(true)
-    const start = getState().sim.clock
     let maxWait = 0
-    for (let i = 0; i < 400 && getState().sim.clock < 1460; i++) {
-      await (await mockBackend.feedTick('t', 0.5), mockBackend.hostTick('t'))
-      if (getState().sim.clock > 1425) maxWait = Math.max(maxWait, getState().entities[entityIdOf('ursus-beer-station')].wait_min)
+    for (let i = 0; i < 400 && getState().sim.clock < SCENARIO.start_clock + RUN_MIN; i++) {
+      await localTick('t', 1)
+      maxWait = Math.max(maxWait, getState().entities[entityIdOf('ursus-beer-station')].wait_min)
     }
-    expect(getState().sim.clock).toBeGreaterThan(start)
-    expect(maxWait).toBeGreaterThan(12)
+    expect(getState().sim.clock).toBe(SCENARIO.start_clock + RUN_MIN)
+    expect(maxWait).toBeGreaterThan(10)
+  }, 60_000) // the whole night: slow when the full suite runs in parallel
+
+  it('leaves a night the presenter paused alone', async () => {
+    await mockBackend.resetState()
+    await mockBackend.takeOverHost('t')
+    await startNightIfNew()
+    await mockBackend.setRunning(false)
+    await localTick('t', 1)
+    await startNightIfNew() // the clock moved: not new any more
+    expect(getState().sim.running).toBe(false)
   })
 })

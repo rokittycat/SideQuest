@@ -82,7 +82,7 @@ function Shell({ data }: { data: EditionData }) {
     busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
     gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
   })
-  const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf }
+  const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {
     const p = data.ed.placeById.get(id)
     if (!p) return
