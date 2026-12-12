@@ -71,7 +71,65 @@ class NibiruBuildTest(unittest.TestCase):
 
     def test_every_position_has_a_source(self):
         for p in self.ed["places"]:
-            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity"}, p["id"])
+            self.assertIn(p["src"], {"nibiru-geojson", "nibiru-entity", "poster-fit"}, p["id"])
+            if p["src"] != "nibiru-geojson":
+                self.assertGreater(p["err_m"], 0, p["id"])
+
+    def test_legend_fixes(self):
+        by = {p["id"]: p for p in self.ed["places"]}
+        self.assertEqual(by["secret-fashion-society"]["building"], "nib-232")
+        self.assertEqual(by["secret-fashion-society-2"]["building"], "nib-030")
+        self.assertEqual(by["center-stage"]["legend"]["key"], "B")
+
+    def test_sketch_parking_flagged_and_unused(self):
+        sketch = {b["id"] for b in self.ed["buildings"] if b.get("sketch")}
+        self.assertEqual(sketch, {"nib-401", "nib-402", "nib-403"})  # hand-drawn, 200-650 m off (OSM)
+        self.assertFalse(any(p.get("building") in sketch for p in self.ed["places"]))
+
+
+class GeorefTest(unittest.TestCase):
+    def test_affine_recovers_known_transform(self):
+        import georef
+        A = (0.5, -0.2, 10.0, 0.25, 0.4, -7.0)
+        pts = [(0, 0), (100, 0), (0, 100), (130, 70), (40, 200)]
+        pairs = [(p, georef.apply(A, *p)) for p in pts]
+        for u, v in zip(georef.fit_affine(pairs), A):
+            self.assertAlmostEqual(u, v, places=9)
+
+    def test_err_grows_outside_hull(self):
+        import georef
+        pairs = [((x, y), (x * 0.5, -y * 0.5)) for x in (0, 100, 200) for y in (0, 100, 200)]
+        loo = [1.0] * len(pairs)
+        self.assertGreater(georef.err_at(pairs, loo, 900, 900, 0.5), georef.err_at(pairs, loo, 100, 100, 0.5) + 10)
+
+
+class BeachPleaseBuildTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ed = build.build_bp()
+
+    def test_three_stages(self):
+        stages = sorted(p["id"] for p in self.ed["places"] if p["cat"] == "stage")
+        self.assertEqual(stages, ["bp-arena-stage", "bp-essence-stage", "bp-main-stage"])
+
+    def test_main_stage_on_the_planets_lawn(self):
+        lawn = next(g for g in self.ed["ground"] if g["id"] == "surf-125")
+        main = next(p for p in self.ed["places"] if p["id"] == "bp-main-stage")
+        self.assertTrue(geo.point_in_ring(main["crowdX"], main["crowdY"], lawn["poly"]))
+
+    def test_nibiru_only_objects_hidden(self):
+        self.assertFalse(any(p["kind"] == "sphere" for p in self.ed["props"]))
+        self.assertFalse(any(b["id"] == "nib-162" for b in self.ed["buildings"]))
+
+    def test_vip_platform_confirmed_by_geometry(self):
+        vip = next(z for z in self.ed["zones"] if z["id"] == "bp-vip-platform")
+        self.assertLess(vip["poster_check_m"], 10)
+
+    def test_fit_quality_reported(self):
+        self.assertLess(self.ed["accuracy"]["loo_rms_m"], 12)
+        for p in self.ed["places"]:
+            if p["src"] == "poster-fit":
+                self.assertTrue(3 <= p["err_m"] <= 40, p["id"])
 
 
 if __name__ == "__main__":

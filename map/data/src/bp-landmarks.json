@@ -1,0 +1,147 @@
+{
+ "poster": "map/assets/beach-please-map-2026.webp",
+ "size": [
+  1600,
+  1304
+ ],
+ "note": "Poster pixel <-> NIBIRU geometry (feature centroid, or xy in local metres). Pixel positions read from 3x zoomed crops (about +-3 px). See map/docs/sources-and-accuracy.md.",
+ "pairs": [
+  {
+   "name": "Rail foot crossing (NW)",
+   "px": [
+    652,
+    372
+   ],
+   "xy": [
+    -253,
+    248
+   ],
+   "src": "OSM node railway=crossing"
+  },
+  {
+   "name": "Hospital tent (cross)",
+   "px": [
+    660,
+    568
+   ],
+   "ref": "nib-095"
+  },
+  {
+   "name": "Roller rink (orange disc)",
+   "px": [
+    702,
+    600
+   ],
+   "ref": "nib-140"
+  },
+  {
+   "name": "WC by west gate",
+   "px": [
+    690,
+    475
+   ],
+   "ref": "nib-117"
+  },
+  {
+   "name": "Lawn roundabout north (island)",
+   "px": [
+    772,
+    602
+   ],
+   "ref": "surf-149"
+  },
+  {
+   "name": "Lawn roundabout south",
+   "px": [
+    741,
+    752
+   ],
+   "ref": "surf-150"
+  },
+  {
+   "name": "Zipline tower (Lidl Tower #2)",
+   "px": [
+    862,
+    661
+   ],
+   "ref": "nib-005"
+  },
+  {
+   "name": "Basketball court",
+   "px": [
+    940,
+    622
+   ],
+   "ref": "nib-145"
+  },
+  {
+   "name": "Padel courts (pair centre)",
+   "px": [
+    972,
+    628
+   ],
+   "ref": [
+    "nib-146",
+    "nib-147"
+   ]
+  },
+  {
+   "name": "WC north of Center Stage",
+   "px": [
+    1192,
+    632
+   ],
+   "ref": "nib-129"
+  },
+  {
+   "name": "Center Stage / Essence",
+   "px": [
+    1320,
+    705
+   ],
+   "ref": "nib-350"
+  },
+  {
+   "name": "Lidl store",
+   "px": [
+    1340,
+    800
+   ],
+   "ref": "nib-053"
+  },
+  {
+   "name": "Ultra VIP box (W of Arena)",
+   "px": [
+    860,
+    940
+   ],
+   "ref": "nib-009"
+  },
+  {
+   "name": "Arena stage",
+   "px": [
+    915,
+    995
+   ],
+   "ref": "nib-189"
+  },
+  {
+   "name": "Arena VIP box (E of Arena)",
+   "px": [
+    992,
+    982
+   ],
+   "ref": "nib-010"
+  }
+ ],
+ "excluded": [
+  {
+   "name": "Space Theater dome",
+   "reason": "poster dome and the nib-405 footprint are different objects (24 m leave-one-out error)"
+  },
+  {
+   "name": "Ferris wheel",
+   "reason": "the poster's big wheel at the funfair is a different ride; the NIBIRU Ferris wheel (nib-006) is by the roller rink"
+  }
+ ]
+}

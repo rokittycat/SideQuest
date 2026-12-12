@@ -1,0 +1,6450 @@
+{
+ "source": {
+  "poster": "https://nibiru.net/harta/harta-oficiala-2026-v2.webp (3840x2016, identical to map/assets/nibiru-harta-oficiala-2026.webp)",
+  "data": "nibiru-data/entities.json, nibiru-data/venue-geometry.geojson (bundle identical to live https://nibiru.net/_next/static/chunks/3s4c_zpthftu9.js on 2026-12-12)"
+ },
+ "method": "Poster pixel coords read manually from full-res poster (zoomed crops). est_latlng = local weighted affine fit from the 8 nearest stand markers (poster px -> linked building centroid); leave-one-out error over 111 control points median 3.0 m, p90 5.8 m. Poster is NOT north-up and not to uniform scale; estimates outside the park (x<1500 or y>1890) are extrapolations.",
+ "counts": {
+  "facilities": {
+   "bar": {
+    "matched": 16,
+    "not_in_data": 3,
+    "probable": 3
+   },
+   "toilet": {
+    "matched": 2,
+    "not_in_data": 1
+   },
+   "top-up": {
+    "matched_group": 8,
+    "matched": 6
+   },
+   "check-in": {
+    "not_in_data": 6
+   },
+   "locker-fanbox": {
+    "not_in_data": 6
+   },
+   "bilete": {
+    "not_in_data": 2
+   },
+   "spital": {
+    "matched": 2,
+    "not_in_data": 2
+   },
+   "caravana-medici": {
+    "not_in_data": 1
+   },
+   "sex-shop-love-beach": {
+    "matched": 1
+   },
+   "help-desk": {
+    "matched": 1
+   },
+   "sistem-garantie": {
+    "not_in_data": 2
+   },
+   "atm": {
+    "not_in_data": 2
+   },
+   "mai": {
+    "matched": 2
+   },
+   "vip": {
+    "probable": 1,
+    "matched": 1
+   },
+   "acces-rapid": {
+    "matched": 2
+   },
+   "railway-crossing": {
+    "not_in_data": 1
+   }
+  },
+  "legend_markers": {
+   "matched": 117,
+   "building_only": 6,
+   "not_in_data": 8,
+   "matched_with_issues": 6,
+   "entity_only": 2
+  },
+  "legend_entries_unique": {
+   "matched": 109,
+   "building_only": 5,
+   "matched_with_issues": 6,
+   "entity_only": 2,
+   "not_in_data": 7
+  },
+  "legend_entries_total": 129
+ },
+ "legend": [
+  {
+   "group": "food",
+   "key": "1",
+   "legend_label": "AMERICAN ICE CREAM",
+   "poster_px": [
+    2124,
+    753
+   ],
+   "status": "matched",
+   "entity_public_id": "american-ice-cream",
+   "entity_name": "American Ice Cream",
+   "building_id": "nib-219",
+   "building_name": "American Ice Cream",
+   "building_centroid": [
+    43.965729,
+    28.642623
+   ],
+   "entity_latlng": [
+    43.96574,
+    28.64263
+   ],
+   "est_latlng_from_poster": [
+    43.965731,
+    28.642625
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "1",
+   "legend_label": "AMERICAN ICE CREAM",
+   "poster_px": [
+    3022,
+    928
+   ],
+   "status": "matched",
+   "entity_public_id": "american-ice-cream-2",
+   "entity_name": "American Ice Cream",
+   "building_id": "nib-265",
+   "building_name": "American Ice Cream",
+   "building_centroid": [
+    43.964615,
+    28.64521
+   ],
+   "entity_latlng": [
+    43.964615,
+    28.64521
+   ],
+   "est_latlng_from_poster": [
+    43.96461,
+    28.645221
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "2",
+   "legend_label": "EAT HERE DONUTS",
+   "poster_px": [
+    2152,
+    753
+   ],
+   "status": "matched",
+   "entity_public_id": "eat-here-donuts",
+   "entity_name": "Eat Here Donuts",
+   "building_id": "nib-220",
+   "building_name": "Eat Here Donuts",
+   "building_centroid": [
+    43.965714,
+    28.642691
+   ],
+   "entity_latlng": [
+    43.96572,
+    28.642696
+   ],
+   "est_latlng_from_poster": [
+    43.965712,
+    28.642694
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "2",
+   "legend_label": "EAT HERE DONUTS",
+   "poster_px": [
+    3090,
+    1047
+   ],
+   "status": "matched",
+   "entity_public_id": "eat-here-donuts-2",
+   "entity_name": "Eat Here Donuts",
+   "building_id": "nib-276",
+   "building_name": "Eat Here Donuts",
+   "building_centroid": [
+    43.964282,
+    28.645307
+   ],
+   "entity_latlng": [
+    43.964283,
+    28.645323
+   ],
+   "est_latlng_from_poster": [
+    43.964278,
+    28.645312
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "3",
+   "legend_label": "FAMOUS WAFFLES",
+   "poster_px": [
+    2180,
+    742
+   ],
+   "status": "matched",
+   "entity_public_id": "famous-waffles",
+   "entity_name": "Famous Waffles",
+   "building_id": "nib-221",
+   "building_name": "Famous Waffles",
+   "building_centroid": [
+    43.965704,
+    28.64276
+   ],
+   "entity_latlng": [
+    43.96571,
+    28.642763
+   ],
+   "est_latlng_from_poster": [
+    43.965706,
+    28.642763
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "3",
+   "legend_label": "FAMOUS WAFFLES",
+   "poster_px": [
+    2845,
+    828
+   ],
+   "status": "matched",
+   "entity_public_id": "famous-waffles-2",
+   "entity_name": "Famous Waffles",
+   "building_id": "nib-254",
+   "building_name": "Famous Waffles",
+   "building_centroid": [
+    43.964983,
+    28.644856
+   ],
+   "entity_latlng": [
+    43.96499,
+    28.644854
+   ],
+   "est_latlng_from_poster": [
+    43.964975,
+    28.644848
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "4",
+   "legend_label": "PIZZA VIBE",
+   "poster_px": [
+    2352,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "pizza-vibe",
+   "entity_name": "Pizza Vibe",
+   "building_id": "nib-179",
+   "building_name": "Pizza Vibe",
+   "building_centroid": [
+    43.965881,
+    28.643456
+   ],
+   "entity_latlng": [
+    43.965866,
+    28.643454
+   ],
+   "est_latlng_from_poster": [
+    43.965881,
+    28.643457
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "5",
+   "legend_label": "NIKOS GREEK TAVERNA",
+   "poster_px": [
+    2395,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "nikos",
+   "entity_name": "Nikos Greek Taverna",
+   "building_id": "nib-180",
+   "building_name": "Nikos",
+   "building_centroid": [
+    43.965839,
+    28.643614
+   ],
+   "entity_latlng": [
+    43.96584,
+    28.643614
+   ],
+   "est_latlng_from_poster": [
+    43.96584,
+    28.643611
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "6",
+   "legend_label": "BURGR FACTORY",
+   "poster_px": [
+    2445,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "burgr-factory",
+   "entity_name": "Burgr Factory",
+   "building_id": "nib-181",
+   "building_name": "Burgr Factory",
+   "building_centroid": [
+    43.965803,
+    28.643768
+   ],
+   "entity_latlng": [
+    43.965797,
+    28.643757
+   ],
+   "est_latlng_from_poster": [
+    43.965802,
+    28.643767
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "7",
+   "legend_label": "AUGUST RUMENIT",
+   "poster_px": [
+    2546,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "august-rumenit",
+   "entity_name": "August Rumenit",
+   "building_id": "nib-182",
+   "building_name": "August Rumenit",
+   "building_centroid": [
+    43.965704,
+    28.644077
+   ],
+   "entity_latlng": [
+    43.965702,
+    28.644077
+   ],
+   "est_latlng_from_poster": [
+    43.965705,
+    28.644078
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "8",
+   "legend_label": "SPLENDID CHICKEN",
+   "poster_px": [
+    2592,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "splendid-chicken",
+   "entity_name": "Splendid Chicken",
+   "building_id": "nib-074",
+   "building_name": "Splendid Chicken",
+   "building_centroid": [
+    43.965678,
+    28.644229
+   ],
+   "entity_latlng": [
+    43.96568,
+    28.644228
+   ],
+   "est_latlng_from_poster": [
+    43.965677,
+    28.644229
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "9",
+   "legend_label": "CARTOFISSERIE",
+   "poster_px": [
+    2641,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "cartofisserie",
+   "entity_name": "Cartofisserie",
+   "building_id": "nib-183",
+   "building_name": "Cartofisserie",
+   "building_centroid": [
+    43.965638,
+    28.644391
+   ],
+   "entity_latlng": [
+    43.965614,
+    28.644388
+   ],
+   "est_latlng_from_poster": [
+    43.965638,
+    28.64439
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "9",
+   "legend_label": "CARTOFISSERIE",
+   "poster_px": [
+    1700,
+    638
+   ],
+   "status": "matched",
+   "entity_public_id": "cartofisserie-2",
+   "entity_name": "Cartofisserie",
+   "building_id": "nib-164",
+   "building_name": "Cartofisserie",
+   "building_centroid": [
+    43.966355,
+    28.641498
+   ],
+   "entity_latlng": [
+    43.966354,
+    28.641499
+   ],
+   "est_latlng_from_poster": [
+    43.966351,
+    28.641491
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "10",
+   "legend_label": "LA MICI",
+   "poster_px": [
+    2690,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "la-mici",
+   "entity_name": "La Mici",
+   "building_id": "nib-184",
+   "building_name": "La Mici",
+   "building_centroid": [
+    43.965599,
+    28.64455
+   ],
+   "entity_latlng": [
+    43.96559,
+    28.644539
+   ],
+   "est_latlng_from_poster": [
+    43.965598,
+    28.644548
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "11",
+   "legend_label": "TREEVI & BAO HOUSE",
+   "poster_px": [
+    2753,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "treevi-bao-house",
+   "entity_name": "Treevi/Bao House",
+   "building_id": "nib-185",
+   "building_name": "Treevi/Bao House",
+   "building_centroid": [
+    43.965532,
+    28.644735
+   ],
+   "entity_latlng": [
+    43.96553,
+    28.644735
+   ],
+   "est_latlng_from_poster": [
+    43.965534,
+    28.644736
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "12",
+   "legend_label": "THE FOOD STORY",
+   "poster_px": [
+    2808,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "the-food-story",
+   "entity_name": "The Food Story",
+   "building_id": "nib-186",
+   "building_name": "The Food Story",
+   "building_centroid": [
+    43.965502,
+    28.644918
+   ],
+   "entity_latlng": [
+    43.965496,
+    28.644905
+   ],
+   "est_latlng_from_poster": [
+    43.9655,
+    28.644916
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "13",
+   "legend_label": "SEA YOU NOODLES",
+   "poster_px": [
+    2857,
+    610
+   ],
+   "status": "matched",
+   "entity_public_id": "sea-you-noodles",
+   "entity_name": "Sea You Noodles",
+   "building_id": "nib-187",
+   "building_name": "Sea You Noodles",
+   "building_centroid": [
+    43.965446,
+    28.645055
+   ],
+   "entity_latlng": [
+    43.965446,
+    28.645054
+   ],
+   "est_latlng_from_poster": [
+    43.965447,
+    28.645055
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "14",
+   "legend_label": "DOMINOS",
+   "poster_px": [
+    2386,
+    752
+   ],
+   "status": "matched",
+   "entity_public_id": "domino-s",
+   "entity_name": "Domino's",
+   "building_id": "nib-222",
+   "building_name": "Domino's",
+   "building_centroid": [
+    43.965509,
+    28.64344
+   ],
+   "entity_latlng": [
+    43.96552,
+    28.64345
+   ],
+   "est_latlng_from_poster": [
+    43.965515,
+    28.64344
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "15",
+   "legend_label": "TRENTA PIZZA",
+   "poster_px": [
+    2527,
+    734
+   ],
+   "status": "matched",
+   "entity_public_id": "trenta-pizza",
+   "entity_name": "Trenta Pizza",
+   "building_id": "nib-062",
+   "building_name": "Trenta Pizza",
+   "building_centroid": [
+    43.965421,
+    28.643916
+   ],
+   "entity_latlng": [
+    43.96542,
+    28.643915
+   ],
+   "est_latlng_from_poster": [
+    43.965426,
+    28.643915
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "16",
+   "legend_label": "SHAORMERIA BANEASA",
+   "poster_px": [
+    2591,
+    747
+   ],
+   "status": "matched",
+   "entity_public_id": "shaormeria-baneasa",
+   "entity_name": "Shaormeria Baneasa",
+   "building_id": "nib-212",
+   "building_name": "Shaormeria Baneasa",
+   "building_centroid": [
+    43.965349,
+    28.644109
+   ],
+   "entity_latlng": [
+    43.96536,
+    28.644106
+   ],
+   "est_latlng_from_poster": [
+    43.965349,
+    28.644107
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "17",
+   "legend_label": "PIZZA MAFIA",
+   "poster_px": [
+    2409,
+    891
+   ],
+   "status": "matched",
+   "entity_public_id": "pizza-mafia",
+   "entity_name": "Pizza Mafia",
+   "building_id": "nib-041",
+   "building_name": "Pizza Mafia",
+   "building_centroid": [
+    43.965176,
+    28.643365
+   ],
+   "entity_latlng": [
+    43.965187,
+    28.643366
+   ],
+   "est_latlng_from_poster": [
+    43.965178,
+    28.643364
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two stands: nib-041 Pizza Mafia (promenade) and nib-166 building named \"BBQ Mafia\" (entity pizza-burger-mafia, Beer Garden). Music spot \"17\" is the same nib-041 marker."
+  },
+  {
+   "group": "food",
+   "key": "17",
+   "legend_label": "PIZZA MAFIA",
+   "poster_px": [
+    1700,
+    690
+   ],
+   "status": "matched",
+   "entity_public_id": "pizza-burger-mafia",
+   "entity_name": "Pizza Mafia",
+   "building_id": "nib-166",
+   "building_name": "BBQ Mafia",
+   "building_centroid": [
+    43.96622,
+    28.64136
+   ],
+   "entity_latlng": [
+    43.96622,
+    28.64136
+   ],
+   "est_latlng_from_poster": [
+    43.966221,
+    28.641362
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two stands: nib-041 Pizza Mafia (promenade) and nib-166 building named \"BBQ Mafia\" (entity pizza-burger-mafia, Beer Garden). Music spot \"17\" is the same nib-041 marker."
+  },
+  {
+   "group": "food",
+   "key": "18",
+   "legend_label": "BURGERINI",
+   "poster_px": [
+    2668,
+    848
+   ],
+   "status": "matched",
+   "entity_public_id": "burgerini",
+   "entity_name": "Burgerini",
+   "building_id": "nib-251",
+   "building_name": "Burgerini",
+   "building_centroid": [
+    43.965046,
+    28.64425
+   ],
+   "entity_latlng": [
+    43.96508,
+    28.64426
+   ],
+   "est_latlng_from_poster": [
+    43.965045,
+    28.644246
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "19",
+   "legend_label": "DABO",
+   "poster_px": [
+    2700,
+    839
+   ],
+   "status": "matched",
+   "entity_public_id": "dabo",
+   "entity_name": "Dabo",
+   "building_id": "nib-252",
+   "building_name": "Dabo",
+   "building_centroid": [
+    43.965029,
+    28.644317
+   ],
+   "entity_latlng": [
+    43.96506,
+    28.644331
+   ],
+   "est_latlng_from_poster": [
+    43.965032,
+    28.644321
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "20",
+   "legend_label": "KFC",
+   "poster_px": [
+    2738,
+    865
+   ],
+   "status": "matched",
+   "entity_public_id": "kfc",
+   "entity_name": "KFC",
+   "building_id": "nib-284",
+   "building_name": "KFC",
+   "building_centroid": [
+    43.964976,
+    28.644433
+   ],
+   "entity_latlng": [
+    43.964977,
+    28.644434
+   ],
+   "est_latlng_from_poster": [
+    43.964968,
+    28.644429
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "21",
+   "legend_label": "TACO BELL",
+   "poster_px": [
+    2800,
+    856
+   ],
+   "status": "matched",
+   "entity_public_id": "taco-bell",
+   "entity_name": "Taco Bell",
+   "building_id": "nib-285",
+   "building_name": "Taco Bell",
+   "building_centroid": [
+    43.964923,
+    28.644632
+   ],
+   "entity_latlng": [
+    43.964924,
+    28.644632
+   ],
+   "est_latlng_from_poster": [
+    43.964927,
+    28.644637
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "22",
+   "legend_label": "CANNOLERIA",
+   "poster_px": [
+    2887,
+    820
+   ],
+   "status": "matched",
+   "entity_public_id": "cannoleria",
+   "entity_name": "Cannoleria",
+   "building_id": "nib-258",
+   "building_name": "Cannoleria",
+   "building_centroid": [
+    43.964936,
+    28.644931
+   ],
+   "entity_latlng": [
+    43.964943,
+    28.644936
+   ],
+   "est_latlng_from_poster": [
+    43.964941,
+    28.644939
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "23",
+   "legend_label": "MACARONI",
+   "poster_px": [
+    2912,
+    839
+   ],
+   "status": "matched",
+   "entity_public_id": "macaroni",
+   "entity_name": "Macaroni",
+   "building_id": "nib-259",
+   "building_name": "Macaroni",
+   "building_centroid": [
+    43.964903,
+    28.644986
+   ],
+   "entity_latlng": [
+    43.964905,
+    28.644987
+   ],
+   "est_latlng_from_poster": [
+    43.964895,
+    28.644992
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "24",
+   "legend_label": "REINA",
+   "poster_px": [
+    2952,
+    846
+   ],
+   "status": "matched",
+   "entity_public_id": "reina",
+   "entity_name": "Reina",
+   "building_id": "nib-261",
+   "building_name": "Reina",
+   "building_centroid": [
+    43.964811,
+    28.645109
+   ],
+   "entity_latlng": [
+    43.96481,
+    28.645124
+   ],
+   "est_latlng_from_poster": [
+    43.964813,
+    28.645109
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "25",
+   "legend_label": "BULEVARD DONER",
+   "poster_px": [
+    2962,
+    885
+   ],
+   "status": "matched",
+   "entity_public_id": "bulevard-doner",
+   "entity_name": "Bulevard Doner",
+   "building_id": "nib-263",
+   "building_name": "Bulevard Doner",
+   "building_centroid": [
+    43.964763,
+    28.645144
+   ],
+   "entity_latlng": [
+    43.964767,
+    28.64516
+   ],
+   "est_latlng_from_poster": [
+    43.964757,
+    28.645135
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "26",
+   "legend_label": "TEXAS BBQ",
+   "poster_px": [
+    2996,
+    892
+   ],
+   "status": "matched",
+   "entity_public_id": "texas-bbq",
+   "entity_name": "Texas BBQ",
+   "building_id": "nib-264",
+   "building_name": "Texas BBQ",
+   "building_centroid": [
+    43.964673,
+    28.645213
+   ],
+   "entity_latlng": [
+    43.964672,
+    28.645212
+   ],
+   "est_latlng_from_poster": [
+    43.964678,
+    28.64521
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "27",
+   "legend_label": "MEAT INC",
+   "poster_px": [
+    3035,
+    965
+   ],
+   "status": "matched",
+   "entity_public_id": "meat-inc",
+   "entity_name": "Meat Inc",
+   "building_id": "nib-269",
+   "building_name": "Meat Inc",
+   "building_centroid": [
+    43.964497,
+    28.645299
+   ],
+   "entity_latlng": [
+    43.964497,
+    28.6453
+   ],
+   "est_latlng_from_poster": [
+    43.964498,
+    28.645277
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "28",
+   "legend_label": "PANADRINO",
+   "poster_px": [
+    3057,
+    985
+   ],
+   "status": "matched",
+   "entity_public_id": "panadrino",
+   "entity_name": "Panadrino",
+   "building_id": "nib-270",
+   "building_name": "Panadrino",
+   "building_centroid": [
+    43.964448,
+    28.645274
+   ],
+   "entity_latlng": [
+    43.964447,
+    28.645273
+   ],
+   "est_latlng_from_poster": [
+    43.964442,
+    28.645282
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "29",
+   "legend_label": "VAFE OBRAZNICE",
+   "poster_px": [
+    2997,
+    1015
+   ],
+   "status": "matched",
+   "entity_public_id": "vafe-obraznice",
+   "entity_name": "Vafe Obraznice",
+   "building_id": "nib-271",
+   "building_name": "Vafe Obraznice",
+   "building_centroid": [
+    43.964395,
+    28.645098
+   ],
+   "entity_latlng": [
+    43.964394,
+    28.645098
+   ],
+   "est_latlng_from_poster": [
+    43.964397,
+    28.6451
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "30",
+   "legend_label": "PURE VIBE",
+   "poster_px": [
+    3025,
+    1009
+   ],
+   "status": "matched",
+   "entity_public_id": "pure-vibe",
+   "entity_name": "Pure Vibe",
+   "building_id": "nib-272",
+   "building_name": "Pure Vibe",
+   "building_centroid": [
+    43.964383,
+    28.645148
+   ],
+   "entity_latlng": [
+    43.964382,
+    28.645147
+   ],
+   "est_latlng_from_poster": [
+    43.964388,
+    28.645164
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "31",
+   "legend_label": "POKKA CHURROS",
+   "poster_px": [
+    3080,
+    1010
+   ],
+   "status": "matched",
+   "entity_public_id": "pokka",
+   "entity_name": "Pokka",
+   "building_id": "nib-275",
+   "building_name": "Pokka",
+   "building_centroid": [
+    43.964335,
+    28.645343
+   ],
+   "entity_latlng": [
+    43.96433,
+    28.645348
+   ],
+   "est_latlng_from_poster": [
+    43.964342,
+    28.645338
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Legend \"POKKA CHURROS\"; entity pokka."
+  },
+  {
+   "group": "food",
+   "key": "32",
+   "legend_label": "BUZZ OVER",
+   "poster_px": [
+    3037,
+    1093
+   ],
+   "status": "matched",
+   "entity_public_id": "buzz-over",
+   "entity_name": "Buzz Over",
+   "building_id": "nib-278",
+   "building_name": "Buzz Over",
+   "building_centroid": [
+    43.964174,
+    28.645116
+   ],
+   "entity_latlng": [
+    43.964172,
+    28.645115
+   ],
+   "est_latlng_from_poster": [
+    43.964181,
+    28.64512
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "33",
+   "legend_label": "RUBY",
+   "poster_px": [
+    3037,
+    1118
+   ],
+   "status": "matched",
+   "entity_public_id": "ruby",
+   "entity_name": "Ruby",
+   "building_id": "nib-279",
+   "building_name": "Ruby",
+   "building_centroid": [
+    43.964149,
+    28.645103
+   ],
+   "entity_latlng": [
+    43.96414,
+    28.6451
+   ],
+   "est_latlng_from_poster": [
+    43.964142,
+    28.645098
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "34",
+   "legend_label": "KRANZ",
+   "poster_px": [
+    3058,
+    1075
+   ],
+   "status": "matched",
+   "entity_public_id": "kranz",
+   "entity_name": "Kranz",
+   "building_id": "nib-277",
+   "building_name": "Kranz",
+   "building_centroid": [
+    43.964196,
+    28.645188
+   ],
+   "entity_latlng": [
+    43.964195,
+    28.645187
+   ],
+   "est_latlng_from_poster": [
+    43.964204,
+    28.645195
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "35",
+   "legend_label": "LOTTO",
+   "poster_px": [
+    3090,
+    1112
+   ],
+   "status": "matched",
+   "entity_public_id": "lotto",
+   "entity_name": "Lotto",
+   "building_id": "nib-282",
+   "building_name": "Lotto",
+   "building_centroid": [
+    43.964113,
+    28.645297
+   ],
+   "entity_latlng": [
+    43.9641,
+    28.6452
+   ],
+   "est_latlng_from_poster": [
+    43.964114,
+    28.645291
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "36",
+   "legend_label": "DOOZ",
+   "poster_px": [
+    3068,
+    1173
+   ],
+   "status": "matched",
+   "entity_public_id": "dooz",
+   "entity_name": "Dooz",
+   "building_id": "nib-080",
+   "building_name": "Dooz",
+   "building_centroid": [
+    43.964,
+    28.645137
+   ],
+   "entity_latlng": [
+    43.964,
+    28.645138
+   ],
+   "est_latlng_from_poster": [
+    43.963998,
+    28.645133
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "37",
+   "legend_label": "VITIUM BURGERS",
+   "poster_px": [
+    3005,
+    1180
+   ],
+   "status": "matched",
+   "entity_public_id": "vitium-burgers",
+   "entity_name": "Vitium Burgers",
+   "building_id": "nib-290",
+   "building_name": "Vitium Burgers",
+   "building_centroid": [
+    43.963999,
+    28.644883
+   ],
+   "entity_latlng": [
+    43.964005,
+    28.644886
+   ],
+   "est_latlng_from_poster": [
+    43.964004,
+    28.644896
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "38",
+   "legend_label": "BOUTIQUE SWEET",
+   "poster_px": [
+    2970,
+    1200
+   ],
+   "status": "matched",
+   "entity_public_id": "boutique-sweet",
+   "entity_name": "Boutique Sweets",
+   "building_id": "nib-289",
+   "building_name": "Boutique Sweets",
+   "building_centroid": [
+    43.964,
+    28.644802
+   ],
+   "entity_latlng": [
+    43.96401,
+    28.644806
+   ],
+   "est_latlng_from_poster": [
+    43.964005,
+    28.644796
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "39",
+   "legend_label": "LA BALCI",
+   "poster_px": [
+    2980,
+    1227
+   ],
+   "status": "matched",
+   "entity_public_id": "seray-shaorma",
+   "entity_name": "La Bâlci",
+   "building_id": "nib-291",
+   "building_name": "La Bâlci",
+   "building_centroid": [
+    43.963924,
+    28.644803
+   ],
+   "entity_latlng": [
+    43.963924,
+    28.644804
+   ],
+   "est_latlng_from_poster": [
+    43.963924,
+    28.644803
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Entity public_id \"seray-shaorma\" named La Bâlci."
+  },
+  {
+   "group": "food",
+   "key": "40",
+   "legend_label": "GALACTIC POPCORN",
+   "poster_px": [
+    2056,
+    620
+   ],
+   "status": "matched",
+   "entity_public_id": "safir-popcorn",
+   "entity_name": "Galactic Popcorn",
+   "building_id": "nib-161",
+   "building_name": "Galactic Popcorn",
+   "building_centroid": [
+    43.966072,
+    28.642536
+   ],
+   "entity_latlng": [
+    43.966072,
+    28.642536
+   ],
+   "est_latlng_from_poster": [
+    43.966072,
+    28.642536
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Entity public_id \"safir-popcorn\" named Galactic Popcorn."
+  },
+  {
+   "group": "food",
+   "key": "41",
+   "legend_label": "JAPANOS",
+   "poster_px": [
+    2542,
+    988
+   ],
+   "status": "matched",
+   "entity_public_id": "japanos",
+   "entity_name": "Japanos",
+   "building_id": "nib-085",
+   "building_name": "Japanos",
+   "building_centroid": [
+    43.964829,
+    28.643643
+   ],
+   "entity_latlng": [
+    43.96483,
+    28.643642
+   ],
+   "est_latlng_from_poster": [
+    43.964834,
+    28.643658
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "42",
+   "legend_label": "GOLD BAKLAVA",
+   "poster_px": [
+    2556,
+    1011
+   ],
+   "status": "matched",
+   "entity_public_id": "gold-baklava",
+   "entity_name": "Gold Baklava",
+   "building_id": "nib-226",
+   "building_name": "Gold Baklava",
+   "building_centroid": [
+    43.964796,
+    28.643705
+   ],
+   "entity_latlng": [
+    43.964798,
+    28.643705
+   ],
+   "est_latlng_from_poster": [
+    43.964792,
+    28.643701
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "43",
+   "legend_label": "SOMBRERO",
+   "poster_px": [
+    2583,
+    996
+   ],
+   "status": "matched",
+   "entity_public_id": "sombrero",
+   "entity_name": "Sombrero",
+   "building_id": "nib-227",
+   "building_name": "Sombrero",
+   "building_centroid": [
+    43.964778,
+    28.643773
+   ],
+   "entity_latlng": [
+    43.96478,
+    28.643772
+   ],
+   "est_latlng_from_poster": [
+    43.964783,
+    28.643777
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "44",
+   "legend_label": "IKARIA",
+   "poster_px": [
+    2720,
+    998
+   ],
+   "status": "matched",
+   "entity_public_id": "ikaria",
+   "entity_name": "Ikaria",
+   "building_id": "nib-027",
+   "building_name": "Ikaria",
+   "building_centroid": [
+    43.96466,
+    28.644233
+   ],
+   "entity_latlng": [
+    43.9646,
+    28.6442
+   ],
+   "est_latlng_from_poster": [
+    43.964664,
+    28.644233
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "45",
+   "legend_label": "LE JAMBON",
+   "poster_px": [
+    2749,
+    998
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-307",
+   "building_name": "Le Jambon",
+   "building_centroid": [
+    43.964641,
+    28.644299
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964644,
+    28.644303
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Building nib-307 \"Le Jambon\" exists but has no entity (no entity_public_id)."
+  },
+  {
+   "group": "food",
+   "key": "46",
+   "legend_label": "TRANSALPINA",
+   "poster_px": [
+    2773,
+    998
+   ],
+   "status": "matched",
+   "entity_public_id": "transalpina",
+   "entity_name": "Transalpina",
+   "building_id": "nib-308",
+   "building_name": "Transalpina",
+   "building_centroid": [
+    43.964623,
+    28.644367
+   ],
+   "entity_latlng": [
+    43.96462,
+    28.644367
+   ],
+   "est_latlng_from_poster": [
+    43.96463,
+    28.64437
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "47",
+   "legend_label": "KRUST",
+   "poster_px": [
+    2798,
+    1010
+   ],
+   "status": "matched",
+   "entity_public_id": "krust",
+   "entity_name": "Krust",
+   "building_id": "nib-026",
+   "building_name": "Krust",
+   "building_centroid": [
+    43.964606,
+    28.644431
+   ],
+   "entity_latlng": [
+    43.964607,
+    28.64443
+   ],
+   "est_latlng_from_poster": [
+    43.964604,
+    28.64443
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "48",
+   "legend_label": "PLESCAVITA",
+   "poster_px": [
+    1741,
+    622
+   ],
+   "status": "matched",
+   "entity_public_id": "plescavita",
+   "entity_name": "Republica Pljeskavica",
+   "building_id": "nib-163",
+   "building_name": "Republica Pljeskavica",
+   "building_centroid": [
+    43.966313,
+    28.641596
+   ],
+   "entity_latlng": [
+    43.966312,
+    28.641596
+   ],
+   "est_latlng_from_poster": [
+    43.966315,
+    28.641599
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "49",
+   "legend_label": "5 TO GO",
+   "poster_px": [
+    2508,
+    994
+   ],
+   "status": "matched",
+   "entity_public_id": "5-to-go",
+   "entity_name": "5 to Go",
+   "building_id": "nib-029",
+   "building_name": "5 to Go",
+   "building_centroid": [
+    43.964846,
+    28.643576
+   ],
+   "entity_latlng": [
+    43.964848,
+    28.643576
+   ],
+   "est_latlng_from_poster": [
+    43.964847,
+    28.643575
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Poster shows THREE \"49\" markers; data has two 5 to Go stands. Third marker (poster ~2623,854) sits on nib-046 Altos building area: not in data."
+  },
+  {
+   "group": "food",
+   "key": "49",
+   "legend_label": "5 TO GO",
+   "poster_px": [
+    2864,
+    827
+   ],
+   "status": "matched",
+   "entity_public_id": "5-to-go-2",
+   "entity_name": "5 to Go",
+   "building_id": "nib-256",
+   "building_name": "5 to Go",
+   "building_centroid": [
+    43.964958,
+    28.644889
+   ],
+   "entity_latlng": [
+    43.96496,
+    28.64489
+   ],
+   "est_latlng_from_poster": [
+    43.964957,
+    28.644888
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Poster shows THREE \"49\" markers; data has two 5 to Go stands. Third marker (poster ~2623,854) sits on nib-046 Altos building area: not in data."
+  },
+  {
+   "group": "food",
+   "key": "49",
+   "legend_label": "5 TO GO",
+   "poster_px": [
+    2623,
+    854
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965085,
+    28.644111
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-046",
+     "name": "Altos",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-251",
+     "name": "Burgerini",
+     "dist_m": 8.7
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "issues": [],
+   "note": "Poster shows THREE \"49\" markers; data has two 5 to Go stands. Third marker (poster ~2623,854) sits on nib-046 Altos building area: not in data."
+  },
+  {
+   "group": "food",
+   "key": "50",
+   "legend_label": "PICK UP COFFEE",
+   "poster_px": [
+    2997,
+    1043
+   ],
+   "status": "matched",
+   "entity_public_id": "pick-up-coffee",
+   "entity_name": "Pick Up Coffee",
+   "building_id": "nib-273",
+   "building_name": "Pick Up Coffee",
+   "building_centroid": [
+    43.964345,
+    28.645098
+   ],
+   "entity_latlng": [
+    43.96434,
+    28.645107
+   ],
+   "est_latlng_from_poster": [
+    43.964342,
+    28.645093
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "51",
+   "legend_label": "TANZ",
+   "poster_px": [
+    2806,
+    896
+   ],
+   "status": "matched",
+   "entity_public_id": "tanz-coffee",
+   "entity_name": "Tanz Coffee",
+   "building_id": "nib-244",
+   "building_name": "Tanz Coffee",
+   "building_centroid": [
+    43.964827,
+    28.644584
+   ],
+   "entity_latlng": [
+    43.96482,
+    28.64458
+   ],
+   "est_latlng_from_poster": [
+    43.964828,
+    28.644587
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "52",
+   "legend_label": "KAF",
+   "poster_px": [
+    2277,
+    758
+   ],
+   "status": "matched",
+   "entity_public_id": "kaf",
+   "entity_name": "KAF",
+   "building_id": "nib-059",
+   "building_name": "KAF",
+   "building_centroid": [
+    43.96562,
+    28.643094
+   ],
+   "entity_latlng": [
+    43.96562,
+    28.643093
+   ],
+   "est_latlng_from_poster": [
+    43.965616,
+    28.643091
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "53",
+   "legend_label": "DAIANA DINES",
+   "poster_px": [
+    2839,
+    836
+   ],
+   "status": "matched",
+   "entity_public_id": "miniaturi",
+   "entity_name": "Daiana Dines",
+   "building_id": "nib-255",
+   "building_name": "Daiana Dines",
+   "building_centroid": [
+    43.96495,
+    28.644815
+   ],
+   "entity_latlng": [
+    43.96495,
+    28.644815
+   ],
+   "est_latlng_from_poster": [
+    43.964954,
+    28.644812
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Entity public_id \"miniaturi\" named Daiana Dines; README notes its description is of a miniatures exhibit."
+  },
+  {
+   "group": "food",
+   "key": "54",
+   "legend_label": "BOOK ZONE + CAFENEA",
+   "poster_px": [
+    2522,
+    785
+   ],
+   "status": "matched",
+   "entity_public_id": "book-zone-plus-cafenea",
+   "entity_name": "Book Zone",
+   "building_id": "nib-211",
+   "building_name": "Book Zone",
+   "building_centroid": [
+    43.965349,
+    28.643849
+   ],
+   "entity_latlng": [
+    43.96535,
+    28.643866
+   ],
+   "est_latlng_from_poster": [
+    43.965345,
+    28.643849
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "55",
+   "legend_label": "DOMENIILE OSTROV",
+   "poster_px": [
+    2587,
+    965
+   ],
+   "status": "matched",
+   "entity_public_id": "domeniile-ostrov",
+   "entity_name": "Domeniile Ostrov",
+   "building_id": "nib-235",
+   "building_name": "Domeniile Ostrov",
+   "building_centroid": [
+    43.964873,
+    28.643821
+   ],
+   "entity_latlng": [
+    43.964874,
+    28.643814
+   ],
+   "est_latlng_from_poster": [
+    43.964863,
+    28.643829
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "food",
+   "key": "56",
+   "legend_label": "ALTOS BAR",
+   "poster_px": [
+    2625,
+    885
+   ],
+   "status": "matched",
+   "entity_public_id": "nuba-2",
+   "entity_name": "Altos Bar",
+   "building_id": "nib-046",
+   "building_name": "Altos",
+   "building_centroid": [
+    43.965015,
+    28.644081
+   ],
+   "entity_latlng": [
+    43.965015,
+    28.644081
+   ],
+   "est_latlng_from_poster": [
+    43.965015,
+    28.644081
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Entity public_id \"nuba-2\" (Altos Bar) - id is a legacy name."
+  },
+  {
+   "group": "fashion",
+   "key": "1",
+   "legend_label": "PORC",
+   "poster_px": [
+    2432,
+    761
+   ],
+   "status": "matched",
+   "entity_public_id": "porc",
+   "entity_name": "PORC",
+   "building_id": "nib-224",
+   "building_name": "PORC",
+   "building_centroid": [
+    43.965469,
+    28.643588
+   ],
+   "entity_latlng": [
+    43.96546,
+    28.643583
+   ],
+   "est_latlng_from_poster": [
+    43.965468,
+    28.643586
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "PORC entity category is food in data; poster lists it under Fashion Street."
+  },
+  {
+   "group": "fashion",
+   "key": "2",
+   "legend_label": "BOGAS",
+   "poster_px": [
+    2340,
+    897
+   ],
+   "status": "matched",
+   "entity_public_id": "bogas",
+   "entity_name": "Bogas",
+   "building_id": "nib-283",
+   "building_name": "Bogas",
+   "building_centroid": [
+    43.965251,
+    28.643123
+   ],
+   "entity_latlng": [
+    43.965263,
+    28.643127
+   ],
+   "est_latlng_from_poster": [
+    43.965249,
+    28.643124
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "3",
+   "legend_label": "NEOVISTA",
+   "poster_px": [
+    2876,
+    864
+   ],
+   "status": "matched",
+   "entity_public_id": "neovista",
+   "entity_name": "Neovista",
+   "building_id": "nib-260",
+   "building_name": "Neovista",
+   "building_centroid": [
+    43.964867,
+    28.644882
+   ],
+   "entity_latlng": [
+    43.964867,
+    28.644882
+   ],
+   "est_latlng_from_poster": [
+    43.964865,
+    28.644875
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "4",
+   "legend_label": "MADE BY SOCIETY",
+   "poster_px": [
+    3100,
+    1182
+   ],
+   "status": "matched",
+   "entity_public_id": "mae-by-society",
+   "entity_name": "Made by Society",
+   "building_id": "nib-016",
+   "building_name": "Made by Society",
+   "building_centroid": [
+    43.963953,
+    28.645208
+   ],
+   "entity_latlng": [
+    43.963955,
+    28.645208
+   ],
+   "est_latlng_from_poster": [
+    43.963954,
+    28.64521
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "5",
+   "legend_label": "NORIEL",
+   "poster_px": [
+    3272,
+    1212
+   ],
+   "status": "matched",
+   "entity_public_id": "noriel",
+   "entity_name": "Noriel",
+   "building_id": "nib-079",
+   "building_name": "Noriel",
+   "building_centroid": [
+    43.963734,
+    28.645711
+   ],
+   "entity_latlng": [
+    43.963734,
+    28.64571
+   ],
+   "est_latlng_from_poster": [
+    43.963734,
+    28.645711
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "6",
+   "legend_label": "YOUNG RICH WHITE",
+   "poster_px": [
+    2531,
+    960
+   ],
+   "status": "matched",
+   "entity_public_id": "yrw",
+   "entity_name": "Young Rich White",
+   "building_id": "nib-228",
+   "building_name": "YRW",
+   "building_centroid": [
+    43.964911,
+    28.643684
+   ],
+   "entity_latlng": [
+    43.964912,
+    28.643684
+   ],
+   "est_latlng_from_poster": [
+    43.96491,
+    28.643681
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "7",
+   "legend_label": "ICE CONCEPT",
+   "poster_px": [
+    2559,
+    960
+   ],
+   "status": "matched",
+   "entity_public_id": "ice-concept",
+   "entity_name": "ICE Concept",
+   "building_id": "nib-229",
+   "building_name": "ICE Concept",
+   "building_centroid": [
+    43.96488,
+    28.643748
+   ],
+   "entity_latlng": [
+    43.964893,
+    28.64375
+   ],
+   "est_latlng_from_poster": [
+    43.964883,
+    28.643751
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "8",
+   "legend_label": "EAU DUBAI",
+   "poster_px": [
+    2610,
+    958
+   ],
+   "status": "matched",
+   "entity_public_id": "eau-dubai",
+   "entity_name": "Eau Dubai",
+   "building_id": "nib-230",
+   "building_name": "Eau Dubai",
+   "building_centroid": [
+    43.964845,
+    28.643933
+   ],
+   "entity_latlng": [
+    43.964844,
+    28.643932
+   ],
+   "est_latlng_from_poster": [
+    43.96485,
+    28.643925
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "9",
+   "legend_label": "FLASH ART",
+   "poster_px": [
+    2628,
+    958
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-231",
+   "building_name": "Flash Art",
+   "building_centroid": [
+    43.964835,
+    28.643972
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964838,
+    28.643974
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "building nib-231 is linked to entity secret-fashion-society (wrong)"
+   ],
+   "note": "DATA BUG: building nib-231 is named \"Flash Art\" but is linked to entity secret-fashion-society. No Flash Art entity except dummy ent-flash-art-nibiru."
+  },
+  {
+   "group": "fashion",
+   "key": "10",
+   "legend_label": "SECRET FASHION SOCIETY",
+   "poster_px": [
+    2647,
+    958
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "secret-fashion-society",
+   "entity_name": "Secret Fashion Society",
+   "building_id": "nib-232",
+   "building_name": "Secret Fashion Society",
+   "building_centroid": [
+    43.964823,
+    28.644015
+   ],
+   "entity_latlng": [
+    43.964836,
+    28.643967
+   ],
+   "est_latlng_from_poster": [
+    43.964824,
+    28.644025
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "entity does not link to this building (links ['nib-231'])",
+    "building links to entity secret-fashion-society-2"
+   ],
+   "note": "DATA BUG: building nib-232 named \"Secret Fashion Society\" is linked to entity secret-fashion-society-2 (named \"Signature by G\"). Correct link per poster: secret-fashion-society -> nib-232."
+  },
+  {
+   "group": "fashion",
+   "key": "11",
+   "legend_label": "SIGNATURE BY G",
+   "poster_px": [
+    2668,
+    958
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "secret-fashion-society-2",
+   "entity_name": "Signature by G",
+   "building_id": "nib-030",
+   "building_name": "Signature by G",
+   "building_centroid": [
+    43.964806,
+    28.64408
+   ],
+   "entity_latlng": [
+    43.96482,
+    28.644014
+   ],
+   "est_latlng_from_poster": [
+    43.964809,
+    28.644094
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "entity does not link to this building (links ['nib-232'])",
+    "building links to entity None"
+   ],
+   "note": "DATA BUG: building nib-030 \"Signature by G\" has no entity link; entity secret-fashion-society-2 (\"Signature by G\") points at nib-232 instead."
+  },
+  {
+   "group": "fashion",
+   "key": "12",
+   "legend_label": "MODISH",
+   "poster_px": [
+    2691,
+    970
+   ],
+   "status": "matched",
+   "entity_public_id": "ent-dubai-modish",
+   "entity_name": "Modish",
+   "building_id": "nib-233",
+   "building_name": "Modish",
+   "building_centroid": [
+    43.96478,
+    28.6442
+   ],
+   "entity_latlng": [
+    43.96478,
+    28.644201
+   ],
+   "est_latlng_from_poster": [
+    43.964773,
+    28.644185
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two Modish entities: ent-dubai-modish (linked, nib-233) and modish (no geometry, same coords)."
+  },
+  {
+   "group": "fashion",
+   "key": "13",
+   "legend_label": "LAINER",
+   "poster_px": [
+    2705,
+    950
+   ],
+   "status": "matched",
+   "entity_public_id": "lainer",
+   "entity_name": "Lainer",
+   "building_id": "nib-236",
+   "building_name": "Lainer",
+   "building_centroid": [
+    43.964769,
+    28.644231
+   ],
+   "entity_latlng": [
+    43.96477,
+    28.644232
+   ],
+   "est_latlng_from_poster": [
+    43.96478,
+    28.644234
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "14",
+   "legend_label": "FDA",
+   "poster_px": [
+    2715,
+    972
+   ],
+   "status": "matched",
+   "entity_public_id": "fda",
+   "entity_name": "FDA",
+   "building_id": "nib-237",
+   "building_name": "FDA",
+   "building_centroid": [
+    43.964762,
+    28.644265
+   ],
+   "entity_latlng": [
+    43.964764,
+    28.644266
+   ],
+   "est_latlng_from_poster": [
+    43.964747,
+    28.644257
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "15",
+   "legend_label": "PARTY SHOP",
+   "poster_px": [
+    2731,
+    950
+   ],
+   "status": "matched",
+   "entity_public_id": "party-shop",
+   "entity_name": "Party Shop",
+   "building_id": "nib-234",
+   "building_name": "Party Shop",
+   "building_centroid": [
+    43.964748,
+    28.644309
+   ],
+   "entity_latlng": [
+    43.964756,
+    28.64432
+   ],
+   "est_latlng_from_poster": [
+    43.964756,
+    28.644312
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "16",
+   "legend_label": "URBAN BRANDS",
+   "poster_px": [
+    2750,
+    949
+   ],
+   "status": "matched",
+   "entity_public_id": "urban-brands",
+   "entity_name": "Urban Braids",
+   "building_id": "nib-238",
+   "building_name": "Urban Braids",
+   "building_centroid": [
+    43.964735,
+    28.644365
+   ],
+   "entity_latlng": [
+    43.964737,
+    28.644365
+   ],
+   "est_latlng_from_poster": [
+    43.964745,
+    28.644368
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Legend URBAN BRANDS; data name \"Urban Braids\" (entity urban-brands)."
+  },
+  {
+   "group": "fashion",
+   "key": "17",
+   "legend_label": "MAWS SHOP",
+   "poster_px": [
+    2761,
+    972
+   ],
+   "status": "matched",
+   "entity_public_id": "maws-shop",
+   "entity_name": "Maws Shop",
+   "building_id": "nib-239",
+   "building_name": "Maws Shop",
+   "building_centroid": [
+    43.96473,
+    28.644392
+   ],
+   "entity_latlng": [
+    43.96473,
+    28.644394
+   ],
+   "est_latlng_from_poster": [
+    43.964713,
+    28.644383
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "18",
+   "legend_label": "WAVES",
+   "poster_px": [
+    2813,
+    967
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-241",
+   "building_name": "Waves",
+   "building_centroid": [
+    43.964693,
+    28.64453
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.96469,
+    28.644531
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Building nib-241 \"Waves\" has no entity."
+  },
+  {
+   "group": "fashion",
+   "key": "19",
+   "legend_label": "GIRL CODE",
+   "poster_px": [
+    2838,
+    967
+   ],
+   "status": "matched",
+   "entity_public_id": "girl-code",
+   "entity_name": "Girl Code",
+   "building_id": "nib-242",
+   "building_name": "Girl Code",
+   "building_centroid": [
+    43.964671,
+    28.644611
+   ],
+   "entity_latlng": [
+    43.964672,
+    28.644611
+   ],
+   "est_latlng_from_poster": [
+    43.964671,
+    28.64461
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "20",
+   "legend_label": "HAMZA",
+   "poster_px": [
+    2835,
+    896
+   ],
+   "status": "matched",
+   "entity_public_id": "hamza",
+   "entity_name": "Hamza",
+   "building_id": "nib-243",
+   "building_name": "Hamza",
+   "building_centroid": [
+    43.964805,
+    28.644668
+   ],
+   "entity_latlng": [
+    43.964806,
+    28.644669
+   ],
+   "est_latlng_from_poster": [
+    43.964809,
+    28.644676
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "21",
+   "legend_label": "MINISO",
+   "poster_px": [
+    2760,
+    901
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "kamalion",
+   "entity_name": "Kamalion",
+   "building_id": "nib-246",
+   "building_name": "Kamalion",
+   "building_centroid": [
+    43.964849,
+    28.644444
+   ],
+   "entity_latlng": [
+    43.964848,
+    28.644444
+   ],
+   "est_latlng_from_poster": [
+    43.96485,
+    28.644445
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "poster label MINISO vs data name Kamalion"
+   ],
+   "note": "Poster says MINISO, data has building nib-246 + entity \"kamalion\" at that slot. Name conflict: unresolved."
+  },
+  {
+   "group": "fashion",
+   "key": "22",
+   "legend_label": "DAHLIA",
+   "poster_px": [
+    2737,
+    901
+   ],
+   "status": "matched",
+   "entity_public_id": "dahlia",
+   "entity_name": "Florăria Dahlia",
+   "building_id": "nib-247",
+   "building_name": "Florăria Dahlia",
+   "building_centroid": [
+    43.964865,
+    28.644378
+   ],
+   "entity_latlng": [
+    43.964867,
+    28.644377
+   ],
+   "est_latlng_from_poster": [
+    43.964867,
+    28.644379
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "23",
+   "legend_label": "ART AREA",
+   "poster_px": [
+    2712,
+    901
+   ],
+   "status": "matched",
+   "entity_public_id": "art-area",
+   "entity_name": "Art Area",
+   "building_id": "nib-091",
+   "building_name": "Art Area",
+   "building_centroid": [
+    43.964887,
+    28.644311
+   ],
+   "entity_latlng": [
+    43.964886,
+    28.64431
+   ],
+   "est_latlng_from_poster": [
+    43.964886,
+    28.64431
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "24",
+   "legend_label": "SOUTHSIDE",
+   "poster_px": [
+    2691,
+    891
+   ],
+   "status": "matched",
+   "entity_public_id": "southside",
+   "entity_name": "Southside",
+   "building_id": "nib-037",
+   "building_name": "Southside",
+   "building_centroid": [
+    43.964917,
+    28.644251
+   ],
+   "entity_latlng": [
+    43.964916,
+    28.64425
+   ],
+   "est_latlng_from_poster": [
+    43.964923,
+    28.644258
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "25",
+   "legend_label": "BARNER",
+   "poster_px": [
+    2669,
+    901
+   ],
+   "status": "matched",
+   "entity_public_id": "barner",
+   "entity_name": "Barner",
+   "building_id": "nib-248",
+   "building_name": "Barner",
+   "building_centroid": [
+    43.964913,
+    28.644196
+   ],
+   "entity_latlng": [
+    43.964912,
+    28.644196
+   ],
+   "est_latlng_from_poster": [
+    43.964922,
+    28.644194
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "fashion",
+   "key": "26",
+   "legend_label": "GRIM",
+   "poster_px": [
+    2658,
+    921
+   ],
+   "status": "matched",
+   "entity_public_id": "grm",
+   "entity_name": "Grim",
+   "building_id": "nib-249",
+   "building_name": "GRM",
+   "building_centroid": [
+    43.964922,
+    28.644162
+   ],
+   "entity_latlng": [
+    43.964924,
+    28.644163
+   ],
+   "est_latlng_from_poster": [
+    43.964908,
+    28.644144
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two Grim entities: grm (linked nib-249, building named GRM) and grim (no geometry, same coords)."
+  },
+  {
+   "group": "fashion",
+   "key": "27",
+   "legend_label": "MINISO",
+   "poster_px": [
+    2782,
+    901
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-406",
+   "building_name": "Miniso",
+   "building_centroid": [
+    43.964833,
+    28.64451
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964832,
+    28.64451
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Building nib-406 \"Miniso\" has no entity and no class/height."
+  },
+  {
+   "group": "experience",
+   "key": "A",
+   "legend_label": "NIBIRU ARENA",
+   "poster_px": [
+    2585,
+    1625
+   ],
+   "status": "matched",
+   "entity_public_id": "nibiru-arena",
+   "entity_name": "Nibiru Arena",
+   "building_id": "nib-155",
+   "building_name": "Nibiru Arena",
+   "building_centroid": [
+    43.963537,
+    28.642889
+   ],
+   "entity_latlng": [
+    43.963524,
+    28.643019
+   ],
+   "est_latlng_from_poster": [
+    43.96351,
+    28.643146
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Area/venue. Also entity \"beach-please-hub\" is named \"Nibiru Arena\" with coords 44.05549,28.63298 (~10 km north): wrong."
+  },
+  {
+   "group": "experience",
+   "key": "B",
+   "legend_label": "NIBIRU CENTRAL STAGE",
+   "poster_px": [
+    3108,
+    705
+   ],
+   "status": "matched",
+   "entity_public_id": "center-stage",
+   "entity_name": "Nibiru Central Stage",
+   "building_id": "nib-350",
+   "building_name": "Center Stage",
+   "building_centroid": [
+    43.964993,
+    28.646189
+   ],
+   "entity_latlng": [
+    43.964993,
+    28.646189
+   ],
+   "est_latlng_from_poster": [
+    43.965008,
+    28.645741
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Building nib-350 \"Center Stage\"."
+  },
+  {
+   "group": "experience",
+   "key": "C",
+   "legend_label": "BERARIA NIBIRU by URSUS",
+   "poster_px": [
+    1773,
+    730
+   ],
+   "status": "matched",
+   "entity_public_id": "beer-garden",
+   "entity_name": "Beer Garden",
+   "building_id": "nib-162",
+   "building_name": "Beer Garden",
+   "building_centroid": [
+    43.965998,
+    28.641545
+   ],
+   "entity_latlng": [
+    43.96606,
+    28.641539
+   ],
+   "est_latlng_from_poster": [
+    43.966076,
+    28.641555
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "D",
+   "legend_label": "THE FOOL STAND-UP COMEDY",
+   "poster_px": [
+    2940,
+    1302
+   ],
+   "status": "matched",
+   "entity_public_id": "the-fool",
+   "entity_name": "The Fool",
+   "building_id": "nib-075",
+   "building_name": "The Fool",
+   "building_centroid": [
+    43.963922,
+    28.644451
+   ],
+   "entity_latlng": [
+    43.96392,
+    28.644451
+   ],
+   "est_latlng_from_poster": [
+    43.963788,
+    28.644597
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "E",
+   "legend_label": "HYPE PLAY",
+   "poster_px": [
+    3035,
+    1405
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "hype-play",
+   "entity_name": "Hype Play",
+   "building_id": "nib-002",
+   "building_name": "Hype Play",
+   "building_centroid": [
+    43.963071,
+    28.644561
+   ],
+   "entity_latlng": [
+    43.963207,
+    28.644516
+   ],
+   "est_latlng_from_poster": [
+    43.963335,
+    28.644791
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "entity point 15.6 m from building centroid"
+   ],
+   "note": "Entity hype-play point 16 m from building nib-002 centroid. locations.json has Cluj coordinates for Hype Play (bug)."
+  },
+  {
+   "group": "experience",
+   "key": "F",
+   "legend_label": "PARC DE DISTRACTII",
+   "poster_px": [
+    2070,
+    550
+   ],
+   "status": "matched",
+   "entity_public_id": "pista-cu-masinute",
+   "entity_name": "Pista cu masinute",
+   "building_id": "nib-157",
+   "building_name": "Parc de distracții",
+   "building_centroid": [
+    43.966458,
+    28.642478
+   ],
+   "entity_latlng": [
+    43.966457,
+    28.642477
+   ],
+   "est_latlng_from_poster": [
+    43.966207,
+    28.642635
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Area marker. nib-157 building is named \"Parc de distracții\" but linked to entity pista-cu-masinute. Rides nearby: nib-318 Pendul, nib-319 Fly Tower, nib-320 Enterprise, nib-160 Rebound Island, nib-204..210 games."
+  },
+  {
+   "group": "experience",
+   "key": "G",
+   "legend_label": "MUZEUL PLANETELOR",
+   "poster_px": [
+    2238,
+    1350
+   ],
+   "status": "entity_only",
+   "entity_public_id": "muzeul-planetelor",
+   "entity_name": "Muzeul Planetelor",
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": [
+    43.9646,
+    28.6417
+   ],
+   "est_latlng_from_poster": [
+    43.964398,
+    28.642381
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-286",
+     "name": "BAR 12",
+     "dist_m": 32.4
+    },
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 39.0
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-069",
+    "type": "iarbă"
+   },
+   "issues": [],
+   "note": "Area marker: Muzeul Planetelor is the planets park (grass surfaces, SW). Entity muzeul-planetelor has no geometry; its point (43.9646,28.6417) differs from the poster marker estimate."
+  },
+  {
+   "group": "experience",
+   "key": "H",
+   "legend_label": "ROATA PANORAMICA",
+   "poster_px": [
+    2010,
+    893
+   ],
+   "status": "matched",
+   "entity_public_id": "ferris-wheel",
+   "entity_name": "Roata Panoramică",
+   "building_id": "nib-006",
+   "building_name": "Ferris Wheel",
+   "building_centroid": [
+    43.965543,
+    28.642056
+   ],
+   "entity_latlng": [
+    43.96554,
+    28.642056
+   ],
+   "est_latlng_from_poster": [
+    43.96553,
+    28.642095
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Building nib-006 named \"Ferris Wheel\"; entity ferris-wheel \"Roata Panoramică\"."
+  },
+  {
+   "group": "experience",
+   "key": "I",
+   "legend_label": "NIBIRU SPACE THEATRE",
+   "poster_px": [
+    2870,
+    1075
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "space-theater",
+   "entity_name": "Nibiru Space Theater",
+   "building_id": "nib-405",
+   "building_name": "Nibiru Space Theater",
+   "building_centroid": [
+    43.964238,
+    28.644603
+   ],
+   "entity_latlng": [
+    43.9642,
+    28.6444
+   ],
+   "est_latlng_from_poster": [
+    43.964445,
+    28.64459
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "entity point 16.8 m from building centroid"
+   ],
+   "note": "Entity space-theater point 17 m from building nib-405 centroid; nib-405 has no class/height."
+  },
+  {
+   "group": "experience",
+   "key": "J",
+   "legend_label": "TIROLIANA LIDL",
+   "poster_px": [
+    2368,
+    1168
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964683,
+    28.643033
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-194",
+     "name": "Tuborg",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-286",
+     "name": "BAR 12",
+     "dist_m": 6.2
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-065",
+    "type": "beton"
+   },
+   "issues": [],
+   "note": "Zipline (two lines drawn on poster: Lidl Tower #2 nib-005 <-> Lidl Tower #1 nib-003, and a second line near Central Stage/Lidl store). No zipline entity; towers are lidl/lidl-tower entities."
+  },
+  {
+   "group": "experience",
+   "key": "K",
+   "legend_label": "INTERNET CAFE: ARYO GAMING / NO NAME LOUNGE",
+   "poster_px": [
+    3035,
+    1045
+   ],
+   "status": "matched",
+   "entity_public_id": "aryo-gaming",
+   "entity_name": "Aryo Gaming / No Name Lounge",
+   "building_id": "nib-274",
+   "building_name": "Aryo Gaming",
+   "building_centroid": [
+    43.964344,
+    28.645202
+   ],
+   "entity_latlng": [
+    43.964344,
+    28.645203
+   ],
+   "est_latlng_from_poster": [
+    43.964298,
+    28.645166
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "L",
+   "legend_label": "EXPO REPTILE",
+   "poster_px": [
+    1977,
+    1100
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965167,
+    28.641809
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-148",
+     "name": "BT",
+     "dist_m": 15.1
+    },
+    {
+     "id": "nib-149",
+     "name": "BAR 07",
+     "dist_m": 25.6
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-070",
+    "type": "iarbă"
+   },
+   "issues": [],
+   "note": "Expo Reptile: not in data. Poster marker in the planets park next to BT/Bus area."
+  },
+  {
+   "group": "experience",
+   "key": "M",
+   "legend_label": "SOUNDWAVES TATTOO",
+   "poster_px": [
+    3102,
+    1085
+   ],
+   "status": "matched",
+   "entity_public_id": "sound-waves",
+   "entity_name": "Soundwaves Tattoo",
+   "building_id": "nib-280",
+   "building_name": "Sound Waves",
+   "building_centroid": [
+    43.964171,
+    28.645302
+   ],
+   "entity_latlng": [
+    43.96416,
+    28.645327
+   ],
+   "est_latlng_from_poster": [
+    43.964175,
+    28.645336
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "N",
+   "legend_label": "CODITE AFRO by NAZRA",
+   "poster_px": [
+    2787,
+    975
+   ],
+   "status": "matched",
+   "entity_public_id": "codite-nazra",
+   "entity_name": "Codițe Afro by Nazra",
+   "building_id": "nib-240",
+   "building_name": "Codite Afro by Nazra",
+   "building_centroid": [
+    43.964702,
+    28.644502
+   ],
+   "entity_latlng": [
+    43.9647,
+    28.6444
+   ],
+   "est_latlng_from_poster": [
+    43.964683,
+    28.644447
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "O",
+   "legend_label": "TEREN DE BASKET by BT",
+   "poster_px": [
+    2312,
+    823
+   ],
+   "status": "matched",
+   "entity_public_id": "basketball-court",
+   "entity_name": "Basketball Court",
+   "building_id": "nib-145",
+   "building_name": "Basketball Court",
+   "building_centroid": [
+    43.965412,
+    28.643132
+   ],
+   "entity_latlng": [
+    43.965412,
+    28.643131
+   ],
+   "est_latlng_from_poster": [
+    43.965431,
+    28.643128
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Legend court = nib-145 Basketball Court. Separate entities basketball/basketball-2 (nib-204/210) are fairground games, not the court."
+  },
+  {
+   "group": "experience",
+   "key": "P",
+   "legend_label": "TERENURI DE PADEL by LIDL",
+   "poster_px": [
+    2415,
+    829
+   ],
+   "status": "matched",
+   "entity_public_id": "padel-court",
+   "entity_name": "Padel Court",
+   "building_id": "nib-146",
+   "building_name": "Padel Court",
+   "building_centroid": [
+    43.965343,
+    28.643382
+   ],
+   "entity_latlng": [
+    43.965343,
+    28.643381
+   ],
+   "est_latlng_from_poster": [
+    43.965324,
+    28.643451
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two padel courts nib-146, nib-147 (padel-court, padel-court-2)."
+  },
+  {
+   "group": "experience",
+   "key": "P",
+   "legend_label": "TERENURI DE PADEL by LIDL",
+   "poster_px": [
+    2415,
+    829
+   ],
+   "status": "matched",
+   "entity_public_id": "padel-court-2",
+   "entity_name": "Padel Court",
+   "building_id": "nib-147",
+   "building_name": "Padel Court",
+   "building_centroid": [
+    43.965301,
+    28.643518
+   ],
+   "entity_latlng": [
+    43.9653,
+    28.643518
+   ],
+   "est_latlng_from_poster": [
+    43.965324,
+    28.643451
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Two padel courts nib-146, nib-147 (padel-court, padel-court-2)."
+  },
+  {
+   "group": "experience",
+   "key": "Q",
+   "legend_label": "ROLLER RINK by ENERGY GAMES",
+   "poster_px": [
+    1747,
+    1013
+   ],
+   "status": "matched",
+   "entity_public_id": "energy-games-roller-rink",
+   "entity_name": "Energy Games Roller Rink",
+   "building_id": "nib-140",
+   "building_name": "Energy Games Roller Rink",
+   "building_centroid": [
+    43.965518,
+    28.641181
+   ],
+   "entity_latlng": [
+    43.96552,
+    28.641182
+   ],
+   "est_latlng_from_poster": [
+    43.965563,
+    28.641186
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "R",
+   "legend_label": "ECLIPSE MUSIC SPOT",
+   "poster_px": [
+    2643,
+    906
+   ],
+   "status": "entity_only",
+   "entity_public_id": "eclipse-music",
+   "entity_name": "Eclipse Music Spot",
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": [
+    43.9648,
+    28.6441
+   ],
+   "est_latlng_from_poster": [
+    43.964947,
+    28.644111
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-046",
+     "name": "Altos",
+     "dist_m": 0.8
+    },
+    {
+     "id": "nib-249",
+     "name": "GRM",
+     "dist_m": 3.4
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "issues": [],
+   "note": "Entity eclipse-music has no geometry. Poster marker beside nib-046 Altos."
+  },
+  {
+   "group": "experience",
+   "key": "S",
+   "legend_label": "DOMENIILE MITROI",
+   "poster_px": [
+    2250,
+    618
+   ],
+   "status": "matched",
+   "entity_public_id": "domeniile-mitroi",
+   "entity_name": "Domeniile Mitroi",
+   "building_id": "nib-122",
+   "building_name": "Domeniile Mitroi",
+   "building_centroid": [
+    43.965957,
+    28.643147
+   ],
+   "entity_latlng": [
+    43.965958,
+    28.643147
+   ],
+   "est_latlng_from_poster": [
+    43.965929,
+    28.643129
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "experience",
+   "key": "T",
+   "legend_label": "THE BUS",
+   "poster_px": [
+    2098,
+    1010
+   ],
+   "status": "matched_with_issues",
+   "entity_public_id": "the-bus",
+   "entity_name": "The Bus",
+   "building_id": "nib-149",
+   "building_name": "BAR 07",
+   "building_centroid": [
+    43.965267,
+    28.642231
+   ],
+   "entity_latlng": [
+    43.9652,
+    28.642
+   ],
+   "est_latlng_from_poster": [
+    43.965197,
+    28.642315
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [
+    "entity point 20.0 m from building centroid"
+   ],
+   "note": "Entity the-bus linked to nib-149, whose building name is \"BAR 07\"; entity point 20 m from centroid."
+  },
+  {
+   "group": "experience",
+   "key": "V",
+   "legend_label": "PIATETA NIBIRU",
+   "poster_px": [
+    2802,
+    1128
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964427,
+    28.644293
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-404",
+     "name": "Kent",
+     "dist_m": 1.9
+    },
+    {
+     "id": "nib-004",
+     "name": "Mina Square",
+     "dist_m": 13.1
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-071",
+    "type": "beton"
+   },
+   "issues": [],
+   "note": "Piațeta Nibiru: no entity/building; it is the open plaza with the half-dome stage beside Space Theatre (surface surf-071 beton / Mina Square nib-004 area)."
+  },
+  {
+   "group": "experience",
+   "key": "17",
+   "legend_label": "PIZZA MAFIA (music spot)",
+   "poster_px": [
+    2409,
+    891
+   ],
+   "status": "matched",
+   "entity_public_id": "pizza-mafia",
+   "entity_name": "Pizza Mafia",
+   "building_id": "nib-041",
+   "building_name": "Pizza Mafia",
+   "building_centroid": [
+    43.965176,
+    28.643365
+   ],
+   "entity_latlng": [
+    43.965187,
+    28.643366
+   ],
+   "est_latlng_from_poster": [
+    43.965178,
+    28.643364
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "A",
+   "legend_label": "URSUS COOLER",
+   "poster_px": [
+    2232,
+    763
+   ],
+   "status": "matched",
+   "entity_public_id": "ursus-cooler",
+   "entity_name": "Ursus Cooler",
+   "building_id": "nib-142",
+   "building_name": "Ursus Cooler",
+   "building_centroid": [
+    43.96562,
+    28.64293
+   ],
+   "entity_latlng": [
+    43.96562,
+    28.642931
+   ],
+   "est_latlng_from_poster": [
+    43.965623,
+    28.642933
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "B",
+   "legend_label": "URSUS SPORTS BAR",
+   "poster_px": [
+    2347,
+    763
+   ],
+   "status": "matched",
+   "entity_public_id": "ursus-sport-bar",
+   "entity_name": "Ursus Sports Bar",
+   "building_id": "nib-144",
+   "building_name": "BAR 06",
+   "building_centroid": [
+    43.965557,
+    28.643292
+   ],
+   "entity_latlng": [
+    43.965557,
+    28.643291
+   ],
+   "est_latlng_from_poster": [
+    43.965551,
+    28.643295
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "C",
+   "legend_label": "URSUS REMIX",
+   "poster_px": [
+    3271,
+    1043
+   ],
+   "status": "matched",
+   "entity_public_id": "ursus-remix",
+   "entity_name": "Ursus Remix",
+   "building_id": "nib-152",
+   "building_name": "Ursus Remix",
+   "building_centroid": [
+    43.964001,
+    28.645854
+   ],
+   "entity_latlng": [
+    43.964,
+    28.645855
+   ],
+   "est_latlng_from_poster": [
+    43.964007,
+    28.645861
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "D",
+   "legend_label": "LIDL",
+   "poster_px": [
+    2147,
+    980
+   ],
+   "status": "matched",
+   "entity_public_id": "lidl",
+   "entity_name": "LIDL Tower #2",
+   "building_id": "nib-005",
+   "building_name": "LIDL Tower #2",
+   "building_centroid": [
+    43.965197,
+    28.642521
+   ],
+   "entity_latlng": [
+    43.9652,
+    28.64252
+   ],
+   "est_latlng_from_poster": [
+    43.965197,
+    28.642519
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Partner LIDL marker sits on the zipline tower; entity \"lidl\" is named \"LIDL Tower #2\" (nib-005)."
+  },
+  {
+   "group": "partner",
+   "key": "E",
+   "legend_label": "MAGAZIN LIDL",
+   "poster_px": [
+    3340,
+    862
+   ],
+   "status": "matched",
+   "entity_public_id": "lidl-2",
+   "entity_name": "LIDL",
+   "building_id": "nib-053",
+   "building_name": "LIDL",
+   "building_centroid": [
+    43.96447,
+    28.64658
+   ],
+   "entity_latlng": [
+    43.96447,
+    28.64658
+   ],
+   "est_latlng_from_poster": [
+    43.96447,
+    28.64658
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Magazin Lidl = Lidl store: entity lidl-2 / nib-053."
+  },
+  {
+   "group": "partner",
+   "key": "F",
+   "legend_label": "COCA COLA",
+   "poster_px": [
+    1843,
+    977
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965556,
+    28.64141
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-140",
+     "name": "Energy Games Roller Rink",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-174",
+     "name": "Tehnic 01",
+     "dist_m": 24.8
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-125",
+    "type": "iarbă"
+   },
+   "issues": [],
+   "note": "Coca Cola: not in data."
+  },
+  {
+   "group": "partner",
+   "key": "G",
+   "legend_label": "GLO HILO JOIN THE CIRCLE",
+   "poster_px": [
+    2402,
+    1508
+   ],
+   "status": "matched",
+   "entity_public_id": "house-of-glo",
+   "entity_name": "House of Glo",
+   "building_id": "nib-011",
+   "building_name": "House of Glo",
+   "building_centroid": [
+    43.963932,
+    28.642733
+   ],
+   "entity_latlng": [
+    43.96395,
+    28.642696
+   ],
+   "est_latlng_from_poster": [
+    43.963932,
+    28.642733
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "House of Glo nib-011."
+  },
+  {
+   "group": "partner",
+   "key": "H",
+   "legend_label": "BT",
+   "poster_px": [
+    1993,
+    1003
+   ],
+   "status": "matched",
+   "entity_public_id": "bt",
+   "entity_name": "BT",
+   "building_id": "nib-148",
+   "building_name": "BT",
+   "building_centroid": [
+    43.965343,
+    28.641947
+   ],
+   "entity_latlng": [
+    43.965343,
+    28.641947
+   ],
+   "est_latlng_from_poster": [
+    43.965343,
+    28.641947
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "J",
+   "legend_label": "EMAG",
+   "poster_px": [
+    2005,
+    797
+   ],
+   "status": "matched",
+   "entity_public_id": "emag",
+   "entity_name": "Emag",
+   "building_id": "nib-310",
+   "building_name": "Emag",
+   "building_centroid": [
+    43.96573,
+    28.642158
+   ],
+   "entity_latlng": [
+    43.96573,
+    28.642159
+   ],
+   "est_latlng_from_poster": [
+    43.965731,
+    28.642164
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "K",
+   "legend_label": "ESSENCE",
+   "poster_px": [
+    1988,
+    838
+   ],
+   "status": "matched",
+   "entity_public_id": "essence",
+   "entity_name": "Essence",
+   "building_id": "nib-309",
+   "building_name": "Essence",
+   "building_centroid": [
+    43.965658,
+    28.64207
+   ],
+   "entity_latlng": [
+    43.965656,
+    28.64207
+   ],
+   "est_latlng_from_poster": [
+    43.965658,
+    28.64207
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "L",
+   "legend_label": "SPRITE",
+   "poster_px": [
+    2040,
+    828
+   ],
+   "status": "matched",
+   "entity_public_id": "sprite",
+   "entity_name": "Sprite",
+   "building_id": "nib-311",
+   "building_name": "Sprite",
+   "building_centroid": [
+    43.965637,
+    28.6423
+   ],
+   "entity_latlng": [
+    43.965637,
+    28.6423
+   ],
+   "est_latlng_from_poster": [
+    43.965638,
+    28.642294
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "M",
+   "legend_label": "BUMP APP",
+   "poster_px": [
+    2070,
+    857
+   ],
+   "status": "matched",
+   "entity_public_id": "bump",
+   "entity_name": "Bump",
+   "building_id": "nib-312",
+   "building_name": "Bump",
+   "building_centroid": [
+    43.965567,
+    28.642381
+   ],
+   "entity_latlng": [
+    43.96557,
+    28.642382
+   ],
+   "est_latlng_from_poster": [
+    43.965558,
+    28.642368
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "N",
+   "legend_label": "TAKIS",
+   "poster_px": [
+    2081,
+    893
+   ],
+   "status": "matched",
+   "entity_public_id": "takis",
+   "entity_name": "Takis",
+   "building_id": "nib-314",
+   "building_name": "Takis",
+   "building_centroid": [
+    43.96542,
+    28.642289
+   ],
+   "entity_latlng": [
+    43.96542,
+    28.642288
+   ],
+   "est_latlng_from_poster": [
+    43.965426,
+    28.642299
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "O",
+   "legend_label": "BUMBU",
+   "poster_px": [
+    2153,
+    902
+   ],
+   "status": "matched",
+   "entity_public_id": "bumbu",
+   "entity_name": "Bumbu",
+   "building_id": "nib-316",
+   "building_name": "Bumbu",
+   "building_centroid": [
+    43.965361,
+    28.642571
+   ],
+   "entity_latlng": [
+    43.96536,
+    28.64257
+   ],
+   "est_latlng_from_poster": [
+    43.965361,
+    28.64257
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "P",
+   "legend_label": "OPPO",
+   "poster_px": [
+    2206,
+    905
+   ],
+   "status": "matched",
+   "entity_public_id": "oppo",
+   "entity_name": "Oppo",
+   "building_id": "nib-317",
+   "building_name": "Oppo",
+   "building_centroid": [
+    43.965312,
+    28.642702
+   ],
+   "entity_latlng": [
+    43.965313,
+    28.642702
+   ],
+   "est_latlng_from_poster": [
+    43.965313,
+    28.642706
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "Q",
+   "legend_label": "VELO",
+   "poster_px": [
+    2169,
+    793
+   ],
+   "status": "matched",
+   "entity_public_id": "velo",
+   "entity_name": "Velo",
+   "building_id": "nib-141",
+   "building_name": "Velo",
+   "building_centroid": [
+    43.965602,
+    28.64275
+   ],
+   "entity_latlng": [
+    43.96562,
+    28.64278
+   ],
+   "est_latlng_from_poster": [
+    43.965603,
+    28.642745
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "R",
+   "legend_label": "HEAD & SHOULDERS + OLD SPICE",
+   "poster_px": [
+    2218,
+    820
+   ],
+   "status": "matched",
+   "entity_public_id": "pandg",
+   "entity_name": "Head & Shoulders + Old Spice",
+   "building_id": "nib-143",
+   "building_name": "Head&Shoulders + Old Spice",
+   "building_centroid": [
+    43.965513,
+    28.642877
+   ],
+   "entity_latlng": [
+    43.965508,
+    28.642883
+   ],
+   "est_latlng_from_poster": [
+    43.965511,
+    28.642871
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Entity pandg."
+  },
+  {
+   "group": "partner",
+   "key": "S",
+   "legend_label": "JAGERMEISTER",
+   "poster_px": [
+    2412,
+    1135
+   ],
+   "status": "matched",
+   "entity_public_id": "jagermeister",
+   "entity_name": "Jagermeister",
+   "building_id": "nib-193",
+   "building_name": "Jagermeister",
+   "building_centroid": [
+    43.964702,
+    28.643221
+   ],
+   "entity_latlng": [
+    43.964703,
+    28.64322
+   ],
+   "est_latlng_from_poster": [
+    43.964702,
+    28.643219
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": null
+  },
+  {
+   "group": "partner",
+   "key": "T",
+   "legend_label": "STAY FIT",
+   "poster_px": [
+    2427,
+    1182
+   ],
+   "status": "matched",
+   "entity_public_id": "hama",
+   "entity_name": "Stay Fit",
+   "building_id": "nib-192",
+   "building_name": "StayFit",
+   "building_centroid": [
+    43.964591,
+    28.64315
+   ],
+   "entity_latlng": [
+    43.964592,
+    28.64315
+   ],
+   "est_latlng_from_poster": [
+    43.964589,
+    28.643153
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Stay Fit: entity public_id \"hama\" (name Stay Fit), building nib-192 \"StayFit\"."
+  },
+  {
+   "group": "partner",
+   "key": "U",
+   "legend_label": "RED BULL",
+   "poster_px": [
+    2069,
+    775
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-304",
+   "building_name": "B10 · Redbull",
+   "building_centroid": [
+    43.96576,
+    28.642546
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965755,
+    28.642526
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Three Red Bull markers: nib-304 \"B10 · Redbull\" (no entity), nib-191 red-bull, nib-153 redbull."
+  },
+  {
+   "group": "partner",
+   "key": "U",
+   "legend_label": "RED BULL",
+   "poster_px": [
+    2420,
+    1280
+   ],
+   "status": "matched",
+   "entity_public_id": "red-bull",
+   "entity_name": "Red Bull",
+   "building_id": "nib-191",
+   "building_name": "Red Bull",
+   "building_centroid": [
+    43.964354,
+    28.643031
+   ],
+   "entity_latlng": [
+    43.964355,
+    28.643032
+   ],
+   "est_latlng_from_poster": [
+    43.964356,
+    28.643031
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Three Red Bull markers: nib-304 \"B10 · Redbull\" (no entity), nib-191 red-bull, nib-153 redbull."
+  },
+  {
+   "group": "partner",
+   "key": "U",
+   "legend_label": "RED BULL",
+   "poster_px": [
+    3271,
+    1140
+   ],
+   "status": "matched",
+   "entity_public_id": "redbull",
+   "entity_name": "RedBull",
+   "building_id": "nib-153",
+   "building_name": "RedBull",
+   "building_centroid": [
+    43.9639,
+    28.645793
+   ],
+   "entity_latlng": [
+    43.9639,
+    28.645792
+   ],
+   "est_latlng_from_poster": [
+    43.963896,
+    28.645791
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Three Red Bull markers: nib-304 \"B10 · Redbull\" (no entity), nib-191 red-bull, nib-153 redbull."
+  },
+  {
+   "group": "partner",
+   "key": "V",
+   "legend_label": "KENT",
+   "poster_px": [
+    2847,
+    1190
+   ],
+   "status": "building_only",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": "nib-404",
+   "building_name": "Kent",
+   "building_centroid": [
+    43.964317,
+    28.644344
+   ],
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964315,
+    28.644345
+   ],
+   "nearest_buildings_to_poster_point": null,
+   "surface_at_poster_point": null,
+   "issues": [],
+   "note": "Kent: building nib-404 (no entity, no class/height)."
+  },
+  {
+   "group": "partner",
+   "key": "Y",
+   "legend_label": "PROMOTORS",
+   "poster_px": [
+    2923,
+    882
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.964784,
+    28.645002
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-262",
+     "name": "Tehnic 07",
+     "dist_m": 1.6
+    },
+    {
+     "id": "nib-263",
+     "name": "Bulevard Doner",
+     "dist_m": 4.0
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "issues": [],
+   "note": "Promotors: not in data."
+  },
+  {
+   "group": "partner",
+   "key": "I(unlegended)",
+   "legend_label": "(magenta 'I' on map, no legend entry)",
+   "poster_px": [
+    1855,
+    905
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965651,
+    28.641588
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-175",
+     "name": "Tehnic 02",
+     "dist_m": 9.8
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 10.2
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-074",
+    "type": "beton"
+   },
+   "issues": [],
+   "note": "Magenta \"I\" on poster with no legend entry: unknown partner."
+  },
+  {
+   "group": "partner",
+   "key": "W(unlegended)",
+   "legend_label": "(magenta 'W' on map, no legend entry)",
+   "poster_px": [
+    1858,
+    1052
+   ],
+   "status": "not_in_data",
+   "entity_public_id": null,
+   "entity_name": null,
+   "building_id": null,
+   "building_name": null,
+   "building_centroid": null,
+   "entity_latlng": null,
+   "est_latlng_from_poster": [
+    43.965403,
+    28.641437
+   ],
+   "nearest_buildings_to_poster_point": [
+    {
+     "id": "nib-140",
+     "name": "Energy Games Roller Rink",
+     "dist_m": 5.5
+    },
+    {
+     "id": "nib-148",
+     "name": "BT",
+     "dist_m": 31.3
+    }
+   ],
+   "surface_at_poster_point": {
+    "id": "surf-125",
+    "type": "iarbă"
+   },
+   "issues": [],
+   "note": "Magenta \"W\" on poster with no legend entry: unknown partner."
+  }
+ ],
+ "facilities": [
+  {
+   "type": "bar",
+   "poster_px": [
+    1838,
+    738
+   ],
+   "est_latlng": [
+    43.966002,
+    28.641754
+   ],
+   "est_quality": "local fit, control spread 247px",
+   "nearest_buildings": [
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-168",
+     "name": "Ursus Beer Garden Bar",
+     "dist_m": 0.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-074",
+    "type": "beton"
+   },
+   "matched_building": "nib-168",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    1679,
+    738
+   ],
+   "est_latlng": [
+    43.966137,
+    28.641227
+   ],
+   "est_quality": "local fit, control spread 395px",
+   "nearest_buildings": [
+    {
+     "id": "nib-167",
+     "name": "BAR 02",
+     "dist_m": 2.1
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 2.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-074",
+    "type": "beton"
+   },
+   "matched_building": "nib-167",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    1330,
+    408
+   ],
+   "est_latlng": [
+    43.967136,
+    28.640593
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.4
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 95.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-162",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2314,
+    772
+   ],
+   "est_latlng": [
+    43.965551,
+    28.643188
+   ],
+   "est_quality": "local fit, control spread 137px",
+   "nearest_buildings": [
+    {
+     "id": "nib-144",
+     "name": "BAR 06",
+     "dist_m": 1.9
+    },
+    {
+     "id": "nib-059",
+     "name": "KAF",
+     "dist_m": 7.2
+    }
+   ],
+   "surface_at": {
+    "id": "surf-047",
+    "type": "terasă"
+   },
+   "matched_building": "nib-144",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3040,
+    1238
+   ],
+   "est_latlng": [
+    43.963867,
+    28.644967
+   ],
+   "est_quality": "local fit, control spread 145px",
+   "nearest_buildings": [
+    {
+     "id": "nib-076",
+     "name": "BAR 14",
+     "dist_m": 1.1
+    },
+    {
+     "id": "nib-013",
+     "name": "Love Beach",
+     "dist_m": 8.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-076",
+    "type": "alee"
+   },
+   "matched_building": "nib-076",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3277,
+    1100
+   ],
+   "est_latlng": [
+    43.963932,
+    28.645834
+   ],
+   "est_quality": "local fit, control spread 220px",
+   "nearest_buildings": [
+    {
+     "id": "nib-153",
+     "name": "RedBull",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-152",
+     "name": "Ursus Remix",
+     "dist_m": 2.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-153",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2288,
+    617
+   ],
+   "est_latlng": [
+    43.965912,
+    28.643241
+   ],
+   "est_quality": "local fit, control spread 166px",
+   "nearest_buildings": [
+    {
+     "id": "nib-217",
+     "name": "BAR 05",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-122",
+     "name": "Domeniile Mitroi",
+     "dist_m": 2.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-104",
+    "type": "beton"
+   },
+   "matched_building": "nib-217",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3013,
+    698
+   ],
+   "est_latlng": [
+    43.965087,
+    28.645418
+   ],
+   "est_quality": "local fit, control spread 212px",
+   "nearest_buildings": [
+    {
+     "id": "nib-115",
+     "name": "BAR 09",
+     "dist_m": 7.8
+    },
+    {
+     "id": "nib-296",
+     "name": "Top-up 09",
+     "dist_m": 17.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-115",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2846,
+    1252
+   ],
+   "est_latlng": [
+    43.964181,
+    28.644276
+   ],
+   "est_quality": "local fit, control spread 248px",
+   "nearest_buildings": [
+    {
+     "id": "nib-404",
+     "name": "Kent",
+     "dist_m": 3.9
+    },
+    {
+     "id": "nib-004",
+     "name": "Mina Square",
+     "dist_m": 5.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-071",
+    "type": "beton"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3094,
+    1147
+   ],
+   "est_latlng": [
+    43.964037,
+    28.645246
+   ],
+   "est_quality": "local fit, control spread 100px",
+   "nearest_buildings": [
+    {
+     "id": "nib-213",
+     "name": "Ursus Beer Station",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-016",
+     "name": "Made by Society",
+     "dist_m": 4.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-013",
+    "type": "alee"
+   },
+   "matched_building": "nib-213",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2393,
+    1069
+   ],
+   "est_latlng": [
+    43.964851,
+    28.643185
+   ],
+   "est_quality": "local fit, control spread 179px",
+   "nearest_buildings": [
+    {
+     "id": "nib-194",
+     "name": "Tuborg",
+     "dist_m": 8.0
+    },
+    {
+     "id": "nib-193",
+     "name": "Jagermeister",
+     "dist_m": 9.2
+    }
+   ],
+   "surface_at": {
+    "id": "surf-064",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-194?",
+   "status": "probable"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2360,
+    1298
+   ],
+   "est_latlng": [
+    43.964404,
+    28.642872
+   ],
+   "est_quality": "local fit, control spread 375px",
+   "nearest_buildings": [
+    {
+     "id": "nib-286",
+     "name": "BAR 12",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-191",
+     "name": "Red Bull",
+     "dist_m": 8.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-065",
+    "type": "beton"
+   },
+   "matched_building": "nib-286",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3197,
+    881
+   ],
+   "est_latlng": [
+    43.96455,
+    28.646001
+   ],
+   "est_quality": "local fit, control spread 201px",
+   "nearest_buildings": [
+    {
+     "id": "nib-188",
+     "name": "BAR 11",
+     "dist_m": 3.0
+    },
+    {
+     "id": "nib-302",
+     "name": "Top-up 10",
+     "dist_m": 25.1
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-188",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2751,
+    1591
+   ],
+   "est_latlng": [
+    43.963397,
+    28.643724
+   ],
+   "est_quality": "local fit, control spread 524px",
+   "nearest_buildings": [
+    {
+     "id": "nib-010",
+     "name": "BAR 16 · VIP",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 0.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-010",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2429,
+    1428
+   ],
+   "est_latlng": [
+    43.964063,
+    28.642889
+   ],
+   "est_quality": "local fit, control spread 458px",
+   "nearest_buildings": [
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 0.5
+    },
+    {
+     "id": "nib-011",
+     "name": "House of Glo",
+     "dist_m": 5.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-225?",
+   "status": "probable"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2138,
+    552
+   ],
+   "est_latlng": [
+    43.96616,
+    28.642837
+   ],
+   "est_quality": "local fit, control spread 242px",
+   "nearest_buildings": [
+    {
+     "id": "nib-159",
+     "name": "BAR 03",
+     "dist_m": 2.7
+    },
+    {
+     "id": "nib-319",
+     "name": "Fly Tower",
+     "dist_m": 10.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-104",
+    "type": "beton"
+   },
+   "matched_building": "nib-159",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2255,
+    990
+   ],
+   "est_latlng": [
+    43.965103,
+    28.642823
+   ],
+   "est_quality": "local fit, control spread 213px",
+   "nearest_buildings": [
+    {
+     "id": "nib-150",
+     "name": "BAR 08",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-305",
+     "name": "Top-up 08",
+     "dist_m": 16.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-070",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-150",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    3226,
+    1289
+   ],
+   "est_latlng": [
+    43.963634,
+    28.645489
+   ],
+   "est_quality": "local fit, control spread 253px",
+   "nearest_buildings": [
+    {
+     "id": "nib-154",
+     "name": "BAR 15",
+     "dist_m": 3.8
+    },
+    {
+     "id": "nib-079",
+     "name": "Noriel",
+     "dist_m": 12.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-154",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2212,
+    592
+   ],
+   "est_latlng": [
+    43.966019,
+    28.643048
+   ],
+   "est_quality": "local fit, control spread 183px",
+   "nearest_buildings": [
+    {
+     "id": "nib-122",
+     "name": "Domeniile Mitroi",
+     "dist_m": 3.3
+    },
+    {
+     "id": "nib-209",
+     "name": "Blockbuster Line",
+     "dist_m": 3.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-104",
+    "type": "beton"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2424,
+    1604
+   ],
+   "est_latlng": [
+    43.963733,
+    28.642691
+   ],
+   "est_quality": "local fit, control spread 627px",
+   "nearest_buildings": [
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-009",
+     "name": "Ultra VIP",
+     "dist_m": 3.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-225?",
+   "status": "probable"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2760,
+    955
+   ],
+   "est_latlng": [
+    43.964735,
+    28.644391
+   ],
+   "est_quality": "local fit, control spread 54px",
+   "nearest_buildings": [
+    {
+     "id": "nib-239",
+     "name": "Maws Shop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-238",
+     "name": "Urban Braids",
+     "dist_m": 0.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-216",
+   "status": "matched"
+  },
+  {
+   "type": "bar",
+   "poster_px": [
+    2962,
+    955
+   ],
+   "est_latlng": [
+    43.964574,
+    28.645074
+   ],
+   "est_quality": "local fit, control spread 99px",
+   "nearest_buildings": [
+    {
+     "id": "nib-267",
+     "name": "Cocktail bar + Kiss FM",
+     "dist_m": 0.7
+    },
+    {
+     "id": "nib-265",
+     "name": "American Ice Cream",
+     "dist_m": 6.1
+    }
+   ],
+   "surface_at": {
+    "id": "surf-014",
+    "type": "terasă"
+   },
+   "matched_building": "nib-267",
+   "status": "matched"
+  },
+  {
+   "type": "toilet",
+   "poster_px": [
+    1620,
+    725
+   ],
+   "est_latlng": [
+    43.966217,
+    28.641067
+   ],
+   "est_quality": "local fit, control spread 451px",
+   "nearest_buildings": [
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-167",
+     "name": "BAR 02",
+     "dist_m": 17.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-074",
+    "type": "beton"
+   },
+   "matched_building": "nib-117",
+   "status": "matched"
+  },
+  {
+   "type": "toilet",
+   "poster_px": [
+    2933,
+    611
+   ],
+   "est_latlng": [
+    43.965371,
+    28.64527
+   ],
+   "est_quality": "local fit, control spread 235px",
+   "nearest_buildings": [
+    {
+     "id": "nib-129",
+     "name": "WC",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-294",
+     "name": "Top-up 06",
+     "dist_m": 6.5
+    }
+   ],
+   "surface_at": {
+    "id": "surf-105",
+    "type": "beton"
+   },
+   "matched_building": "nib-129",
+   "status": "matched"
+  },
+  {
+   "type": "toilet",
+   "poster_px": [
+    2790,
+    1499
+   ],
+   "est_latlng": [
+    43.96351,
+    28.643971
+   ],
+   "est_quality": "local fit, control spread 443px",
+   "nearest_buildings": [
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 2.1
+    },
+    {
+     "id": "nib-010",
+     "name": "BAR 16 · VIP",
+     "dist_m": 10.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    1800,
+    503
+   ],
+   "est_latlng": [
+    43.966528,
+    28.641923
+   ],
+   "est_quality": "local fit, control spread 404px",
+   "nearest_buildings": [
+    {
+     "id": "nib-196",
+     "name": "Top-up 01",
+     "dist_m": 12.7
+    },
+    {
+     "id": "nib-197",
+     "name": "Top-up 02",
+     "dist_m": 15.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-048",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-196..199 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    1825,
+    503
+   ],
+   "est_latlng": [
+    43.966509,
+    28.641995
+   ],
+   "est_quality": "local fit, control spread 389px",
+   "nearest_buildings": [
+    {
+     "id": "nib-196",
+     "name": "Top-up 01",
+     "dist_m": 12.6
+    },
+    {
+     "id": "nib-197",
+     "name": "Top-up 02",
+     "dist_m": 13.1
+    }
+   ],
+   "surface_at": {
+    "id": "surf-048",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-196..199 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    1851,
+    503
+   ],
+   "est_latlng": [
+    43.966487,
+    28.642074
+   ],
+   "est_quality": "local fit, control spread 370px",
+   "nearest_buildings": [
+    {
+     "id": "nib-197",
+     "name": "Top-up 02",
+     "dist_m": 12.6
+    },
+    {
+     "id": "nib-198",
+     "name": "Top-up 03",
+     "dist_m": 13.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-048",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-196..199 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    1877,
+    503
+   ],
+   "est_latlng": [
+    43.966467,
+    28.642148
+   ],
+   "est_quality": "local fit, control spread 352px",
+   "nearest_buildings": [
+    {
+     "id": "nib-156",
+     "name": "Poarta Acces 1",
+     "dist_m": 10.9
+    },
+    {
+     "id": "nib-157",
+     "name": "Parc de distracții",
+     "dist_m": 12.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-048",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-196..199 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    2887,
+    695
+   ],
+   "est_latlng": [
+    43.965233,
+    28.645057
+   ],
+   "est_quality": "local fit, control spread 158px",
+   "nearest_buildings": [
+    {
+     "id": "nib-293",
+     "name": "Top-up 05",
+     "dist_m": 11.7
+    },
+    {
+     "id": "nib-294",
+     "name": "Top-up 06",
+     "dist_m": 13.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-293..296 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    2911,
+    695
+   ],
+   "est_latlng": [
+    43.965201,
+    28.645116
+   ],
+   "est_quality": "local fit, control spread 158px",
+   "nearest_buildings": [
+    {
+     "id": "nib-293",
+     "name": "Top-up 05",
+     "dist_m": 13.2
+    },
+    {
+     "id": "nib-294",
+     "name": "Top-up 06",
+     "dist_m": 13.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-293..296 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    2937,
+    695
+   ],
+   "est_latlng": [
+    43.965173,
+    28.645183
+   ],
+   "est_quality": "local fit, control spread 171px",
+   "nearest_buildings": [
+    {
+     "id": "nib-294",
+     "name": "Top-up 06",
+     "dist_m": 14.2
+    },
+    {
+     "id": "nib-295",
+     "name": "Top-up 07",
+     "dist_m": 14.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-293..296 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    2962,
+    695
+   ],
+   "est_latlng": [
+    43.965147,
+    28.645248
+   ],
+   "est_quality": "local fit, control spread 187px",
+   "nearest_buildings": [
+    {
+     "id": "nib-295",
+     "name": "Top-up 07",
+     "dist_m": 15.1
+    },
+    {
+     "id": "nib-294",
+     "name": "Top-up 06",
+     "dist_m": 15.8
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-293..296 (group of 4)",
+   "status": "matched_group"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    2437,
+    1310
+   ],
+   "est_latlng": [
+    43.964276,
+    28.643037
+   ],
+   "est_quality": "local fit, control spread 346px",
+   "nearest_buildings": [
+    {
+     "id": "nib-191",
+     "name": "Red Bull",
+     "dist_m": 3.4
+    },
+    {
+     "id": "nib-287",
+     "name": "Top-up 11",
+     "dist_m": 7.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-065",
+    "type": "beton"
+   },
+   "matched_building": "nib-287/nib-288",
+   "status": "matched"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    3267,
+    958
+   ],
+   "est_latlng": [
+    43.964275,
+    28.646085
+   ],
+   "est_quality": "local fit, control spread 234px",
+   "nearest_buildings": [
+    {
+     "id": "nib-302",
+     "name": "Top-up 10",
+     "dist_m": 3.8
+    },
+    {
+     "id": "nib-301",
+     "name": "Help Desk",
+     "dist_m": 8.8
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-302",
+   "status": "matched"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    3196,
+    1371
+   ],
+   "est_latlng": [
+    43.963419,
+    28.645268
+   ],
+   "est_quality": "local fit, control spread 283px",
+   "nearest_buildings": [
+    {
+     "id": "nib-200",
+     "name": "Top-up 13",
+     "dist_m": 3.3
+    },
+    {
+     "id": "nib-201",
+     "name": "Top-up 14",
+     "dist_m": 3.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-200",
+   "status": "matched"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    3200,
+    1407
+   ],
+   "est_latlng": [
+    43.963331,
+    28.645234
+   ],
+   "est_quality": "local fit, control spread 314px",
+   "nearest_buildings": [
+    {
+     "id": "nib-201",
+     "name": "Top-up 14",
+     "dist_m": 4.7
+    },
+    {
+     "id": "nib-202",
+     "name": "Top-up 15",
+     "dist_m": 7.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-201",
+   "status": "matched"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    3205,
+    1457
+   ],
+   "est_latlng": [
+    43.963209,
+    28.645185
+   ],
+   "est_quality": "local fit, control spread 363px",
+   "nearest_buildings": [
+    {
+     "id": "nib-202",
+     "name": "Top-up 15",
+     "dist_m": 4.4
+    },
+    {
+     "id": "nib-203",
+     "name": "Top-up 16",
+     "dist_m": 5.2
+    }
+   ],
+   "surface_at": {
+    "id": "surf-088",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-202",
+   "status": "matched"
+  },
+  {
+   "type": "top-up",
+   "poster_px": [
+    3210,
+    1485
+   ],
+   "est_latlng": [
+    43.963139,
+    28.645164
+   ],
+   "est_quality": "local fit, control spread 391px",
+   "nearest_buildings": [
+    {
+     "id": "nib-203",
+     "name": "Top-up 16",
+     "dist_m": 5.8
+    },
+    {
+     "id": "nib-202",
+     "name": "Top-up 15",
+     "dist_m": 10.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-088",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-203",
+   "status": "matched"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1233,
+    262
+   ],
+   "est_latlng": [
+    43.967528,
+    28.640465
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 139.7
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1250,
+    280
+   ],
+   "est_latlng": [
+    43.967475,
+    28.640496
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 133.3
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1269,
+    296
+   ],
+   "est_latlng": [
+    43.967425,
+    28.640537
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 126.9
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1290,
+    313
+   ],
+   "est_latlng": [
+    43.967371,
+    28.640582
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 120.1
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1309,
+    329
+   ],
+   "est_latlng": [
+    43.967321,
+    28.640623
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 113.7
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "check-in",
+   "poster_px": [
+    1330,
+    345
+   ],
+   "est_latlng": [
+    43.96727,
+    28.640669
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 107.2
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    1675,
+    590
+   ],
+   "est_latlng": [
+    43.966459,
+    28.64146
+   ],
+   "est_quality": "local fit, control spread 435px",
+   "nearest_buildings": [
+    {
+     "id": "nib-165",
+     "name": "Gyros",
+     "dist_m": 8.6
+    },
+    {
+     "id": "nib-164",
+     "name": "Cartofisserie",
+     "dist_m": 8.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-049",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    1690,
+    590
+   ],
+   "est_latlng": [
+    43.966443,
+    28.641504
+   ],
+   "est_quality": "local fit, control spread 423px",
+   "nearest_buildings": [
+    {
+     "id": "nib-164",
+     "name": "Cartofisserie",
+     "dist_m": 8.0
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 8.1
+    }
+   ],
+   "surface_at": {
+    "id": "surf-049",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    1705,
+    590
+   ],
+   "est_latlng": [
+    43.966425,
+    28.641545
+   ],
+   "est_quality": "local fit, control spread 410px",
+   "nearest_buildings": [
+    {
+     "id": "nib-164",
+     "name": "Cartofisserie",
+     "dist_m": 7.1
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 7.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-049",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    3180,
+    1836
+   ],
+   "est_latlng": [
+    43.962031,
+    28.644939
+   ],
+   "est_quality": "local fit, control spread 726px",
+   "nearest_buildings": [
+    {
+     "id": "nib-002",
+     "name": "Hype Play",
+     "dist_m": 73.7
+    },
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 74.0
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    3190,
+    1836
+   ],
+   "est_latlng": [
+    43.962327,
+    28.644645
+   ],
+   "est_quality": "local fit, control spread 730px",
+   "nearest_buildings": [
+    {
+     "id": "nib-002",
+     "name": "Hype Play",
+     "dist_m": 34.8
+    },
+    {
+     "id": "nib-008",
+     "name": "Poarta Acces 2",
+     "dist_m": 52.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-089",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "locker-fanbox",
+   "poster_px": [
+    3204,
+    1836
+   ],
+   "est_latlng": [
+    43.962317,
+    28.644688
+   ],
+   "est_quality": "local fit, control spread 732px",
+   "nearest_buildings": [
+    {
+     "id": "nib-002",
+     "name": "Hype Play",
+     "dist_m": 36.8
+    },
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 53.2
+    }
+   ],
+   "surface_at": {
+    "id": "surf-089",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "bilete",
+   "poster_px": [
+    3260,
+    1862
+   ],
+   "est_latlng": [
+    43.962212,
+    28.644825
+   ],
+   "est_quality": "local fit, control spread 769px",
+   "nearest_buildings": [
+    {
+     "id": "nib-002",
+     "name": "Hype Play",
+     "dist_m": 51.6
+    },
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 57.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "bilete",
+   "poster_px": [
+    3287,
+    1867
+   ],
+   "est_latlng": [
+    43.96218,
+    28.644901
+   ],
+   "est_quality": "local fit, control spread 780px",
+   "nearest_buildings": [
+    {
+     "id": "nib-002",
+     "name": "Hype Play",
+     "dist_m": 57.5
+    },
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 58.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "spital",
+   "poster_px": [
+    1605,
+    953
+   ],
+   "est_latlng": [
+    43.965804,
+    28.640792
+   ],
+   "est_quality": "local fit, control spread 474px",
+   "nearest_buildings": [
+    {
+     "id": "nib-095",
+     "name": "Cort Medical",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-140",
+     "name": "Energy Games Roller Rink",
+     "dist_m": 22.9
+    }
+   ],
+   "surface_at": {
+    "id": "surf-125",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-095",
+   "status": "matched"
+  },
+  {
+   "type": "spital",
+   "poster_px": [
+    2417,
+    1338
+   ],
+   "est_latlng": [
+    43.964248,
+    28.642959
+   ],
+   "est_quality": "local fit, control spread 380px",
+   "nearest_buildings": [
+    {
+     "id": "nib-287",
+     "name": "Top-up 11",
+     "dist_m": 1.2
+    },
+    {
+     "id": "nib-288",
+     "name": "Top-up 12",
+     "dist_m": 8.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-065",
+    "type": "beton"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "spital",
+   "poster_px": [
+    3089,
+    601
+   ],
+   "est_latlng": [
+    43.965226,
+    28.645766
+   ],
+   "est_quality": "local fit, control spread 318px",
+   "nearest_buildings": [
+    {
+     "id": "nib-297",
+     "name": "Vending Machines",
+     "dist_m": 4.5
+    },
+    {
+     "id": "nib-350",
+     "name": "Center Stage",
+     "dist_m": 18.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-001",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "spital",
+   "poster_px": [
+    3237,
+    1570
+   ],
+   "est_latlng": [
+    43.962918,
+    28.645137
+   ],
+   "est_quality": "local fit, control spread 481px",
+   "nearest_buildings": [
+    {
+     "id": "nib-300",
+     "name": "Medical",
+     "dist_m": 7.5
+    },
+    {
+     "id": "nib-299",
+     "name": "MAI",
+     "dist_m": 8.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-088",
+    "type": "piațetă"
+   },
+   "matched_building": "nib-300",
+   "status": "matched"
+  },
+  {
+   "type": "caravana-medici",
+   "poster_px": [
+    3240,
+    1403
+   ],
+   "est_latlng": [
+    43.96331,
+    28.645362
+   ],
+   "est_quality": "local fit, control spread 337px",
+   "nearest_buildings": [
+    {
+     "id": "nib-201",
+     "name": "Top-up 14",
+     "dist_m": 6.1
+    },
+    {
+     "id": "nib-202",
+     "name": "Top-up 15",
+     "dist_m": 8.8
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "sex-shop-love-beach",
+   "poster_px": [
+    2995,
+    1227
+   ],
+   "est_latlng": [
+    43.963916,
+    28.644846
+   ],
+   "est_quality": "local fit, control spread 149px",
+   "nearest_buildings": [
+    {
+     "id": "nib-291",
+     "name": "La Bâlci",
+     "dist_m": 1.2
+    },
+    {
+     "id": "nib-013",
+     "name": "Love Beach",
+     "dist_m": 1.7
+    }
+   ],
+   "surface_at": {
+    "id": "surf-076",
+    "type": "alee"
+   },
+   "matched_building": "nib-013",
+   "status": "matched"
+  },
+  {
+   "type": "help-desk",
+   "poster_px": [
+    3257,
+    987
+   ],
+   "est_latlng": [
+    43.964197,
+    28.645969
+   ],
+   "est_quality": "local fit, control spread 217px",
+   "nearest_buildings": [
+    {
+     "id": "nib-301",
+     "name": "Help Desk",
+     "dist_m": 0.3
+    },
+    {
+     "id": "nib-151",
+     "name": "TacoBell",
+     "dist_m": 6.5
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-301",
+   "status": "matched"
+  },
+  {
+   "type": "sistem-garantie",
+   "poster_px": [
+    3302,
+    887
+   ],
+   "est_latlng": [
+    43.964441,
+    28.646385
+   ],
+   "est_quality": "local fit, control spread 282px",
+   "nearest_buildings": [
+    {
+     "id": "nib-053",
+     "name": "LIDL",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-302",
+     "name": "Top-up 10",
+     "dist_m": 29.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-103",
+    "type": "beton"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "sistem-garantie",
+   "poster_px": [
+    3438,
+    903
+   ],
+   "est_latlng": [
+    43.964269,
+    28.646838
+   ],
+   "est_quality": "local fit, control spread 405px",
+   "nearest_buildings": [
+    {
+     "id": "nib-053",
+     "name": "LIDL",
+     "dist_m": 8.2
+    },
+    {
+     "id": "nib-302",
+     "name": "Top-up 10",
+     "dist_m": 61.9
+    }
+   ],
+   "surface_at": null,
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "atm",
+   "poster_px": [
+    1986,
+    627
+   ],
+   "est_latlng": [
+    43.966113,
+    28.642308
+   ],
+   "est_quality": "local fit, control spread 225px",
+   "nearest_buildings": [
+    {
+     "id": "nib-160",
+     "name": "Rebound Island",
+     "dist_m": 6.8
+    },
+    {
+     "id": "nib-318",
+     "name": "Pendul",
+     "dist_m": 11.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-108",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "atm",
+   "poster_px": [
+    3207,
+    1547
+   ],
+   "est_latlng": [
+    43.962995,
+    28.645075
+   ],
+   "est_quality": "local fit, control spread 450px",
+   "nearest_buildings": [
+    {
+     "id": "nib-300",
+     "name": "Medical",
+     "dist_m": 14.5
+    },
+    {
+     "id": "nib-008",
+     "name": "Poarta Acces 2",
+     "dist_m": 18.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-088",
+    "type": "piațetă"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  },
+  {
+   "type": "mai",
+   "poster_px": [
+    1808,
+    612
+   ],
+   "est_latlng": [
+    43.966288,
+    28.641822
+   ],
+   "est_quality": "local fit, control spread 316px",
+   "nearest_buildings": [
+    {
+     "id": "nib-303",
+     "name": "MAI",
+     "dist_m": 0.5
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 0.6
+    }
+   ],
+   "surface_at": {
+    "id": "surf-075",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-303",
+   "status": "matched"
+  },
+  {
+   "type": "mai",
+   "poster_px": [
+    3270,
+    1633
+   ],
+   "est_latlng": [
+    43.962744,
+    28.645156
+   ],
+   "est_quality": "local fit, control spread 551px",
+   "nearest_buildings": [
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 0.7
+    },
+    {
+     "id": "nib-008",
+     "name": "Poarta Acces 2",
+     "dist_m": 6.4
+    }
+   ],
+   "surface_at": {
+    "id": "surf-091",
+    "type": "iarbă"
+   },
+   "matched_building": "nib-299",
+   "status": "matched"
+  },
+  {
+   "type": "vip",
+   "poster_px": [
+    2400,
+    1552
+   ],
+   "est_latlng": [
+    43.963848,
+    28.642679
+   ],
+   "est_quality": "local fit, control spread 581px",
+   "nearest_buildings": [
+    {
+     "id": "nib-011",
+     "name": "House of Glo",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 0.0
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-009?",
+   "status": "probable"
+  },
+  {
+   "type": "vip",
+   "poster_px": [
+    2765,
+    1537
+   ],
+   "est_latlng": [
+    43.963468,
+    28.64385
+   ],
+   "est_quality": "local fit, control spread 488px",
+   "nearest_buildings": [
+    {
+     "id": "nib-155",
+     "name": "Nibiru Arena",
+     "dist_m": 0.0
+    },
+    {
+     "id": "nib-010",
+     "name": "BAR 16 · VIP",
+     "dist_m": 0.5
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-010",
+   "status": "matched"
+  },
+  {
+   "type": "acces-rapid",
+   "poster_px": [
+    1565,
+    515
+   ],
+   "est_latlng": [
+    43.966711,
+    28.641203
+   ],
+   "est_quality": "local fit, control spread 568px",
+   "nearest_buildings": [
+    {
+     "id": "nib-165",
+     "name": "Gyros",
+     "dist_m": 38.1
+    },
+    {
+     "id": "nib-162",
+     "name": "Beer Garden",
+     "dist_m": 38.1
+    }
+   ],
+   "surface_at": null,
+   "matched_building": "nib-156 (Poarta Acces 1; pin is a label ~85 m off)",
+   "status": "matched"
+  },
+  {
+   "type": "acces-rapid",
+   "poster_px": [
+    3385,
+    1878
+   ],
+   "est_latlng": [
+    43.962078,
+    28.645187
+   ],
+   "est_quality": "local fit, control spread 820px",
+   "nearest_buildings": [
+    {
+     "id": "nib-298",
+     "name": "Vending machines",
+     "dist_m": 67.5
+    },
+    {
+     "id": "nib-008",
+     "name": "Poarta Acces 2",
+     "dist_m": 75.1
+    }
+   ],
+   "surface_at": {
+    "id": "surf-053",
+    "type": "alee"
+   },
+   "matched_building": "nib-008 (Poarta Acces 2; pin is a label ~85 m off)",
+   "status": "matched"
+  },
+  {
+   "type": "railway-crossing",
+   "poster_px": [
+    1435,
+    460
+   ],
+   "est_latlng": [
+    43.966937,
+    28.64086
+   ],
+   "est_quality": "extrapolated (outside park, unreliable)",
+   "nearest_buildings": [
+    {
+     "id": "nib-401",
+     "name": "Bus Stop",
+     "dist_m": 21.6
+    },
+    {
+     "id": "nib-117",
+     "name": "WC 1",
+     "dist_m": 67.3
+    }
+   ],
+   "surface_at": {
+    "id": "surf-162",
+    "type": "alee"
+   },
+   "matched_building": null,
+   "status": "not_in_data"
+  }
+ ],
+ "unmatched_geo_facilities": {
+  "bars_without_poster_icon": [
+   "nib-306 BAR 01",
+   "nib-149 BAR 07 (linked to the-bus)",
+   "nib-321..325 Ursus Beer Garden Bar (5 extra counters)",
+   "nib-304 B10 · Redbull (shown as partner U)"
+  ],
+  "top_up_check": "geo has 16 top-up buildings (01-16, no gaps); poster shows 14 $ icons"
+ }
+}

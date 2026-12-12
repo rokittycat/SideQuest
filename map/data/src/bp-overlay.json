@@ -1,0 +1,375 @@
+{
+ "poster": "map/assets/beach-please-map-2026.webp",
+ "note": "Beach, Please! 2026 structures traced in POSTER PIXELS (1600x1304). build.py georeferences them with map/data/src/bp-landmarks.json. Facts and sources: map/docs/sources-and-accuracy.md.",
+ "stages": [
+  {
+   "id": "bp-main-stage",
+   "name": "Main Stage",
+   "src": "poster + press (3 stages: Main, The Essence, NIBIRU Arena)",
+   "poly": [
+    [
+     558,
+     872
+    ],
+    [
+     575,
+     858
+    ],
+    [
+     617,
+     858
+    ],
+    [
+     657,
+     867
+    ],
+    [
+     680,
+     882
+    ],
+    [
+     700,
+     888
+    ],
+    [
+     727,
+     890
+    ],
+    [
+     770,
+     905
+    ],
+    [
+     805,
+     955
+    ],
+    [
+     800,
+     968
+    ],
+    [
+     737,
+     950
+    ],
+    [
+     707,
+     951
+    ],
+    [
+     640,
+     928
+    ],
+    [
+     590,
+     905
+    ]
+   ],
+   "front": [
+    709,
+    834
+   ]
+  },
+  {
+   "id": "bp-essence-stage",
+   "name": "The Essence Stage",
+   "building": "nib-350",
+   "inferred": true,
+   "src": "press names the stage; placement at the NIBIRU Center Stage structure is inferred from the poster (only remaining stage structure)"
+  },
+  {
+   "id": "bp-arena-stage",
+   "name": "NIBIRU Arena",
+   "building": "nib-189",
+   "src": "press + poster"
+  }
+ ],
+ "catwalk": {
+  "line": [
+   [
+    691,
+    885
+   ],
+   [
+    709,
+    842
+   ]
+  ],
+  "width_px": 6,
+  "bstage": {
+   "c": [
+    709,
+    834
+   ],
+   "r_px": 8
+  }
+ },
+ "zones": [
+  {
+   "id": "bp-vip-platform",
+   "name": "VIP / Ultra VIP platform",
+   "kind": "vip",
+   "block": true,
+   "src": "poster (labelled VIP, own WC and 2 bars); beach-please.ro/vip: elevated platform beside the main stage; footprint = NIBIRU geometry surf-126, which the poster-traced outline lands on independently",
+   "poly": [
+    [
+     624,
+     621
+    ],
+    [
+     689,
+     649
+    ],
+    [
+     643,
+     793
+    ],
+    [
+     571,
+     768
+    ]
+   ],
+   "geo": "surf-126"
+  },
+  {
+   "id": "bp-main-audience",
+   "name": "Main Stage audience field",
+   "kind": "audience",
+   "walk": true,
+   "src": "poster: open lawn in front of the Main Stage up to the south roundabout (Golden Circle lies at its front; its extent is not published)",
+   "poly": [
+    [
+     575,
+     850
+    ],
+    [
+     617,
+     852
+    ],
+    [
+     680,
+     872
+    ],
+    [
+     727,
+     884
+    ],
+    [
+     775,
+     898
+    ],
+    [
+     792,
+     880
+    ],
+    [
+     778,
+     812
+    ],
+    [
+     748,
+     772
+    ],
+    [
+     700,
+     772
+    ],
+    [
+     640,
+     795
+    ],
+    [
+     592,
+     822
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "bp-gate-west",
+   "name": "Main entrance (West, by the railway) · Fast Lane",
+   "px": [
+    765,
+    422
+   ],
+   "pin": [
+    702,
+    388
+   ]
+  },
+  {
+   "id": "bp-gate-southeast",
+   "name": "South-East entrance (Str. Henri Coandă) · Fast Lane",
+   "px": [
+    1136,
+    1075
+   ],
+   "pin": [
+    1190,
+    1198
+   ]
+  }
+ ],
+ "icons": {
+  "bar": [
+   [
+    631,
+    310
+   ],
+   [
+    916,
+    491
+   ],
+   [
+    938,
+    518
+   ],
+   [
+    962,
+    540
+   ],
+   [
+    896,
+    683
+   ],
+   [
+    1220,
+    684
+   ],
+   [
+    678,
+    700
+   ],
+   [
+    669,
+    725
+   ],
+   [
+    935,
+    735
+   ],
+   [
+    1162,
+    777
+   ],
+   [
+    1260,
+    784
+   ],
+   [
+    889,
+    820
+   ],
+   [
+    1183,
+    874
+   ],
+   [
+    1076,
+    877
+   ],
+   [
+    889,
+    881
+   ],
+   [
+    1150,
+    902
+   ],
+   [
+    859,
+    940
+   ],
+   [
+    1214,
+    951
+   ],
+   [
+    985,
+    995
+   ]
+  ],
+  "toilet": [
+   [
+    690,
+    475
+   ],
+   [
+    605,
+    680
+   ],
+   [
+    1192,
+    632
+   ],
+   [
+    1010,
+    960
+   ]
+  ],
+  "medical": [
+   [
+    660,
+    568
+   ],
+   [
+    1262,
+    657
+   ],
+   [
+    1173,
+    1065
+   ]
+  ],
+  "topup": [
+   [
+    808,
+    416
+   ],
+   [
+    1186,
+    652
+   ],
+   [
+    1174,
+    1000
+   ]
+  ],
+  "police": [
+   [
+    763,
+    463
+   ],
+   [
+    1165,
+    1092
+   ]
+  ],
+  "atm": [
+   [
+    838,
+    490
+   ],
+   [
+    1162,
+    1040
+   ]
+  ]
+ },
+ "hidden": {
+  "note": "NIBIRU objects the Beach, Please! poster draws as lawn: Museum of Planets spheres and the Beer Garden (Berăria) complex.",
+  "prop_kinds": [
+   "sphere"
+  ],
+  "buildings": [
+   "nib-162",
+   "nib-168",
+   "nib-195",
+   "nib-321",
+   "nib-322",
+   "nib-323",
+   "nib-324",
+   "nib-325"
+  ]
+ }
+}
