@@ -13,14 +13,15 @@ const bar09 = { name: 'BAR 09', cat: 'bar' }
 const aryo = { name: 'Aryo Gaming / No Name Lounge', cat: 'activity' }
 
 describe('mission wording', () => {
-  it('a partner mission says the action and the reward, why now, and where the reward is valid', () => {
+  it('a partner mission says the action and the reward, each name once', () => {
     const t = missionText(partner, ursus, enterprise, { waitFrom: 11, waitTo: 0.4, walk: 6 })
-    expect(t.title).toBe('Ride Enterprise now, skip the line later')
-    expect(t.lead).toBe("You're in the Ursus Beer Station queue: 11 min. Here's a better use of the time.")
-    expect(t.why).toBe('Enterprise has no queue right now. Ride now and get a Fast Lane pass for later.')
-    expect(t.reward).toBe('Fast Lane at Enterprise')
+    expect(t.title).toBe('Ride Enterprise')
+    expect(t.lead).toBe("You're in the Ursus Beer Station queue: 11 min.")
+    expect(t.why).toBe('A pass to skip the queue here later.')
+    expect(t.reward).toBe('Fast Lane')
+    expect(missionText({ ...partner, partner: { ...partner.partner!, reward: 'sample' } }, ursus, enterprise, {}).why).toBe('')
     // No beer queue against a ride: only the place you go to, and the walk.
-    expect(t.numbers).toEqual([{ label: 'Queue at Enterprise', value: '0 min' }, { label: 'Walk', value: '6 min' }])
+    expect(t.numbers).toEqual([{ label: 'Queue there', value: '0 min' }, { label: 'Walk', value: '6 min' }])
     expect(t.likeForLike).toBe(false)
   })
 
@@ -35,8 +36,9 @@ describe('mission wording', () => {
   it('a crowd mission to another kind of place is a side trip, not a queue comparison', () => {
     const t = missionText(base, ursus, aryo, { waitFrom: 9, waitTo: 2, walk: 2 })
     expect(t.title).toBe('Try Aryo Gaming while Ursus Beer Station is busy')
-    expect(t.why).toBe("Ursus Beer Station has a 9 min queue right now. It should be shorter when you're back.")
-    expect(t.numbers).toEqual([{ label: 'Queue at Ursus Beer Station now', value: '9 min' }, { label: 'Walk to Aryo Gaming', value: '2 min' }])
+    expect(t.lead).toBe("You're in the Ursus Beer Station queue: 9 min.")
+    expect(t.why).toBe("The queue should be shorter when you're back.")
+    expect(t.numbers).toEqual([{ label: 'Queue at Ursus Beer Station', value: '9 min' }, { label: 'Walk', value: '2 min' }])
     expect(t.likeForLike).toBe(false)
   })
 

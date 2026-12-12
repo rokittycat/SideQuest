@@ -75,7 +75,7 @@ export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router,
       {nav?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(nav.route.minutes))} min walk</strong> · {Math.round(nav.route.metres)} m</p>}
       {mission && nav?.route ? (
         <>
-          <p className="note">Your mission ends here. Walk there and your wristband checks in when you arrive.</p>
+          <p className="note">Your quest ends here. Walk there and your wristband checks in when you arrive.</p>
           <button className="btn primary block" onClick={onWalk}>Walk me there</button>
         </>
       ) : (

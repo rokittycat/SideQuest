@@ -20,6 +20,7 @@ const tick = async () => { await mockBackend.feedTick('test', 0.5); await mockBa
 async function offered(): Promise<Extract<TapReply, { result: 'quest' }>> {
   await mockBackend.resetState()
   await mockBackend.takeOverHost('test')
+  await mockBackend.setRunning(true)
   await mockPartner.saveProfile(BAND, { age_band: '18+', interests: [], language: 'en', switches: { personalised_quests: true, location: true, partner_offers: true } })
   let reply: TapReply | null = null
   const tapAt = async (place: string) => {

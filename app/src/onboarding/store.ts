@@ -48,19 +48,21 @@ export interface Choices {
   interests: Interest[]
   language: Language
   partner_offers: boolean
+  /** Share the phone's approximate position while the app is open. Off unless the fan turns it on. */
+  location: boolean
 }
 
 /**
  * Saves the profile through the vendored call, unchanged. Linking means quests may be
- * personalised and use your position while the app is open; partner offers is the fan's own
- * choice. The backend turns off whatever the age band does not allow.
+ * personalised; location sharing and partner offers are the fan's own choices, both off
+ * until they turn them on. The backend turns off whatever the age band does not allow.
  */
 export async function linkProfile(backend: Pick<PartnerBackend, 'saveProfile'>, band: string, c: Choices): Promise<Profile> {
   const profile = await backend.saveProfile(band, {
     age_band: c.age_band,
     interests: c.interests,
     language: c.language,
-    switches: { personalised_quests: true, location: true, partner_offers: c.partner_offers },
+    switches: { personalised_quests: true, location: c.location, partner_offers: c.partner_offers },
   })
   finish('linked')
   return profile
@@ -70,3 +72,9 @@ export async function linkProfile(backend: Pick<PartnerBackend, 'saveProfile'>, 
 export const bandCode = (band: string) => 'NB-' + band.replace(/-/g, '').slice(-4).toUpperCase()
 
 export const defaultLanguage = (): Language => (navigator.language?.toLowerCase().startsWith('ro') ? 'ro' : 'en')
+
+/** What the location switch says, at link time and in the Wristband tab. */
+export const LOCATION_HELP =
+  'Your approximate position, only while the app is open, so the festival can spot queues early and offer you quests nearby. ' +
+  'Ops sees a dot on the map, not who you are. Only the latest position is kept, and turning this off deletes it.'
+export const LOCATION_MINOR = 'Not available under 16.'
