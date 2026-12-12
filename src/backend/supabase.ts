@@ -5,7 +5,8 @@
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
-import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
+import { SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { createV2State, proposeV2 } from '../engine/v2/adapter'
 import { BAND_KEY } from '../lib/band'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
@@ -164,6 +165,7 @@ function convertOfferReply(r: any): OfferReply {
 
 let isHost = false
 const carry: CarryRef = { v: 0 }
+const v2 = createV2State()
 let localClock = 0
 let localEpoch = 0
 let localImpact = { people_moved: 0, queue_min_saved: 0 }
@@ -207,7 +209,9 @@ async function hostTick(tab_id: string, realSeconds: number) {
       const lastBefore = localHistory[localHistory.length - 1]
       const lastAfter = draft.history[draft.history.length - 1]
       localHistory = draft.history
-      const { proposals, alerts } = propose(draft, Date.now())
+      const { proposals, alerts, close } = proposeV2(draft, v2)
+      // closed first, so the server accepts a replacement quest
+      for (const c of close) await rpc('ops_close_quest', { p_passcode: passcode(), p_quest_id: c.quest_id, p_reason: c.reason })
 
       Object.assign(payload, {
         clock: draft.sim.clock,

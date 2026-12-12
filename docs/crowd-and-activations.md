@@ -18,18 +18,20 @@ Two kinds of quest carry this idea today.
 | | Crowd quest | Partner quest |
 | --- | --- | --- |
 | Purpose | Shorten a queue | Bring matching fans to a brand stand |
-| Destination | The emptiest quest-ready activation under 50% full | The partner's own stand, within a 5 min walk |
+| Destination | A nearby bar or activation with room | The partner's own stand, within a 5 min walk |
 | Who can get it | Fans who tap at the crowded place | Adults who opted in and match the campaign |
 | Ops approval | Every quest | Once per campaign |
 | Starts and stops | Ops approves; it then expires | By itself, as crowding changes |
 
 ## 3. Crowd quests
 
-1. **Trigger.** An entity's 10-minute wait forecast reaches 17 minutes. No quest is open for that entity and none was created in the last 60 s.
-2. **Destination.** The emptiest activation that allows quests and is under 50% full. With none, ops gets a warning and no quest is made.
-3. **Approval.** Ops has 2 minutes. Approval is refused if the destination is 80% full or more.
-4. **Running.** The quest lasts 10 minutes, for up to 600 people. A fan taps at the crowded place, accepts, and taps at the destination within 5 minutes.
-5. **Closing.** It closes when time runs out, the cap is reached, the destination hits 80%, ops ends it, or the kill switch is used.
+The v2 planner (`src/engine/v2`) decides once per simulated minute.
+
+1. **Trigger.** A bar's forecast wait in the next 10 minutes reaches about 9.5 minutes. It clears below about 4.5.
+2. **Destination.** Another bar that is not flagged, or an activation so fans come back when the queue is shorter. It picks the one that saves the most waiting.
+3. **Approval.** Up to 214 people starts by itself. More needs ops within 2 minutes. The server refuses a destination that is 80% full or more.
+4. **Running.** A short quest, a few simulated minutes, sized to the people that need to move. A fan taps at the crowded place, accepts, and taps at the destination within the window.
+5. **Closing.** When time runs out, the cap is reached, the destination fills, the queue clears, a better destination appears, ops ends it, or the kill switch is used.
 
 ## 4. Partner activations
 
@@ -97,7 +99,8 @@ After 10 minutes the campaign is active but not promoted, even if the place is s
 
 | Part | File |
 | --- | --- |
-| Forecast and crowd quest choice | `src/engine/engine.ts` |
+| Crowd simulation | `src/engine/engine.ts` |
+| Forecast and crowd quest choice | `src/engine/v2/` |
 | Partner rules and thresholds | `src/lib/partnerRules.ts` |
 | Database rules | `supabase/migrations/` |
 | Browser mock | `src/mock/tapRules.ts`, `src/mock/partner.ts` |
