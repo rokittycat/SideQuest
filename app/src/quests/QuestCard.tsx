@@ -26,6 +26,7 @@ export function QuestCard({ card, from, to, est, busy, now, onAccept, onNotNow }
         {card.partner ? <>Mission · {card.partner.name}</> : <>Crowd mission</>}
         <span className="mission-left">{countdown(card.expires_at - now)}</span>
       </div>
+      {text.lead && <p className="mission-lead">{text.lead}</p>}
       <h2 id="quest-title">{text.title}</h2>
       {text.reward && <div className="quest-reward">{text.reward}</div>}
       <p className="quest-body">{text.why}</p>

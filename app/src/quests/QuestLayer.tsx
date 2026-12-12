@@ -26,6 +26,8 @@ const BANNER_MS = 2400
 /** What the offer card and the Quests tab need to put numbers on a mission. */
 export interface MissionCtx {
   ed: Edition; router: Router; field: Field | null; entities: Record<string, EntityState>; nameOf: (id: string) => string
+  /** The festival time as the top bar shows it (HH:MM). */
+  festivalTime: string
 }
 
 /** The model's waits now at both ends of a mission: honest numbers, or missing ones. */
@@ -93,7 +95,7 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
         </>
       )}
       <AnimatePresence>
-        {flow.s === 'complete' && <Completion key="done" flow={flow} nameOf={nameOf} onDone={quest.dismiss} />}
+        {flow.s === 'complete' && <Completion key="done" flow={flow} nameOf={nameOf} time={ctx.festivalTime} onDone={quest.dismiss} />}
       </AnimatePresence>
       {flow.s === 'closed' && (
         <div className="float-panel glass-thick result-warn" role="status">
@@ -140,7 +142,7 @@ function CheckIn({ ed, flow, name, online, onTap }: {
 }
 
 /** "Mission passed" right after completing, then the reward screen (straight to it after a reload). */
-function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'complete' }>; nameOf: (id: string) => string; onDone: () => void }) {
+function Completion({ flow, nameOf, time, onDone }: { flow: Extract<Flow, { s: 'complete' }>; nameOf: (id: string) => string; time: string; onDone: () => void }) {
   const left = flow.at ? flow.at + BANNER_MS - Date.now() : 0
   const [banner, setBanner] = useState(left > 0)
   useEffect(() => {
@@ -168,7 +170,7 @@ function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'comple
             <>
               <p className="big-credit">{rewardAt(flow.reward, where)}</p>
               <p>{flow.title ? <>{flow.title}. </> : null}From {flow.partner}. Show this screen at <strong>{where}</strong> to collect it.</p>
-              <LiveStamp />
+              <LiveStamp time={time} />
             </>
           ) : <p>{CROWD_THANKS}</p>}
           {flow.saved && <p className="saved-line">You saved about {flow.saved} min of queueing.</p>}
@@ -179,12 +181,7 @@ function Completion({ flow, nameOf, onDone }: { flow: Extract<Flow, { s: 'comple
   )
 }
 
-/** A ticking clock on the reward, so staff can see it's this phone, now, not a screenshot. */
-function LiveStamp() {
-  const [t, setT] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setT(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  return <p className="live-stamp"><span className="live-dot" aria-hidden="true" />Valid now · {t.toLocaleTimeString('en-GB')}</p>
+/** On the reward: the festival time (the same as the top bar) and a live pulse, so staff can see it's this phone, now. */
+function LiveStamp({ time }: { time: string }) {
+  return <p className="live-stamp"><span className="live-dot" aria-hidden="true" />Valid now · {time}</p>
 }

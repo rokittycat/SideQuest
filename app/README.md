@@ -83,8 +83,9 @@ No balance or credit is shown: the backend has no wallet data.
 
 Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David's server, behind his
 CloudPanel reverse proxy and Cloudflare. The site is a main menu (`app/index.html`) linking to:
-this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/ops`, `/led`, `/tap`,
-`/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`), and
+this app at `/nibiru/`, Alexa's screens from her own demo-data build (`/admin`, `/ops`, `/led`, `/tap`,
+`/partner`, `/profile`, served by nginx from her `index.html` saved as `questline.html`; the nginx route
+list must include `admin`), and
 David's map at `/map/web/app.html`, and the Algorithms engine page at `/engine/` (`algorithms/web/engine.html`,
 served as is as `/engine/index.html`). To update it: `VITE_DEFAULT_MODE=local npm run build`, add her
 `VITE_USE_MOCK=1` build and `map/web` + `map/data/built`, and copy everything into the container's
@@ -94,7 +95,7 @@ Every deploy: first `git fetch` and merge `origin/main`, and re-vendor Alexa's `
 Build her demo-data screens from **the same commit** as the fan app, in the same deploy: her `/ops` and
 our `/nibiru/` share Local-mode state through localStorage keys (`questline:state:vN`,
 `questline:partner:vN`), so a fan app built from one commit and `/ops` from another silently stop
-sharing one festival. Then run the two-tab walkthrough (`/ops` in one tab, `/nibiru/` in the other)
+sharing one festival. Then run the three-tab walkthrough (`/admin` with START, `/ops`, `/nibiru/`)
 against the local build, and again against the public URL after the upload. Pages and the service worker are
 served `no-cache`, hashed assets are cached for a year.
 
@@ -104,7 +105,10 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
 ## Layout
 
 - `src/app/`: shell, demo panel, emergency screen, edition loading.
-- `src/live/`: Live/Local mode, the festival clock, and `entityIds.ts`: Alexa's backend names places
+- `src/live/`: Live/Local mode, the festival clock, `LocalHost.tsx` + `localTick.ts` (in Local this tab plays
+  Alexa's `/admin` and `/ops` roles: it feeds the night at a quarter of her pace, about 4 real minutes at 1x,
+  starts a new night by itself, ticks once a second, never while hidden, and never takes a role an open
+  `/admin` or `/ops` holds), and `entityIds.ts`: Alexa's backend names places
   by entity UUID; the app and the map use the readable slug (the entity's `public_id`, which is the
   map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
