@@ -60,7 +60,7 @@ export function frontEdges(poly, front) {
 }
 
 // The stage as drawn on the map, shared by 2D and 3D so both show the same thing:
-//   deck   the footprint, with tracing noise smoothed out (within the position's own error)
+//   deck   a rectangle across the footprint in the stage's own frame (traced: the smoothed outline)
 //   house  the stage house at the back of the deck, facing the crowd: back wall line, roof quad,
 //          the front line (the only accent), and the two PA tower squares either side
 // The house is a symbol scaled from the footprint and facing, not surveyed structure.
@@ -83,13 +83,17 @@ export function stageSymbol(ed, b) {
   }
   const dBack = vs.length ? Math.min(...vs) : f.v0, dFront = vs.length ? Math.max(...vs) : f.v1
   const dd = dFront - dBack
+  const quad = (u0, u1, v0, v1) => [f.at(u0, v0), f.at(u1, v0), f.at(u1, v1), f.at(u0, v1)]
+  // Drawn deck: a clean rectangle across the footprint's width and its depth at the centre line,
+  // not the traced outline (whose wobbles are tracing noise, ±8 m on the BP Main Stage).
   const hw = Math.min(f.width * 0.42, Math.max(6, dd * 1.4)) / 2
+  const half = Math.min(Math.max(cu - f.u0, f.u1 - cu), hw * 1.8)     // the stage and its wings, not the whole traced area
+  const rect = quad(Math.max(f.u0, cu - half), Math.min(f.u1, cu + half), dBack, dFront)
   const depth = Math.min(dd * 0.62, Math.max(4, hw * 0.9))
   const vb = dBack + Math.min(dd * 0.08, 2), vf = vb + depth
-  const quad = (u0, u1, v0, v1) => [f.at(u0, v0), f.at(u1, v0), f.at(u1, v1), f.at(u0, v1)]
   const tw = Math.max(1.4, hw * 0.16)
   return {
-    deck,
+    deck: rect, traced: deck,
     house: {
       cu, hw, vb, vf, quad, frame: f,
       roof: quad(cu - hw, cu + hw, vb, vf),
