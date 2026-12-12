@@ -2,7 +2,7 @@
 
 ## Setup
 
-**Site.** The rebuilt map (`map/data/built/`, commit 7183f6a: Golden Circle, GA crowd point outside it), with walk times from `data/zone-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
+**Site.** The rebuilt map (`map/data/built/`, commit 7183f6a: Golden Circle, GA crowd point outside it), with walk times from `data/entity-walk.json` (doc 03): fence, gates, walls, rail crossings, routing to each stand's entry, and no shortcuts through the Arena.
 - **NIBIRU** uses the app's 11 zones.
 - **Beach, Please!** uses its own places: the Main Stage crowd point and 6 poster bars, 1.2–4.2 min from the crowd (3 of them inside the Arena). The same 4 activations serve as time-shift destinations.
 
