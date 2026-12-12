@@ -139,6 +139,13 @@ export function createMap3D(container, ed, theme, opts = {}) {
   const mppAt = (x, y) => (camera.position.distanceTo(pv.set(x, 0, -y)) * k) / Math.max(1, size.H)
   const bearingDeg = () => THREE.MathUtils.radToDeg(controls.getAzimuthalAngle())
 
+  // The scene is centred in the area the page's UI leaves free (setPadding top/bottom).
+  function applyOffset() {
+    const d = Math.round(((pad.top || 0) - (pad.bottom || 0)) / 2)
+    if (d) camera.setViewOffset(size.W, size.H, 0, -d, size.W, size.H)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+  }
   // ------------------------------------------------------------ navigation: me, follow camera, beacon
   const NC = navColors(theme, world3.mode === 'dark')
   const meView = createMe(NC); meView.group.visible = false; scene.add(meView.group)
@@ -251,6 +258,9 @@ export function createMap3D(container, ed, theme, opts = {}) {
     needs = false
     govern(t - lastDraw); lastDraw = t
     if (ribbon) ribbon.setSize(size.H)
+    // Fog follows the camera: the far town fades, the part you are looking at never does.
+    const cd = camera.position.distanceTo(controls.target)
+    scene.fog.near = cd * 1.1 + 300; scene.fog.far = cd * 2.6 + 1200
     renderer.render(scene, camera)
     if (mirror) {
       const c = renderer.domElement
@@ -327,7 +337,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     renderer.setSize(W, H, false)
     renderer.domElement.style.width = W + 'px'; renderer.domElement.style.height = H + 'px'
     camera.aspect = W / Math.max(1, H)
-    camera.updateProjectionMatrix()
+    applyOffset()
     invalidate()
   })
   ro.observe(container)
@@ -388,7 +398,14 @@ export function createMap3D(container, ed, theme, opts = {}) {
     setFollow(mode = 'off') { setFollowMode(['north', 'heading'].includes(mode) ? mode : 'off') },
     get follow() { return follow },
     // How much of each screen edge the app's own UI covers (px): the beacon chip stays clear of it.
-    setPadding(p = {}) { Object.assign(pad, p); invalidate() },
+    // p.rects: the UI panels' rectangles (container px): pins and labels avoid them. top/bottom also
+    // centre the scene in the free area between the app's top bar and bottom sheet.
+    setPadding(p = {}) {
+      const { rects, ...edges } = p
+      Object.assign(pad, edges)
+      if (rects) overlay.setChrome(rects)
+      applyOffset(); invalidate()
+    },
     // The mission destination: a beacon with a label chip (label null: no chip). setTarget(null) clears it.
     setTarget(x, y, labelText = null) {
       if (x == null) { target = null; beacon.group.visible = false; label.hidden = true; invalidate(); return }
@@ -634,7 +651,7 @@ function buildWorld(world, ed, t, full = false) {
   // The surveyed fence, enclosure walls and gate arches (both presets; posts only in the detailed one).
   world.add(buildFences(ed, t, full))
 
-  if (full) { world.add(buildTrees(ed, t)); world.add(buildPlanets(ed)); return }
+  if (full) { world.add(buildTrees(ed, t)); world.add(buildPlanets(ed, t)); return }
   // Trees: low-poly crowns + trunks, instanced.
   const trees = ed.props.filter((p) => p.kind === 'tree' || p.kind === 'tree2')
   if (trees.length) {

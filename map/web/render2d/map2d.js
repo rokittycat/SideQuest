@@ -163,6 +163,8 @@ export function createMap2D(container, ed, theme) {
     kind: '2d',
     on(k, f) { handlers[k].push(f) },
     fit, flyTo, project,
+    // p.rects: the UI panels' rectangles (container px): pins and labels avoid them.
+    setPadding(p = {}) { if (p.rects) overlay.setChrome(p.rects) },
     get view() { return { ...view } },
     zoomBy(k) { zoomAt(container.clientWidth / 2, container.clientHeight / 2, k) },
     setHeat(field) {

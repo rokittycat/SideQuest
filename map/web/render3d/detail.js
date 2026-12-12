@@ -125,8 +125,10 @@ export function standParts(b, place, t) {
     const e = frontEdge(b.poly, to)
     if (e) {
       const [a, bb, n] = e, col = PIN_COLORS[place.cat] && PIN_COLORS[place.cat] !== 'accent' && PIN_COLORS[place.cat] !== 'ink' ? PIN_COLORS[place.cat] : t.accent
+      // At night the awnings are lit fabric, not signal colours: toned towards the stand's wall.
+      const awn = t.mode === 'dark' ? '#' + new THREE.Color(col).lerp(new THREE.Color(t.kiosk.wall), 0.4).getHexString() : col
       const top = bodyH * 0.86, drop = Math.min(0.8, h * 0.2), out = Math.min(1.4, 0.35 * Math.hypot(bb[0] - a[0], bb[1] - a[1]) + 0.5)
-      awnings.push(awning(a, bb, n, top, top - drop, out, col, t.kiosk.stripe))
+      awnings.push(awning(a, bb, n, top, top - drop, out, awn, t.kiosk.stripe))
       const k = 0.06
       glow.push(wallSeg([a[0] + n[0] * k, a[1] + n[1] * k], [bb[0] + n[0] * k, bb[1] + n[1] * k], 0.95, 1.2, 0.05))
     }
@@ -336,8 +338,12 @@ export function buildTrees(ed, t) {
   return group
 }
 // The Museum of Planets in its own colours (from NIBIRU's model), and the geodesic domes.
-export function buildPlanets(ed) {
+// NIBIRU's planet sculptures (art installations on the promenade): one stone tone each, on a low plinth,
+// so they read as sculptures, not as coloured balls on sticks.
+export function buildPlanets(ed, t) {
   const group = new THREE.Group()
+  const stone = new THREE.MeshLambertMaterial({ color: t.planet })
+  const base = new THREE.MeshLambertMaterial({ color: t.building.wall })
   const domeMat = new THREE.MeshLambertMaterial({ map: domeTexture() })
   for (const p of ed.props.filter((p) => p.kind === 'sphere' || p.kind === 'dome')) {
     if (p.kind === 'dome') {
@@ -346,10 +352,10 @@ export function buildPlanets(ed) {
       m.position.set(p.x, 0.1, -p.y); m.castShadow = true; group.add(m)
     } else {
       const r = Math.max(0.8, (p.h || 3) * 0.45)
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshLambertMaterial({ color: p.color || '#cccccc' }))
-      m.position.set(p.x, r + 0.9, -p.y); m.castShadow = true; group.add(m)
-      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.6, 0.9, 12), new THREE.MeshLambertMaterial({ color: '#d8d4e8' }))
-      plinth.position.set(p.x, 0.45, -p.y); group.add(plinth)
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), stone)
+      m.position.set(p.x, r + 0.35, -p.y); m.castShadow = true; group.add(m)
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 0.85, 0.4, 24), base)
+      plinth.position.set(p.x, 0.2, -p.y); group.add(plinth)
     }
   }
   return group
