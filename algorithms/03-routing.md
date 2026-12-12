@@ -55,28 +55,29 @@ End-of-night exit on the same grid: one distance field per destination, and each
 
 So ~70,700 GA plus 10,800 in the Golden Circle, which is 68% of the 120,000 assumed to leave on Saturday (155k on site). Arena and Essence take 16% each.
 
-Beach, Please! Saturday, 120,000 leaving, three variants:
+Beach, Please! Saturday, 120,000 leaving, four variants (the unverified features are closed by default; `flowmap.py` runs each on its own):
 
-| Opening | Map default (only `open`) | All unverified open (`include_unverified`) | Only `connector-camping-parcare` open |
-|---|---|---|---|
-| Faleza gate (SE) | 81,840 (**68%**, 114 min per 10 m) | 43,920 (37%) | 81,840 (68%) |
-| Parcare gate (NW) | 38,160 (32%) | 33,360 (28%) | 38,160 (32%) |
-| East service-road gap by Lidl (`open-unverified-osm-1539057623-6`) | shut | 36,000 (30%) | shut |
-| South rail crossing (to the station) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) |
-| Arena gaps (Arena crowd leaving) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) |
-| `connector-camping-parcare` | shut | 0 | 0 |
-| Main Stage → camping | 1,576 m | 1,118 m | 1,576 m |
+| | Map default | Only `connector-camping-parcare` open | Only the Lidl gap (`osm-1539057623-6`) open | All unverified open |
+|---|---|---|---|---|
+| Faleza gate (SE) | 79,920 (**67%**, 111 min per 10 m) | 43,920 (37%) | 43,920 (37%) | 43,920 (37%) |
+| Parcare gate (NW) | 40,080 (33%) | 76,080 (**63%**, 106 min per 10 m) | 40,080 (33%) | 63,600 (53%) |
+| Camping connector (3 m wide) | shut | 36,000 (30%, 167 min at its width) | shut | 30,240 (25%) |
+| Lidl gap | shut | shut | 36,000 (30%) | 5,760 (5%) |
+| South rail crossing (to the station) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) | 30,000 (25%) |
+| Arena gaps (Arena crowd leaving) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) | 19,200 (16%) |
+| Main Stage → camping | 1,576 m | 718 m | 1,118 m | 718 m |
+| Camping → Parcare gate | 1,710 m | 485 m | 1,164 m | 485 m |
 
-**Finding.** The exit bottleneck is the Faleza gate unless the east gap by Lidl is real. All campers (30%) leave by Faleza and walk up the coast road.
-- With every unverified feature open, they use the east gap instead. Faleza drops from 68% to 37% (114 → 61 min per 10 m of gate), and the east gap becomes the second bottleneck (30%).
-- **The connector changes nothing as drawn.** Its line crosses `site-perimeter` with no opening, and its south end (−207.7, 243.3) is ~3 m inside the fence. So in the grid it is cut and joins nothing. Camping → Parcare is 1,710 m by default and with the connector alone. The 1,164 m with `include_unverified` comes entirely from the east gap (`osm-1539057623-6`): opening that gap alone gives 1,164 m, with or without the connector.
-- Even if the connector were joined, it would not take stage-exit flow: it shortens camping ↔ Parcare (campers' arrivals and trips to the car parks), not stage → camping.
+**Finding.** The exit bottleneck depends on two things the map cannot confirm:
+- **Default:** all campers (30%) leave by Faleza and walk up the coast road: 67% of the crowd through one gate.
+- **If the camping connector is real** (167 m from the camping's west end to the street outside the Parcare gate, outside the fence, so it needs no gate): campers use it and the Parcare gate becomes the bottleneck (63%), but the connector itself, 3 m wide, would carry 36,000 people. At 72 p/m/min that is about 170 min, far worse per metre than either gate. If it exists, it needs to be wide or stewarded.
+- **If only the Lidl gap is open:** campers use it instead (30% through a gap whose width is unknown), and Faleza drops to 37%.
 
-**Open question for the organiser.** Is the service-road gap by Lidl (`osm-1539057623-6`) open to the public at night? Is there a public path from the camping's west end to the Parcare gate street, and if so, is there a gate in the perimeter where it meets the fence? The first decides whether a third of the exit uses Faleza or the east side; the second decides the camping ↔ Parcare route.
+**Open questions for David.** (1) Does the camping connector exist and is it passable at night? It is unverified, closed by default and reported as its own variant. (2) Is the service-road gap by the Lidl store (`osm-1539057623-6`) a public gate, open at night? No source says. Each decides where a third of the exit goes.
 
 Gate widths are not in the data: the map draws each OSM gate node as a ~7 m stroke. So we report minutes per 10 m of real gate width at 72 p/m/min (Green Guide level flow, derated for alcohol).
 
-NIBIRU (30,000 leaving): Faleza 70% by default; with unverified gaps open, the west gap (`osm-1539057617-4`) takes 45% and camping drops from 1,408 m to 726 m.
+NIBIRU (30,000 leaving): Faleza 60% by default. With all unverified open, the west gap (`osm-1539057617-4`) takes 45% and camping drops from 1,408 m to 726 m.
 
 ## For the phone app (`engine/fields.ts`)
 
@@ -109,7 +110,7 @@ Measured (desktop Node 24; a phone is typically 3–5× slower):
 | `walkgrid.build` + gridCheck, per edition | 0.6 s |
 | One full distance field | 0.5 s; early-stopped matrix row 0.1–0.3 s; one agent step 5 µs; downhill path 4 ms |
 | `walkgraph.py --force` (both editions: planner matrices 13×13 + 15×15, reference 58×58 + 38×38, 19 app fields) | 63 s (cache hit: 0.3 s) |
-| `flowmap.py` (2 editions × 3 variants) | 47 s (7 s each, of which 5.5 s are distance fields) |
+| `flowmap.py` (2 editions × 4 variants) | 55 s (7 s each, of which 5.5 s are distance fields) |
 | `test_walk.py` (6 checks) | 49 s |
 | `tune.py 80 8` (80 configs × 8 seeds × 6 scenarios × 2 events) | 2,095 s |
 | `export_fixtures.py` | 1.2 s |
