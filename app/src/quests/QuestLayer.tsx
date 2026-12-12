@@ -1,0 +1,94 @@
+// Everything the quest loop puts over the map: the card, the capsule, the arrival tap,
+// the result, and short messages.
+import { useMemo } from 'react'
+import { AnimatePresence } from 'motion/react'
+import type { Edition } from '@map/core/data.js'
+import type { Field } from '@map/core/heat.js'
+import type { Router } from '../map/routing'
+import { destinationOf } from '../map/crowd'
+import { position, usePosition } from '../map/usePosition'
+import type { useQuestFlow } from './useQuestFlow'
+import { QuestCard } from './QuestCard'
+import { QuestCapsule } from './QuestCapsule'
+import { HoldToTap } from './HoldToTap'
+import { CLOSED, credit, pendingText } from './copy'
+import './quests.css'
+
+type Quest = ReturnType<typeof useQuestFlow>
+const ARRIVED_M = 25
+
+export function QuestLayer({ quest, ed, router, field, nameOf, onGo, now }: {
+  quest: Quest; ed: Edition; router: Router; field: Field | null
+  nameOf: (id: string) => string; onGo: (placeId: string) => void; now: number
+}) {
+  const { flow } = quest
+  const offerId = flow.s === 'offer' || flow.s === 'accepting' ? flow.offer_id : null
+  const walkMin = useMemo(() => {
+    if (flow.s !== 'offer' && flow.s !== 'accepting') return null
+    const from = position.get().pos, to = ed.placeById.get(flow.card.to_zone)
+    return from && to ? router.routeTo(from, destinationOf(to), field)?.minutes ?? null : null
+  }, [offerId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <AnimatePresence>
+        {(flow.s === 'offer' || flow.s === 'accepting') && (
+          <QuestCard
+            key={flow.offer_id}
+            card={flow.card}
+            toName={nameOf(flow.card.to_zone)}
+            walkMin={walkMin}
+            busy={flow.s === 'accepting'}
+            now={now}
+            onAccept={quest.accept}
+            onDecline={quest.decline}
+          />
+        )}
+      </AnimatePresence>
+      {flow.s === 'active' && (
+        <>
+          <QuestCapsule toName={nameOf(flow.card.to_zone)} deadline={flow.deadline_at} now={now} onClick={() => onGo(flow.card.to_zone)} />
+          <ArrivalTap ed={ed} zoneId={flow.card.to_zone} name={nameOf(flow.card.to_zone)} onTap={() => quest.tapAt(flow.card.to_zone)} />
+        </>
+      )}
+      {flow.s === 'pending' && (
+        <div className="float-panel glass-thick result-warn" role="status">
+          <h3>Reward saved</h3>
+          <p>{pendingText(nameOf(flow.card.to_zone))}</p>
+          <button className="btn block" onClick={quest.dismiss}>OK</button>
+        </div>
+      )}
+      {flow.s === 'complete' && (
+        <div className="float-panel glass-thick result-good" role="status">
+          <h3>Quest complete</h3>
+          <p className="big-credit">{credit(flow.reward_lei)}</p>
+          {flow.hype_level != null && <p>Hype level {flow.hype_level} of 5</p>}
+          <button className="btn primary block" onClick={quest.dismiss}>Nice</button>
+        </div>
+      )}
+      {flow.s === 'closed' && (
+        <div className="float-panel glass-thick result-warn" role="status">
+          <p>{CLOSED[flow.reason]}</p>
+          <button className="btn block" onClick={quest.dismiss}>OK</button>
+        </div>
+      )}
+      {quest.toast && <div key={quest.toast.id} className={'toast glass-thick ' + quest.toast.tone} role="status">{quest.toast.text}</div>}
+    </>
+  )
+}
+
+/** Shown once your dot is at the quest's destination. */
+function ArrivalTap({ ed, zoneId, name, onTap }: { ed: Edition; zoneId: string; name: string; onTap: () => void }) {
+  const { pos, walking } = usePosition()
+  const p = ed.placeById.get(zoneId)
+  if (!pos || !p || walking) return null
+  const [x, y] = destinationOf(p)
+  if (Math.hypot(pos[0] - x, pos[1] - y) > ARRIVED_M) return null
+  return (
+    <div className="float-panel glass-thick">
+      <h3>You're at {name}</h3>
+      <p>Tap your wristband on the reader to finish the quest.</p>
+      <HoldToTap label="Tap wristband here" onTap={onTap} />
+    </div>
+  )
+}

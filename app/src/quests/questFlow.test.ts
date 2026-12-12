@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { QuestCard, TapReply } from '@vendor/lib/types'
+import { loadFlow, saveFlow, step, type Flow } from './questFlow'
+
+const card: QuestCard = {
+  quest_id: 'q1', title: 'Skip the line', body: 'Walk to Aryo Gaming', from_zone: 'ursus-beer-station', to_zone: 'aryo-gaming',
+  reward_lei: 15, window_min: 10, expires_at: 100_000,
+}
+const questReply: TapReply = { result: 'quest', tap_id: 't', offer_id: 'o1', quest: card }
+const offer: Flow = { s: 'offer', card, offer_id: 'o1' }
+const accepting: Flow = { s: 'accepting', card, offer_id: 'o1' }
+const active: Flow = { s: 'active', card, offer_id: 'o1', deadline_at: 700_000 }
+const tap = (reply: TapReply, zone_id = 'aryo-gaming') => ({ t: 'tapReply' as const, reply, zone_id })
+
+beforeEach(() => localStorage.clear())
+
+describe('step', () => {
+  it('a quest reply in idle gives an offer', () => {
+    expect(step({ s: 'idle' }, tap(questReply, 'ursus-beer-station'), 0)).toEqual(offer)
+  })
+
+  it('accept moves an offer to accepting', () => {
+    expect(step(offer, { t: 'accept' }, 0)).toEqual(accepting)
+  })
+
+  it('an accepted reply in accepting gives active with its deadline', () => {
+    expect(step(accepting, { t: 'offerReply', reply: { result: 'accepted', offer_id: 'o1', reward_lei: 15, deadline_at: 700_000 } }, 0)).toEqual(active)
+  })
+
+  it('reward_pending_zone_full in active gives pending', () => {
+    const r: TapReply = { result: 'ok', tap_id: 't', zone: { zone_id: 'aryo-gaming', wait_min: 9 }, note: 'reward_pending_zone_full' }
+    expect(step(active, tap(r), 0)).toEqual({ s: 'pending', card, reason: 'zone_full' })
+  })
+
+  it('quest_complete gives complete with the reward', () => {
+    const r: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 2, quest_id: 'q1' }
+    expect(step(active, tap(r), 0)).toMatchObject({ s: 'complete', reward_lei: 15 })
+  })
+
+  it('questFlow restores and accepts a late completion', () => {
+    const restored = loadFlow(saveFlow(active))
+    expect(restored).toEqual(active)
+    const r: TapReply = { result: 'quest_complete', tap_id: 't', reward_lei: 15, hype_level: 3, quest_id: 'q1' }
+    expect(step(restored, tap(r), 900_000)).toMatchObject({ s: 'complete', reward_lei: 15 })
+  })
+
+  it('expired: the card times out in offer and accepting, the walk times out in active', () => {
+    expect(step(offer, { t: 'tick' }, 100_001)).toEqual({ s: 'closed', reason: 'expired' })
+    expect(step(accepting, { t: 'tick' }, 100_001)).toEqual({ s: 'closed', reason: 'expired' })
+    expect(step(offer, { t: 'tick' }, 99_000)).toEqual(offer)
+    expect(step(active, { t: 'tick' }, 700_001)).toEqual({ s: 'closed', reason: 'expired' })
+    expect(step(active, { t: 'tick' }, 200_000)).toEqual(active)
+  })
+
+  it('a closed offer reply gives closed with its reason', () => {
+    expect(step(accepting, { t: 'offerReply', reply: { result: 'closed', reason: 'full' } }, 0)).toEqual({ s: 'closed', reason: 'full' })
+  })
+
+  it('rejected: a rejected tap leaves the state unchanged', () => {
+    const r: TapReply = { result: 'rejected', reason: 'rate_limited' }
+    for (const f of [{ s: 'idle' } as Flow, offer, active]) expect(step(f, tap(r), 0)).toBe(f)
+  })
+
+  it('an ok reply in idle stays idle', () => {
+    const r: TapReply = { result: 'ok', tap_id: 't', zone: { zone_id: 'ursus-beer-station', wait_min: 14 } }
+    expect(step({ s: 'idle' }, tap(r, 'ursus-beer-station'), 0)).toEqual({ s: 'idle' })
+  })
+
+  it('decline and dismiss return to idle', () => {
+    expect(step(offer, { t: 'decline' }, 0)).toEqual({ s: 'idle' })
+    expect(step({ s: 'closed', reason: 'full' }, { t: 'dismiss' }, 0)).toEqual({ s: 'idle' })
+  })
+
+  it('a retried accept that already went through still becomes active', () => {
+    const f = step(accepting, { t: 'offerReply', reply: { result: 'already_done', state: 'accepted' } }, 50_000)
+    expect(f).toEqual({ ...active, deadline_at: 50_000 + 10 * 60_000 })
+  })
+
+  it('loadFlow falls back to idle on bad data', () => {
+    localStorage.setItem('sq:flow', '{nope')
+    expect(loadFlow()).toEqual({ s: 'idle' })
+  })
+})

@@ -1,0 +1,78 @@
+// The fan's side of one quest, as a pure reducer. The server decides everything that matters
+// (offers, completion, rewards); this only follows its replies, and survives a reload.
+import type { OfferReply, QuestCard, TapReply } from '@vendor/lib/types'
+
+export type Flow =
+  | { s: 'idle' }
+  | { s: 'offer'; card: QuestCard; offer_id: string }
+  | { s: 'accepting'; card: QuestCard; offer_id: string }
+  | { s: 'active'; card: QuestCard; offer_id: string; deadline_at: number }
+  | { s: 'complete'; reward_lei: number; hype_level?: number }
+  | { s: 'pending'; card: QuestCard; reason: 'zone_full' }
+  | { s: 'closed'; reason: 'full' | 'expired' | 'ops' }
+
+export type FlowEvent =
+  | { t: 'tapReply'; reply: TapReply; zone_id: string }
+  | { t: 'offerReply'; reply: OfferReply }
+  | { t: 'accept' }
+  | { t: 'decline' }
+  | { t: 'tick' }
+  | { t: 'dismiss' }
+
+const IDLE: Flow = { s: 'idle' }
+const KEY = 'sq:flow'
+
+export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
+  switch (ev.t) {
+    case 'tapReply': {
+      const r = ev.reply
+      if (r.result === 'quest_complete') return { s: 'complete', reward_lei: r.reward_lei, hype_level: r.hype_level }
+      if (r.result === 'quest') {
+        // A new card only when nothing is in progress.
+        if (flow.s === 'offer' || flow.s === 'accepting' || flow.s === 'active') return flow
+        return { s: 'offer', card: r.quest, offer_id: r.offer_id }
+      }
+      if (r.result === 'ok' && r.note === 'reward_pending_zone_full' && flow.s === 'active') {
+        return { s: 'pending', card: flow.card, reason: 'zone_full' }
+      }
+      return flow // ok elsewhere, or rejected: nothing changes
+    }
+    case 'offerReply': {
+      const r = ev.reply
+      if (flow.s !== 'offer' && flow.s !== 'accepting') return flow
+      if (r.result === 'accepted') return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: r.deadline_at }
+      if (r.result === 'closed') return { s: 'closed', reason: r.reason }
+      if (r.result === 'already_done' && r.state === 'accepted') {
+        return { s: 'active', card: flow.card, offer_id: flow.offer_id, deadline_at: now + flow.card.window_min * 60_000 }
+      }
+      if (r.result === 'already_done' && r.state === 'expired') return { s: 'closed', reason: 'expired' }
+      return IDLE // declined, already done otherwise, or a bad request
+    }
+    case 'accept':
+      return flow.s === 'offer' ? { s: 'accepting', card: flow.card, offer_id: flow.offer_id } : flow
+    case 'decline':
+      return flow.s === 'offer' || flow.s === 'accepting' ? IDLE : flow
+    case 'tick':
+      if ((flow.s === 'offer' || flow.s === 'accepting') && now > flow.card.expires_at) return { s: 'closed', reason: 'expired' }
+      if (flow.s === 'active' && now > flow.deadline_at) return { s: 'closed', reason: 'expired' }
+      return flow
+    case 'dismiss':
+      return flow.s === 'complete' || flow.s === 'closed' || flow.s === 'pending' ? IDLE : flow
+  }
+}
+
+/** Saves the flow and returns what was saved. */
+export function saveFlow(flow: Flow): string {
+  const raw = JSON.stringify(flow)
+  localStorage.setItem(KEY, raw)
+  return raw
+}
+
+export function loadFlow(raw: string | null = localStorage.getItem(KEY)): Flow {
+  try {
+    const f = raw ? JSON.parse(raw) : null
+    return f && typeof f.s === 'string' ? (f as Flow) : IDLE
+  } catch {
+    return IDLE
+  }
+}
