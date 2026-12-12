@@ -206,23 +206,35 @@ function makeSeaTexture(isBP) {
     (ctx) => {
       const grad = ctx.createLinearGradient(0, 0, 512, 512);
       if (isBP) {
-        grad.addColorStop(0, '#0c3b59');
-        grad.addColorStop(0.5, '#124e73');
-        grad.addColorStop(1, '#093048');
+        grad.addColorStop(0, '#072a42');
+        grad.addColorStop(0.5, '#0d3e5e');
+        grad.addColorStop(1, '#062236');
       } else {
-        grad.addColorStop(0, '#10496e');
-        grad.addColorStop(0.5, '#165e8a');
-        grad.addColorStop(1, '#0c3c5c');
+        grad.addColorStop(0, '#0a3654');
+        grad.addColorStop(0.5, '#114d73');
+        grad.addColorStop(1, '#082c45');
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 512);
 
-      for (let i = 0; i < 140; i++) {
-        const x = ((i * 89) % 500) + ((i * 17) % 12);
-        const y = (i * 137) % 512;
-        const w = 16 + ((i * 23) % 44);
-        ctx.fillStyle = 'rgba(210, 238, 255, 0.06)';
-        ctx.fillRect(x, y, w, 1.8);
+      // Multi-scale deep teal-navy Black Sea swells & subtle surface ripples
+      for (let i = 0; i < 220; i++) {
+        const x = ((i * 73) % 512);
+        const y = ((i * 151) % 512);
+        const w = 24 + ((i * 31) % 64);
+        const h = 1.6 + (i % 3) * 0.7;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(6, 26, 42, 0.22)' : 'rgba(130, 198, 224, 0.055)';
+        ctx.fillRect(x, y, w, h);
+        if (x + w > 512) {
+          ctx.fillRect(x - 512, y, w, h);
+        }
+      }
+      for (let i = 0; i < 110; i++) {
+        const x = ((i * 107 + 29) % 512);
+        const y = ((i * 83 + 17) % 512);
+        const w = 10 + ((i * 19) % 26);
+        ctx.fillStyle = 'rgba(195, 232, 248, 0.045)';
+        ctx.fillRect(x, y, w, 1.2);
       }
     },
     1,
@@ -1141,18 +1153,18 @@ function buildSurroundings(pc, group, isBP, nightMaterials) {
     group.add(rMesh);
   }
 
-  // Real Black Sea & Lacul Costinesti water geometry
+  // Real Black Sea & Lacul Costinesti water geometry (tuned roughness/metalness to prevent golden-hour glare blowout)
   const seaTex = makeSeaTexture(isBP);
   const seaMat = new THREE.MeshStandardMaterial({
     map: seaTex,
-    color: isBP ? '#135478' : '#18638c',
-    roughness: 0.16,
-    metalness: 0.36,
-    emissive: '#072235',
-    emissiveIntensity: 0.18,
+    color: isBP ? '#0f4666' : '#135478',
+    roughness: 0.36,
+    metalness: 0.12,
+    emissive: '#061c2e',
+    emissiveIntensity: 0.14,
     side: THREE.DoubleSide,
   });
-  nightMaterials.push({ mat: seaMat, baseIntensity: 0.45 });
+  nightMaterials.push({ mat: seaMat, baseIntensity: 0.34 });
 
   if (waterPos.length) {
     const wGeo = new THREE.BufferGeometry();
@@ -1279,6 +1291,7 @@ export function buildTerrain(geojson, themeConfig = {}, surroundings = null) {
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
   }
 
@@ -1287,7 +1300,10 @@ export function buildTerrain(geojson, themeConfig = {}, surroundings = null) {
     const props = f.properties || {};
     if (props.kind !== 'surface') continue;
     const rings = extractRings(f.geometry);
-    const stype = props.type || 'beton';
+    const sid = props.id || '';
+    const isArenaGrassCircle = sid === 'surf-301' || sid === 'surf-302';
+    // In Beach, Please! 2026, surf-074 (cleared Beer Garden slab) becomes landscaped park lawn
+    const stype = isBP && sid === 'surf-074' ? 'iarbă' : props.type || 'beton';
     const cfg = surfaceConfig[stype] || surfaceConfig.beton;
     const mat = surfaceMaterials[stype] || surfaceMaterials.beton;
 
@@ -1315,7 +1331,8 @@ export function buildTerrain(geojson, themeConfig = {}, surroundings = null) {
       }
 
       const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.y = cfg.y + (surfIdx % 9) * 0.002;
+      // Elevate arena floor grass circles (surf-301/surf-302) cleanly above alee (0.215..0.231) without z-fighting
+      mesh.position.y = isArenaGrassCircle ? 0.242 : cfg.y + (surfIdx % 9) * 0.002;
       mesh.receiveShadow = true;
       group.add(mesh);
     }

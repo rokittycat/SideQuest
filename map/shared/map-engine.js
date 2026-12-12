@@ -25,6 +25,7 @@ const ICONS = {
   play: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
   pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
   map: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+  corridors: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 2 8 12 13 22 8 12 3"/><polyline points="2 13 12 18 22 13"/><polyline points="2 18 12 23 22 18"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
 };
 
@@ -121,6 +122,10 @@ export async function createMapApp(config = {}) {
   const catalogUrl = config.catalogUrl || '../data/nibiru-official-catalog.json';
   const surroundingsUrl = config.surroundingsUrl !== undefined ? config.surroundingsUrl : '../data/nibiru-surroundings.json';
   const orientationsUrl = config.orientationsUrl !== undefined ? config.orientationsUrl : '../data/nibiru-orientations.json';
+  const bundleExtractedUrl =
+    config.bundleExtractedUrl !== undefined
+      ? config.bundleExtractedUrl
+      : '../data/nibiru-bundle-extracted.json';
 
   const host =
     typeof config.container === 'string'
@@ -128,6 +133,11 @@ export async function createMapApp(config = {}) {
       : config.container || document.body;
 
   const isBP = edition === 'beach-please';
+  const bpLayoutUrl = isBP
+    ? config.bpLayoutUrl !== undefined
+      ? config.bpLayoutUrl
+      : '../data/beach-please-2026-layout.json'
+    : null;
   const nibiruUrl = isBP ? config.switchEdition?.url || '../nibiru/index.html' : './index.html';
   const bpUrl = isBP ? './index.html' : config.switchEdition?.url || '../beach-please/index.html';
 
@@ -221,7 +231,7 @@ export async function createMapApp(config = {}) {
         <button type="button" class="hud-rail-btn" data-action="zoom-out" title="Zoom Out" aria-label="Zoom Out">${ICONS.minus}</button>
       </div>
 
-      <div class="hud-rail-stack glass-panel">
+      <div class="hud-rail-stack glass-panel" data-rail="layers">
         <button type="button" class="hud-rail-btn active" data-action="pins" title="Toggle Map Pins" aria-label="Toggle Map Pins">${ICONS.pin}</button>
         <button type="button" class="hud-rail-btn" data-action="tour" title="Cinematic Tour" aria-label="Cinematic Tour">${ICONS.play}</button>
         <button type="button" class="hud-rail-btn" data-action="minimap" title="Toggle Overview Radar" aria-label="Toggle Overview Radar">${ICONS.map}</button>
@@ -274,7 +284,7 @@ export async function createMapApp(config = {}) {
   };
 
   setProgress(24, 'Loading GeoJSON, catalog & coastal surroundings...');
-  const [geojson, catalog, surroundings, orientations] = await Promise.all([
+  const [geojson, catalog, surroundings, orientations, bundleData, bpLayout] = await Promise.all([
     fetch(geojsonUrl).then((r) => {
       if (!r.ok) throw new Error(`Failed to load ${geojsonUrl}: ${r.status}`);
       return r.json();
@@ -283,9 +293,17 @@ export async function createMapApp(config = {}) {
       if (!r.ok) throw new Error(`Failed to load ${catalogUrl}: ${r.status}`);
       return r.json();
     }),
-    fetchOptionalJson(surroundingsUrl),
-    fetchOptionalJson(orientationsUrl),
+    fetchOptionalJson(surroundingsUrl).catch(() => null),
+    fetchOptionalJson(orientationsUrl).catch(() => null),
+    fetchOptionalJson(bundleExtractedUrl).catch(() => null),
+    bpLayoutUrl ? fetchOptionalJson(bpLayoutUrl).catch(() => null) : Promise.resolve(null),
   ]);
+
+  if (isBP && Array.isArray(bpLayout?.removedOrReplacedNibiruIds?.hiddenIds)) {
+    for (const hiddenId of bpLayout.removedOrReplacedNibiruIds.hiddenIds) {
+      BP_EXCLUDED_POIS.add(hiddenId);
+    }
+  }
 
   setProgress(52, 'Initializing WebGL renderer...');
 
@@ -323,7 +341,7 @@ export async function createMapApp(config = {}) {
   scene.add(terrain.group);
 
   setProgress(88, 'Constructing 2026 stages, venues & props...');
-  const structures = buildStructures(geojson, catalog, config, orientations);
+  const structures = buildStructures(geojson, catalog, config, orientations, bundleData, bpLayout);
   scene.add(structures.group);
 
   for (const item of [...(terrain.nightMaterials || []), ...(structures.nightMaterials || [])]) {
@@ -947,6 +965,39 @@ export async function createMapApp(config = {}) {
     rebuildPinElements();
   });
 
+  // Apple Liquid Glass Corridors & Barriers Overlay Toggle (hotkey: C)
+  let corridorsVisible = Boolean(structures.corridorsOverlayGroup?.visible);
+  let corridorsBtn = null;
+
+  function setCorridorsVisible(visible) {
+    corridorsVisible = Boolean(visible);
+    if (structures.corridorsOverlayGroup) {
+      structures.corridorsOverlayGroup.visible = corridorsVisible;
+    }
+    if (corridorsBtn) {
+      corridorsBtn.classList.toggle('active', corridorsVisible);
+      corridorsBtn.setAttribute('aria-pressed', corridorsVisible ? 'true' : 'false');
+    }
+  }
+
+  if (structures.corridorsOverlayGroup) {
+    const layersStack = root.querySelector('.hud-rail-stack[data-rail="layers"]');
+    if (layersStack) {
+      corridorsBtn = document.createElement('button');
+      corridorsBtn.type = 'button';
+      corridorsBtn.className = `hud-rail-btn${corridorsVisible ? ' active' : ''}`;
+      corridorsBtn.dataset.action = 'corridors';
+      corridorsBtn.title = 'Toggle Fences & Corridors (C)';
+      corridorsBtn.setAttribute('aria-label', 'Toggle Fences & Corridors (C)');
+      corridorsBtn.setAttribute('aria-pressed', corridorsVisible ? 'true' : 'false');
+      corridorsBtn.innerHTML = ICONS.corridors;
+      corridorsBtn.addEventListener('click', () => {
+        setCorridorsVisible(!corridorsVisible);
+      });
+      layersStack.appendChild(corridorsBtn);
+    }
+  }
+
   // Smooth zoom step buttons on right rail
   const stepZoom = (factor) => {
     stopTour();
@@ -1005,6 +1056,14 @@ export async function createMapApp(config = {}) {
       setExplorerExpanded(false);
     } else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       setViewMode(viewMode === '3d' ? '2d' : '3d');
+    } else if (
+      e.key.toLowerCase() === 'c' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      structures.corridorsOverlayGroup
+    ) {
+      setCorridorsVisible(!corridorsVisible);
     } else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && cameraPresets[0]) {
       flyToPreset(cameraPresets[0]);
     } else if (e.key >= '1' && e.key <= '9') {
@@ -1229,6 +1288,7 @@ export async function createMapApp(config = {}) {
     flyToPreset,
     setAtmosphereMode,
     setViewMode,
+    setCorridorsVisible,
     destroy() {
       disposed = true;
       cancelAnimationFrame(rafId);

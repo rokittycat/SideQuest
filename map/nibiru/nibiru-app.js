@@ -25,7 +25,8 @@ const NIBIRU_LOGO_HTML = `
 `;
 
 /**
- * 8 Verified NIBIRU 2026 Viewpoints (Hotkeys 1–8)
+ * 9 Verified NIBIRU 2026 Viewpoints (Hotkeys 1–9)
+ * Synced to nibiru-bundle-extracted.json & nibiru-exact-spec.md
  */
 const CAMERA_PRESETS = [
   {
@@ -37,39 +38,45 @@ const CAMERA_PRESETS = [
   {
     id: 'nibiru-arena',
     label: 'NIBIRU Arena',
-    pos: [-96, 36, 48],
-    target: [-72, 13, 162],
+    pos: [-112, 34, 52],
+    target: [-70, 12, 160],
   },
   {
     id: 'central-stage',
     label: 'Center Stage',
-    pos: [88, 38, 22],
-    target: [179, 12, -36],
+    pos: [90, 36, 18],
+    target: [179, 13, -36],
   },
   {
     id: 'promenade',
     label: 'Promenade',
-    pos: [-32, 42, 92],
-    target: [28, 6, -32],
+    pos: [95, 36, 108],
+    target: [28, 5, 12],
   },
   {
-    id: 'planets-museum',
-    label: 'Planets Park',
-    pos: [-165, 34, 92],
-    target: [-238, 8, 30],
-    atmosphere: 'night',
-  },
-  {
-    id: 'ferris-funfair',
-    label: 'Ferris Wheel',
-    pos: [-72, 48, -42],
-    target: [-152, 18, -110],
+    id: 'roller-ferris',
+    label: 'Roller & Wheel',
+    pos: [-238, 48, -24],
+    target: [-156, 12, -118],
   },
   {
     id: 'beer-garden',
     label: 'Beer Garden',
-    pos: [-142, 32, -148],
-    target: [-194, 6, -142],
+    pos: [-138, 30, -162],
+    target: [-194, 5, -148],
+  },
+  {
+    id: 'hype-gate-2',
+    label: 'Hype & Gate 2',
+    pos: [122, 36, 266],
+    target: [56, 7, 184],
+  },
+  {
+    id: 'planets-museum',
+    label: 'Planets Park',
+    pos: [-158, 32, 92],
+    target: [-215, 6, 20],
+    atmosphere: 'night',
   },
   {
     id: 'black-sea-evanghelia',
@@ -83,21 +90,21 @@ const POI_OVERRIDES = {
   'nib-155': {
     name: 'NIBIRU Arena',
     category: 'events',
-    badge: '30,000 CAP CLUB',
+    badge: '30,000 CAP OPEN-AIR',
     capacity: '30,000 CAP',
-    subtitle: "Open-Air Mega-Club · Galaxia, Nebula X & Retrograde",
+    subtitle: 'Open-Air Courtyard · Translucent West Glass Rail · Twin VIP Decks',
     description:
-      'Monumental 184 × 133m open-air stadium venue anchored by the iconic concentric planetary portal ring stage (Scena 02) and flanked by twin elevated VIP hospitality decks.',
-    highlights: ['30,000 Capacity', 'Concentric Planetary Portal', 'Twin VIP Terraces'],
+      'Monumental open-air mega-club courtyard with zero solid outer walls, lined along its western curve by a 29.6m translucent glass crowd rail (sn), circular lawn medallions, flanking VIP decks, and the Scena 02 planetary portal stage.',
+    highlights: ['Open-Air Courtyard (Zero Walls)', 'Translucent West Glass Rail', 'Twin VIP Terraces'],
   },
   'nib-189': {
     name: 'Scena 02 · NIBIRU Arena',
     category: 'events',
     badge: 'CIRCULAR PORTAL STAGE',
-    subtitle: 'Monumental Ring Portal & 3-Tier LED Wings',
+    subtitle: '4 Concentric Rings · 3-Tier LED Wings · Twin 15.5m Towers',
     description:
-      'Signature NIBIRU Arena production stage crowned by a 20m concentric ivory-and-gold planetary portal ring, circular center LED disc, stepped horizontal LED wings, and flanking lighting towers.',
-    highlights: ['20m Concentric Ring Portal', '3-Tier Stepped LED Wings', 'Twin Lattice Towers'],
+      'Signature NIBIRU Arena production stage anchored by a central circular LED portal framed by four concentric ivory-and-gold torus rings (15.7–20.4m), 15 upper spotlights, twin 15.5m truss towers, and 3-tier stepped LED side wings.',
+    highlights: ['4 Concentric Torus Rings', '3-Tier Stepped LED Wings', 'Twin 15.5m Truss Towers'],
   },
   'nib-009': {
     name: 'Ultra VIP Zone · Arena',
@@ -105,8 +112,8 @@ const POI_OVERRIDES = {
     badge: 'ULTRA VIP',
     subtitle: 'Western Elevated Hospitality Terrace',
     description:
-      'Two-tier elevated VIP deck flanking the western wing of NIBIRU Arena with private lounge service and unobstructed sightlines to the portal stage.',
-    highlights: ['Elevated Sightline', 'Private Bar Service'],
+      'Elevated charcoal-and-gold VIP terrace flanking the western wing of NIBIRU Arena with rooftop safety railings, cabanas, lounge seating, and unobstructed sightlines to Scena 02.',
+    highlights: ['Elevated Sightline', 'Private Bar & Cabanas'],
   },
   'nib-010': {
     name: 'BAR 16 · Arena VIP',
@@ -114,7 +121,7 @@ const POI_OVERRIDES = {
     badge: 'VIP TERRACE',
     subtitle: 'Eastern Elevated VIP Deck',
     description:
-      'Eastern two-tier hospitality terrace inside NIBIRU Arena with express bar service and direct overlook across the Arena floor.',
+      'Eastern elevated VIP hospitality deck inside NIBIRU Arena featuring gold trim, private bar counter, lounge cabanas, and direct overlook across the Arena floor.',
     highlights: ['Eastern Arena Wing', 'Express Bottle Service'],
   },
   'nib-350': {
@@ -122,38 +129,56 @@ const POI_OVERRIDES = {
     category: 'entertainment',
     badge: 'PROMENADE STAGE',
     capacity: '12,000 CAP',
-    subtitle: 'Northeast Promenade Concert Plaza',
+    subtitle: 'Twin 20m Silver Towers · 9-Segment Crown Arch',
     description:
-      'Sculptural silver twin-tower concert stage with curved crown arch anchoring the northeastern Promenade for nightly free-entry shows and the 7 weekly thematic universes.',
-    highlights: ['Curved Silver Arch', '7 Weekly Universes', 'Promenade Entry'],
+      'Sculptural northeast Promenade concert stage featuring twin 20m silver towers with magenta-violet vertical LEDs, a 9-segment curved crown arch, central medallion disc, and flanking 12.5m screen towers for the 7 weekly universes.',
+    highlights: ['Twin 20m Silver Towers', '9-Segment Crown Arch', '7 Weekly Universes'],
+  },
+  'nib-404': {
+    name: 'Kent Lounge · Promenade',
+    category: 'nightlife',
+    badge: 'ARCHITECTURAL CANOPY',
+    subtitle: '7.4m Tinted Canopy · Mural Wall · Interior Palm Grove',
+    description:
+      'Signature Promenade lounge pavilion under a 7.4m semi-translucent tinted roof canopy, featuring a 10m back mural wall with pink emblem disc, cyan-lit interior bar, nine interior palms, twin entrance pylons, and neighboring l8 café seating.',
+    highlights: ['7.4m Tinted Canopy', '9 Interior Palms', 'Adjacent l8 Café Plaza'],
+  },
+  'nib-046': {
+    name: 'Altos · Timber Pergola Bar',
+    category: 'nightlife',
+    badge: 'PERGOLA & BAR',
+    subtitle: 'Warm Amber LED Timber Pergola · Hanging Vines',
+    description:
+      'Central Promenade timber pergola bar wrapped in warm amber vertical corner LEDs, lush rooftop foliage and hanging vines, six pendant lamps, and a 6.4m teal side pylon.',
+    highlights: ['Timber & Amber LEDs', 'Hanging Foliage Canopy', 'Central Promenade'],
   },
   'nib-162': {
     name: 'Berăria NIBIRU by Ursus',
     category: 'nightlife',
-    badge: '1,000 SEATS',
-    subtitle: 'Northwest Open-Air Beer Hall · 6 Ursus Bars',
+    badge: '1,000 SEATS OPEN-AIR',
+    subtitle: 'Open Courtyard · 131 Timber Picnic Tables · 8 Ursus Bars',
     description:
-      'Sprawling open-air Ursus beer garden inside Gate 1 with long communal timber picnic tables, crisscross tungsten string lights, and Scena 01 live bandstand.',
-    highlights: ['1,000 Table Seats', 'Scena 01 Live Stage', '6 Ursus Bars'],
+      'Sprawling open-air Ursus beer garden with zero solid perimeter walls—built on a flat translucent dark slab filled with 131 aligned wooden picnic tables (l5), perimeter tree planters, 6.4m light poles, eight surrounding Ursus bars, and Scena 01.',
+    highlights: ['131 Timber Picnic Tables', '8 Perimeter Ursus Bars', 'Scena 01 Live Stage'],
   },
   'nib-195': {
     name: 'Scena 01 · Berăria Live Stage',
     category: 'entertainment',
     badge: 'LIVE BANDS',
-    subtitle: 'Ursus Beer Garden Concert Stage',
+    subtitle: 'Ursus Beer Garden Concert Bandstand',
     description:
-      'Pitched-roof live-music stage inside Berăria NIBIRU hosting nightly acoustic pop, Balkan brass, and live band sets.',
-    highlights: ['Nightly Live Ensembles', 'Twin LED Totems'],
+      'Open truss-goalpost live bandstand facing into Berăria NIBIRU with colored stage lighting, twin 5-box line arrays, drum kit, keyboards, and nightly live ensembles.',
+    highlights: ['6m Truss Goalpost', 'Nightly Live Ensembles'],
   },
   'nib-002': {
     name: 'Hype Play',
     category: 'activities',
     badge: 'FAMILY MEGA-PARK',
-    capacity: '5,000 SQM',
-    subtitle: 'White Geodesic Dome · Climbing & VR Arcade',
+    capacity: '3,500 SQM',
+    subtitle: 'Geodesic Igloo Dome · Climbing, Slides & Ninja Warrior',
     description:
-      'Landmark coastal family entertainment hub beside Gate 2 anchored by its signature 19m white geodesic igloo dome, interactive LED floors, and outdoor climbing structure.',
-    highlights: ['White Geodesic Igloo', 'Interactive LED Arena', '5,000 sqm Complex'],
+      '3,500 m² coastal family attraction hub beside Poarta Acces 2 featuring the signature white-and-glass geodesic igloo dome, Gravity Climb wall, Ninja Warrior course, Drop Tower & Galaxy Glider slides, Inflatable Planet, and giant astronaut helmet.',
+    highlights: ['Geodesic Igloo Dome', 'Gravity Climb & Ninja', 'Drop Tower Slides'],
   },
   'nib-004': {
     name: 'Mina Square',
@@ -161,17 +186,17 @@ const POI_OVERRIDES = {
     badge: 'IMMERSIVE ART',
     subtitle: 'MINA Museum of Immersive New Art',
     description:
-      'Contemporary visual art pavilion in the eastern central plaza hosting 360° projections beside Nibiru Space Theater.',
+      'Contemporary visual art pavilion in the eastern central plaza hosting 360° projections beside Nibiru Space Theater and the Promenade l8 café seating area.',
     highlights: ['360° Visual Art', 'Next to Space Theater'],
   },
   'nib-405': {
     name: 'NIBIRU Space Theater',
     category: 'entertainment',
-    badge: 'OPEN-AIR THEATER',
-    subtitle: 'Cinema, Musicals & Audiovisual Shows',
+    badge: 'OPEN-AIR CINEMA',
+    subtitle: '36m Wide Screen · 85 Outdoor Seats · 4 Lighting Towers',
     description:
-      'Dark-box theatrical & cinema pavilion next to Mina Square presenting evening screenings, musicals, and audiovisual performances.',
-    highlights: ['Seaside Cinema', 'Theatre & Musicals'],
+      'Open-air cinema and audiovisual theater beside Mina Square with a 36m × 8m projection screen, four 7.5m truss lighting towers, and 85 colorful outdoor seats.',
+    highlights: ['36m × 8m Screen', '85 Outdoor Seats', '4 Truss Towers'],
   },
   'nib-075': {
     name: 'The Fool · Summer Comedy Club',
@@ -179,8 +204,17 @@ const POI_OVERRIDES = {
     badge: '500 SEATS',
     subtitle: 'Open-Air Stand-Up Comedy Amphitheater',
     description:
-      'Open-air sandy amphitheater hosting top Romanian stand-up comedians, Roast Battles, and summer improv nights.',
+      'Open-air amphitheater along the eastern Promenade hosting Romanian stand-up comedians, Roast Battles, and summer improv nights.',
     highlights: ['Top Stand-Up Acts', '500-Seat Amphitheater'],
+  },
+  'nib-140': {
+    name: 'Roller Rink by Energy Games',
+    category: 'activities',
+    badge: 'OCTAGONAL SKATING RINK',
+    subtitle: 'Glass-Railed Octagonal Track · Central Mirror Disco Ball',
+    description:
+      'Open-air octagonal white roller-skating rink (23.3m diameter) ringed by translucent glass safety panels and anchored by a central island with a 2.1m mirror disco ball.',
+    highlights: ['Octagonal Skating Slab', 'Central Mirror Disco Ball', 'Glass Perimeter Rail'],
   },
   'nib-006': {
     name: 'Roata Panoramică · 40m Ferris Wheel',
@@ -188,35 +222,35 @@ const POI_OVERRIDES = {
     badge: '40M LANDMARK',
     subtitle: 'Coastal Observation Wheel · NW Park',
     description:
-      '40-meter white panoramic observation wheel with 18 gondolas offering sunset and night panoramas across Costinești, Tuzla, and the Black Sea.',
-    highlights: ['40m Peak Height', '18 Gondolas', 'Black Sea Horizon'],
+      'Iconic white panoramic observation wheel with 12 twin-spoke gondola cabins on a deep-blue plinth, overlooking Roller Rink, Amusement Park, Costinești, and the Black Sea.',
+    highlights: ['40m Coastal Landmark', '12 Panoramic Gondolas', 'Black Sea Horizon'],
   },
   'nib-157': {
     name: 'Parc de distracții · VMax',
     category: 'activities',
-    badge: 'FUNFAIR',
-    subtitle: 'Amusement Rides, Karting & Midway',
+    badge: 'FUNFAIR & BUMPER CARS',
+    subtitle: 'VMax 10-Car Track · Fly Tower · Pendul · Enterprise',
     description:
-      'Northwestern carnival district combining VMax karting with Pendul, Fly Tower, and Enterprise thrill rides.',
-    highlights: ['Pendul & Fly Tower', 'Enterprise Centrifuge', 'VMax Pavilion'],
+      'Northwestern seaside carnival featuring the VMax 10-car bumper-car pavilion with carnival-striped fascia alongside the 19.15m Fly Tower, 9.2m Pendul, Alibaba, and Enterprise thrill rides.',
+    highlights: ['VMax 10-Car Bumper Track', '19.15m Fly Tower', 'Pendul & Enterprise'],
   },
   'nib-003': {
-    name: 'Tiroliana LIDL · Launch Tower #1',
+    name: 'Tiroliana LIDL · South Tower #1',
     category: 'activities',
     badge: 'ZIPLINE',
-    subtitle: 'Aerial Zipline Platform',
+    subtitle: '12m Stacked-Cube Zipline Tower',
     description:
-      'Elevated steel zipline tower launching riders diagonally over the central Promenade toward Tower #2.',
-    highlights: ['Aerial Promenade Crossing', 'Powered by LIDL'],
+      'LIDL blue-red-yellow stacked-cube zipline tower linked by dual catenary cables diagonally across the Promenade to Tower #2 (paired with the 30m NE Tiroliana Rocket Glider span).',
+    highlights: ['Dual Catenary Cables', 'Powered by LIDL'],
   },
   'nib-005': {
-    name: 'Tiroliana LIDL · Landing Tower #2',
+    name: 'Tiroliana LIDL · North Tower #2',
     category: 'activities',
     badge: 'ZIPLINE',
-    subtitle: 'North-West Sports District Tower',
+    subtitle: '4-Tier Stepped Tower · Shade Sails & Lounge',
     description:
-      'Landing receiver tower connecting the diagonal zipline run beside BT Basketball and LIDL Padel Courts.',
-    highlights: ['Sports District Link', 'Powered by LIDL'],
+      'Four-tier stepped zipline platform with shade sails, lounge chairs, and kiosk connecting the diagonal aerial ride beside BT Basketball and LIDL Padel Courts.',
+    highlights: ['4-Tier Stepped Platform', 'Sports District Link'],
   },
   'nib-053': {
     name: 'LIDL Supermarket',
@@ -224,42 +258,33 @@ const POI_OVERRIDES = {
     badge: 'SUPERMARKET',
     subtitle: 'Full-Scale Resort Market · East Promenade',
     description:
-      'Full-scale LIDL store inside the resort offering chilled drinks, fresh bakery, and summer essentials at everyday store prices.',
+      'Full-scale LIDL supermarket with sloped roof, glazed storefront canopy, and rooftop emblem offering chilled drinks, fresh bakery, and summer essentials at everyday store prices.',
     highlights: ['Everyday Prices', 'Fresh Bakery & Drinks'],
-  },
-  'nib-140': {
-    name: 'Energy Games Roller Rink',
-    category: 'activities',
-    badge: 'ROLLER SKATING',
-    subtitle: 'Open-Air Skating Oval · West Promenade',
-    description:
-      'Open-air roller skating track with on-site rentals and evening DJ sessions.',
-    highlights: ['Open-Air Oval', 'Skate Rentals'],
   },
   'nib-145': {
     name: 'Basketball Court by BT',
     category: 'activities',
     badge: 'SPORTS',
-    subtitle: 'Full-Size Floodlit Outdoor Court',
+    subtitle: 'Floodlit Court · 4m Gold-Post Perimeter Fence',
     description:
-      'Tournament acrylic 3x3 and full-court basketball arena in the central sports district.',
-    highlights: ['Floodlit Court', '3x3 Tournaments'],
+      'Tournament acrylic 3x3 and full-court basketball arena enclosed in a 4m gold-post dark-mesh sports fence in the central sports hub.',
+    highlights: ['4m Gold-Post Enclosure', '3x3 Tournaments'],
   },
   'nib-146': {
     name: 'LIDL Padel Court 1',
     category: 'activities',
     badge: 'PADEL',
-    subtitle: 'Glass-Walled Tournament Court',
-    description: 'Panoramic glass padel court with turf surface and equipment rental.',
-    highlights: ['Glass Enclosure', 'Racket Rental'],
+    subtitle: '3m Inner Glass Walls · 4m Gold Outer Fence',
+    description: 'Panoramic padel court featuring 3m translucent inner glass walls, center net, and 4m gold-post outer perimeter fencing.',
+    highlights: ['3m Glass Enclosure', 'Racket Rental'],
   },
   'nib-147': {
     name: 'LIDL Padel Court 2',
     category: 'activities',
     badge: 'PADEL',
-    subtitle: 'Glass-Walled Tournament Court',
-    description: 'Adjacent panoramic glass padel court in the north-central sports cluster.',
-    highlights: ['Glass Enclosure', 'Evening Matches'],
+    subtitle: '3m Inner Glass Walls · 4m Gold Outer Fence',
+    description: 'Adjacent panoramic glass padel court inside the north-central sports cluster.',
+    highlights: ['3m Glass Enclosure', 'Evening Matches'],
   },
   'nib-planet': {
     name: 'Muzeul Planetelor',
@@ -267,26 +292,26 @@ const POI_OVERRIDES = {
     badge: '21 SPHERES',
     subtitle: 'Illuminated Solar System Park · SW Lawn',
     description:
-      'Open-air astronomical garden featuring 21 scaled planetary spheres and the monumental ringed Nibiru centerpiece across the southwest lawn.',
-    highlights: ['21 Planetary Spheres', 'Ringed Centerpiece', 'SW Green Lawn'],
+      'Open-air astronomical garden featuring 21 illuminated planetary spheres (1.0–3.5m radius) and the monumental 4.8m banded purple-magenta ringed Nibiru hero planet on the southwest lawn.',
+    highlights: ['21 Illuminated Spheres', '4.8m Ringed Hero Planet', 'SW Green Lawn'],
   },
   'nib-156': {
     name: 'Poarta Acces 1 · Nord',
     category: 'entries',
-    badge: 'MAIN GATE',
-    subtitle: 'Parking, Bus Hub, Railway & Camping Entry',
+    badge: 'COSMIC ARCH GATE',
+    subtitle: '11-Segment Cosmic Arch · 6m Astronaut · Rail & Camping',
     description:
-      'Primary northwest resort gate linking Parking 1 & 2, Bus Hub, railway crossing, and NIBIRU Camping.',
-    highlights: ['Fast Lane', 'Bus & Parking Link'],
+      'Monumental northwest entrance crowned by an 11-segment dark-indigo and neon-magenta cosmic semicircle arch (11.5m tall) and a 6m Astronaut statue, linking Parking 1 & 2, Bus Hub, railway crossing, and Camping.',
+    highlights: ['11.5m Cosmic Arch', '6m Astronaut Statue', 'Bus & Camping Link'],
   },
   'nib-008': {
     name: 'Poarta Acces 2 · Sud',
     category: 'entries',
     badge: 'COSTINEȘTI GATE',
-    subtitle: 'Str. Henri Coandă & Str. Emil Costinescu',
+    subtitle: 'Twin White Gable Canopies · 8 Turnstile Lanes',
     description:
-      'Southeast entrance welcoming visitors from Costinești beachfront beside Hype Play and NIBIRU Arena.',
-    highlights: ['Costinești Access', 'Fast Lane'],
+      'Southeast entrance welcoming visitors from Costinești beachfront through twin pitched white gable canopies, eight turnstile lanes, and magenta check-in panels beside Hype Play and the 9-unit vending bay.',
+    highlights: ['Twin White Gables', '8 Turnstile Lanes', 'Costinești Access'],
   },
   'nib-095': {
     name: 'Cort Medical · Spital',
@@ -294,7 +319,7 @@ const POI_OVERRIDES = {
     badge: '24/7 MEDICAL',
     subtitle: 'Field Hospital & Emergency Triage',
     description:
-      'Round-the-clock emergency medical compound along the western perimeter with ambulance access.',
+      'Round-the-clock emergency medical compound along the western railway perimeter with glazed triage front and direct ambulance access.',
     highlights: ['24/7 Medical Team', 'Emergency Triage'],
   },
   'nib-351': {
@@ -312,16 +337,19 @@ const POI_OVERRIDES = {
     badge: 'BLACK SEA ICON',
     subtitle: '1968 Shipwreck · Exact Coastline Coordinates',
     description:
-      'The historic 131m Greek cargo vessel grounded offshore in the Black Sea southeast of NIBIRU — rendered directly from its true OpenStreetMap hull footprint.',
-    highlights: ['131m Shipwreck Hull', 'True GPS Coordinates', 'Costinești Icon'],
+      'The historic 136m Greek cargo vessel grounded offshore in the Black Sea southeast of NIBIRU — rendered directly from its true OpenStreetMap hull footprint.',
+    highlights: ['136m Shipwreck Hull', 'True GPS Coordinates', 'Costinești Icon'],
   },
 };
 
 const FEATURED_PIN_IDS = [
   'nib-155',
   'nib-350',
+  'nib-404',
+  'nib-046',
   'nib-162',
   'nib-002',
+  'nib-140',
   'nib-006',
   'nib-075',
   'nib-planet',
@@ -427,6 +455,7 @@ async function boot() {
     catalogUrl: '../data/nibiru-official-catalog.json',
     surroundingsUrl: '../data/nibiru-surroundings.json',
     orientationsUrl: '../data/nibiru-orientations.json',
+    bundleExtractedUrl: '../data/nibiru-bundle-extracted.json',
     switchEdition: {
       label: 'BEACH, PLEASE!',
       url: '../beach-please/index.html',

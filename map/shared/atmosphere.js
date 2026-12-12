@@ -2,70 +2,70 @@ import * as THREE from 'three';
 
 const DEFAULT_MODES = {
   day: {
-    skyTop: '#2373c4',
-    skyMid: '#7bc3f2',
-    skyHorizon: '#e4f1fb',
-    fogColor: '#d6e9f7',
-    fogDensity: 0.00022,
-    sunColor: '#fff8ea',
-    sunIntensity: 2.45,
+    skyTop: '#3b78bd',
+    skyMid: '#64a2dc',
+    skyHorizon: '#87bce8',
+    fogColor: '#b7d7f0',
+    fogDensity: 0.00018,
+    sunColor: '#fff9ed',
+    sunIntensity: 1.75,
     sunPos: [290, 440, 190],
     hemiSky: '#c6e5ff',
-    hemiGround: '#6c7265',
-    hemiIntensity: 0.98,
-    fillColor: '#b7daff',
-    fillIntensity: 0.36,
-    exposure: 1.04,
+    hemiGround: '#59635c',
+    hemiIntensity: 0.92,
+    fillColor: '#b5d6f8',
+    fillIntensity: 0.44,
+    exposure: 1.02,
     starOpacity: 0.0,
     emissiveFactor: 0.03,
     beamOpacity: 0.0,
     fireworks: false,
     celestialColor: '#fffbe8',
-    envTint: '#9ac8ec',
+    envTint: '#8abce6',
   },
   golden: {
-    skyTop: '#242b54',
-    skyMid: '#b56a6c',
-    skyHorizon: '#f2b876',
-    fogColor: '#d49a74',
-    fogDensity: 0.00032,
-    sunColor: '#ffb76b',
-    sunIntensity: 2.35,
-    sunPos: [-480, 118, 120],
-    hemiSky: '#ffc492',
-    hemiGround: '#433749',
-    hemiIntensity: 0.86,
-    fillColor: '#8aa4d6',
-    fillIntensity: 0.42,
-    exposure: 1.02,
-    starOpacity: 0.16,
+    skyTop: '#3b4d78',
+    skyMid: '#926778',
+    skyHorizon: '#d99b6c',
+    fogColor: '#be8a6b',
+    fogDensity: 0.00028,
+    sunColor: '#ffc07a',
+    sunIntensity: 2.05,
+    sunPos: [-480, 132, 120],
+    hemiSky: '#f7c196',
+    hemiGround: '#24202e',
+    hemiIntensity: 0.84,
+    fillColor: '#7f98ce',
+    fillIntensity: 0.46,
+    exposure: 1.0,
+    starOpacity: 0.18,
     emissiveFactor: 0.46,
     beamOpacity: 0.24,
     fireworks: false,
     celestialColor: '#ffd485',
-    envTint: '#c88e7a',
+    envTint: '#b88672',
   },
   night: {
-    skyTop: '#04060d',
-    skyMid: '#0a1022',
-    skyHorizon: '#161b33',
-    fogColor: '#090c17',
-    fogDensity: 0.00036,
-    sunColor: '#9fbaff',
-    sunIntensity: 0.88,
+    skyTop: '#050811',
+    skyMid: '#090e1d',
+    skyHorizon: '#121a30',
+    fogColor: '#050811',
+    fogDensity: 0.00032,
+    sunColor: '#9ab4f5',
+    sunIntensity: 0.82,
     sunPos: [260, 290, -220],
-    hemiSky: '#3b4a7a',
-    hemiGround: '#101218',
-    hemiIntensity: 0.64,
-    fillColor: '#8ba4d0',
-    fillIntensity: 0.28,
-    exposure: 1.04,
-    starOpacity: 0.88,
+    hemiSky: '#354572',
+    hemiGround: '#0e111a',
+    hemiIntensity: 0.62,
+    fillColor: '#7d98c8',
+    fillIntensity: 0.3,
+    exposure: 1.02,
+    starOpacity: 0.92,
     emissiveFactor: 0.95,
     beamOpacity: 0.62,
     fireworks: true,
     celestialColor: '#dce8ff',
-    envTint: '#1a2340',
+    envTint: '#16203a',
   },
 };
 
@@ -127,7 +127,7 @@ export class AtmosphereController {
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
     this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.035;
+    this.sunLight.shadow.normalBias = 0.03;
     this.sunLight.target.position.set(-40, 0, -20);
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
@@ -186,10 +186,10 @@ export class AtmosphereController {
     ctx.fillRect(0, 0, w, h);
 
     if (this.mode === 'golden') {
-      const sunGlow = ctx.createRadialGradient(w * 0.72, h * 0.49, 4, w * 0.72, h * 0.49, w * 0.28);
-      sunGlow.addColorStop(0, 'rgba(255, 226, 160, 0.78)');
-      sunGlow.addColorStop(0.35, 'rgba(255, 138, 92, 0.32)');
-      sunGlow.addColorStop(1, 'rgba(255, 138, 92, 0)');
+      const sunGlow = ctx.createRadialGradient(w * 0.72, h * 0.49, 4, w * 0.72, h * 0.49, w * 0.26);
+      sunGlow.addColorStop(0, 'rgba(255, 214, 152, 0.58)');
+      sunGlow.addColorStop(0.38, 'rgba(225, 134, 96, 0.24)');
+      sunGlow.addColorStop(1, 'rgba(225, 134, 96, 0)');
       ctx.fillStyle = sunGlow;
       ctx.fillRect(0, 0, w, h);
     } else if (this.mode === 'night') {
