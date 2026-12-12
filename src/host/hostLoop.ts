@@ -61,6 +61,8 @@ export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: 
       isHost = false
       return 'standby'
     }
+    // the copy the phones read
+    await o.rpc('publish_snapshot', auth())
     // Partner offers. Not awaited, so the game keeps ticking if migration 0005 is not applied yet.
     void o.rpc('partner_tick', { ...auth(), p_tab_id: o.tabId }).catch((e) => console.warn('partner_tick', e.message))
     return 'hosting'
