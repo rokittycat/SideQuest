@@ -63,3 +63,8 @@ test('counts and estimate', () => {
   assert.equal(makeEstimate({ audience: 500, fill: 0.7, cap: 100, seed: 'x' }).to_send, 100)
   assert.deepEqual(makeEstimate({ audience: 10, fill: 0.9, cap: 100, seed: 'x' }), { near: null, range: [null, null], to_send: null, capacity: 'red' })
 })
+
+test('no reward is about money', () => {
+  assert.ok(validateBrief(brief({ reward: 'merch_discount' })).length)
+  assert.deepEqual(validateBrief(brief({ reward: 'merch' })), [])
+})

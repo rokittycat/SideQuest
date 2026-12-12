@@ -7,7 +7,7 @@ export const INTEREST_LABEL: Record<Interest, string> = {
 }
 export const LANGUAGE_LABEL: Record<Language | 'any', string> = { any: 'Any', ro: 'Română', en: 'English', other: 'Other' }
 export const REWARD_LABEL: Record<Reward, string> = {
-  none: 'No reward', fast_lane: 'Fast Lane entry', sample: 'Free sample', merch_discount: 'Merch discount', ride_pass: 'Ride pass',
+  none: 'No reward', fast_lane: 'Fast Lane entry', sample: 'Free sample', merch: 'Merch', ride_pass: 'Ride pass',
 }
 export const SWITCH_LABEL: Record<SwitchName, string> = {
   personalised_quests: 'Personalised quests', location: 'Location while the app is open', partner_offers: 'Partner offers',

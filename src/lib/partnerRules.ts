@@ -6,7 +6,7 @@ export type AgeBand = '14-15' | '16-17' | '18+'
 export type Language = 'ro' | 'en' | 'other'
 export type SwitchName = 'personalised_quests' | 'location' | 'partner_offers'
 export type Interest = 'hip-hop' | 'trap' | 'edm' | 'rock' | 'k-pop' | 'gaming' | 'sports' | 'art' | 'rides' | 'comedy'
-export type Reward = 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+export type Reward = 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
 
 export interface Profile {
   band_id: string
@@ -66,7 +66,7 @@ export interface Estimate {
 }
 
 export const INTERESTS: Interest[] = ['hip-hop', 'trap', 'edm', 'rock', 'k-pop', 'gaming', 'sports', 'art', 'rides', 'comedy']
-export const REWARDS: Reward[] = ['none', 'fast_lane', 'sample', 'merch_discount', 'ride_pass']
+export const REWARDS: Reward[] = ['none', 'fast_lane', 'sample', 'merch', 'ride_pass']
 export const POLICY_VERSION = '2026-12-12'
 export const K = 50
 export const NEAR_M = 150

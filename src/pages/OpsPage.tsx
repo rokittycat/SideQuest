@@ -282,7 +282,7 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
       </div>
       <p className="mt-1 text-sm text-white/80">{quest.body}</p>
       <p className="mt-1 text-xs text-white/50">
-        Risk: {quest.risk_tier} · cap {quest.cap} people · {quest.reward_lei} lei · destination {Math.round(destFill * 100)}% full
+        Risk: {quest.risk_tier} · cap {quest.cap} people · destination {Math.round(destFill * 100)}% full
       </p>
       <div className="mt-3 flex gap-2">
         <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">

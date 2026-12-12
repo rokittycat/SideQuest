@@ -73,7 +73,7 @@ const accepts = (game: LiveState, campaign_id: string) =>
 
 export const card = (q: Quest, expires_at: number): Popup['quest'] => ({
   quest_id: q.quest_id, title: q.title, body: q.body, copy: q.copy, from_zone: q.from_zone, to_zone: q.to_zone,
-  reward_lei: q.reward_lei, window_min: q.window_min, expires_at, campaign_id: q.campaign_id, partner: q.partner,
+  window_min: q.window_min, expires_at, campaign_id: q.campaign_id, partner: q.partner,
 })
 
 /** Whether the fan may still hold this partner quest (profile checked again on accept and on every pop-up). */
@@ -149,7 +149,7 @@ function launchOrPause(d: PartnerState, game: LiveState) {
         game.quests.push({
           quest_id: uuid(), from_zone: bar.id, to_zone: c.stand_id, campaign_id: c.campaign_id,
           partner: { name: c.partner_name, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
-          title: c.copy.en.title, body: c.copy.en.body, copy: c.copy, reward_lei: 0,
+          title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
           window_min: Math.ceil(walk * 1.5) + 2, cap: c.cap - taken, accepts: 0, completed: 0, declined: 0,
           status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
         })

@@ -45,21 +45,9 @@ export function closeQuest(
 
 function ensureBand(d: LiveState, band_id: string): Band {
   if (!d.bands[band_id]) {
-    d.bands[band_id] = { band_id, hype_level: 0, last_interrupt_at: null, credit_lei: 0, pending_lei: 0 }
+    d.bands[band_id] = { band_id, hype_level: 0, last_interrupt_at: null }
   }
   return d.bands[band_id]
-}
-
-function recompute(d: LiveState, band_id: string) {
-  const b = d.bands[band_id]
-  if (!b) return
-  const now = Date.now()
-  const reward = (o: QuestOffer) => d.quests.find((q) => q.quest_id === o.quest_id)?.reward_lei ?? 0
-  const mine = d.offers.filter((o) => o.band_id === band_id)
-  b.credit_lei = mine.filter((o) => o.state === 'completed').reduce((n, o) => n + reward(o), 0)
-  b.pending_lei = mine
-    .filter((o) => o.state === 'accepted' && (o.deadline_at ?? 0) >= now)
-    .reduce((n, o) => n + reward(o), 0)
 }
 
 function finish(d: LiveState, event: TapEvent, reply: TapReply): TapReply {
@@ -126,18 +114,15 @@ export function tap(event: TapEvent): TapReply {
         return finish(d, event, ok())
       }
       if ((zs?.fill ?? 0) >= DENSITY_CAP) {
-        recompute(d, band.band_id)
         return finish(d, event, ok('reward_pending_zone_full'))
       }
       accepted.state = 'completed'
       accepted.completed_at = now
       quest.completed += 1
       band.hype_level = Math.min(5, band.hype_level + 1)
-      recompute(d, band.band_id)
       return finish(d, event, {
         result: 'quest_complete',
         tap_id,
-        reward_lei: quest.reward_lei,
         hype_level: band.hype_level,
         quest_id: quest.quest_id,
       })
@@ -188,7 +173,6 @@ export function tap(event: TapEvent): TapReply {
               copy: quest.copy,
               from_zone: quest.from_zone,
               to_zone: quest.to_zone,
-              reward_lei: quest.reward_lei,
               window_min: quest.window_min,
               expires_at,
             },
@@ -250,8 +234,7 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
     offer.accepted_at = now
     offer.deadline_at = now + quest.window_min * 60_000
     quest.accepts += 1
-    recompute(d, band_id)
-    return { result: 'accepted', offer_id, reward_lei: quest.reward_lei, deadline_at: offer.deadline_at }
+    return { result: 'accepted', offer_id, deadline_at: offer.deadline_at }
   })
 }
 

@@ -63,7 +63,7 @@ export interface QuestCopy {
 // Set on a partner's activation; crowd quests have neither.
 export interface QuestPartner {
   name: string
-  reward: 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+  reward: 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
   disclaimer: { en: string; ro: string } // the partner's own words
 }
 
@@ -76,7 +76,6 @@ export interface Quest {
   title: string
   body: string
   copy: { en?: QuestCopy; ro?: QuestCopy }
-  reward_lei: number
   window_min: number
   cap: number
   accepts: number // includes simulated agents
@@ -100,7 +99,6 @@ export interface QuestCard {
   copy?: Quest['copy']
   from_zone: string
   to_zone: string
-  reward_lei: number
   window_min: number
   expires_at: number
 }
@@ -123,8 +121,6 @@ export interface Band {
   band_id: string
   hype_level: number // 0 to 5, cosmetic
   last_interrupt_at: number | null
-  credit_lei: number // sum of completed offers
-  pending_lei: number // accepted, not yet confirmed by a destination tap
   last_tap?: { zone_id: string; at: number } // mock only: who is near a partner activation
 }
 
@@ -187,12 +183,12 @@ export type RejectReason = 'unknown_zone' | 'bad_request' | 'clock_skew' | 'rate
 export type TapReply =
   | { result: 'ok'; tap_id: string; zone: { zone_id: string; wait_min: number }; note?: string; duplicate?: boolean }
   | { result: 'quest'; tap_id: string; offer_id: string; quest: QuestCard; duplicate?: boolean }
-  | { result: 'quest_complete'; tap_id: string; reward_lei: number; hype_level: number; quest_id: string; duplicate?: boolean }
+  | { result: 'quest_complete'; tap_id: string; hype_level: number; quest_id: string; duplicate?: boolean }
   | { result: 'rejected'; reason: RejectReason; duplicate?: boolean }
 
 // quest_accept / quest_decline reply (spec 5.3)
 export type OfferReply =
-  | { result: 'accepted'; offer_id: string; reward_lei: number; deadline_at: number }
+  | { result: 'accepted'; offer_id: string; deadline_at: number }
   | { result: 'declined'; offer_id: string }
   | { result: 'closed'; reason: 'full' | 'expired' | 'ops' }
   | { result: 'already_done'; state: OfferState }

@@ -58,16 +58,16 @@ begin
   perform sim_write_state(pass, 'tabA', jsonb_build_object(
     'clock', 1420,
     'proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'Skip the queue', 'body', 'en body',
+      'from_zone', hot, 'to_zone', quiet, 'title', 'Skip the queue', 'body', 'en body',
       'copy', jsonb_build_object('en', jsonb_build_object('title', 't', 'body', 'b'), 'ro', jsonb_build_object('title', 't', 'body', 'b')),
       'risk_tier', 'medium', 'window_min', 5, 'cap', 3, 'alert', 'proposed'))));
   select quest_id into qid from quests where status = 'proposed';
   assert qid is not null, 'quest proposed';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'dup', 'body', 'x', 'cap', 3, 'alert', 'dup'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'dup', 'body', 'x', 'cap', 3, 'alert', 'dup'))));
   assert (select count(*) from quests) = 1, 'no second quest while one is open for the same zone';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', nonquest, 'to_zone', quiet, 'reward_lei', 10, 'title', 'x', 'body', 'x', 'cap', 3, 'alert', 'x'))));
+      'from_zone', nonquest, 'to_zone', quiet, 'title', 'x', 'body', 'x', 'cap', 3, 'alert', 'x'))));
   assert (select count(*) from quests) = 1, 'no quests from a no-quest zone';
 
   r := tap(pg_temp.new_event(), bandA, hot, 'totem', now_iso, 'audience');
@@ -99,12 +99,11 @@ begin
   r := quest_accept(oid::text, bandB);
   assert r ->> 'result' = 'accepted', 'accepted';
   assert (quest_accept(oid::text, bandB)) ->> 'result' = 'already_done', 'accept is idempotent';
-  assert (public_snapshot(bandB) -> 'bands' -> bandB ->> 'pending_lei')::int = 10, 'reward is pending until confirmed';
+  assert not (public_snapshot(bandB) -> 'bands' -> bandB) ? 'pending_lei', 'no money fields on a band';
   r := tap(pg_temp.new_event(), bandB, quiet, 'totem', now_iso, 'audience');
-  assert r ->> 'result' = 'quest_complete' and (r ->> 'hype_level')::int = 1 and (r ->> 'reward_lei')::int = 10,
+  assert r ->> 'result' = 'quest_complete' and (r ->> 'hype_level')::int = 1 and not (r ? 'reward_lei'),
          'test 7: quest_complete, hype +1';
-  assert (public_snapshot(bandB) -> 'bands' -> bandB ->> 'credit_lei')::int = 10
-     and (public_snapshot(bandB) -> 'bands' -> bandB ->> 'pending_lei')::int = 0, 'credit paid, pending cleared';
+  assert not exists (select 1 from information_schema.columns where table_name = 'quests' and column_name = 'reward_lei'), 'no reward column';
   assert (tap(pg_temp.new_event(), bandB, quiet, 'totem', now_iso, 'audience')) ->> 'result' = 'ok', 'completes once';
 
   -- ---- decline logs the tap and counts
@@ -134,7 +133,7 @@ begin
   -- a card shown before the cap filled: accepting is refused
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q2', 'body', 'x', 'cap', 1, 'alert', 'q2'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q2', 'body', 'x', 'cap', 1, 'alert', 'q2'))));
   select quest_id into q2 from quests where title = 'q2';
   perform ops_approve(pass, q2);
   r := tap(pg_temp.new_event(), bandF, hot, 'totem', now_iso, 'audience');
@@ -148,7 +147,7 @@ begin
   -- ---- test 5: destination density above 80%
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q3', 'body', 'x', 'cap', 50, 'alert', 'q3'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q3', 'body', 'x', 'cap', 50, 'alert', 'q3'))));
   select quest_id into qid from quests where title = 'q3';
   perform ops_approve(pass, qid);
   update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.85) where zone_id = quiet;
@@ -157,12 +156,12 @@ begin
   assert (select status from quests where quest_id = qid) = 'closed_full', 'quest closes as full';
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q4', 'body', 'x', 'cap', 50, 'alert', 'q4'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q4', 'body', 'x', 'cap', 50, 'alert', 'q4'))));
   assert (select count(*) from quests where title = 'q4') = 0, 'server refuses proposals into a full zone';
   -- approval refused when the destination filled while the proposal waited
   update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.2) where zone_id = quiet;
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q5', 'body', 'x', 'cap', 50, 'alert', 'q5'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q5', 'body', 'x', 'cap', 50, 'alert', 'q5'))));
   select quest_id into qid from quests where title = 'q5';
   update zone_state set occupancy = round((select capacity from zones where zone_id = quiet) * 0.9) where zone_id = quiet;
   assert (ops_approve(pass, qid)) ->> 'result' = 'refused', 'test 5: /ops approval refused';
@@ -171,7 +170,7 @@ begin
   -- ---- test 6: a no-quest zone never gets a quest
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q6', 'body', 'x', 'cap', 50, 'alert', 'q6'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q6', 'body', 'x', 'cap', 50, 'alert', 'q6'))));
   select quest_id into qid from quests where title = 'q6';
   perform ops_approve(pass, qid);
   update quests set from_zone = nonquest where quest_id = qid;  -- force a quest that points at a no-quest zone
@@ -183,7 +182,7 @@ begin
   perform ops_close_quest(pass, qid);
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q7', 'body', 'x', 'cap', 50, 'alert', 'q7'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q7', 'body', 'x', 'cap', 50, 'alert', 'q7'))));
   select quest_id into qid from quests where title = 'q7';
   update quests set expires_at = now() - interval '1 second' where quest_id = qid;
   perform sim_write_state(pass, 'tabA', '{}');
@@ -212,7 +211,7 @@ begin
   -- ---- test 9: offline replay, in order, no late quest
   update quests set created_at = now() - interval '2 minutes';
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-      'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'q8', 'body', 'x', 'cap', 50, 'alert', 'q8'))));
+      'from_zone', hot, 'to_zone', quiet, 'title', 'q8', 'body', 'x', 'cap', 50, 'alert', 'q8'))));
   select quest_id into qid from quests where title = 'q8';
   perform ops_approve(pass, qid);
   r := tap(pg_temp.new_event(), gen_random_uuid()::text, hot, 'totem',
@@ -275,8 +274,8 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform 1 from ops_config limit 1; assert false, 'anon must not read the passcode hash';
   exception when insufficient_privilege then null; end;
-  begin insert into quests (from_zone, to_zone, title, body, cap, reward_lei, expires_at)
-        values ('x', 'y', 'a', 'b', 1, 1, now()); assert false, 'anon must not write quests';
+  begin insert into quests (from_zone, to_zone, title, body, cap, expires_at)
+        values ('x', 'y', 'a', 'b', 1, now()); assert false, 'anon must not write quests';
   exception when insufficient_privilege then null; end;
   begin perform set_ops_passcode('hacked'); assert false, 'anon must not set the passcode';
   exception when insufficient_privilege then null; end;

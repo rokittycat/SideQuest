@@ -3,7 +3,7 @@ import { REWARD_LABEL } from '../lib/partnerLabels'
 import { formatCountdown, useNow } from '../lib/useNow'
 
 interface Props {
-  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'reward_lei' | 'partner'>
+  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'partner'>
   expiresAt: number
   onAccept?: () => void
   onDecline?: () => void
@@ -43,7 +43,6 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
       <p className={`mt-3 break-words font-semibold leading-snug ${led ? 'text-4xl' : 'text-lg'}`}>{quest.body}</p>
       {ro && <p className={`mt-2 text-white/70 ${led ? 'text-2xl' : 'text-sm'}`}>{ro}</p>}
       <div className={`mt-4 flex items-center gap-2 ${led ? 'text-2xl' : 'text-sm'}`}>
-        {!brand && <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">+{quest.reward_lei} lei credit</span>}
         {brand && brand.reward !== 'none' && (
           <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">{REWARD_LABEL[brand.reward]}</span>
         )}

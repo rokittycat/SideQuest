@@ -32,13 +32,6 @@ function step(d: LiveState, dtSimMin: number) {
       o.state = 'expired'
     }
   }
-  for (const id of Object.keys(d.bands)) {
-    const b = d.bands[id]
-    b.pending_lei = d.offers
-      .filter((o) => o.band_id === id && o.state === 'accepted')
-      .reduce((n, o) => n + (d.quests.find((q) => q.quest_id === o.quest_id)?.reward_lei ?? 0), 0)
-  }
-
   const { proposals, alerts } = propose(d, now)
   for (const text of alerts) {
     if (!d.alerts.some((a) => a.text === text && now - a.ts < 60_000)) pushAlert(d, 'warn', text)

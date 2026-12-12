@@ -77,7 +77,7 @@ begin
 
   -- ---- a crowd quest is still proposed on the same bar
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-    'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'Crowd', 'body', 'b', 'cap', 600, 'alert', 'x'))));
+    'from_zone', hot, 'to_zone', quiet, 'title', 'Crowd', 'body', 'b', 'cap', 600, 'alert', 'x'))));
   assert exists (select 1 from quests where campaign_id is null and status = 'proposed'), 'crowd quest proposed';
 
   -- ---- accept and complete at the stand

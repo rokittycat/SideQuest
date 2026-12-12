@@ -9,7 +9,6 @@ import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
 export const AGENTS_PER_SIM_MIN = 60
 export const FLAG_FORECAST_MIN = 17
 export const QUEST_CAP = 600
-export const REWARD_LEI = 10
 export const REPROPOSE_AFTER_MS = 60_000
 // Simulated minutes per real second at 1×
 export const SIM_MIN_PER_SEC = 0.1
@@ -25,7 +24,6 @@ const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed
 export interface Proposal {
   from_zone: string
   to_zone: string
-  reward_lei: number
   title: string
   body: string
   copy: Quest['copy']
@@ -47,17 +45,17 @@ function hotBarBaseline(t: number) {
   return { wait, slope: rising ? 2.2 * ramp : 0 }
 }
 
-export function questCopy(from: string, to: string, wait: number, reward: number) {
+export function questCopy(from: string, to: string, wait: number) {
   const f = zoneName(from)
   const t = zoneName(to)
   const walk = walkMinutes(from, to)
   const en = {
     title: `Side quest: ${t}`,
-    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
+    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min.`,
   }
   const ro = {
     title: `Misiune: ${t}`,
-    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min.`,
   }
   return { title: en.title, body: en.body, copy: { en, ro } }
 }
@@ -167,8 +165,7 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
     proposals.push({
       from_zone: z.id,
       to_zone: dest.id,
-      reward_lei: REWARD_LEI,
-      ...questCopy(z.id, dest.id, wait, REWARD_LEI),
+      ...questCopy(z.id, dest.id, wait),
       risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
       window_min: 5,
       cap: QUEST_CAP,
