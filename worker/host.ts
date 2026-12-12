@@ -1,6 +1,7 @@
 // The sim host on the server: api/host.js runs this inside a Vercel function (see docs/deploy.md).
 import { createClient } from '@supabase/supabase-js'
 import { createDecider } from '../src/engine/pick'
+import { callApi } from '../src/lib/callApi'
 import { createHost, type Rpc } from '../src/host/hostLoop'
 
 const TICK_MS = 1000
@@ -12,8 +13,7 @@ export async function runHost(env: NodeJS.ProcessEnv, maxMs: number): Promise<'d
   let running = true
   let fromFans = false
   const rpc: Rpc = async (fn, args) => {
-    const { data, error } = await client.rpc(fn, args)
-    if (error) throw new Error(error.message)
+    const data = await callApi(client, fn, args)
     if (fn === 'ops_snapshot') running = data.sim.running
     if (fn === 'fan_counts') fromFans = data.source === 'fans'
     return data

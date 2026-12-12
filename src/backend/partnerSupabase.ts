@@ -1,14 +1,11 @@
 // Partner features on Supabase: one call per function in supabase/migrations/0005 to 0008.
+import { callApi } from '../lib/callApi'
 import { getPasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
 import type { PartnerBackend, Popup } from './partnerTypes'
 import { fromIso } from './supabase'
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await getSupabase().rpc(fn, args)
-  if (error) throw new Error(error.message)
-  return data as T
-}
+const rpc = <T>(fn: string, args: Record<string, unknown>) => callApi<T>(getSupabase(), fn, args)
 
 const passcode = () => ({ p_passcode: getPasscode() })
 
