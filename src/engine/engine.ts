@@ -3,7 +3,7 @@
 //   advance(): sense + predict   (zone numbers, flags, impact, simulated agents following a quest)
 //   propose(): decide            (rule-based quest picker; a human approves, the server re-checks)
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
-import type { LiveState, Quest } from '../lib/types'
+import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
 import { SCENARIO, ZONES, walkMinutes, zoneName } from '../lib/zones'
 
 export const AGENTS_PER_SIM_MIN = 60
@@ -26,11 +26,10 @@ export interface Proposal {
   from_zone: string
   to_zone: string
   reward_lei: number
-  reward_kind: 'drink_credit' | 'fast_lane'
-  title_en: string
-  body_en: string
-  body_ro: string
-  risk: Quest['risk']
+  title: string
+  body: string
+  copy: Quest['copy']
+  risk_tier: Quest['risk_tier']
   window_min: number
   cap: number
   alert: string
@@ -52,15 +51,19 @@ export function questCopy(from: string, to: string, wait: number, reward: number
   const f = zoneName(from)
   const t = zoneName(to)
   const walk = walkMinutes(from, to)
-  return {
-    title_en: `Side quest: ${t}`,
-    body_en: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
-    body_ro: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+  const en = {
+    title: `Side quest: ${t}`,
+    body: `${f}: ~${wait} min wait. ${t} is ${walk} min away: tap there within 5 min for ${reward} lei drink credit.`,
   }
+  const ro = {
+    title: `Misiune: ${t}`,
+    body: `${f}: ~${wait} min de așteptare. ${t} e la ${walk} min distanță: atinge brățara acolo în 5 min pentru ${reward} lei credit la băuturi.`,
+  }
+  return { title: en.title, body: en.body, copy: { en, ro } }
 }
 
 function movedFromHotBar(d: LiveState) {
-  return d.quests.filter((q) => q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.sent, 0)
+  return d.quests.filter((q) => q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
@@ -70,18 +73,18 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   // Simulated agents follow an active quest away from the bottleneck
   for (const q of d.quests) {
-    if (q.status !== 'active' || q.from_zone !== HOT_BAR) continue
+    if (q.status !== 'approved' || q.from_zone !== HOT_BAR) continue
     carry.v += AGENTS_PER_SIM_MIN * dtSimMin
     const whole = Math.floor(carry.v)
     carry.v -= whole
-    q.sent = Math.min(q.cap, q.sent + whole)
-    q.completed = Math.min(q.sent, q.completed + Math.floor(whole * 0.85))
+    q.accepts = Math.min(q.cap, q.accepts + whole)
+    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
   }
 
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t)
   const hotWait = Math.max(3, base.wait - moved * 0.03)
-  const questActive = d.quests.some((q) => q.status === 'active' && q.from_zone === HOT_BAR)
+  const questActive = d.quests.some((q) => q.status === 'approved' && q.from_zone === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
 
@@ -92,7 +95,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
       s.wait_min = 1
     } else if (z.id === HOT_BAR) {
       s.wait_min = hotWait
-      s.forecast_min = hotForecast
+      s.forecast_wait_10 = hotForecast
       s.fill = clamp(hotWait / 22, 0.1, 1)
     } else if (z.id === QUIET) {
       s.fill = quietFill
@@ -104,21 +107,21 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
       s.fill = clamp(0.45 + Math.min(0.15, afterHeadliner * 0.02) + wobble(t, i, 0.04), 0, 1)
       s.wait_min = 1
     }
-    if (z.id !== HOT_BAR) s.forecast_min = s.wait_min + (z.kind === 'bar' && t > 6 && t < 12 ? 2 : 0)
+    if (z.id !== HOT_BAR) s.forecast_wait_10 = s.wait_min + (z.kind === 'bar' && t > 6 && t < 12 ? 2 : 0)
 
-    if (s.forecast_min >= FLAG_FORECAST_MIN) {
+    if (s.forecast_wait_10 >= FLAG_FORECAST_MIN) {
       s.flag = 'bottleneck'
-      s.confidence = clamp(0.5 + (s.forecast_min - FLAG_FORECAST_MIN) / 20, 0.5, 0.95)
-    } else if (z.id === HEADLINER && t >= HEADLINER_END && t < HEADLINER_END + 8) {
-      s.flag = 'exit_surge'
-      s.confidence = 0.8
+      s.confidence = clamp(0.5 + (s.forecast_wait_10 - FLAG_FORECAST_MIN) / 20, 0.5, 0.95)
     } else if ((z.kind === 'activation' || z.kind === 'stage') && s.fill < 0.3) {
       s.flag = 'quiet'
       s.confidence = 0.7
     } else {
-      s.flag = null
+      s.flag = 'none'
       s.confidence = 0
     }
+    // Spec 4.4: density = occupancy / capacity; queue length from wait and service rate (Little's Law)
+    s.occupancy = Math.round(s.fill * z.capacity)
+    s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
   })
 
   // Impact: each person moved saves the gap between the two queues
@@ -146,27 +149,26 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
   for (const z of ZONES) {
     const s = d.zones[z.id]
     if (s.flag !== 'bottleneck') continue
-    const open = d.quests.some((q) => q.from_zone === z.id && q.status !== 'closed')
+    const open = d.quests.some((q) => q.from_zone === z.id && isOpenQuest(q))
     const recent = d.quests.some((q) => q.from_zone === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
     if (open || recent) continue
-    const dest = ZONES.filter((c) => c.kind === 'activation' && d.zones[c.id].fill < 0.5).sort(
+    const dest = ZONES.filter((c) => c.kind === 'activation' && c.quest_allowed && d.zones[c.id].fill < 0.5).sort(
       (a, b) => d.zones[a.id].fill - d.zones[b.id].fill,
     )[0]
     if (!dest) {
       alerts.push(`Bottleneck at ${z.name}, no destination below density cap`)
       continue
     }
-    const wait = Math.round(Math.min(s.forecast_min, 25))
+    const wait = Math.round(Math.min(s.forecast_wait_10, 25))
     proposals.push({
       from_zone: z.id,
       to_zone: dest.id,
       reward_lei: REWARD_LEI,
-      reward_kind: 'drink_credit',
       ...questCopy(z.id, dest.id, wait, REWARD_LEI),
-      risk: QUEST_CAP > 500 ? 'medium' : 'low',
+      risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
       window_min: 5,
       cap: QUEST_CAP,
-      alert: `Bottleneck forming at ${z.name}: forecast ${Math.round(s.forecast_min)} min (confidence ${s.confidence.toFixed(2)}). Quest proposed → ${dest.name}.`,
+      alert: `Bottleneck forming at ${z.name}: forecast ${Math.round(s.forecast_wait_10)} min (confidence ${s.confidence.toFixed(2)}). Quest proposed → ${dest.name}.`,
     })
   }
   return { proposals, alerts }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import QuestCard from '../components/QuestCard'
 import { useLiveState } from '../lib/api'
 import { useNow } from '../lib/useNow'
-import { ZONES, formatClock, zoneName } from '../lib/zones'
+import { LEVEL_TEXT_CLASS, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
 
 const RECENTLY_CLOSED_MS = 20_000
 
@@ -34,15 +34,11 @@ export default function LedPage() {
     )
   }
 
-  const active = state.quests.filter((q) => q.status === 'active' && q.expires_at)
+  const active = state.quests.filter((q) => q.status === 'approved')
   const recentlyClosed = state.quests.filter(
-    (q) =>
-      q.status === 'closed' &&
-      q.expires_at !== null &&
-      q.closed_reason?.includes('full') &&
-      state.alerts.some((a) => a.quest_id === q.id && now - a.ts < RECENTLY_CLOSED_MS),
+    (q) => q.status === 'closed_full' && q.closed_at !== null && now - q.closed_at < RECENTLY_CLOSED_MS,
   )
-  const bars = ZONES.filter((z) => z.kind === 'bar' || z.kind === 'toilet' || z.kind === 'topup')
+  const bars = ZONES.filter((z) => z.kind === 'bar' || z.kind === 'gate')
     .map((z) => ({ z, s: state.zones[z.id] }))
     .sort((a, b) => a.s.wait_min - b.s.wait_min)
 
@@ -70,10 +66,10 @@ export default function LedPage() {
 
         <section className="flex flex-col gap-6">
           {active.map((q) => (
-            <QuestCard key={q.id} quest={q} expiresAt={q.expires_at!} size="led" />
+            <QuestCard key={q.quest_id} quest={q} expiresAt={q.expires_at} size="led" />
           ))}
           {recentlyClosed.map((q) => (
-            <div key={q.id} className="rounded-3xl border-2 border-warn bg-warn/10 p-8">
+            <div key={q.quest_id} className="rounded-3xl border-2 border-warn bg-warn/10 p-8">
               <p className="font-display text-4xl uppercase text-warn">Quest closed</p>
               <p className="mt-2 text-3xl">{q.closed_reason}. Thanks for moving, everyone!</p>
             </div>
@@ -93,9 +89,7 @@ export default function LedPage() {
           <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-6 py-3">
             <span className="text-2xl font-semibold">{z.name}</span>
             <span
-              className={`font-mono text-3xl font-bold tabular-nums ${
-                s.wait_min >= 12 ? 'text-bad' : s.wait_min >= 7 ? 'text-warn' : 'text-ok'
-              }`}
+              className={`font-mono text-3xl font-bold tabular-nums ${LEVEL_TEXT_CLASS[zoneLevel(s)]}`}
             >
               {Math.round(s.wait_min)}′
             </span>

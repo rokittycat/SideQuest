@@ -1,64 +1,69 @@
-// Supabase backend. Reads go through one RPC (live_snapshot); writes go through the SQL functions
-// in supabase/migrations/0002_functions.sql, so every safety rule is enforced in the database.
-//   /ops, /led  subscribe to Realtime and re-read the snapshot when something changes
+// Supabase backend. Reads go through one RPC (public_snapshot, or ops_snapshot on /ops); writes go
+// through the SQL functions in supabase/migrations/0002_functions.sql, which implement
+// docs/tech spec tap contract.md, so every safety rule is enforced in the database.
+//   /ops, /led  subscribe to Realtime (zone_state, quests) and re-read the snapshot on change
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
-//   /ops        also runs the simulation (the "sim host") and publishes one batched update per second
+//   /ops        also runs the simulation (the "sim host") and writes one batched update per second
 import { useSyncExternalStore } from 'react'
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
 import { BAND_KEY } from '../lib/band'
 import { getSupabase } from '../lib/supabase'
-import type { HistoryPoint, LiveState, Quest, QuestOffer, TapReply } from '../lib/types'
+import type { HistoryPoint, LiveState, OfferReply, OpsApproveReply, Quest, QuestOffer, TapReply } from '../lib/types'
 import { initialState } from '../mock/store'
 import type { Backend } from './types'
 
-const PIN_KEY = 'questline:ops-pin'
+const PASSCODE_KEY = 'questline:ops-passcode'
 const TICK_MS = 1000 // at most one batched zone update per second keeps Realtime well under its message limit
 const HOST_STALE_MS = 5000
 
 let state: LiveState = initialState()
 let loaded = false
+let serverOffset = 0 // local clock minus server clock, so countdowns are right on every device
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
 
-const pin = () => sessionStorage.getItem(PIN_KEY) ?? ''
+const passcode = () => sessionStorage.getItem(PASSCODE_KEY) ?? ''
+const onOpsRoute = () => typeof location !== 'undefined' && location.pathname.startsWith('/ops')
 
 // ---------------------------------------------------------------- reading
 
-// Server timestamps are shifted by the clock difference so countdowns are right on every device.
-type Shift = (ms: number | null) => number | null
-const shiftBy = (serverNow: number): Shift => {
-  const offset = Date.now() - serverNow
-  return (ms) => (ms === null || ms === undefined ? null : ms + offset)
-}
-const shiftQuest = (q: Quest, sh: Shift): Quest => ({
+type Ms = number | null
+const shift = (ms: Ms | undefined): Ms => (ms === null || ms === undefined ? null : ms + serverOffset)
+const fromIso = (iso: string): number => Date.parse(iso) + serverOffset
+
+const shiftQuest = (q: Quest): Quest => ({
   ...q,
-  created_at: sh(q.created_at) as number,
-  approve_by: sh(q.approve_by),
-  expires_at: sh(q.expires_at),
+  expires_at: shift(q.expires_at) as number,
+  created_at: shift(q.created_at) as number,
+  closed_at: shift(q.closed_at),
 })
-const shiftOffer = (o: QuestOffer, sh: Shift): QuestOffer => ({
+const shiftOffer = (o: QuestOffer): QuestOffer => ({
   ...o,
-  offered_at: sh(o.offered_at) as number,
-  expires_at: sh(o.expires_at) as number,
+  shown_at: shift(o.shown_at) as number,
+  accepted_at: shift(o.accepted_at),
+  completed_at: shift(o.completed_at),
+  deadline_at: shift(o.deadline_at),
+  expires_at: shift(o.expires_at) as number,
 })
 
+/* The snapshot is JSON from the database; its shape is defined in 0002_functions.sql. */
 function fromSnapshot(s: any): LiveState {
-  const sh = shiftBy(s.server_now)
+  serverOffset = Date.now() - s.server_now
   return {
     sim: s.sim,
     host: s.host ? { tab_id: s.host.tab_id, heartbeat: Date.now() - s.host.age_ms } : null,
     zones: s.zones,
-    quests: s.quests.map((q: Quest) => shiftQuest(q, sh)),
-    offers: s.offers.map((o: QuestOffer) => shiftOffer(o, sh)),
+    quests: s.quests.map(shiftQuest),
+    offers: s.offers.map(shiftOffer),
     bands: Object.fromEntries(
-      Object.entries(s.bands).map(([id, b]: [string, any]) => [id, { ...b, last_offer_at: sh(b.last_offer_at) }]),
+      Object.entries(s.bands).map(([id, b]: [string, any]) => [id, { ...b, last_interrupt_at: shift(b.last_interrupt_at) }]),
     ),
-    alerts: s.alerts.map((a: any) => ({ ...a, ts: sh(a.ts) })),
-    audience: s.audience.map((a: any) => ({ ...a, ts: sh(a.ts) })),
-    history: s.history,
-    impact: s.impact,
+    alerts: (s.alerts ?? []).map((a: any) => ({ ...a, ts: shift(a.ts) })),
+    audience: (s.audience ?? []).map((a: any) => ({ ...a, ts: shift(a.ts) })),
+    history: s.history ?? [],
+    impact: s.impact ?? { people_moved: 0, queue_min_saved: 0 },
     emergency: s.emergency,
-    seen_events: [],
+    tap_log: [],
   }
 }
 
@@ -72,11 +77,16 @@ function refresh(): Promise<void> {
   }
   inflight = (async () => {
     try {
-      const { data, error } = await getSupabase().rpc('live_snapshot', {
-        p_band_id: localStorage.getItem(BAND_KEY),
-      })
+      const band = localStorage.getItem(BAND_KEY)
+      const ops = onOpsRoute() && passcode()
+      const { data, error } = ops
+        ? await getSupabase().rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
+        : await getSupabase().rpc('public_snapshot', { p_band_id: band })
       if (!error && data) {
-        state = fromSnapshot(data)
+        const next = fromSnapshot(data)
+        // Ops-only parts are missing from the public snapshot: keep the last ones.
+        if (!ops) Object.assign(next, { host: state.host, alerts: state.alerts, history: state.history, impact: state.impact })
+        state = next
         loaded = true
         notify()
       }
@@ -100,7 +110,7 @@ function start() {
   if (started) return
   started = true
   void refresh()
-  const live = location.pathname.startsWith('/ops') || location.pathname.startsWith('/led')
+  const live = onOpsRoute() || location.pathname.startsWith('/led')
   setInterval(() => {
     if (live || !document.hidden) void refresh()
   }, live ? 2000 : 4000)
@@ -111,7 +121,7 @@ function start() {
       timer = setTimeout(() => void refresh(), 200)
     }
     const channel = getSupabase().channel('questline-live')
-    for (const table of ['zone_state', 'quests', 'alerts', 'sim_state']) {
+    for (const table of ['zone_state', 'quests']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
     }
     channel.subscribe()
@@ -133,20 +143,24 @@ async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<
 }
 
 const ops = async (fn: string, args: Record<string, unknown> = {}) => {
-  await rpc(fn, { p_pin: pin(), ...args })
+  const out = await rpc(fn, { p_passcode: passcode(), ...args })
   await refresh()
+  return out
 }
 
-function shiftReply(r: any): TapReply {
-  const sh = shiftBy(r.server_now)
-  if (r.kind === 'quest') return { ...r, quest: shiftQuest(r.quest, sh), offer: shiftOffer(r.offer, sh) }
-  if (r.kind === 'complete') return { ...r, quest: shiftQuest(r.quest, sh) }
+function convertTapReply(r: any): TapReply {
+  if (r.result === 'quest') return { ...r, quest: { ...r.quest, expires_at: fromIso(r.quest.expires_at) } }
+  return r
+}
+
+function convertOfferReply(r: any): OfferReply {
+  if (r.result === 'accepted') return { ...r, deadline_at: fromIso(r.deadline_at) }
   return r
 }
 
 // ---------------------------------------------------------------- sim host
 
-let hostToken: string | null = null
+let isHost = false
 const carry: CarryRef = { v: 0 }
 let localClock = 0
 let localImpact = { people_moved: 0, queue_min_saved: 0 }
@@ -166,9 +180,9 @@ async function hostTick(tab_id: string, realSeconds: number) {
   try {
     if (!loaded) await refresh()
     if (!loaded) return
-    if (!hostToken) {
-      hostToken = await rpc<string | null>('claim_sim_host', { p_pin: pin(), p_tab_id: tab_id, p_force: false })
-      if (!hostToken) return // another tab is the live host: stay read-only
+    if (!isHost) {
+      isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: false })
+      if (!isHost) return // another tab is the live host: stay read-only
       adoptServerState()
     }
     // The database was reset: start again from its clock.
@@ -180,7 +194,7 @@ async function hostTick(tab_id: string, realSeconds: number) {
       draft.sim.clock = localClock
       draft.impact = { ...localImpact }
       draft.history = [...localHistory]
-      const before = new Map(draft.quests.map((q) => [q.id, { sent: q.sent, completed: q.completed }]))
+      const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
 
       advance(draft, realSeconds * SIM_MIN_PER_SEC * state.sim.speed, carry)
 
@@ -196,26 +210,31 @@ async function hostTick(tab_id: string, realSeconds: number) {
         impact: draft.impact,
         zones: Object.values(draft.zones).map((z) => ({
           zone_id: z.zone_id,
+          occupancy: z.occupancy,
+          queue_len: z.queue_len,
           wait_min: z.wait_min,
-          forecast_min: z.forecast_min,
-          fill: z.fill,
+          forecast_wait_10: z.forecast_wait_10,
           flag: z.flag,
           confidence: z.confidence,
         })),
         history: lastAfter && lastAfter.clock !== lastBefore?.clock ? lastAfter : null,
         quest_progress: draft.quests
           .map((q) => ({
-            id: q.id,
-            sim_sent_delta: q.sent - (before.get(q.id)?.sent ?? q.sent),
-            sim_completed_delta: q.completed - (before.get(q.id)?.completed ?? q.completed),
+            quest_id: q.quest_id,
+            sim_accepts_delta: q.accepts - (before.get(q.quest_id)?.accepts ?? q.accepts),
+            sim_completed_delta: q.completed - (before.get(q.quest_id)?.completed ?? q.completed),
           }))
-          .filter((p) => p.sim_sent_delta > 0 || p.sim_completed_delta > 0),
+          .filter((p) => p.sim_accepts_delta > 0 || p.sim_completed_delta > 0),
         proposals,
         alerts: alerts.map((text) => ({ level: 'warn', text })),
       })
     }
-    const res = await rpc<{ ok: boolean }>('sim_publish', { p_token: hostToken, p_payload: payload })
-    if (!res.ok) hostToken = null
+    const res = await rpc<{ ok: boolean }>('sim_write_state', {
+      p_passcode: passcode(),
+      p_tab_id: tab_id,
+      p_payload: payload,
+    })
+    if (!res.ok) isHost = false
     await refresh()
   } catch {
     // network blip: try again on the next tick
@@ -225,8 +244,8 @@ async function hostTick(tab_id: string, realSeconds: number) {
 }
 
 async function takeOverHost(tab_id: string) {
-  hostToken = await rpc<string | null>('claim_sim_host', { p_pin: pin(), p_tab_id: tab_id, p_force: true })
-  if (hostToken) adoptServerState()
+  isHost = await rpc<boolean>('ops_claim_host', { p_passcode: passcode(), p_tab_id: tab_id, p_force: true })
+  if (isHost) adoptServerState()
   await refresh()
 }
 
@@ -234,10 +253,10 @@ async function takeOverHost(tab_id: string) {
 
 export const supabaseBackend: Backend = {
   mode: 'supabase',
-  needsPin: true,
-  async verifyPin(p) {
-    const ok = await rpc<boolean>('ops_verify', { p_pin: p })
-    if (ok) sessionStorage.setItem(PIN_KEY, p)
+  needsPasscode: true,
+  async verifyPasscode(p) {
+    const ok = await rpc<boolean>('ops_verify', { p_passcode: p })
+    if (ok) sessionStorage.setItem(PASSCODE_KEY, p)
     return ok
   },
   useLiveState: () => useSyncExternalStore(subscribe, () => state, () => state),
@@ -247,23 +266,38 @@ export const supabaseBackend: Backend = {
       p_band_id: event.band_id,
       p_zone_id: event.zone_id,
       p_type: event.type,
+      p_ts: new Date(event.ts).toISOString(),
       p_source: event.source,
     })
     void refresh()
-    return shiftReply(r)
+    return convertTapReply(r)
   },
-  async respondToOffer(offer_id, accept) {
-    const r = await rpc('respond_to_offer', { p_offer_id: offer_id, p_accept: accept })
+  async questAccept(offer_id, band_id) {
+    const r = await rpc('quest_accept', { p_offer_id: offer_id, p_band_id: band_id })
     void refresh()
-    return r ? shiftOffer(r, shiftBy(r.server_now)) : null
+    return convertOfferReply(r)
   },
-  approveQuest: (id) => ops('approve_quest', { p_quest_id: id }),
-  rejectQuest: (id) => ops('reject_quest', { p_quest_id: id }),
-  endQuest: (id) => ops('end_quest', { p_quest_id: id }),
-  setEmergency: (message) => ops('set_emergency', { p_message: message }),
-  setSpeed: (speed) => ops('set_speed', { p_speed: speed }),
-  setRunning: (running) => ops('set_running', { p_running: running }),
-  resetState: () => ops('reset_scenario'),
+  async questDecline(offer_id, band_id) {
+    const r = await rpc('quest_decline', { p_offer_id: offer_id, p_band_id: band_id })
+    void refresh()
+    return convertOfferReply(r)
+  },
+  opsApprove: (id) => ops('ops_approve', { p_quest_id: id }) as Promise<OpsApproveReply>,
+  async opsCloseQuest(id, reason) {
+    await ops('ops_close_quest', { p_quest_id: id, p_reason: reason ?? 'ended by ops' })
+  },
+  async setEmergency(message) {
+    await ops('ops_set_emergency', { p_message: message })
+  },
+  async setSpeed(speed) {
+    await ops('ops_set_speed', { p_speed: speed })
+  },
+  async setRunning(running) {
+    await ops('ops_set_running', { p_running: running })
+  },
+  async resetState() {
+    await ops('ops_reset')
+  },
   hostTick,
   takeOverHost,
   TICK_MS,

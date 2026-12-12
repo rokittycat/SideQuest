@@ -1,10 +1,10 @@
 // In-browser stand-in for Supabase tables + Realtime.
 // State lives in localStorage and changes are broadcast to every open tab
-// (/tap, /ops, /led) on the same machine. Replace with Supabase for multi-device use.
+// (/tap, /ops, /led) on the same machine. Use Supabase for multi-device.
 import type { LiveState, ZoneState } from '../lib/types'
 import { SCENARIO, ZONES } from '../lib/zones'
 
-const KEY = 'questline:state:v2'
+const KEY = 'questline:state:v3'
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
@@ -12,14 +12,18 @@ export const START_CLOCK = SCENARIO.start_clock
 export function initialState(): LiveState {
   const zones: Record<string, ZoneState> = {}
   for (const z of ZONES) {
+    const bar = z.kind === 'bar'
+    const fill = z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : 0.45
     zones[z.id] = {
       zone_id: z.id,
-      wait_min: z.kind === 'bar' ? 4 : 1,
-      forecast_min: z.kind === 'bar' ? 5 : 1,
-      fill: z.id === SCENARIO.headliner_zone ? 0.92 : z.id === SCENARIO.quiet_zone ? 0.22 : 0.45,
-      flag: null,
+      occupancy: Math.round(fill * z.capacity),
+      queue_len: bar ? Math.round(4 * (z.service_rate ?? 0)) : 0,
+      wait_min: bar ? 4 : 1,
+      forecast_wait_10: bar ? 5 : 1,
+      flag: 'none',
       confidence: 0,
       audience_taps: 0,
+      fill,
     }
   }
   return {
@@ -34,7 +38,7 @@ export function initialState(): LiveState {
     history: [],
     impact: { people_moved: 0, queue_min_saved: 0 },
     emergency: null,
-    seen_events: [],
+    tap_log: [],
   }
 }
 
@@ -97,6 +101,8 @@ export function resetState() {
   })
 }
 
-export function uid(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
+import { uuid } from '../lib/band'
+
+export function uid(): string {
+  return uuid()
 }

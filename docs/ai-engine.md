@@ -21,70 +21,74 @@ Run on every zone every tick.
 
 ```mermaid
 flowchart TD
-  Z[Zone state] --> Q1{"forecast ≥ 17 min?"}
+  Z[Zone state] --> Q1{"10-min forecast ≥ 17 min?"}
   Q1 -->|yes| B["bottleneck<br/>confidence = 0.5 + (forecast-17)/20, max 0.95"]
-  Q1 -->|no| Q2{"Center Stage and 7 ≤ t < 15?"}
-  Q2 -->|yes| E["exit_surge (0.8)"]
-  Q2 -->|no| Q3{"stage or activation<br/>and fill < 30%?"}
+  Q1 -->|no| Q3{"stage or activation<br/>and density < 30%?"}
   Q3 -->|yes| QU["quiet (0.7)"]
-  Q3 -->|no| N["no flag"]
+  Q3 -->|no| N["none"]
 ```
+
+Flag values follow the spec: `none`, `bottleneck`, `quiet`. Density is `occupancy / capacity`, and `queue_len` is `wait × service_rate` (Little's Law).
 
 ## 2. Proposing a quest (decide)
 
 A quest is proposed only for a `bottleneck` zone, and only if:
-- no quest from that zone is still open (proposed or active), and
+- no quest from that zone is still open (proposed or approved), and
 - no quest from that zone was created in the last 60 s.
 
 ```mermaid
 flowchart TD
-  F["Zone flagged bottleneck"] --> D["Candidates = activation zones with fill < 50%"]
+  F["Zone flagged bottleneck"] --> D["Candidates = activation zones, quest_allowed, density < 50%"]
   D -->|none| W["Warn alert: no safe destination<br/>(no quest)"]
   D -->|some| P["Pick the emptiest"]
   P --> C["Create quest:<br/>10 lei drink credit, cap 600 people,<br/>risk = medium, 5 min to tap in"]
-  C --> AP["Status: proposed<br/>auto-expires in 2 min"]
+  C --> AP["Status: proposed<br/>expires in 2 min if not approved"]
 ```
 
 The destination is chosen by the optimizer rule above. Text only fills in the template (walking time comes from the real coordinates) and never chooses where people go. The engine only *proposes*: the database re-checks the density cap and refuses a proposal into a full zone.
 
 ## 3. Human in the loop
 
-| Risk tier | Rule in the plan | In the build |
+| Risk tier | Rule (spec section 7) | In the build |
 |---|---|---|
-| Low | Auto | Not used yet |
-| Medium (>500 people) | One-click approve, expires in 2 min | **Every proposed quest** (cap 600) |
-| High | Blocked, alert only | If the destination is at ≥ 80% fill, approve is refused and a critical alert is logged |
+| Low | Auto-approves | Implemented in the engine and database, but no rule produces it yet |
+| Medium (could move >500 people) | One-click approve, expires in 2 min | **Every proposed quest** (cap 600) |
+| High | Never approved, only an alert | `ops_approve` refuses it. It also refuses a destination at ≥ 80% density or a no-quest zone, and closes the quest with a critical alert |
 
-On approve the quest becomes `active` for 10 minutes.
+On approve the quest becomes `approved` for 10 minutes. Statuses: `proposed`, `approved`, `closed_full` (cap reached or destination full), `closed_expired`, `closed_by_ops` (reject, end, kill switch).
 
 ## 4. What a phone tap does: `tap()`
 
-This is the order of the `tap()` SQL function. It runs in one transaction and locks the quest row, so two phones cannot push a quest past its cap.
+This is the order of the `tap()` SQL function (spec section 6). It runs in one transaction and locks the quest row, so two phones cannot push a quest past its cap. A tap always gets an HTTP 200 reply whose `result` says what happened.
 
 ```mermaid
 flowchart TD
-  T["tap(event)"] --> D1{"event_id seen before?"}
-  D1 -->|yes| DUP["duplicate (ignored)"]
-  D1 -->|no| LOG["Record tap and audience dot"]
-  LOG --> EM{"Emergency on?"}
-  EM -->|yes| EMR["Reply: emergency message"]
-  EM -->|no| ACC{"Band has an accepted quest<br/>and this is its destination?"}
-  ACC -->|yes| DONE["Complete: +reward, hype +1 (max 5)"]
-  ACC -->|no| AQ{"Active quest from this zone?"}
-  AQ -->|no| OK["Reply: ok + wait time"]
-  AQ -->|yes| G1{"Destination ≥ 80% full?"}
-  G1 -->|yes| CL1["Close quest: 'full now'"] --> OK
-  G1 -->|no| G2{"sent ≥ cap?"}
-  G2 -->|yes| CL2["Close quest: 'cap reached'"] --> OK
-  G2 -->|no| G3{"Band offered in last 3 min,<br/>or already offered this quest?"}
+  T["tap(event_id, band_id, zone_id, type, ts, source)"] --> V{"Valid fields and known zone?"}
+  V -->|no| R0["rejected: bad_request / unknown_zone<br/>(not stored)"]
+  V -->|yes| D1{"event_id seen before?"}
+  D1 -->|yes| DUP["stored reply + duplicate: true"]
+  D1 -->|no| CK{"ts within 10 min of server time?<br/>(sim exempt)"}
+  CK -->|no| R1["rejected: clock_skew (stored)"]
+  CK -->|yes| RL{"More than 5 taps from this band<br/>in 10 s?"}
+  RL -->|yes| R2["rejected: rate_limited (stored)"]
+  RL -->|no| LOG["Store tap"]
+  LOG --> ACC{"Accepted offer for this zone<br/>and before its deadline?"}
+  ACC -->|yes| DEN{"Zone ≥ 80% full?"}
+  DEN -->|no| DONE["quest_complete: +reward, hype +1 (max 5)"]
+  DEN -->|yes| PEND["ok + note: reward stays pending"]
+  ACC -->|no| AQ{"Approved quest from this zone,<br/>no emergency, quest_allowed,<br/>tap not older than 2 min?"}
+  AQ -->|no| OK["ok + wait time"]
+  AQ -->|yes| G1{"Destination full, not allowed,<br/>or cap reached?"}
+  G1 -->|yes| CL["Close quest (closed_full)"] --> OK
+  G1 -->|no| G3{"Band interrupted in last 3 min,<br/>or already offered this quest?"}
   G3 -->|yes| OK
-  G3 -->|no| OFFER["Reply: quest card"]
+  G3 -->|no| OFFER["quest: card + offer_id"]
 ```
 
-After the offer:
-- **Accept** adds to `sent`, and the reward shows as *pending*. It becomes credit only after a tap at the destination.
-- **Decline** adds to `declined`, and the original tap stays logged.
-- An offer expires after 5 min.
+After the offer, the phone calls:
+- **`quest_accept`**: checks the cap and the increment in one transaction. The reward shows as *pending* and becomes credit only after a tap at the destination within `window_min`. Replies: `accepted`, `closed` (`full`, `expired`, `ops`), `already_done`.
+- **`quest_decline`**: counts the decline and keeps the original tap logged.
+- Accept and decline need the network. The card shows "Connecting…" and retries until the card expires.
 
 ## 5. Safety rules (hard-coded, not learned)
 
@@ -92,22 +96,25 @@ After the offer:
 |---|---|
 | Density cap at destination | 80% fill |
 | Interrupts per band | 1 per 3 min, and once per quest |
+| Taps per band | At most 5 in 10 s (`rate_limited`) |
+| Phone clock | Within 10 min of the server (`clock_skew`), sim exempt |
+| No-quest zones | `quest_allowed = false`: stages never send or receive quests |
 | People per quest | 600 |
 | Approval window | 2 min, then auto-closes |
 | Quest duration | 10 min |
 | Kill switch | Closes all quests, broadcasts an emergency message on `/tap`, `/led` and `/ops`, and blocks new quests |
 
-The density check runs four times: when a quest is proposed, at approval, every tick, and on each interrupt. Ops actions need the ops PIN; the browser can never write to a table directly.
+The density check runs four times: when a quest is proposed, at approval, every tick, and on each interrupt. Ops calls need the ops passcode (set in the database, never in the repo); the browser can never write to a table directly.
 
 ## 6. Measure
 
-- `people_moved` is the total `sent` for quests from the hot bar.
+- `people_moved` is the total `accepts` for quests from the hot bar.
 - `queue_min_saved` is people moved times the wait gap between the hot bar and the Aryo Gaming.
 - The impact card compares the actual the hot bar wait with the no-quest baseline. A holdout comparison is a stretch goal.
 
 ## Not built yet
 
-- Real forecasting (the plan suggests gradient-boosted trees) and Little's Law wait estimates.
+- Real forecasting (the plan suggests gradient-boosted trees). Waits are scripted, not estimated from taps.
 - A bandit that tunes reward size (currently a fixed 10 lei).
 - An LLM that writes quest copy (currently a template).
-- Low-risk auto-approval and age-gated rewards.
+- Age-gated rewards.

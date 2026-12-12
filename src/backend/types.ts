@@ -1,18 +1,20 @@
-import type { LiveState, QuestOffer, TapEvent, TapReply } from '../lib/types'
+import type { LiveState, OfferReply, OpsApproveReply, TapEvent, TapReply } from '../lib/types'
 
 // Everything the screens need from a backend. Implemented by the in-browser mock
-// (src/backend/mock.ts) and by Supabase (src/backend/supabase.ts).
+// (src/backend/mock.ts) and by Supabase (src/backend/supabase.ts). Names follow
+// docs/tech spec tap contract.md section 5.
 export interface Backend {
   mode: 'mock' | 'supabase'
-  /** Ops actions need the ops PIN (Supabase only). */
-  needsPin: boolean
-  verifyPin(pin: string): Promise<boolean>
+  /** Ops calls need the ops passcode (Supabase only). */
+  needsPasscode: boolean
+  verifyPasscode(passcode: string): Promise<boolean>
   useLiveState(): LiveState
+  /** Throws on a network error; a rejected tap comes back as { result: 'rejected' }. */
   tap(event: TapEvent): Promise<TapReply>
-  respondToOffer(offer_id: string, accept: boolean): Promise<QuestOffer | null>
-  approveQuest(id: string): Promise<void>
-  rejectQuest(id: string): Promise<void>
-  endQuest(id: string): Promise<void>
+  questAccept(offer_id: string, band_id: string): Promise<OfferReply>
+  questDecline(offer_id: string, band_id: string): Promise<OfferReply>
+  opsApprove(quest_id: string): Promise<OpsApproveReply>
+  opsCloseQuest(quest_id: string, reason?: string): Promise<void>
   setEmergency(message: string | null): Promise<void>
   setSpeed(speed: 1 | 10): Promise<void>
   setRunning(running: boolean): Promise<void>

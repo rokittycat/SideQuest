@@ -1,24 +1,19 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
-import { respondToOffer, tap, useLiveState } from '../lib/api'
+import { questAccept, questDecline, tap, useLiveState } from '../lib/api'
 import { getVirtualBand, newEventId } from '../lib/band'
-import { useOutbox } from '../lib/outbox'
-import type { Quest, QuestOffer, TapEvent, TapReply, TapType } from '../lib/types'
+import { backoffMs, useOutbox } from '../lib/outbox'
+import type { OfferReply, QuestCard as QuestCardData, TapEvent, TapReply } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { ZONE_BY_ID, zoneName } from '../lib/zones'
+import { zoneName } from '../lib/zones'
 
 const JOINED_KEY = 'questline:joined'
 
 type Toast = { id: number; tone: 'ok' | 'pending' | 'reward' | 'info'; text: string }
 
-function tapType(zone_id: string): TapType {
-  const kind = ZONE_BY_ID[zone_id]?.kind
-  if (kind === 'bar' || kind === 'topup') return 'pos'
-  if (kind === 'gate') return 'gate'
-  return 'totem'
-}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export default function TapPage() {
   const [joined, setJoined] = useState(() => localStorage.getItem(JOINED_KEY) === '1')
@@ -48,16 +43,26 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
       <div className="rounded-2xl border border-edge bg-panel p-4 text-sm text-white/70">
         <p className="font-semibold text-white">You get a virtual band for this demo.</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>No login. Your band is an anonymous session ID.</li>
+          <li>No login. Your band is an anonymous random ID.</li>
           <li>Taps are logged per zone, never with your name.</li>
           <li>Quests are optional. Rewards are demo credit.</li>
         </ul>
       </div>
-      <button onClick={onJoin} className="rounded-2xl bg-hot py-4 font-display text-xl uppercase tracking-wider active:scale-95">
+      <button
+        onClick={onJoin}
+        className="min-h-12 rounded-2xl bg-hot py-4 font-display text-xl uppercase tracking-wider text-night active:scale-95"
+      >
         Join the game
       </button>
     </main>
   )
+}
+
+const REJECTED_TEXT: Record<string, string> = {
+  clock_skew: 'Your phone clock looks wrong. Check the time and try again.',
+  rate_limited: 'Too many taps. Wait a few seconds.',
+  unknown_zone: 'That zone is not part of the game.',
+  bad_request: 'Tap not accepted.',
 }
 
 function TapGame() {
@@ -65,13 +70,21 @@ function TapGame() {
   const state = useLiveState()
   const now = useNow(500)
   const [online, setOnline] = useState(true)
-  const [pendingOffer, setPendingOffer] = useState<{ quest: Quest; offer: QuestOffer } | null>(null)
+  const [card, setCard] = useState<{ quest: QuestCardData; offer_id: string; connecting: boolean } | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [lastTapZone, setLastTapZone] = useState<string | null>(null)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   const band = state.bands[band_id]
-  const accepted = state.offers.find((o) => o.band_id === band_id && o.status === 'accepted' && o.expires_at > now)
-  const acceptedQuest = accepted ? state.quests.find((q) => q.id === accepted.quest_id) : undefined
+  const accepted = state.offers.find(
+    (o) => o.band_id === band_id && o.state === 'accepted' && (o.deadline_at ?? 0) > now,
+  )
+  const acceptedQuest = accepted ? state.quests.find((q) => q.quest_id === accepted.quest_id) : undefined
 
   const pushToast = useCallback((tone: Toast['tone'], text: string) => {
     const id = Date.now() + Math.random()
@@ -82,65 +95,88 @@ function TapGame() {
   const handleReply = useCallback(
     (reply: TapReply, event: TapEvent, replayed = false) => {
       const prefix = replayed ? 'Synced · ' : ''
-      switch (reply.kind) {
+      if (reply.duplicate) {
+        pushToast('info', `${prefix}Already counted · ${zoneName(event.zone_id)}`)
+        return
+      }
+      switch (reply.result) {
         case 'quest':
-          setPendingOffer({ quest: reply.quest, offer: reply.offer })
+          setCard({ quest: reply.quest, offer_id: reply.offer_id, connecting: false })
           break
-        case 'complete':
-          pushToast('reward', `${prefix}${reply.message} · Hype ${reply.hype}★`)
+        case 'quest_complete':
+          pushToast('reward', `${prefix}Quest complete, +${reply.reward_lei} lei · Hype ${reply.hype_level}★`)
           break
         case 'ok':
-          pushToast('ok', `${prefix}${reply.message}`)
+          if (reply.note === 'reward_pending_zone_full') {
+            pushToast('pending', `${prefix}${zoneName(event.zone_id)} is full right now. Your reward stays pending.`)
+          } else {
+            const wait = reply.zone.wait_min
+            pushToast('ok', `${prefix}Tap OK · ${zoneName(event.zone_id)}${wait > 1 ? ` · ~${wait} min wait` : ''}`)
+          }
           break
-        case 'duplicate':
-          pushToast('info', `${prefix}Already counted · ${zoneName(event.zone_id)}`)
-          break
-        case 'emergency':
-          pushToast('info', reply.message)
+        case 'rejected':
+          pushToast('info', REJECTED_TEXT[reply.reason] ?? 'Tap not accepted.')
           break
       }
     },
     [pushToast],
   )
 
-  const outbox = useOutbox(online, tap, (reply, event) => handleReply(reply, event, true))
+  const outbox = useOutbox(online, tap, handleReply)
 
   const onZoneTap = async (zone_id: string) => {
-    if (pendingOffer) return
-    setLastTapZone(zone_id)
-    const event: TapEvent = {
-      event_id: newEventId(band_id),
-      band_id,
-      zone_id,
-      type: tapType(zone_id),
-      ts: Date.now(),
-      source: 'audience',
-    }
-    if (!online) {
-      await outbox.enqueue(event)
-      pushToast('pending', `Saved, will sync · ${zoneName(zone_id)}`)
-      return
-    }
-    try {
-      handleReply(await tap(event), event)
-    } catch {
-      // no signal: keep the tap in the outbox and let it replay (same event_id, so no double count)
-      await outbox.enqueue(event)
-      pushToast('pending', `No signal. Saved, will sync · ${zoneName(zone_id)}`)
+    if (card) return
+    // Spec 5.1: audience map taps are always type "totem"
+    const event: TapEvent = { event_id: newEventId(), band_id, zone_id, type: 'totem', ts: Date.now(), source: 'audience' }
+    const reply = await outbox.submit(event) // written to the outbox first, then sent
+    if (reply) handleReply(reply, event)
+    else pushToast('pending', `Saved, will sync · ${zoneName(zone_id)}`)
+  }
+
+  const reportOffer = (reply: OfferReply, quest: QuestCardData) => {
+    switch (reply.result) {
+      case 'accepted':
+        pushToast('pending', `Quest accepted · +${quest.reward_lei} lei pending`)
+        break
+      case 'declined':
+        pushToast('info', `Original tap logged · ${zoneName(quest.from_zone)}`)
+        break
+      case 'closed':
+        pushToast(
+          'info',
+          reply.reason === 'full'
+            ? `${zoneName(quest.to_zone)} is full now. Your tap was logged.`
+            : 'Quest closed. Your tap was logged.',
+        )
+        break
+      case 'already_done':
+        break
+      case 'rejected':
+        pushToast('info', 'Quest no longer available.')
+        break
     }
   }
 
+  // Accept and decline need the network (spec 9): the card shows "Connecting…" and retries.
   const answerOffer = async (accept: boolean) => {
-    if (!pendingOffer) return
-    const offer = pendingOffer
-    setPendingOffer(null)
-    try {
-      const res = await respondToOffer(offer.offer.id, accept)
-      if (accept && res?.status === 'expired') pushToast('info', 'Quest just closed. Your tap was logged.')
-      else if (accept) pushToast('pending', `Quest accepted · +${offer.quest.reward_lei} lei pending`)
-      else pushToast('info', `Original tap logged · ${zoneName(lastTapZone ?? offer.quest.from_zone)}`)
-    } catch {
-      pushToast('info', 'No signal. Try the quest again in a moment.')
+    if (!card || card.connecting) return
+    const { quest, offer_id } = card
+    setCard({ ...card, connecting: true })
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const reply = await (accept ? questAccept : questDecline)(offer_id, band_id)
+        if (alive.current) setCard(null)
+        reportOffer(reply, quest)
+        return
+      } catch {
+        if (!alive.current) return
+        if (Date.now() > quest.expires_at) {
+          setCard(null)
+          pushToast('info', 'Quest expired. Your tap was logged.')
+          return
+        }
+        await sleep(backoffMs(attempt))
+      }
     }
   }
 
@@ -149,19 +185,19 @@ function TapGame() {
       <header className="flex items-center justify-between">
         <div>
           <p className="font-display text-lg leading-none">QUESTLINE</p>
-          <p className="font-mono text-xs text-white/50">band {band_id}</p>
+          <p className="font-mono text-xs text-white/60">band {band_id.slice(0, 8)}</p>
         </div>
         <div className="text-right">
-          <HypeStars level={band?.hype ?? 1} className="text-lg" />
+          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
           <p className="text-xs text-white/70">
             <span className="font-bold text-ok">{band?.credit_lei ?? 0} lei</span>
-            {(band?.pending_lei ?? 0) > 0 && <span className="text-warn"> · {band?.pending_lei} pending</span>}
+            {(band?.pending_lei ?? 0) > 0 && <span className="text-warn"> · +{band?.pending_lei} lei pending</span>}
           </p>
         </div>
       </header>
 
       {state.emergency && (
-        <div role="alert" className="rounded-2xl bg-bad p-4 text-lg font-bold">
+        <div role="alert" className="rounded-2xl bg-bad p-4 text-lg font-bold text-night">
           ⚠ {state.emergency}
         </div>
       )}
@@ -172,12 +208,12 @@ function TapGame() {
           {online ? 'Online' : 'Offline: taps saved on this phone'}
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-white/60">Offline</span>
+          <span className="text-white/70">Offline</span>
           <input
             type="checkbox"
             checked={!online}
             onChange={(e) => setOnline(!e.target.checked)}
-            className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-white/20 transition checked:bg-warn"
+            className="h-6 w-11 cursor-pointer appearance-none rounded-full bg-white/20 transition checked:bg-warn"
           />
         </label>
       </div>
@@ -186,14 +222,16 @@ function TapGame() {
         <div className="rounded-2xl border border-hot bg-hot/15 p-3 text-sm">
           <p className="font-bold">
             Head to {zoneName(acceptedQuest.to_zone)} and tap there
-            <span className="float-right font-mono">{formatCountdown(accepted.expires_at - now)}</span>
+            <span className="float-right font-mono tabular-nums">
+              {formatCountdown((accepted.deadline_at ?? now) - now)}
+            </span>
           </p>
           <p className="text-white/70">+{acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.</p>
         </div>
       )}
 
       <section>
-        <p className="mb-2 text-sm text-white/60">Tap a zone like you'd tap your wristband.</p>
+        <p className="mb-2 text-sm text-white/70">Tap a zone like you'd tap your wristband.</p>
         <SiteMap
           state={state}
           showAudience
@@ -207,7 +245,7 @@ function TapGame() {
         <section className="rounded-2xl border border-edge bg-panel p-3 text-sm">
           <div className="flex items-center justify-between">
             <p className="font-semibold">Outbox</p>
-            <p className="text-white/60">
+            <p className="text-white/70">
               {outbox.items.length} pending · {outbox.synced} synced
             </p>
           </div>
@@ -228,15 +266,14 @@ function TapGame() {
         </section>
       )}
 
-      {pendingOffer && (
+      {card && !state.emergency && (
         <div className="fixed inset-0 z-20 flex items-end bg-night/80 p-4 backdrop-blur-sm sm:items-center">
           <div className="mx-auto w-full max-w-md">
-            <p className="mb-2 text-center text-sm text-white/70">
-              Tap at {zoneName(pendingOffer.quest.from_zone)} interrupted
-            </p>
+            <p className="mb-2 text-center text-sm text-white/70">Tap at {zoneName(card.quest.from_zone)} interrupted</p>
             <QuestCard
-              quest={pendingOffer.quest}
-              expiresAt={pendingOffer.offer.expires_at}
+              quest={card.quest}
+              expiresAt={card.quest.expires_at}
+              busy={card.connecting}
               onAccept={() => answerOffer(true)}
               onDecline={() => answerOffer(false)}
             />

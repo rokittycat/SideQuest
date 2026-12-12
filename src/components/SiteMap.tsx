@@ -81,7 +81,7 @@ export default function SiteMap({
   }, [])
 
   const { x0, y0, x1, y1 } = MAP_BOUNDS
-  const routes = state.quests.filter((q) => q.status === 'active')
+  const routes = state.quests.filter((q) => q.status === 'approved')
 
   return (
     <svg
@@ -92,10 +92,10 @@ export default function SiteMap({
     >
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="#ff3d8b" />
+          <path d="M0,0 L10,5 L0,10 z" style={{ fill: 'var(--color-hot)' }} />
         </marker>
       </defs>
-      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="#14122b" />
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} style={{ fill: 'var(--color-panel)' }} />
 
       {site?.surfaces.map((s, i) => (
         <path key={i} d={s.p} fill={SURFACE_FILL[s.t] ?? '#26224a'} fillRule="evenodd" opacity="0.9" />
@@ -131,14 +131,14 @@ export default function SiteMap({
         const my = (a.cy + b.cy) / 2 - (b.cx - a.cx) * 0.25
         return (
           <path
-            key={q.id}
+            key={q.quest_id}
             d={`M${a.cx},${a.cy} Q${mx},${my} ${b.cx},${b.cy}`}
             fill="none"
-            stroke="#ff3d8b"
             strokeWidth="3"
             markerEnd="url(#arrow)"
             className="quest-route"
             pointerEvents="none"
+            style={{ stroke: 'var(--color-hot)' }}
           />
         )
       })}
@@ -155,20 +155,35 @@ export default function SiteMap({
           <g
             key={z.id}
             onClick={onZoneTap ? () => onZoneTap(z.id) : undefined}
-            className={onZoneTap ? 'cursor-pointer' : undefined}
+            onKeyDown={
+              onZoneTap
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onZoneTap(z.id)
+                    }
+                  }
+                : undefined
+            }
+            role={onZoneTap ? 'button' : undefined}
+            tabIndex={onZoneTap ? 0 : undefined}
+            aria-label={onZoneTap ? `Tap ${z.name}, about ${Math.round(s?.wait_min ?? 0)} minutes wait` : undefined}
+            className={onZoneTap ? 'zone-btn cursor-pointer' : undefined}
           >
-            {highlighted && <circle cx={z.x} cy={z.y} r={R + 7} fill="none" stroke="#ff3d8b" strokeWidth="3" className="flag-pulse" />}
+            {/* Large invisible hit area: 44px touch targets even on a narrow phone */}
+            <circle cx={z.x} cy={z.y} r={R + 14} fill="transparent" />
+            {highlighted && (
+              <circle cx={z.x} cy={z.y} r={R + 7} fill="none" strokeWidth="3" className="flag-pulse" style={{ stroke: 'var(--color-hot)' }} />
+            )}
             <circle
               cx={z.x}
               cy={z.y}
               r={R}
-              fill={LEVEL_COLOR[level]}
               fillOpacity={0.3 + (s?.fill ?? 0) * 0.5}
-              stroke={LEVEL_COLOR[level]}
               strokeWidth={flagged ? 3 : 1.8}
-              className={flagged ? 'flag-pulse' : undefined}
+              className={`zone-dot ${flagged ? 'flag-pulse' : ''}`}
+              style={{ fill: LEVEL_COLOR[level], stroke: LEVEL_COLOR[level] }}
             />
-            <circle cx={z.x} cy={z.y} r={R + 8} fill="transparent" />
             <text
               x={lp.x}
               y={lp.y}
@@ -176,10 +191,10 @@ export default function SiteMap({
               fontSize="11"
               fontWeight="700"
               fill="#fff"
-              stroke="#14122b"
               strokeWidth="3"
               paintOrder="stroke"
               pointerEvents="none"
+              style={{ stroke: 'var(--color-night)' }}
             >
               {z.short}
             </text>
@@ -189,10 +204,10 @@ export default function SiteMap({
               textAnchor={lp.anchor}
               fontSize="9.5"
               fill="#d6d3f0"
-              stroke="#14122b"
               strokeWidth="3"
               paintOrder="stroke"
               pointerEvents="none"
+              style={{ stroke: 'var(--color-night)' }}
             >
               {metric}
             </text>
@@ -214,10 +229,9 @@ export default function SiteMap({
               cx={z.x + Math.cos(ang) * rad}
               cy={z.y + Math.sin(ang) * rad}
               r={own ? 3.6 : 2.6}
-              fill="#ff3d8b"
-              stroke={own ? '#fff' : 'none'}
               strokeWidth="1"
               pointerEvents="none"
+              style={{ fill: 'var(--color-hot)', stroke: own ? '#fff' : 'none' }}
             />
           )
         })}

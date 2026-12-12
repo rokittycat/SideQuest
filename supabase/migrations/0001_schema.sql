@@ -54,44 +54,53 @@ create table events (
 create index events_starts_at_idx on events (starts_at);
 
 -- ---------------------------------------------------------------- game configuration
+-- Field names follow docs/tech spec tap contract.md section 4. Extra columns are marked (extra).
 
 -- A game zone is a real place (entity) that taps, quests and the heatmap refer to.
 create table zones (
-  id               text primary key,                -- same as entities.public_id
-  entity_public_id text references entities (public_id) on update cascade on delete set null,
-  name             text not null,
-  short_name       text not null,
-  kind             text not null check (kind in ('stage', 'bar', 'activation', 'gate', 'toilet', 'topup', 'totem')),
-  capacity         int not null,
-  lat              double precision not null,
-  lng              double precision not null,
-  sort_order       int not null default 0
+  zone_id           text primary key,                -- same as entities.public_id
+  entity_public_id  text references entities (public_id) on update cascade on delete set null,
+  name              text not null,
+  short_name        text not null,                   -- (extra) label on the map
+  kind              text not null check (kind in ('bar', 'stage', 'gate', 'activation', 'rest')),
+  capacity          int not null,
+  service_rate      real,                            -- people served per minute (bars, gates); null otherwise
+  linked_activation text,                            -- the real on-site activity this zone represents
+  quest_allowed     boolean not null default true,   -- false for front-of-stage and other no-quest zones
+  polygon           text,                            -- SVG path (building footprint, site-map metres)
+  lat               double precision not null,       -- (extra)
+  lng               double precision not null,       -- (extra)
+  sort_order        int not null default 0           -- (extra)
 );
 
--- The scripted demo night: which real event is the headliner, which bar clogs, which zone is quiet.
+-- (extra) The scripted demo night: which real event is the headliner, which bar clogs, which zone is quiet.
 create table scenario (
   id                 int primary key check (id = 1),
   headliner_event_id int references events (id) on delete set null,
-  headliner_zone     text not null references zones (id) on delete cascade,
-  hot_bar_zone       text not null references zones (id) on delete cascade,
-  quiet_zone         text not null references zones (id) on delete cascade,
+  headliner_zone     text not null references zones (zone_id) on delete cascade,
+  hot_bar_zone       text not null references zones (zone_id) on delete cascade,
+  quiet_zone         text not null references zones (zone_id) on delete cascade,
   start_clock        real not null             -- sim clock (minutes since midnight) the night starts at
 );
 
--- Hard-coded safety limits (not learned). Read by tap() and the quest functions.
+-- Hard-coded safety limits (spec section 8). Not tunable from the app.
 create table game_config (
   id                 int primary key check (id = 1),
-  cooldown_s         int  not null default 180,   -- one interrupt per band per 3 minutes
-  density_cap        real not null default 0.8,   -- never send people to a zone this full
-  offer_window_s     int  not null default 300,   -- time to tap at the destination
+  cooldown_s         int  not null default 180,   -- interrupts per band: 1 per 3 minutes
+  density_cap        real not null default 0.8,   -- destination density below 80% of capacity
+  approval_s         int  not null default 120,   -- medium-risk quests expire if not approved
   quest_duration_s   int  not null default 600,
-  approval_s         int  not null default 120,   -- proposed quests auto-expire
+  skew_s             int  not null default 600,   -- reject taps whose ts is >10 min from server time (not sim)
+  rate_limit_n       int  not null default 5,     -- more than 5 taps from one band ...
+  rate_window_s      int  not null default 10,    -- ... in 10 seconds
+  late_tap_s         int  not null default 120,   -- (extra) a replayed old tap never triggers a quest
   host_stale_s       int  not null default 5
 );
 insert into game_config (id) values (1);
 
 -- ---------------------------------------------------------------- live state
 
+-- (extra) clock, speed and the emergency message for the scripted night.
 create table sim_state (
   id               int primary key check (id = 1),
   clock            real not null default 0,
@@ -106,95 +115,105 @@ create table sim_state (
 );
 insert into sim_state (id, clock) values (1, 1418);
 
--- The sim-host lock. The token is secret: never readable by clients.
+-- The sim-host lock row (spec section 10): one host at a time, a second /ops tab is read-only.
 create table sim_host (
   id        int primary key check (id = 1),
-  token     uuid not null,
   tab_id    text not null,
   heartbeat timestamptz not null default now()
 );
 
--- Hashed ops PIN (see set_ops_pin()). Never readable by clients.
+-- Hashed ops passcode. Set from the SQL editor with set_ops_passcode(); never stored in the repo.
 create table ops_config (
-  id       int primary key check (id = 1),
-  pin_hash text not null
+  id            int primary key check (id = 1),
+  passcode_hash text not null
 );
 
 create table zone_state (
-  zone_id        text primary key references zones (id) on delete cascade,
-  wait_min       real not null default 1,
-  forecast_min   real not null default 1,
-  fill           real not null default 0.45,
-  flag           text check (flag in ('bottleneck', 'quiet', 'exit_surge')),
-  confidence     real not null default 0,
-  audience_taps  int  not null default 0
+  zone_id          text primary key references zones (zone_id) on delete cascade,
+  occupancy        int  not null default 0,        -- people currently in the zone; density = occupancy / capacity
+  queue_len        int  not null default 0,        -- people waiting
+  wait_min         real not null default 1,        -- Little's Law: people in line / service rate
+  forecast_wait_10 real not null default 1,        -- 10-minute forecast
+  flag             text not null default 'none' check (flag in ('none', 'bottleneck', 'quiet')),
+  updated_at       timestamptz not null default now(),
+  confidence       real not null default 0,        -- (extra) flag confidence
+  audience_taps    int  not null default 0         -- (extra) taps from real phones, for the ops table
 );
 
--- Anonymous "virtual bands" (a session id, no login).
+-- Virtual bands. hype_level is cosmetic (0-5).
 create table bands (
-  band_id        text primary key,
-  hype           int  not null default 1 check (hype between 1 and 5),
-  credit_lei     int  not null default 0,
-  pending_lei    int  not null default 0,
-  last_offer_at  timestamptz,
-  created_at     timestamptz not null default now()
+  band_id           uuid primary key,
+  created_at        timestamptz not null default now(),
+  source            text not null default 'audience' check (source in ('audience', 'sim')),
+  hype_level        int  not null default 0 check (hype_level between 0 and 5),
+  last_interrupt_at timestamptz
 );
 
--- Tap events. event_id is unique so replays from the offline outbox never double count.
+-- Append-only tap log. event_id is the idempotency key.
 create table taps (
-  event_id  text primary key,
-  band_id   text not null,
-  zone_id   text not null references zones (id) on delete cascade,
-  type      text not null check (type in ('pos', 'gate', 'totem', 'redeem')),
-  source    text not null check (source in ('sim', 'audience', 'nfc')),
-  ts        timestamptz not null default now()
+  tap_id      uuid primary key default gen_random_uuid(),
+  event_id    uuid not null unique,
+  band_id     uuid not null,
+  zone_id     text not null references zones (zone_id) on delete cascade,
+  type        text not null check (type in ('pos', 'gate', 'totem', 'redeem')),
+  source      text not null check (source in ('audience', 'sim', 'nfc')),
+  ts_client   timestamptz,
+  received_at timestamptz not null default now(),   -- server time: the ordering truth
+  outcome     text not null default 'ok' check (outcome in ('ok', 'interrupted', 'rejected')),
+  quest_id    uuid,
+  result      jsonb                                 -- (extra) the reply, returned again with duplicate: true
 );
-create index taps_ts_idx on taps (ts desc);
-create index taps_band_idx on taps (band_id, ts desc);
+create index taps_received_idx on taps (received_at desc);
+create index taps_band_idx on taps (band_id, received_at desc);
 
 create table quests (
-  id            uuid primary key default gen_random_uuid(),
-  from_zone     text not null references zones (id) on delete cascade,
-  to_zone       text not null references zones (id) on delete cascade,
+  quest_id      uuid primary key default gen_random_uuid(),
+  from_zone     text not null references zones (zone_id) on delete cascade,
+  to_zone       text not null references zones (zone_id) on delete cascade,
+  title         text not null,
+  body          text not null,
+  copy          jsonb not null default '{}',        -- { en: {title, body}, ro: {title, body} }
   reward_lei    int  not null,
-  reward_kind   text not null default 'drink_credit' check (reward_kind in ('drink_credit', 'fast_lane')),
-  title_en      text not null,
-  body_en       text not null,
-  body_ro       text not null,
-  status        text not null default 'proposed' check (status in ('proposed', 'active', 'closed')),
-  risk          text not null default 'medium' check (risk in ('low', 'medium', 'high')),
   window_min    int  not null default 5,
   cap           int  not null,
-  sent          int  not null default 0,      -- accepted by real (audience) phones
-  sim_sent      int  not null default 0,      -- sent by simulated agents
-  completed     int  not null default 0,
+  accepts       int  not null default 0,            -- accepts by real phones, counted in quest_accept
+  status        text not null default 'proposed'
+                check (status in ('proposed', 'approved', 'closed_full', 'closed_expired', 'closed_by_ops')),
+  risk_tier     text not null default 'medium' check (risk_tier in ('low', 'medium', 'high')),
+  expires_at    timestamptz not null,               -- proposed: approval deadline; approved: end of the quest
+  sim_accepts   int  not null default 0,            -- (extra) accepts by simulated agents
+  completed     int  not null default 0,            -- (extra) counters for the ops card
   sim_completed int  not null default 0,
   declined      int  not null default 0,
   created_at    timestamptz not null default now(),
-  approve_by    timestamptz,
-  expires_at    timestamptz,
-  closed_reason text
+  closed_at     timestamptz,                        -- (extra)
+  closed_reason text                                -- (extra) text shown to ops and on the LED wall
 );
 create index quests_status_idx on quests (status, from_zone);
 
+-- One offer per band per quest shown.
 create table quest_offers (
-  id         uuid primary key default gen_random_uuid(),
-  quest_id   uuid not null references quests (id) on delete cascade,
-  band_id    text not null,
-  status     text not null default 'offered' check (status in ('offered', 'accepted', 'declined', 'completed', 'expired')),
-  offered_at timestamptz not null default now(),
-  expires_at timestamptz not null,
+  offer_id     uuid primary key default gen_random_uuid(),
+  quest_id     uuid not null references quests (quest_id) on delete cascade,
+  band_id      uuid not null,
+  state        text not null default 'shown' check (state in ('shown', 'accepted', 'declined', 'completed', 'expired')),
+  shown_at     timestamptz not null default now(),
+  accepted_at  timestamptz,
+  completed_at timestamptz,
+  deadline_at  timestamptz,                         -- accepted_at + window_min
+  expires_at   timestamptz not null,                -- (extra) how long the card can be answered
   unique (quest_id, band_id)
 );
-create index quest_offers_band_idx on quest_offers (band_id, status);
+create index quest_offers_band_idx on quest_offers (band_id, state);
 
+-- (extra) ops alert feed and the impact-card chart.
 create table alerts (
   id        uuid primary key default gen_random_uuid(),
   ts        timestamptz not null default now(),
   sim_clock real not null default 0,
   level     text not null check (level in ('info', 'warn', 'critical')),
   text      text not null,
-  quest_id  uuid references quests (id) on delete set null
+  quest_id  uuid references quests (quest_id) on delete set null
 );
 create index alerts_ts_idx on alerts (ts desc);
 

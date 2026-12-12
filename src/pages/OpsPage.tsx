@@ -3,18 +3,17 @@ import SiteMap from '../components/SiteMap'
 import {
   HOST_STALE_MS,
   TICK_MS,
-  approveQuest,
-  endQuest,
   hostTick,
-  needsPin,
-  rejectQuest,
+  needsPasscode,
+  opsApprove,
+  opsCloseQuest,
   resetState,
   setEmergency,
   setRunning,
   setSpeed,
   takeOverHost,
   useLiveState,
-  verifyPin,
+  verifyPasscode,
 } from '../lib/api'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
@@ -23,13 +22,13 @@ import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '
 const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follow steward instructions.'
 
 export default function OpsPage() {
-  const [unlocked, setUnlocked] = useState(!needsPin)
-  if (!unlocked) return <PinGate onUnlock={() => setUnlocked(true)} />
+  const [unlocked, setUnlocked] = useState(!needsPasscode)
+  if (!unlocked) return <PasscodeGate onUnlock={() => setUnlocked(true)} />
   return <OpsConsole />
 }
 
-function PinGate({ onUnlock }: { onUnlock: () => void }) {
-  const [pin, setPin] = useState('')
+function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
+  const [passcode, setPasscode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent) => {
@@ -37,10 +36,15 @@ function PinGate({ onUnlock }: { onUnlock: () => void }) {
     setBusy(true)
     setError('')
     try {
-      if (await verifyPin(pin)) onUnlock()
-      else setError('Wrong PIN')
-    } catch {
-      setError('Could not reach the database')
+      if (await verifyPasscode(passcode)) onUnlock()
+      else setError('Wrong passcode')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setError(
+        msg.includes('not set')
+          ? "The ops passcode is not set yet. In the Supabase SQL editor run: select set_ops_passcode('your-passcode');"
+          : 'Could not reach the database',
+      )
     } finally {
       setBusy(false)
     }
@@ -48,18 +52,18 @@ function PinGate({ onUnlock }: { onUnlock: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
       <p className="font-display text-2xl">QUESTLINE · Ops</p>
-      <p className="text-sm text-white/60">Enter the ops PIN to run the simulation and approve quests.</p>
+      <p className="text-sm text-white/60">Enter the ops passcode to run the simulation and approve quests.</p>
       <form onSubmit={submit} className="space-y-3">
         <input
           type="password"
           autoFocus
-          value={pin}
-          onChange={(e) => setPin(e.target.value)}
-          placeholder="Ops PIN"
+          value={passcode}
+          onChange={(e) => setPasscode(e.target.value)}
+          placeholder="Ops passcode"
           className="w-full rounded-xl border border-edge bg-panel px-4 py-3"
         />
         {error && <p className="text-sm text-bad">{error}</p>}
-        <button disabled={busy || !pin} className="w-full rounded-xl bg-hot py-3 font-bold disabled:opacity-50">
+        <button disabled={busy || !passcode} className="w-full rounded-xl bg-hot py-3 font-bold text-night disabled:opacity-50">
           Unlock
         </button>
       </form>
@@ -86,7 +90,7 @@ function OpsConsole() {
   }, [tabId, otherHostLive])
 
   const proposed = state.quests.filter((q) => q.status === 'proposed')
-  const active = state.quests.filter((q) => q.status === 'active')
+  const active = state.quests.filter((q) => q.status === 'approved')
   const audienceBands = new Set(state.audience.map((a) => a.band_id)).size
 
   return (
@@ -144,7 +148,7 @@ function OpsConsole() {
       </header>
 
       {state.emergency && (
-        <div role="alert" className="mt-4 rounded-xl bg-bad p-3 font-bold">
+        <div role="alert" className="mt-4 rounded-xl bg-bad p-3 font-bold text-night">
           ⚠ Emergency broadcast live on every screen: {state.emergency}
         </div>
       )}
@@ -173,7 +177,7 @@ function OpsConsole() {
             <h2 className="mb-3 font-semibold">Needs approval</h2>
             {proposed.length === 0 && <p className="text-sm text-white/50">No quests waiting.</p>}
             {proposed.map((q) => (
-              <ProposedQuest key={q.id} quest={q} now={now} state={state} />
+              <ProposedQuest key={q.quest_id} quest={q} now={now} state={state} />
             ))}
           </section>
 
@@ -181,7 +185,7 @@ function OpsConsole() {
             <h2 className="mb-3 font-semibold">Active quests</h2>
             {active.length === 0 && <p className="text-sm text-white/50">None running.</p>}
             {active.map((q) => (
-              <ActiveQuest key={q.id} quest={q} now={now} state={state} />
+              <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />
             ))}
           </section>
 
@@ -231,24 +235,24 @@ function ZoneTable({ state }: { state: LiveState }) {
                   {z.name}
                 </td>
                 <td className="px-3 py-2 tabular-nums">{s.wait_min.toFixed(0)} min</td>
-                <td className="px-3 py-2 tabular-nums">{s.forecast_min.toFixed(0)} min</td>
+                <td className="px-3 py-2 tabular-nums">{s.forecast_wait_10.toFixed(0)} min</td>
                 <td className="px-3 py-2">
                   <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10">
                     <div
-                      className={`h-full ${s.fill >= 0.8 ? 'bg-bad' : s.fill >= 0.6 ? 'bg-warn' : 'bg-ok'}`}
-                      style={{ width: `${Math.round(s.fill * 100)}%` }}
+                      className="h-full"
+                      style={{ width: `${Math.round(s.fill * 100)}%`, background: LEVEL_COLOR[zoneLevel(s)] }}
                     />
                   </div>
                 </td>
                 <td className="px-3 py-2 tabular-nums">{s.audience_taps}</td>
                 <td className="px-3 py-2">
-                  {s.flag && (
+                  {s.flag !== 'none' && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                        s.flag === 'bottleneck' ? 'bg-bad/20 text-bad' : s.flag === 'quiet' ? 'bg-sea/20 text-sea' : 'bg-warn/20 text-warn'
+                        s.flag === 'bottleneck' ? 'bg-bad/20 text-bad' : 'bg-sea/20 text-sea'
                       }`}
                     >
-                      {s.flag.replace('_', ' ')} {s.confidence.toFixed(2)}
+                      {s.flag} {s.confidence.toFixed(2)}
                     </span>
                   )}
                 </td>
@@ -269,17 +273,17 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
         <p className="font-semibold">
           {zoneName(quest.from_zone)} → {zoneName(quest.to_zone)}
         </p>
-        <span className="font-mono text-xs text-warn">auto-expires {formatCountdown((quest.approve_by ?? now) - now)}</span>
+        <span className="font-mono text-xs text-warn">auto-expires {formatCountdown(quest.expires_at - now)}</span>
       </div>
-      <p className="mt-1 text-sm text-white/80">{quest.body_en}</p>
+      <p className="mt-1 text-sm text-white/80">{quest.body}</p>
       <p className="mt-1 text-xs text-white/50">
-        Risk: {quest.risk} · cap {quest.cap} people · {quest.reward_lei} lei · destination {Math.round(destFill * 100)}% full
+        Risk: {quest.risk_tier} · cap {quest.cap} people · {quest.reward_lei} lei · destination {Math.round(destFill * 100)}% full
       </p>
       <div className="mt-3 flex gap-2">
-        <button onClick={() => approveQuest(quest.id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">
+        <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">
           Approve
         </button>
-        <button onClick={() => rejectQuest(quest.id)} className="rounded-lg border border-edge px-4 py-2">
+        <button onClick={() => opsCloseQuest(quest.quest_id, 'rejected by ops')} className="rounded-lg border border-edge px-4 py-2">
           Reject
         </button>
       </div>
@@ -295,16 +299,16 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
         <p className="font-semibold">
           {zoneName(quest.from_zone)} → {zoneName(quest.to_zone)}
         </p>
-        <span className="font-mono">{formatCountdown((quest.expires_at ?? now) - now)}</span>
+        <span className="font-mono">{formatCountdown(quest.expires_at - now)}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full bg-hot" style={{ width: `${Math.min(100, (quest.sent / quest.cap) * 100)}%` }} />
+        <div className="h-full bg-hot" style={{ width: `${Math.min(100, (quest.accepts / quest.cap) * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs text-white/60">
-        {quest.sent}/{quest.cap} sent · {quest.completed} completed · {quest.declined} declined · destination{' '}
+        {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · {quest.declined} declined · destination{' '}
         {Math.round(destFill * 100)}% (cap 80%)
       </p>
-      <button onClick={() => endQuest(quest.id)} className="mt-2 text-xs text-white/60 underline">
+      <button onClick={() => opsCloseQuest(quest.quest_id)} className="mt-2 text-xs text-white/60 underline">
         End quest
       </button>
     </div>
@@ -395,7 +399,7 @@ function KillSwitch({ active }: { active: boolean }) {
           />
           <button
             onClick={() => message.trim() && confirm('Broadcast emergency message to every screen?') && setEmergency(message.trim())}
-            className="mt-2 w-full rounded-lg bg-bad py-2 font-bold"
+            className="mt-2 w-full rounded-lg bg-bad py-2 font-bold text-night"
           >
             Broadcast emergency
           </button>

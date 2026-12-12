@@ -35,10 +35,17 @@ export function zoneLevel(s: ZoneState | undefined): ZoneLevel {
   return 'ok'
 }
 
+// Colour tokens from src/index.css (design brief 4.2: one status scale, never re-typed in a component)
 export const LEVEL_COLOR: Record<ZoneLevel, string> = {
-  ok: '#34d399',
-  busy: '#fbbf24',
-  bad: '#f43f5e',
+  ok: 'var(--color-ok)',
+  busy: 'var(--color-warn)',
+  bad: 'var(--color-bad)',
+}
+
+export const LEVEL_TEXT_CLASS: Record<ZoneLevel, string> = {
+  ok: 'text-ok',
+  busy: 'text-warn',
+  bad: 'text-bad',
 }
 
 export function formatClock(clock: number): string {

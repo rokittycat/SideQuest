@@ -55,11 +55,11 @@ switch (cmd) {
     supabase('db', 'push', '--remote', '--include-seed')
     console.log(`
 Database is ready. Next:
-  1. In the Supabase SQL editor, set your own ops PIN (default is "questline"):
-       select set_ops_pin('your-pin');
+  1. In the Supabase SQL editor, set the ops passcode (there is no default; it is never stored in the repo):
+       select set_ops_passcode('your-passcode');
   2. Put the project URL and anon key in .env.local and in Vercel (Project Settings > Environment Variables):
        VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
-  3. Run the app (npm run dev), open /ops, enter the PIN.`)
+  3. Run the app (npm run dev), open /ops, enter the passcode.`)
     break
   }
   case 'update':

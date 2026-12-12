@@ -2,10 +2,10 @@
 // The engine itself lives in src/engine/engine.ts; this file adds the quest lifecycle that
 // the database enforces in Supabase mode.
 import { SIM_MIN_PER_SEC, advance, propose, type CarryRef } from '../engine/engine'
-import type { LiveState, Quest } from '../lib/types'
+import { type LiveState, type Quest } from '../lib/types'
 import { zoneName } from '../lib/zones'
 import { uid, update } from './store'
-import { APPROVAL_MS, DENSITY_CAP, closeQuest, pushAlert } from './tapRules'
+import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert } from './tapRules'
 
 export const TICK_MS = 500
 export const HOST_STALE_MS = 5000
@@ -16,25 +16,26 @@ function step(d: LiveState, dtSimMin: number) {
   const now = Date.now()
   advance(d, dtSimMin, carry)
 
-  // Quest lifecycle
+  // Quest lifecycle (the database does this in Supabase mode)
   for (const q of d.quests) {
-    if (q.status === 'proposed' && q.approve_by !== null && now > q.approve_by) {
-      closeQuest(d, q, 'approval expired (2 min)')
-    } else if (q.status === 'active') {
-      if (d.zones[q.to_zone].fill >= DENSITY_CAP) closeQuest(d, q, `${zoneName(q.to_zone)} is full now`, 'warn')
-      else if (q.sent >= q.cap) closeQuest(d, q, 'cap reached', 'warn')
-      else if (q.expires_at !== null && now > q.expires_at) closeQuest(d, q, 'time window ended')
+    if (q.status === 'proposed' && now > q.expires_at) {
+      closeQuest(d, q, 'closed_expired', 'approval expired (2 min)')
+    } else if (q.status === 'approved') {
+      if (d.zones[q.to_zone].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${zoneName(q.to_zone)} is full now`, 'warn')
+      else if (q.accepts >= q.cap) closeQuest(d, q, 'closed_full', 'cap reached', 'warn')
+      else if (now > q.expires_at) closeQuest(d, q, 'closed_expired', 'time window ended')
     }
   }
   for (const o of d.offers) {
-    if ((o.status === 'offered' || o.status === 'accepted') && now > o.expires_at) {
-      if (o.status === 'accepted') {
-        const q = d.quests.find((x) => x.id === o.quest_id)
-        const band = d.bands[o.band_id]
-        if (q && band) band.pending_lei = Math.max(0, band.pending_lei - q.reward_lei)
-      }
-      o.status = 'expired'
+    if ((o.state === 'shown' && now > o.expires_at) || (o.state === 'accepted' && now > (o.deadline_at ?? 0))) {
+      o.state = 'expired'
     }
+  }
+  for (const id of Object.keys(d.bands)) {
+    const b = d.bands[id]
+    b.pending_lei = d.offers
+      .filter((o) => o.band_id === id && o.state === 'accepted')
+      .reduce((n, o) => n + (d.quests.find((q) => q.quest_id === o.quest_id)?.reward_lei ?? 0), 0)
   }
 
   const { proposals, alerts } = propose(d, now)
@@ -43,20 +44,21 @@ function step(d: LiveState, dtSimMin: number) {
   }
   for (const p of proposals) {
     const { alert, ...fields } = p
+    const low = p.risk_tier === 'low' // low risk auto-approves, medium waits for one click
     const quest: Quest = {
-      id: uid('q'),
+      quest_id: uid(),
       ...fields,
-      status: 'proposed',
-      sent: 0,
+      status: low ? 'approved' : 'proposed',
+      accepts: 0,
       completed: 0,
       declined: 0,
       created_at: now,
-      approve_by: now + APPROVAL_MS,
-      expires_at: null,
+      expires_at: now + (low ? QUEST_DURATION_MS : APPROVAL_MS),
+      closed_at: null,
       closed_reason: null,
     }
     d.quests.push(quest)
-    pushAlert(d, 'warn', alert, quest.id)
+    pushAlert(d, 'warn', alert, quest.quest_id)
   }
 
   d.audience = d.audience.filter((a) => now - a.ts < 90_000)

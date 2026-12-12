@@ -14,11 +14,13 @@ flowchart LR
 
 1. Copy `.env.example` to `.env.local` and fill in `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`. Run `npx supabase login` once, or set `SUPABASE_ACCESS_TOKEN`.
 2. `npm run db:setup` links the project, applies the migrations and loads the seed.
-3. In the Supabase SQL editor run `select set_ops_pin('your-pin');`. The default PIN is `questline`.
+3. In the Supabase SQL editor run `select set_ops_passcode('your-passcode');`. There is no default: the passcode is a secret, set in the database and never stored in the repo.
 4. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` and in Vercel, then `npm run dev`.
 5. When `nibiru-data/` or `supabase/zones.config.json` changes: `npm run db:update`. It syncs reference data (including removals) and never touches taps, bands or quests.
 
 Without the two `VITE_` variables the app runs on the in-browser mock.
+
+The schema and calls follow [tech spec tap contract.md](tech%20spec%20tap%20contract.md). Where the build goes beyond the spec it is listed under "Beyond the spec" below.
 
 ## What is imported
 
@@ -49,48 +51,60 @@ erDiagram
 |---|---|
 | Reference (seeded) | `locations`, `entities`, `events`, `zones`, `scenario`, `game_config` |
 | Live (written only by functions) | `taps`, `bands`, `quests`, `quest_offers`, `zone_state`, `alerts`, `sim_history`, `sim_state` |
-| Private | `sim_host` (host lock token), `ops_config` (PIN hash) |
+| Private | `sim_host` (host lock row), `ops_config` (passcode hash) |
 
-`taps.event_id` is the primary key, so a replay from the offline outbox can never double count.
+Columns use the spec names: `zones` (`zone_id`, `kind`, `capacity`, `service_rate`, `linked_activation`, `quest_allowed`, `polygon`), `zone_state` (`occupancy`, `queue_len`, `wait_min`, `forecast_wait_10`, `flag`), `bands` (`hype_level`, `last_interrupt_at`), `taps` (`event_id` unique, `ts_client`, `received_at`, `outcome`, `quest_id`), `quests` (`title`, `body`, `copy`, `accepts`, `status`, `risk_tier`, `expires_at`), `quest_offers` (`state`, `shown_at`, `accepted_at`, `completed_at`, `deadline_at`). Ids for bands and events are uuids. Zone ids are the real entity ids (for example `ursus-beer-station`) instead of the spec's examples such as `bar_b`.
 
-## Functions (all server logic)
+## Calls
 
 ```mermaid
 flowchart TD
   subgraph Phone["/tap (anon key)"]
     t["tap()"]
-    r["respond_to_offer()"]
-    s["live_snapshot()"]
+    a["quest_accept() / quest_decline()"]
+    s["public_snapshot()"]
   end
-  subgraph Ops["/ops (anon key + ops PIN)"]
-    o["approve / reject / end_quest<br/>set_emergency, set_speed, set_running<br/>reset_scenario, claim_sim_host"]
-    p["sim_publish(token, batch)"]
+  subgraph Ops["/ops (anon key + ops passcode)"]
+    o["ops_approve, ops_close_quest<br/>ops_set_emergency, ops_set_speed, ops_set_running<br/>ops_reset, ops_claim_host, ops_snapshot"]
+    p["sim_write_state(batch)"]
   end
-  t & r & o & p --> DB[("Tables")]
+  t & a & o & p --> DB[("Tables")]
   DB --> s
   p --> L["run_quest_lifecycle()<br/>expiry, cap, density"]
 ```
 
+The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-engine.md). Other rules:
+
 | Rule | Where |
 |---|---|
-| De-duplicate by `event_id` | `tap()` |
-| 1 interrupt per band per 3 min, once per quest | `tap()` (`game_config.cooldown_s`) |
-| Quest cap, enforced with a row lock | `tap()`, `respond_to_offer()`, lifecycle |
-| Destination density cap 80% | proposal, approval, every publish, `tap()` |
+| De-duplicate by `event_id`; a resend returns the stored reply with `duplicate: true` | `tap()` |
+| Phone clock within 10 min of the server; at most 5 taps per band in 10 s | `tap()` (`clock_skew`, `rate_limited`) |
+| 1 interrupt per band per 3 min, one offer per band per quest | `tap()` |
+| Quest cap, counted in the same transaction as the accept | `quest_accept()` |
+| Destination density below 80% | proposal, `ops_approve`, `tap()`, every `sim_write_state` |
+| No quests to or from `quest_allowed = false` zones | proposal, `ops_approve`, `tap()` |
 | Proposals expire after 2 min unapproved | lifecycle |
-| Emergency overrides every tap and closes all quests | `set_emergency()`, `tap()` |
-| Times always come from the server clock | every function (`now()`) |
+| Emergency: no interrupts, and the kill switch closes every quest | `ops_set_emergency()`, `tap()` |
+| Times always come from the server clock (the phone's `ts` is only used for the skew check) | every function |
 
 ## Security
 
-- Row Level Security is on for every table. The anon key can read public state (zones, zone state, quests, alerts, events, entities) and run the functions above. It cannot read `taps`, `bands`, `quest_offers`, the host token or the PIN hash, and cannot write any table.
-- `live_snapshot()` returns only the caller's own band and offers. Other phones appear as hashed dots.
-- Ops functions check the PIN inside the database. `set_ops_pin()` is not callable from the browser.
-- Realtime publishes only `zone_state`, `quests`, `alerts`, `sim_state`. Phones poll and never open a Realtime connection. The sim host writes at most once per second (about a dozen messages), well under the Free limit of 100 per second.
+- Row Level Security is on for every table. The anon key can read `zone_state` and `quests` (and so receive them over Realtime), call `tap`, `quest_accept` and `quest_decline`, and nothing else on the tables. It cannot read `taps`, `bands`, `quest_offers`, the host lock or the passcode hash, and cannot write any table.
+- Ops calls check the passcode inside the database. `set_ops_passcode()` is not callable from the browser.
+- Realtime publishes only `zone_state` and `quests`. Phones poll and never open a Realtime connection. The sim host writes at most once per second.
+
+### Beyond the spec
+
+These go past the spec's list of anonymous calls and are kept as small as possible:
+- `public_snapshot(band_id)` returns what a screen needs and the spec leaves open: the sim clock, the emergency message (phones must see it), and the caller's own band and offers. It never returns other bands. `ops_snapshot(passcode)` adds the alert feed, impact history and hashed audience dots.
+- `ops_*` helpers for emergency, speed, pause, reset and the host lock.
+- Extra columns, each marked `(extra)` in `0001_schema.sql`: `quests.sim_accepts` (simulated agents), `quests.closed_reason`, `taps.result` (the stored reply), `zone_state.confidence`, `zones.lat/lng`.
+- `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
+- Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
 
 ## Tests
 
-`supabase/tests/questline.test.sql` covers the seed, the PIN, the host lock, cooldown, dedupe, cap, density block, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
+`supabase/tests/questline.test.sql` covers the spec's acceptance tests 1 to 11 (test 12, the 200-client load test, is not scripted yet), plus the seed, passcode, host lock, clock skew, rate limit, approval expiry, kill switch, snapshot privacy and anon permissions. It rolls back when done. Run it against a scratch database:
 
 ```
 TEST_DB_URL=postgresql://... npm run db:test

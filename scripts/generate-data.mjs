@@ -80,6 +80,10 @@ const zones = config.zones.map((z, i) => {
     label: z.label ?? 'below',
     entity_public_id: e.public_id,
     sort_order: i,
+    service_rate: z.service_rate ?? null,
+    quest_allowed: z.quest_allowed ?? true,
+    linked_activation: z.linked_activation ?? e.name,
+    feature_id: (e.venue_feature_ids ?? [])[0] ?? null,
   }
 })
 for (const k of ['headliner_zone', 'hot_bar_zone', 'quiet_zone']) {
@@ -149,9 +153,11 @@ function pathOf(rings) {
 }
 const surfaces = []
 const buildings = []
+const footprints = new Map()
 for (const f of geometry.features) {
   if (f.geometry.type !== 'Polygon') continue
   const rings = f.geometry.coordinates.map((r) => r.map(([lng, lat]) => project(lng, lat)))
+  if (f.properties.kind === 'building') footprints.set(f.properties.id, pathOf(rings))
   if (!inView(rings[0])) continue
   const p = pathOf(rings)
   if (!p) continue
@@ -161,6 +167,13 @@ for (const f of geometry.features) {
   }
 }
 const siteMap = { bounds, surfaces, buildings }
+// Spec field zones.polygon: the zone's building footprint as an SVG path (a small circle if it has none).
+for (const z of zones) {
+  const r = 8
+  z.polygon =
+    footprints.get(z.feature_id) || `M${z.x - r} ${z.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
+  delete z.feature_id
+}
 
 // ---------- seed.sql ----------------------------------------------------
 const sql = []
@@ -246,12 +259,15 @@ sql.push(
 sql.push(
   upsert(
     'zones',
-    ['id', 'entity_public_id', 'name', 'short_name', 'kind', 'capacity', 'lat', 'lng', 'sort_order'],
-    zones.map((z) => [str(z.id), str(z.entity_public_id), str(z.name), str(z.short), str(z.kind), num(z.capacity), num(z.lat), num(z.lng), num(z.sort_order)]),
-    'id',
+    ['zone_id', 'entity_public_id', 'name', 'short_name', 'kind', 'capacity', 'service_rate', 'linked_activation', 'quest_allowed', 'polygon', 'lat', 'lng', 'sort_order'],
+    zones.map((z) => [
+      str(z.id), str(z.entity_public_id), str(z.name), str(z.short), str(z.kind), num(z.capacity), num(z.service_rate),
+      str(z.linked_activation), bool(z.quest_allowed), str(z.polygon), num(z.lat), num(z.lng), num(z.sort_order),
+    ]),
+    'zone_id',
   ),
 )
-sql.push(`insert into zone_state (zone_id) select id from zones on conflict do nothing;\n`)
+sql.push(`insert into zone_state (zone_id) select zone_id from zones on conflict do nothing;\n`)
 sql.push(
   `insert into scenario (id, headliner_event_id, headliner_zone, hot_bar_zone, quiet_zone, start_clock)
 values (1, ${num(scenario.headliner_event.id)}, ${str(scenario.headliner_zone)}, ${str(scenario.hot_bar_zone)}, ${str(scenario.quiet_zone)}, ${num(scenario.start_clock)})
@@ -262,7 +278,7 @@ on conflict (id) do update set headliner_event_id = excluded.headliner_event_id,
 // Remove reference rows that disappeared from the source (children first).
 const ids = (list, f) => list.map(f).join(', ')
 sql.push(`-- sync deletions
-delete from zones where id not in (${ids(zones, (z) => str(z.id))});
+delete from zones where zone_id not in (${ids(zones, (z) => str(z.id))});
 delete from events where id not in (${ids(events, (e) => num(e.id))});
 delete from entities where id not in (${ids(entities, (e) => str(e.id))});
 delete from locations where id not in (${ids(locations, (l) => num(l.id))});

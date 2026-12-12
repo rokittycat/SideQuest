@@ -7,15 +7,15 @@ import { supabaseConfigured } from './supabase'
 const backend = supabaseConfigured ? supabaseBackend : mockBackend
 
 export const backendMode = backend.mode
-export const needsPin = backend.needsPin
+export const needsPasscode = backend.needsPasscode
 export const {
-  verifyPin,
+  verifyPasscode,
   useLiveState,
   tap,
-  respondToOffer,
-  approveQuest,
-  rejectQuest,
-  endQuest,
+  questAccept,
+  questDecline,
+  opsApprove,
+  opsCloseQuest,
   setEmergency,
   setSpeed,
   setRunning,
