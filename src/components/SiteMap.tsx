@@ -48,6 +48,17 @@ function hash(s: string) {
 }
 
 const R = 11
+// Hit radius in map metres: 44px across when the map is 328px wide (360px phone).
+const HIT_R = 33
+
+// Neighbouring hit circles overlap, so a pointer tap goes to the closest zone centre.
+function zoneAt(e: React.MouseEvent<SVGGElement>, fallback: string) {
+  const matrix = e.currentTarget.ownerSVGElement?.getScreenCTM()
+  // detail 0: activated by assistive technology, so there is no real pointer position
+  if (!matrix || e.detail === 0) return fallback
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
+  return ZONES.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)).id
+}
 
 function labelProps(z: Zone) {
   switch (z.label) {
@@ -87,7 +98,8 @@ export default function SiteMap({
     <svg
       viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
       className={`w-full select-none rounded-2xl ${className}`}
-      role="img"
+      // role="img" would hide the zone buttons from screen readers
+      role={onZoneTap ? 'group' : 'img'}
       aria-label="NIBIRU site map"
     >
       <defs>
@@ -154,24 +166,22 @@ export default function SiteMap({
         return (
           <g
             key={z.id}
-            onClick={onZoneTap ? () => onZoneTap(z.id) : undefined}
+            onClick={onZoneTap ? (e) => onZoneTap(zoneAt(e, z.id)) : undefined}
             onKeyDown={
               onZoneTap
                 ? (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      onZoneTap(z.id)
-                    }
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    if (!e.repeat) onZoneTap(z.id)
                   }
                 : undefined
             }
             role={onZoneTap ? 'button' : undefined}
             tabIndex={onZoneTap ? 0 : undefined}
-            aria-label={onZoneTap ? `Tap ${z.name}, about ${Math.round(s?.wait_min ?? 0)} minutes wait` : undefined}
+            aria-label={onZoneTap ? `Tap ${z.name}, ${metric}` : undefined}
             className={onZoneTap ? 'zone-btn cursor-pointer' : undefined}
           >
-            {/* Large invisible hit area: 44px touch targets even on a narrow phone */}
-            <circle cx={z.x} cy={z.y} r={R + 14} fill="transparent" />
+            {onZoneTap && <circle cx={z.x} cy={z.y} r={HIT_R} fill="transparent" />}
             {highlighted && (
               <circle cx={z.x} cy={z.y} r={R + 7} fill="none" strokeWidth="3" className="flag-pulse" style={{ stroke: 'var(--color-hot)' }} />
             )}

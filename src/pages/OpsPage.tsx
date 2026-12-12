@@ -63,7 +63,7 @@ function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
           className="w-full rounded-xl border border-edge bg-panel px-4 py-3"
         />
         {error && <p className="text-sm text-bad">{error}</p>}
-        <button disabled={busy || !passcode} className="w-full rounded-xl bg-hot py-3 font-bold text-night disabled:opacity-50">
+        <button disabled={busy || !passcode} className="w-full rounded-lg bg-hot py-3 font-bold text-night disabled:opacity-50">
           Unlock
         </button>
       </form>
@@ -328,8 +328,8 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
     points.map((p, i) => `${i ? 'L' : 'M'}${x(p.clock).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ')
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full">
-      <path d={line('forecast_no_quest')} fill="none" stroke="#f43f5e" strokeWidth="2" strokeDasharray="5 4" />
-      <path d={line('actual')} fill="none" stroke="#34d399" strokeWidth="2.5" />
+      <path d={line('forecast_no_quest')} fill="none" style={{ stroke: 'var(--color-bad)' }} strokeWidth="2" strokeDasharray="5 4" />
+      <path d={line('actual')} fill="none" style={{ stroke: 'var(--color-ok)' }} strokeWidth="2.5" />
     </svg>
   )
 }

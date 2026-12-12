@@ -4,7 +4,7 @@ v0.2, 2026-12-12 (updated to match the build). Read this before adding or changi
 
 This brief covers how QUESTLINE looks, reads and behaves. Behaviour rules live in [tech spec tap contract.md](tech%20spec%20tap%20contract.md), the engine in [ai-engine.md](ai-engine.md) and users in [persona briefs.md](../persona%20briefs.md). If a rule here conflicts with a safety rule there, the safety rule wins.
 
-Rules marked **(gap)** are not yet true in the code. See section 10. Gaps 1, 2, 4, 6, 7 and 8 are now closed; gaps 3 and 5 remain.
+Rules marked **(gap)** are not yet true in the code. See section 10. Only gap 3 (the display font) remains.
 
 ## 1. Product in one paragraph
 
@@ -80,9 +80,9 @@ Aim for WCAG AA: 4.5:1 for normal text, 3:1 for large text (24px, or 18.7px bold
 | `night` on `ok` / `warn` / `sea` | 10.2 / 11.7 / 7.8 | Good |
 | `night` on `hot` / `bad` | 5.9 / 5.3 | Good: use this for buttons and banners |
 | `hot` text on `panel` | 5.4 | Good |
-| White on `hot` / `bad` | about 3.3 | Large text only. Buttons and banners now use `night` text; the LED emergency headline stays white on `bad` because it is large |
+| White on `hot` / `bad` | about 3.3 | Large text only; avoid. Buttons, banners and the LED emergency screen use `night` text |
 
-So: **text on a solid bright fill is `night`**. White on `bad` is acceptable only for large headlines such as the LED emergency screen.
+So: **text on a solid bright fill is `night`**.
 
 ### 4.4 Typography
 
@@ -163,7 +163,7 @@ Short, friendly, concrete. A game tone for fans, a control-room tone for ops.
 
 ## 8. Accessibility and performance
 
-- Touch targets at least 44 × 44px. Map zones have an invisible hit area of about 44 px on a narrow phone, bigger than the drawing.
+- Touch targets at least 44 × 44px. Map zones have an invisible hit circle (`HIT_R`), 44px across on a 360px phone; where circles overlap, a tap goes to the closest zone. Ursus Beer Station and Aryo Gaming are only about 22px apart there, so each gets less than 44px between them.
 - Every action works with keyboard and screen reader: real `button` elements, visible focus, labelled controls. SVG map zones are `role="button"` with `tabIndex`, an `aria-label` and Enter/Space handling.
 - `/tap` stays under 200 KB page weight, uses no map tiles, and works offline once loaded (the outbox covers taps; loading the page offline is not built).
 - Target `tap()` response under 300 ms.
@@ -182,11 +182,11 @@ Suggested order of work.
 
 | # | Gap | Status |
 | --- | --- | --- |
-| 1 | White text on `hot` and `bad` (join, accept, emergency buttons and banners) | **Done**: `text-night`; the LED headline is large text |
+| 1 | White text on `hot` and `bad` (join, accept, emergency buttons and banners) | **Done**: `text-night`, including the LED emergency screen |
 | 2 | SVG map zones not keyboard accessible; small hit areas | **Done**: `role="button"`, `tabIndex`, key handler, larger hit circle |
 | 3 | Archivo Black is named but never loaded, so devices fall back to different fonts | Open: self-host a subset `woff2`, or drop the name |
 | 4 | No reduced-motion handling | **Done**: media query in `index.css` |
-| 5 | `public/favicon.svg` is a purple bolt (`#863bff`), outside the palette | Open: replace with a `hot`-on-`night` mark |
+| 5 | `public/favicon.svg` is a purple bolt (`#863bff`), outside the palette | **Done**: `hot` star on `night` |
 | 6 | Hex colours repeated; wait thresholds repeated in `LedPage` | **Done**: `LEVEL_COLOR`, `LEVEL_TEXT_CLASS` and `zoneLevel()` in `zones.ts`, CSS variables in `SiteMap` |
 | 7 | `SiteMap` uses `#1b1838` where the app uses `panel` | **Done**: `var(--color-panel)` |
 | 8 | Contract and code differ (zone ids, zone kinds, offer states) | **Done**: the app and database follow the tap contract spec; zone ids are real entity ids, kinds are `bar`/`stage`/`activation`, offer states are `shown`/`accepted`/`declined`/`completed`/`expired` |

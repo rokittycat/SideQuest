@@ -27,7 +27,7 @@ export default function LedPage() {
 
   if (state.emergency) {
     return (
-      <main role="alert" className="flex min-h-screen flex-col items-center justify-center gap-8 bg-bad p-12 text-center">
+      <main role="alert" className="flex min-h-screen flex-col items-center justify-center gap-8 bg-bad p-12 text-center text-night">
         <p className="font-display text-6xl uppercase">⚠ Attention</p>
         <p className="max-w-5xl text-5xl font-bold leading-tight">{state.emergency}</p>
       </main>
