@@ -280,7 +280,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
           </button>
         )}
       </div>
-      <p className={c.launched ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
+      <p className={c.promoted ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
       {c.status !== 'pending' && c.status !== 'rejected' && c.results && (
         <p className="mt-1 tabular-nums">
           Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}

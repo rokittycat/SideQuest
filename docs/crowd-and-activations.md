@@ -35,13 +35,13 @@ Two kinds of quest carry this idea today.
 
 ### 4.1 Lifecycle
 
-The partner submits a brief. It is **pending** until ops approves it, then **live**. The screens call a live campaign **active**. An active campaign that crowd control has switched on is **promoted (active)**.
+The partner submits a brief. It is **pending** until ops approves it, then **live**. The screens call a live campaign **active**. An active campaign is **promoted (active)** only while it is pushed to a screen (4.2); otherwise it is just active.
 
 | Status | Meaning | Can it come back? |
 | --- | --- | --- |
 | Pending | Waiting for ops | |
 | Active (`live`) | Approved and enabled | |
-| Promoted (active) | Active, and crowd control is using it now (4.2) | Yes, as crowding changes |
+| Promoted (active) | Active, and on the LED wall and in the app right now (4.2) | Yes, at the next crowd peak |
 | Paused | Switched off by the partner | Yes, the partner switches it on |
 | Closed | Limit reached, or ended by ops | No |
 | Rejected | Refused by ops | No |
@@ -50,7 +50,7 @@ The limit is the campaign's cap, **50 to 1000 completed visits**. Accepting does
 
 ### 4.2 When an active campaign is promoted
 
-An active campaign is promoted, sending fans from a crowded place, only while every condition holds:
+A **promotion** is one push to screens: a 10 minute slot on the LED wall and a one-time pop-up in the app. Crowd control starts it, and only while every condition holds:
 
 | Condition | To switch on | To stay on |
 | --- | --- | --- |
@@ -62,7 +62,9 @@ An active campaign is promoted, sending fans from a crowded place, only while ev
 | Walk from source to stand | 5 min or less | 5 min or less |
 | Emergency | none | none |
 
-When a condition fails, the quest is switched off and unanswered cards expire. The campaign stays active and is promoted again by itself. The lower "stay on" thresholds stop it flickering.
+When a condition fails, the quest is switched off and unanswered cards expire. The campaign stays active.
+
+After 10 minutes the campaign is active but not promoted, even if the place is still crowded (a fan who taps there can still be offered it). A new promotion starts only when the conditions drop and return after the slot has ended. The lower "stay on" thresholds stop it flickering.
 
 ### 4.3 Who is offered it
 

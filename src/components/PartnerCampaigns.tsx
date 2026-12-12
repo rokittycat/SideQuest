@@ -4,17 +4,17 @@ import { partner, usePolled } from '../lib/partnerApi'
 import { DEMO_LABEL, INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { entityName } from '../lib/entities'
 
-// Ops side of partner quests: each one is approved once, then is promoted by itself during crowd control.
+// Ops side of partner quests: each one is approved once, then is promoted (10 minutes on screen) during crowd control.
 export default function PartnerCampaigns() {
   const [campaigns, refresh, failed] = usePolled(() => partner.opsCampaigns(), 2000)
   const [note, setNote] = useState('')
   const running = campaigns?.filter((c) => c.status === 'pending' || c.status === 'live' || c.status === 'paused') ?? []
   const active = running.filter((c) => c.status === 'live')
-  const promoted = active.filter((c) => c.launched)
+  const promoted = active.filter((c) => c.promoted)
   // Dozens can be active: list what needs a click or is promoted now, the rest on request.
   const [all, setAll] = useState(false)
-  const rank = (c: OpsCampaignView) => (c.status === 'pending' ? 0 : c.launched ? 1 : c.status === 'live' ? 2 : 3)
-  const open = (all ? [...running] : running.filter((c) => c.status === 'pending' || c.launched)).sort((a, b) => rank(a) - rank(b))
+  const rank = (c: OpsCampaignView) => (c.status === 'pending' ? 0 : c.promoted ? 1 : c.status === 'live' ? 2 : 3)
+  const open = (all ? [...running] : running.filter((c) => c.status === 'pending' || c.promoted)).sort((a, b) => rank(a) - rank(b))
 
   const decide = async (c: OpsCampaignView, action: 'approve' | 'reject' | 'end') => {
     try {
@@ -44,7 +44,7 @@ export default function PartnerCampaigns() {
           <li key={c.campaign_id} className="rounded-lg border border-edge p-3 text-sm">
             <p className="font-semibold">
               {c.partner_name}
-              <span className={`ml-2 text-xs ${c.launched ? 'text-ok' : 'text-warn'}`}>{questStatus(c)}</span>
+              <span className={`ml-2 text-xs ${c.promoted ? 'text-ok' : 'text-warn'}`}>{questStatus(c)}</span>
             </p>
             {(['en', 'ro'] as const).map((l) => (
               <div key={l} className="mt-1 break-words">

@@ -14,7 +14,7 @@ export const SWITCH_LABEL: Record<SwitchName, string> = {
   personalised_quests: 'Personalised quests', location: 'Location while the app is open', partner_offers: 'Partner offers',
 }
 export const DEMO_LABEL = 'Demo data, not a real offer'
-export const questStatus = (c: { status: string; launched: boolean }) =>
+export const questStatus = (c: { status: string; promoted: boolean }) =>
   c.status === 'pending' ? 'Waiting for ops' : c.status === 'rejected' ? 'Rejected by ops' : c.status === 'closed' ? 'Ended'
-    : c.status === 'paused' ? 'Switched off' : c.launched ? 'Promoted (active)' : 'Active'
+    : c.status === 'paused' ? 'Switched off' : c.promoted ? 'Promoted (active)' : 'Active'
 export const shownCount = (n: number | null) => (n === null ? 'under 50' : String(n))
