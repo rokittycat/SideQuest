@@ -33,7 +33,7 @@
   }
  },
  "flow_p_per_m_per_min": 72.0,
- "variant": "open openings only (map default)",
+ "variant": "open features only (map default)",
  "image": "flow-beach-please.png",
  "image_bounds_m": [
   -544.0,
@@ -61,7 +61,7 @@
    "from": "bp-arena-stage",
    "to": "town (Faleza gate)",
    "people": 6720,
-   "metres": 375,
+   "metres": 368,
    "enters_enclosure": true
   },
   {
@@ -89,7 +89,7 @@
    "from": "bp-arena-stage",
    "to": "camping",
    "people": 5760,
-   "metres": 1368,
+   "metres": 1361,
    "enters_enclosure": true
   },
   {
@@ -117,7 +117,7 @@
    "from": "bp-arena-stage",
    "to": "train station",
    "people": 1920,
-   "metres": 1437,
+   "metres": 1429,
    "enters_enclosure": true
   },
   {
@@ -145,7 +145,7 @@
    "from": "bp-arena-stage",
    "to": "Parking 1",
    "people": 2880,
-   "metres": 2463,
+   "metres": 2429,
    "enters_enclosure": true
   },
   {
@@ -173,7 +173,7 @@
    "from": "bp-arena-stage",
    "to": "Parking 2",
    "people": 1920,
-   "metres": 2724,
+   "metres": 2690,
    "enters_enclosure": true
   },
   {
@@ -189,17 +189,17 @@
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
-   "people": 81840,
-   "share": 0.68,
-   "minutes_per_10m_width": 113.7
+   "people": 79920,
+   "share": 0.67,
+   "minutes_per_10m_width": 111.0
   },
   {
    "opening": "open-gate-general-access-parcare",
    "kind": "gate",
    "status": "open",
-   "people": 38160,
-   "share": 0.32,
-   "minutes_per_10m_width": 53.0
+   "people": 40080,
+   "share": 0.33,
+   "minutes_per_10m_width": 55.7
   },
   {
    "opening": "open-rail-2406320011",
@@ -213,17 +213,17 @@
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 14400,
-   "share": 0.12,
-   "minutes_per_10m_width": 20.0
+   "people": 12480,
+   "share": 0.1,
+   "minutes_per_10m_width": 17.3
   },
   {
    "opening": "open-nib-155-5",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 4800,
-   "share": 0.04,
-   "minutes_per_10m_width": 6.7
+   "people": 6720,
+   "share": 0.06,
+   "minutes_per_10m_width": 9.3
   }
  ],
  "unverified_connectors": [
@@ -245,8 +245,8 @@
    "near_m": 16,
    "width_m": 8.0,
    "width_src": "geometry",
-   "people": 45840,
-   "share": 0.38
+   "people": 43920,
+   "share": 0.37
   },
   {
    "x": -269,
@@ -255,8 +255,8 @@
    "near_m": 38,
    "width_m": 5.7,
    "width_src": "geometry",
-   "people": 38160,
-   "share": 0.32
+   "people": 40080,
+   "share": 0.33
   },
   {
    "x": -615,

@@ -32,7 +32,7 @@
   }
  },
  "flow_p_per_m_per_min": 72.0,
- "variant": "unverified connectors open, unverified gaps shut",
+ "variant": "only connector-camping-parcare open",
  "image": "flow-nibiru-connectors-open.png",
  "image_bounds_m": [
   -544.0,
@@ -67,21 +67,21 @@
    "from": "center-stage",
    "to": "camping",
    "people": 1350,
-   "metres": 1408,
+   "metres": 967,
    "enters_enclosure": false
   },
   {
    "from": "nibiru-arena",
    "to": "camping",
    "people": 1200,
-   "metres": 1365,
+   "metres": 916,
    "enters_enclosure": true
   },
   {
    "from": "the-fool",
    "to": "camping",
    "people": 450,
-   "metres": 1292,
+   "metres": 909,
    "enters_enclosure": false
   },
   {
@@ -153,9 +153,17 @@
    "opening": "open-gate-general-access-faleza",
    "kind": "gate",
    "status": "open",
-   "people": 21000,
-   "share": 0.7,
-   "minutes_per_10m_width": 29.2
+   "people": 18000,
+   "share": 0.6,
+   "minutes_per_10m_width": 25.0
+  },
+  {
+   "opening": "open-gate-general-access-parcare",
+   "kind": "gate",
+   "status": "open",
+   "people": 12000,
+   "share": 0.4,
+   "minutes_per_10m_width": 16.7
   },
   {
    "opening": "open-rail-2406320011",
@@ -166,31 +174,37 @@
    "minutes_per_10m_width": 12.5
   },
   {
-   "opening": "open-gate-general-access-parcare",
-   "kind": "gate",
-   "status": "open",
-   "people": 9000,
-   "share": 0.3,
-   "minutes_per_10m_width": 12.5
-  },
-  {
    "opening": "open-nib-155-1",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 8400,
-   "share": 0.28,
-   "minutes_per_10m_width": 11.7
+   "people": 7200,
+   "share": 0.24,
+   "minutes_per_10m_width": 10.0
   },
   {
    "opening": "open-nib-155-5",
    "kind": "enclosure-gap",
    "status": "open",
-   "people": 3600,
-   "share": 0.12,
-   "minutes_per_10m_width": 5.0
+   "people": 4800,
+   "share": 0.16,
+   "minutes_per_10m_width": 6.7
   }
  ],
- "unverified_connectors": [],
+ "unverified_connectors": [
+  {
+   "feature": "connector-camping-parcare",
+   "width_m": 3.0,
+   "people": 3000,
+   "share": 0.1,
+   "minutes_per_10m_width": 4.2,
+   "minutes_at_its_width": 13.9,
+   "routes": [
+    "center-stage->camping",
+    "nibiru-arena->camping",
+    "the-fool->camping"
+   ]
+  }
+ ],
  "narrowest_per_route": [
   {
    "x": 125,
@@ -221,6 +235,16 @@
    "width_src": "geometry",
    "people": 4500,
    "share": 0.15
+  },
+  {
+   "x": -193,
+   "y": 323,
+   "near": "Check-in (poster-checkin-1330x345)",
+   "near_m": 78,
+   "width_m": 8.0,
+   "width_src": "geometry",
+   "people": 3000,
+   "share": 0.1
   }
  ]
 }

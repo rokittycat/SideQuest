@@ -38,12 +38,42 @@ export function createMap2D(container, ed, theme) {
   const view = { cx: 0, cy: 0, mpp: 1 }
   let heat = null
 
-  function apply() {
-    const W = container.clientWidth, H = container.clientHeight
-    const vb = `${view.cx - (W / 2) * view.mpp} ${-view.cy - (H / 2) * view.mpp} ${W * view.mpp} ${H * view.mpp}`
-    base.setAttribute('viewBox', vb)
-    top.setAttribute('viewBox', vb)
-    container.style.setProperty('--mpp', view.mpp)
+  // Drawing a view. Rewriting the SVG viewBox makes the browser re-rasterize every shape (100+ ms per
+  // frame on a mid-range phone while zooming), so during a gesture or a fly-to the two SVG layers are only
+  // moved and scaled with a CSS transform (compositor work). The layers are drawn with a quarter screen of
+  // margin on every side, so a pan or a zoom-out shows drawn map, not blank edges. The viewBox is written
+  // once the view has been still for 140 ms, or as soon as the moved layer would no longer cover the
+  // screen or is scaled past 3x. Pins and heat follow the live view every frame, and several input events
+  // within one frame are drawn once (requestAnimationFrame).
+  const M = 0.25
+  const dim = { W: 1, H: 1 }
+  let marked = false, committed = null, raf = 0, idle = 0, lastCommit = 0, flying = false
+  for (const svg of [base, top]) svg.style.willChange = 'transform'
+  function draw(commit) {
+    raf = 0
+    const W = dim.W = container.clientWidth, H = dim.H = container.clientHeight
+    const s = committed ? committed.mpp / view.mpp : 1
+    const tx = committed ? (W / 2) * (1 - s) + (committed.cx - view.cx) / view.mpp : 0
+    const ty = committed ? (H / 2) * (1 - s) + (view.cy - committed.cy) / view.mpp : 0
+    // Screen box of the moved layer: it spans [-M, 1 + M] screens before the transform.
+    const covers = committed && -M * W * s + tx <= 0 && (1 + M) * W * s + tx >= W && -M * H * s + ty <= 0 && (1 + M) * H * s + ty >= H
+    // While flying, re-commit at most every 150 ms (a fast flight across the site may briefly show an
+    // undrawn edge, as tiled web maps do, rather than re-rasterizing every frame).
+    const now = performance.now(), throttled = flying && now - lastCommit < 150
+    if (commit || (!throttled && (!covers || s > 3)) || committed.W !== W || committed.H !== H) {
+      lastCommit = now
+      const vb = `${view.cx - (W * (0.5 + M)) * view.mpp} ${-view.cy - (H * (0.5 + M)) * view.mpp} ${W * (1 + 2 * M) * view.mpp} ${H * (1 + 2 * M) * view.mpp}`
+      for (const svg of [base, top]) {
+        svg.setAttribute('viewBox', vb)
+        if (!committed || committed.W !== W || committed.H !== H) {
+          Object.assign(svg.style, { left: `${-M * W}px`, top: `${-M * H}px`, width: `${W * (1 + 2 * M)}px`, height: `${H * (1 + 2 * M)}px`, transformOrigin: `${M * W}px ${M * H}px` })
+        }
+        svg.style.transform = ''
+      }
+      committed = { ...view, W, H }
+    } else {
+      base.style.transform = top.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${s.toFixed(5)})`
+    }
     if (heat) {
       const x0 = heat.x0, yTop = heat.y0 + heat.h * heat.cell
       const sx = (x0 - view.cx) / view.mpp + W / 2, sy = (view.cy - yTop) / view.mpp + H / 2
@@ -52,8 +82,16 @@ export function createMap2D(container, ed, theme) {
     }
     overlay.update(project, view.mpp)
     emit('view', { ...view })
+    if (!marked && W) { marked = true; performance.mark('map:first-frame') }
   }
-  const project = (x, y) => [(x - view.cx) / view.mpp + container.clientWidth / 2, (view.cy - y) / view.mpp + container.clientHeight / 2]
+  // Moving: draw on the next frame, commit when still. apply(true): draw and commit now.
+  function apply(now = false) {
+    clearTimeout(idle)
+    if (now) { cancelAnimationFrame(raf); draw(true); return }
+    if (!raf) raf = requestAnimationFrame(() => draw(false))
+    idle = setTimeout(() => { cancelAnimationFrame(raf); draw(true) }, 140)
+  }
+  const project = (x, y) => [(x - view.cx) / view.mpp + dim.W / 2, (view.cy - y) / view.mpp + dim.H / 2]
   const unproject = (sx, sy) => [view.cx + (sx - container.clientWidth / 2) * view.mpp, view.cy - (sy - container.clientHeight / 2) * view.mpp]
   const clampMpp = (m) => Math.min(4, Math.max(0.06, m))
 
@@ -61,7 +99,7 @@ export function createMap2D(container, ed, theme) {
     const W = container.clientWidth, H = container.clientHeight
     view.cx = (box[0] + box[2]) / 2; view.cy = (box[1] + box[3]) / 2
     view.mpp = clampMpp(Math.max((box[2] - box[0]) / (W - 2 * pad), (box[3] - box[1]) / (H - 2 * pad)))
-    apply()
+    apply(true)
   }
 
   // Smooth camera move (used by search and the place card).
@@ -73,7 +111,8 @@ export function createMap2D(container, ed, theme) {
       const u = Math.min(1, (t - t0) / ms), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
       view.cx = a.cx + (b.cx - a.cx) * e; view.cy = a.cy + (b.cy - a.cy) * e
       view.mpp = Math.exp(Math.log(a.mpp) + (Math.log(b.mpp) - Math.log(a.mpp)) * e)
-      apply()
+      flying = u < 1
+      apply(u >= 1)
       if (u < 1) anim = requestAnimationFrame(step)
     }
     anim = requestAnimationFrame(step)
@@ -115,7 +154,7 @@ export function createMap2D(container, ed, theme) {
     if (redraw) apply()
   }
 
-  const ro = new ResizeObserver(() => apply())
+  const ro = new ResizeObserver(() => apply(true))
   ro.observe(container)
   requestAnimationFrame(() => fit())
   if (/[?&]shot=1/.test(location.search)) setTimeout(() => fit(), 0)  // headless screenshots: no rAF
@@ -156,7 +195,7 @@ export function createMap2D(container, ed, theme) {
       if (accuracy !== undefined) accG.style.display = accuracy ? '' : 'none'
       if (hiddenCats) overlay.setHiddenCats(hiddenCats)
     },
-    destroy() { ro.disconnect(); cancelAnimationFrame(anim); container.replaceChildren(); container.classList.remove('map2d') },
+    destroy() { ro.disconnect(); cancelAnimationFrame(anim); cancelAnimationFrame(raf); clearTimeout(idle); overlay.destroy(); container.replaceChildren(); container.classList.remove('map2d') },
   }
 }
 
