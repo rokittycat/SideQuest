@@ -3,7 +3,7 @@ import { WALK, type WalkGrid } from '@map/core/walkgrid.js'
 import { createField } from '@map/core/heat.js'
 import { loadEditionFromDisk } from './testData'
 import { walkGridOf } from './grid'
-import { fadeEdges, freshField, heatTemplate } from './heatField'
+import { freshField, heatTemplate } from './heatField'
 
 describe('heatTemplate', () => {
   const g: WalkGrid = { w: 100, h: 80, cell: 2, x0: -100, y0: -60, cells: new Uint8Array(8000).fill(WALK) }
@@ -39,14 +39,3 @@ function siteOf(ed: ReturnType<typeof loadEditionFromDisk>): [number, number, nu
   return [Math.min(...xs) - 60, Math.min(...ys) - 60, Math.max(...xs) + 60, Math.max(...ys) + 60]
 }
 
-describe('fadeEdges', () => {
-  it('zeroes the border, keeps the middle', () => {
-    const g: WalkGrid = { w: 100, h: 80, cell: 2, x0: 0, y0: 0, cells: new Uint8Array(8000).fill(WALK) }
-    const f = freshField(heatTemplate(g, [0, 0, 200, 160]))
-    f.values.fill(1)
-    fadeEdges(f, 20)
-    expect(f.values[0]).toBe(0)
-    expect(f.values[Math.floor(f.h / 2) * f.w + Math.floor(f.w / 2)]).toBe(1)
-    expect(f.values[Math.floor(f.h / 2) * f.w + 2]).toBeCloseTo(0.4, 5) // 2 cells in of 5
-  })
-})

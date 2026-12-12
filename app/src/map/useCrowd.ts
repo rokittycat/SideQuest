@@ -5,7 +5,7 @@ import type { Edition } from '@map/core/data.js'
 import { walkGridOf } from './grid'
 import type { Field } from '@map/core/heat.js'
 import { siteBox } from '../app/edition'
-import { fadeEdges, freshField, heatTemplate } from './heatField'
+import { freshField, heatTemplate } from './heatField'
 import type { EntityState } from '@vendor/lib/types'
 import { crowdField } from './crowd'
 import { statusesFor, type Status } from './status'
@@ -25,7 +25,7 @@ export function useCrowd(ed: Edition, entities: Record<string, EntityState> | nu
       last.current = Date.now()
       const { entities, clock, loaded } = latest.current
       if (!loaded) return setCrowd((c) => ({ field: null, statuses: statusesFor(ed, null, null), version: c.version + 1, at: Date.now() }))
-      const field = fadeEdges(crowdField(ed, freshField(template), entities, clock), 40)
+      const field = crowdField(ed, freshField(template), entities, clock) // the renderer fades the border (db807fd)
       setCrowd((c) => ({ field, statuses: statusesFor(ed, entities, field), version: c.version + 1, at: Date.now() }))
     }
     const wait = Math.max(0, 1000 - (Date.now() - last.current))

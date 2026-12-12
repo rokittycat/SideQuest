@@ -41,6 +41,7 @@ declare module '@map/core/heat.js' {
   export function demoHeat(ed: unknown, field: Field, t?: number): Field
   export const RAMP: [number, number[]][]
   export function rampColor(d: number): number[]
+  export const HEAT_STEPS: [string, string][]
 }
 declare module '@map/editions/themes.js' {
   export interface Theme { id: string; name: string; tagline: string; mode: 'light' | 'dark'; accent: string; accentInk: string; ink: string; inkSoft: string; panel: string; panelSolid: string; hairline: string; land: string; font: string; display?: string; [k: string]: any }
