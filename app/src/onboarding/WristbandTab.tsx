@@ -105,7 +105,7 @@ export function WristbandTab({ state, band, pending, done, waiting, online, plac
           return (
             <button key={r.key} className={'wb-reward' + (isUsed ? ' used' : '')} onClick={() => setShowing(r)}>
               <span className="wb-reward-what">{REWARD_LABEL[r.reward]}</span>
-              <span className="wb-reward-from">{r.partner}{r.place_id ? ` · ${placeName(r.place_id)}` : ''}</span>
+              <span className="wb-reward-from">{[r.partner, r.place_id && placeName(r.place_id)].filter((x, i, all) => x && all.indexOf(x) === i).join(' · ')}</span>
               <span className="wb-reward-tag">{isUsed ? 'Redeemed' : 'Show'}</span>
             </button>
           )
