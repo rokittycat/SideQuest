@@ -33,7 +33,7 @@ Places also carry `lon` and `lat`.
   "bounds": [x0, y0, x1, y1],          // all venue features, including the 1.6 km rail strip
   "ground":    [{"id": "surf-053", "type": "alee", "walk": true, "poly": [[x, y], ...]}],
   "buildings": [{"id": "nib-002", "name": "Hype Play", "h": 9.6, "cls": "P+2", "model": null,
-                 "poly": [...], "open": true, "entity": "hype-play", "staff": false, "sketch": false,
+                 "poly": [...], "open": false, "entity": "hype-play", "staff": false, "sketch": false,
                  "tiers": [{"h": 6.4, "poly": [...]}],   // upper floors with their own footprint (from 0 to h)
                  "src": "nibiru-bundle-model"}],          // only on the two bundle-only models (model: "box")
   "props":     [{"id": "p3-020", "kind": "tree|tree2|sphere|dome", "x": 0, "y": 0, "h": 6, "color": "#f353e6"}],
