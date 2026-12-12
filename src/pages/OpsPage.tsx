@@ -16,6 +16,7 @@ import {
   useLiveState,
   verifyPasscode,
 } from '../lib/api'
+import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
@@ -24,6 +25,16 @@ const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follo
 
 export default function OpsPage() {
   const [unlocked, setUnlocked] = useState(!needsPasscode)
+  // Only ask when there is no saved passcode, or it no longer works.
+  const [checking, setChecking] = useState(() => needsPasscode && !!getPasscode())
+  useEffect(() => {
+    if (!checking) return
+    tryStoredPasscode(verifyPasscode).then((ok) => {
+      setUnlocked(ok)
+      setChecking(false)
+    })
+  }, [checking])
+  if (checking) return <p className="p-6 text-sm text-white/60">Checking the saved passcode…</p>
   if (!unlocked) return <PasscodeGate onUnlock={() => setUnlocked(true)} />
   return <OpsConsole />
 }
@@ -129,6 +140,17 @@ function OpsConsole() {
             {state.sim.running ? 'Pause' : 'Play'}
           </button>
         </div>
+        {needsPasscode && (
+          <button
+            onClick={() => {
+              forgetPasscode()
+              window.location.reload()
+            }}
+            className="rounded-xl border border-edge px-3 py-2 text-sm"
+          >
+            Lock
+          </button>
+        )}
         <button
           disabled={!isHost}
           onClick={() => confirm(
@@ -149,6 +171,13 @@ function OpsConsole() {
           </button>
         )}
       </header>
+
+      {state.outdated && (
+        <div role="alert" className="mt-4 rounded-xl border border-warn p-3 text-sm text-warn">
+          The database is behind the app: places are missing, so their numbers show as empty. Run{' '}
+          <code className="font-mono">npm run db:update</code>, then Reset.
+        </div>
+      )}
 
       {state.emergency && (
         <div role="alert" className="mt-4 rounded-xl bg-bad p-3 font-bold text-night">
@@ -282,7 +311,7 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
       </div>
       <p className="mt-1 text-sm text-white/80">{quest.body}</p>
       <p className="mt-1 text-xs text-white/50">
-        Risk: {quest.risk_tier} · cap {quest.cap} people · {quest.reward_lei} lei · destination {Math.round(destFill * 100)}% full
+        Risk: {quest.risk_tier} · cap {quest.cap} people · destination {Math.round(destFill * 100)}% full
       </p>
       <div className="mt-3 flex gap-2">
         <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">

@@ -2,8 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { CampaignView } from '../backend/partnerTypes'
 import { uuid } from '../lib/band'
 import { partner, usePolled } from '../lib/partnerApi'
-import { INTEREST_LABEL, LANGUAGE_LABEL, REWARD_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
-import { INTERESTS, REWARDS, validateBrief, type CampaignBrief, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
+import { INTEREST_LABEL, DEMO_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
+import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
 import { PARTNERS } from '../lib/partners'
 import { zoneName } from '../lib/zones'
 
@@ -85,7 +85,11 @@ export default function PartnerPage() {
 }
 
 function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void }) {
-  const [campaigns, refresh, failed] = usePolled(() => partner.partnerCampaigns(session.partner_id), 3000)
+  const stands = PARTNERS.find((p) => p.name === session.name)!.stands
+  const [campaigns, refresh, failed] = usePolled(
+    async () => (await Promise.all(stands.map((s) => partner.partnerCampaigns(s.id)))).flat(),
+    3000,
+  )
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <header className="flex items-center justify-between gap-3">
@@ -103,7 +107,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
         <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
           <h2 className="font-semibold">My quests</h2>
           {!campaigns?.length && <p className="text-sm text-white/60">Nothing submitted yet.</p>}
-          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} partnerId={session.partner_id} campaign={c} />)}
+          {campaigns?.map((c) => <CampaignRow key={c.campaign_id} campaign={c} onChange={refresh} />)}
         </section>
       </div>
     </main>
@@ -113,7 +117,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
 function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: () => void }) {
   const stands = PARTNERS.find((p) => p.name === session.name)!.stands
   const [brief, setBrief] = useState<CampaignBrief>({
-    partner_name: session.name, stand_id: stands[0].id, interests: [], language: 'any', reward: 'none', cap: 200,
+    type: 'sample', partner_name: session.name, stand_id: stands[0].id, interests: [], language: 'any', reward: 'none', cap: 200,
     copy: { en: { title: '', body: '', disclaimer: '' }, ro: { title: '', body: '', disclaimer: '' } },
   })
   const [estimate, setEstimate] = useState<Estimate>()
@@ -163,7 +167,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
     <form onSubmit={submit} className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
       <h2 className="font-semibold">New activation</h2>
       <p className="text-sm text-white/70">
-        It runs as a quest: it launches by itself when a bar nearby is crowded and your stand has room.
+        It runs as a quest: it launches by itself when a place nearby is crowded and your stand has room.
       </p>
       {stands.length > 1 && (
         <Field label="Stand">
@@ -173,6 +177,11 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
         </Field>
       )}
       <div className="grid grid-cols-2 gap-3">
+        <Field label="Type">
+          <select className={INPUT} value={brief.type} onChange={(e) => set({ type: e.target.value as CampaignType })}>
+            {CAMPAIGN_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+          </select>
+        </Field>
         <Field label="Reward">
           <select className={INPUT} value={brief.reward} onChange={(e) => set({ reward: e.target.value as Reward })}>
             {REWARDS.map((r) => <option key={r} value={r}>{REWARD_LABEL[r]}</option>)}
@@ -183,7 +192,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
             {(['any', 'ro', 'en', 'other'] as const).map((l) => <option key={l} value={l}>{LANGUAGE_LABEL[l]}</option>)}
           </select>
         </Field>
-        <Field label="Total cap (50–1000)">
+        <Field label="Stock or cap (50–1000)">
           <input type="number" min={50} max={1000} className={INPUT} value={brief.cap} onChange={(e) => setAudience({ cap: e.target.valueAsNumber || 0 })} />
         </Field>
       </div>
@@ -246,25 +255,67 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
   )
 }
 
-function CampaignRow({ partnerId, campaign: c }: { partnerId: string; campaign: CampaignView }) {
+function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChange: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const toggle = async () => {
+    setBusy(true)
+    try {
+      await partner.setEnabled(c.stand_id, c.campaign_id, c.status === 'paused')
+    } finally {
+      setBusy(false)
+      onChange()
+    }
+  }
   return (
     <div className="rounded-lg border border-edge p-3 text-sm">
-      <p className="font-bold">{c.copy.en.title}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-bold">{c.copy.en.title}</p>
+          <p className="text-xs text-white/60">{TYPE_LABEL[c.type]}</p>
+          {c.demo && <p className="text-xs text-warn">{DEMO_LABEL}</p>}
+        </div>
+        {(c.status === 'live' || c.status === 'paused') && (
+          <button onClick={toggle} disabled={busy} className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-50 ${c.status === 'live' ? 'border border-white/30' : 'bg-ok text-night'}`}>
+            {c.status === 'live' ? 'Disable' : 'Enable'}
+          </button>
+        )}
+      </div>
       <p className={c.launched ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
-      {(c.status === 'live' || c.status === 'closed') && (
+      {c.status !== 'pending' && c.status !== 'rejected' && c.results && (
         <p className="mt-1 tabular-nums">
           Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Declined{' '}
           {shownCount(c.results.declined)} · Completed {shownCount(c.results.completed)}
         </p>
       )}
-      {c.status === 'live' && <Patterns partnerId={partnerId} campaignId={c.campaign_id} />}
+      {c.trend.length > 0 && <Trend rows={c.trend} />}
+      {c.status === 'live' && <Patterns standId={c.stand_id} campaignId={c.campaign_id} />}
     </div>
   )
 }
 
+const line = (fills: number[]) => fills.map((f, i) => `${(i / Math.max(1, fills.length - 1)) * 100},${20 - f * 20}`).join(' ')
+
+// Offered and completed per hour on the earlier evenings.
+function Trend({ rows }: { rows: CampaignView['trend'] }) {
+  const max = Math.max(1, ...rows.map((r) => r.offered))
+  return (
+    <figure className="mt-2">
+      <svg viewBox={`0 0 ${rows.length * 6} 30`} preserveAspectRatio="none" className="h-8 w-full" role="img" aria-label="Offered and completed per hour, earlier evenings">
+        {rows.map((r, i) => (
+          <g key={r.label}>
+            <rect x={i * 6} width="5" y={30 - (r.offered / max) * 30} height={(r.offered / max) * 30} style={{ fill: 'var(--color-edge)' }} />
+            <rect x={i * 6} width="5" y={30 - (r.completed / max) * 30} height={(r.completed / max) * 30} style={{ fill: 'var(--color-sea)' }} />
+          </g>
+        ))}
+      </svg>
+      <figcaption className="text-xs text-white/60">Earlier evenings, by hour: offered (dark), completed (teal)</figcaption>
+    </figure>
+  )
+}
+
 // Zone totals around the stand: now, and the last 30 festival minutes of how full each was.
-function Patterns({ partnerId, campaignId }: { partnerId: string; campaignId: string }) {
-  const [patterns] = usePolled(() => partner.patterns(partnerId, campaignId), 3000)
+function Patterns({ standId, campaignId }: { standId: string; campaignId: string }) {
+  const [patterns] = usePolled(() => partner.patterns(standId, campaignId), 3000)
   if (!patterns?.length) return null
   return (
     <div className="mt-2 border-t border-edge pt-2">
@@ -272,13 +323,10 @@ function Patterns({ partnerId, campaignId }: { partnerId: string; campaignId: st
       {patterns.map((z) => (
         <div key={z.zone_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
           <span>{zoneName(z.zone_id)}</span>
+          {/* dashed: the last earlier evening, hour by hour; solid: tonight so far */}
           <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="h-5 w-24" aria-hidden>
-            <polyline
-              fill="none"
-              strokeWidth="1.5"
-              style={{ stroke: 'var(--color-sea)' }}
-              points={z.history.map((h, i) => `${(i / Math.max(1, z.history.length - 1)) * 100},${20 - h.fill * 20}`).join(' ')}
-            />
+            <polyline fill="none" strokeWidth="1" strokeDasharray="3 2" stroke="rgba(255,255,255,0.35)" points={line(z.past)} />
+            <polyline fill="none" strokeWidth="1.5" style={{ stroke: 'var(--color-sea)' }} points={line(z.history.map((h) => h.fill))} />
           </svg>
           <span className="tabular-nums">{Math.round(z.fill * 100)}% · {Math.round(z.wait_min)} min</span>
         </div>

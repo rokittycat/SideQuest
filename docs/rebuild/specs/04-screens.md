@@ -32,16 +32,16 @@ Flags: forecast ≥ 17 → `bottleneck`, confidence `0.5 + (f-17)/20` capped 0.9
 
 ## 4. Quest policy
 
-A policy is `propose(state, now): {proposals, alerts, close}`. The rule policy: for each bottleneck with no open quest and none created in 60 s, send to the emptiest allowed activation under 50% fill; 10 lei, cap 600, window 5 min, risk medium (cap > 500). With no destination, raise an alert. Nothing during an emergency.
+A policy is `propose(state, now): {proposals, alerts, close}`. The rule policy: for each bottleneck with no open quest and none created in 60 s, send to the emptiest allowed activation under 50% fill; cap 600, window 5 min, risk medium (cap > 500). With no destination, raise an alert. Nothing during an emergency.
 
-Copy (EN): title `Side quest: {to}`, body `{from}: ~{wait} min wait. {to} is {walk} min away: tap there within 5 min for 10 lei drink credit.` Romanian equivalent with diacritics. `wait = min(forecast, 25)`.
+Copy (EN): title `Side quest: {to}`, body `{from}: ~{wait} min wait. {to} is {walk} min away: tap there within 5 min.` Romanian equivalent with diacritics. `wait = min(forecast, 25)`.
 
 Expected demo: quest proposed about 34 s in; after approval the quiet zone reaches 80% at about 2:00 and the quest closes.
 
 ## 5. `/tap`
 
-- Join screen once (`questline:joined`), stating: no login, taps logged per zone, rewards are demo credit.
-- One screen, no scrolling: header (band id, offline switch, hype stars, credit and pending), map, then accepted-quest and outbox panels under it.
+- Join screen once (`questline:joined`), stating: no login, taps logged per zone, rewards are demo only.
+- One screen, no scrolling: header (band id, offline switch, hype stars), map, then accepted-quest and outbox panels under it.
 - Map rotated −100°, framed on the zones with padding 36/40/32/40; zone radius 11, hit radius 33, pointer taps go to the nearest centre; labels overridden so they do not collide; north arrow.
 - Audience taps are type `totem`. Quest card is a modal with "No thanks" left, "Accept quest" right. Accept and decline retry with backoff until the card expires.
 - Outbox: IndexedDB `questline/outbox`, written before sending, replayed oldest first, 1 s doubling to 30 s plus up to 0.4 s jitter. In the demo offline switch, the first two replays fail half the time.

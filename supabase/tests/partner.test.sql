@@ -1,6 +1,8 @@
 -- SQL tests for profiles and partner quests (0005 to 0008). Everything is rolled back.
 begin;
 
+-- older cases start without the demo set
+create function pg_temp.clean() returns void language sql as $$ delete from campaigns; delete from profiles; delete from consent_log $$;
 create function pg_temp.fan(p_band text, p_age text default '18+', p_interest text default 'gaming', p_on boolean default true)
 returns void language sql as $$
   select profile_save(p_band, jsonb_build_object('age_band', p_age, 'interests', jsonb_build_array(p_interest), 'language', 'en',
@@ -20,16 +22,17 @@ declare
 begin
   perform set_ops_passcode(pass);
   perform ops_reset(pass);
+  perform pg_temp.clean();
   select hot_bar_zone, quiet_zone into hot, quiet from scenario where id = 1;
   -- a stand that is not a game zone, a short walk from the hot bar, with room around it
-  select e.* into stand from entities e
-   where not exists (select 1 from zones z where z.zone_id = e.public_id)
-     and partner_walk_min(hot, e.public_id) <= 5
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
      and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
    order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
   assert stand.public_id is not null, 'found a stand to test with';
 
-  brief := jsonb_build_object('partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
+  brief := jsonb_build_object('type', 'sample', 'partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
     'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
       'en', jsonb_build_object('title', 'Free beer tasting', 'body', 'Come by.', 'disclaimer', 'Drink responsibly.'),
       'ro', jsonb_build_object('title', 'Degustare', 'body', 'Treci pe la noi.', 'disclaimer', '')));
@@ -77,7 +80,7 @@ begin
 
   -- ---- a crowd quest is still proposed on the same bar
   perform sim_write_state(pass, 'tabA', jsonb_build_object('proposals', jsonb_build_array(jsonb_build_object(
-    'from_zone', hot, 'to_zone', quiet, 'reward_lei', 10, 'title', 'Crowd', 'body', 'b', 'cap', 600, 'alert', 'x'))));
+    'from_zone', hot, 'to_zone', quiet, 'title', 'Crowd', 'body', 'b', 'cap', 600, 'alert', 'x'))));
   assert exists (select 1 from quests where campaign_id is null and status = 'proposed'), 'crowd quest proposed';
 
   -- ---- accept and complete at the stand
@@ -113,12 +116,12 @@ begin
   assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'cap reached';
 
   -- ---- what partner and ops see
-  r := partner_campaigns(partner) -> 0;
+  r := partner_campaigns(stand.public_id) -> 0;
   assert r -> 'results' ? 'offered' and r -> 'results' -> 'offered' = 'null'::jsonb, format('small counts hidden: %s', r);
   assert jsonb_array_length(ops_campaigns(pass)) >= 1;
-  r := partner_patterns(partner, cid);
+  r := partner_patterns(stand.public_id, cid);
   assert jsonb_array_length(r) >= 1 and jsonb_array_length(r -> 0 -> 'history') >= 1, format('patterns: %s', r);
-  assert partner_patterns(other, cid) = '[]'::jsonb, 'another partner sees nothing';
+  assert partner_patterns('nobody', cid) = '[]'::jsonb, 'another partner sees nothing';
   r := partner_estimate(partner, brief);
   assert r ? 'near' and r ->> 'capacity' is not null, 'estimate';
   assert partner_estimate(partner, brief) = '"too_soon"'::jsonb;
@@ -128,13 +131,274 @@ begin
 
   -- ---- reset removes stands and keeps the game zones
   perform ops_reset(pass);
-  assert (select count(*) from zones) = 11 and not exists (select 1 from campaigns) and not exists (select 1 from zone_history);
+  assert (select count(*) from zones) = 26 and not exists (select 1 from campaigns where not demo) and not exists (select 1 from zone_history);
 
   set local role anon;
   begin perform 1 from campaigns; assert false, 'anon campaigns'; exception when insufficient_privilege then null; end;
   begin perform 1 from zone_history; assert false, 'anon history'; exception when insufficient_privilege then null; end;
   perform partner_pop(a);
   reset role;
+end $$;
+
+-- ---- review fixes (0009)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; brief jsonb; r jsonb; cid uuid; oid text;
+  partner text := gen_random_uuid()::text;
+  beside text := gen_random_uuid()::text; front text := gen_random_uuid()::text;
+  taker text := gen_random_uuid()::text; orphan text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  perform pg_temp.clean();
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
+   order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  brief := jsonb_build_object('type', 'sample', 'partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '["gaming"]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+
+  -- no quest may send people to a no-quest zone
+  r := partner_submit(partner, brief || jsonb_build_object('stand_id', 'the-fool',
+         'partner_name', (select name from entities where public_id = 'the-fool')));
+  assert r ->> 'result' = 'rejected', format('a stage cannot be a stand: %s', r);
+
+  cid := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  perform pg_temp.fan(beside); perform pg_temp.fan(front); perform pg_temp.fan(taker); perform pg_temp.fan(orphan);
+  perform pg_temp.tap_at(beside, 'ursus-remix');   -- beside the crowded bar
+  perform pg_temp.tap_at(front, 'the-fool');       -- front of a stage
+  perform pg_temp.tap_at(orphan, hot);
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+
+  -- the pop-up: near the crowded bar, never in a no-quest zone
+  assert partner_pop(front) is null, 'no pop-up at a stage';
+  assert partner_pop(beside) is not null, 'pop-up beside the crowded bar';
+
+  -- exact per-quest counts are not public
+  r := pg_temp.tap_at(taker, hot);
+  oid := r ->> 'offer_id';
+  assert quest_accept(oid, taker) ->> 'result' = 'accepted';
+  select q into r from jsonb_array_elements(public_snapshot(null) -> 'quests') q where q ->> 'campaign_id' = cid::text limit 1;
+  assert (r ->> 'accepts')::int = 0 and (r ->> 'cap')::int = 0, format('counts hidden in the snapshot: %s', r);
+  set local role anon;
+  assert not exists (select 1 from quests where campaign_id is not null), 'anon sees no partner quest rows';
+  reset role;
+
+  -- only eligible fans complete
+  perform pg_temp.fan(taker, '16-17');
+  r := pg_temp.tap_at(taker, stand.public_id);
+  assert r ->> 'result' = 'ok', format('no longer eligible, no completion: %s', r);
+
+  -- a quest left over from an ended campaign is never offered and is closed by the next tick
+  update campaigns set status = 'closed' where campaign_id = cid;
+  assert partner_pop(orphan) is null, 'ended campaign is not offered';
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'orphan closed';
+
+  -- reaching the cap ends the campaign
+  update campaigns set status = 'live', cap = 1 where campaign_id = cid;
+  update quests set completed = 1 where quest_id = (select quest_id from quests where campaign_id = cid limit 1);
+  perform partner_tick(pass, 'tabA');
+  assert (select status from campaigns where campaign_id = cid) = 'closed', 'cap reached ends it';
+end $$;
+
+-- ---- crowded places (0011)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; other_stand text; brief jsonb; cid uuid; n int; alerts_before int;
+  partner text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  perform pg_temp.clean();
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e join zones b on b.zone_id = e.public_id and b.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) z where zone_fill(z) >= 0.8)
+   order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  select zone_id into other_stand from zones where kind = 'stand' and zone_id <> stand.public_id
+     and partner_walk_min(zone_id, stand.public_id) <= 5 limit 1;
+  brief := jsonb_build_object('type', 'sample', 'partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '[]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+  cid := (partner_submit(partner, brief) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  assert ops_claim_host(pass, 'tabA', true);
+  update zone_state set occupancy = (select capacity * 0.85 from zones where zone_id = other_stand) where zone_id = other_stand;
+  update zone_state set occupancy = (select capacity * 0.5 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'a crowded brand launches';
+  assert not exists (select 1 from quests where campaign_id = cid and from_zone = 'center-stage'), 'a stage never does';
+  update zone_state set occupancy = (select capacity * 0.72 from zones where zone_id = other_stand) where zone_id = other_stand;
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'holds above 70%';
+  select count(*) into alerts_before from alerts;
+  update zone_state set occupancy = (select capacity * 0.6 from zones where zone_id = other_stand) where zone_id = other_stand;
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and from_zone = other_stand and status = 'approved'), 'pauses below 70%';
+  assert (select count(*) from alerts) = alerts_before, 'a pause raises no alert';
+  -- many partner launches do not push anything out of the snapshot
+  for n in 1..40 loop
+    insert into quests (from_zone, to_zone, campaign_id, title, body, window_min, cap, status, risk_tier, expires_at)
+    values (hot, stand.public_id, cid, 'x', 'x', 5, 100000, 'approved', 'low', now() + interval '1 day');
+  end loop;
+  insert into quests (from_zone, to_zone, title, body, window_min, cap, status, risk_tier, expires_at, created_at)
+  values (hot, 'aryo-gaming', 'crowd', 'x', 5, 100, 'approved', 'medium', now() + interval '1 hour', now() - interval '1 hour');
+  assert exists (select 1 from jsonb_array_elements(public_snapshot(null) -> 'quests') q where q ->> 'title' = 'crowd'), 'crowd quest stays visible';
+end $$;
+
+-- ---- switches and arrivals (0012)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; brief jsonb; cid uuid; r jsonb; o1 text; o2 text;
+  a text := gen_random_uuid()::text; b text := gen_random_uuid()::text; c text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  perform pg_temp.clean();
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e join zones z on z.zone_id = e.public_id and z.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) n where zone_fill(n) >= 0.8)
+   order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  brief := jsonb_build_object('type', 'merch', 'partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '[]'::jsonb,
+    'language', 'any', 'reward', 'merch', 'cap', 50, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+  assert partner_submit(a, brief || '{"type":"raffle"}') ->> 'result' = 'rejected', 'type';
+  cid := (partner_submit(a, brief) ->> 'campaign_id')::uuid;
+  assert not partner_set_enabled(stand.public_id, cid, true), 'a pending campaign cannot be switched';
+  perform ops_campaign_decide(pass, cid, 'approve');
+  assert not partner_set_enabled('nobody', cid, false), 'only your own';
+  perform pg_temp.fan(a); perform pg_temp.fan(b); perform pg_temp.fan(c);
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  update campaigns set cap = 1 where campaign_id = cid;
+  o1 := pg_temp.tap_at(a, hot) ->> 'offer_id';
+  o2 := pg_temp.tap_at(b, hot) ->> 'offer_id';
+  assert quest_accept(o1, a) ->> 'result' = 'accepted' and quest_accept(o2, b) ->> 'result' = 'accepted', 'accepting reserves nothing';
+  assert pg_temp.tap_at(a, stand.public_id) ->> 'result' = 'quest_complete';
+  r := pg_temp.tap_at(b, stand.public_id);
+  assert r ->> 'result' = 'ok' and r ->> 'note' = 'ran_out', format('out of stock: %s', r);
+  perform partner_tick(pass, 'tabA');
+  assert (select status from campaigns where campaign_id = cid) = 'closed', 'stock gone ends it';
+
+  update campaigns set status = 'live', cap = 50 where campaign_id = cid;
+  perform partner_tick(pass, 'tabA');
+  o1 := pg_temp.tap_at(c, hot) ->> 'offer_id';
+  assert partner_set_enabled(stand.public_id, cid, false), 'switch off';
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'withdrawn at once';
+  assert quest_accept(o1, c) ->> 'result' = 'closed';
+  perform partner_tick(pass, 'tabA');
+  assert not exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'stays off';
+  assert partner_set_enabled(stand.public_id, cid, true);
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id = cid and status = 'approved'), 'back on';
+end $$;
+
+-- ---- the demo set (0013)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand text; cid uuid; r jsonb; n int;
+begin
+  perform ops_reset(pass);
+  select hot_bar_zone into hot from scenario where id = 1;
+  assert (select count(*) from campaigns where demo and status = 'live') = 34, 'demo campaigns are on';
+  assert (select count(*) from profiles) = 200, 'demo fans';
+  select campaign_id, stand_id into cid, stand from campaigns order by campaign_id limit 1;
+  assert partner_set_enabled(stand, cid, false);
+  perform ops_reset(pass);
+  perform ops_reset(pass);
+  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 34
+     and (select count(*) from profiles) = 200, 'reset restores, without duplicates';
+
+  r := partner_campaigns(stand) -> 0;
+  assert (r ->> 'demo')::boolean and (r -> 'results' ->> 'offered')::int >= 50 and (r -> 'results' ->> 'completed')::int >= 50
+     and jsonb_array_length(r -> 'trend') = 16, format('history shows at once: %s', r);
+  assert jsonb_array_length(partner_patterns(stand, (r ->> 'campaign_id')::uuid) -> 0 -> 'past') = 8, 'last evening''s crowd';
+
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  update demo_fans set zone_id = hot;
+  update zone_state s set occupancy = (select capacity * 0.3 from zones z where z.zone_id = s.zone_id)
+   where zone_id in (select zone_id from zones where kind = 'stand');
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  select count(*) into n from quest_offers where band_id in (select band_id from demo_fans);
+  assert n between 1 and 5, format('a few simulated fans a tick: %s', n);
+  for i in 1..10 loop perform partner_tick(pass, 'tabA'); end loop;
+  assert exists (select 1 from quest_offers where state = 'accepted') and exists (select 1 from quest_offers where state = 'declined');
+  assert not exists (select 1 from quest_offers o join demo_fans f using (band_id) join profiles p using (band_id) where p.age_band <> '18+'), 'adults only';
+  update quest_offers set accepted_at = now() - interval '10 minutes', deadline_at = now() + interval '5 minutes' where state = 'accepted';
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quest_offers where state = 'completed'), 'some arrive';
+  assert exists (select 1 from quest_offers where state = 'accepted'), 'some never do';
+  assert exists (select 1 from jsonb_array_elements(public_snapshot(null) -> 'quests') q where (q -> 'partner' ->> 'demo')::boolean), 'cards know they are demo';
+
+  set local role anon;
+  begin perform 1 from demo_fans; assert false, 'anon demo_fans'; exception when insufficient_privilege then null; end;
+  begin perform restore_demo(); assert false, 'anon restore'; exception when insufficient_privilege then null; end;
+  reset role;
+end $$;
+
+-- ---- review fixes (0015)
+do $$
+declare
+  pass text := 'test-passcode'; hot text; stand entities; brief jsonb; cid uuid; qid uuid; n int; r jsonb;
+  a text := gen_random_uuid()::text;
+begin
+  perform ops_reset(pass);
+  perform pg_temp.clean();
+  select hot_bar_zone into hot from scenario where id = 1;
+  select e.* into stand from entities e join zones z on z.zone_id = e.public_id and z.kind = 'stand'
+   where partner_walk_min(hot, e.public_id) <= 5
+     and not exists (select 1 from partner_near_zones(e.public_id) nz where zone_fill(nz) >= 0.8)
+   order by e.public_id limit 1;
+  update zone_state set occupancy = (select capacity * 0.3 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  brief := jsonb_build_object('type', 'sample', 'partner_name', stand.name, 'stand_id', stand.public_id, 'interests', '[]'::jsonb,
+    'language', 'any', 'reward', 'sample', 'cap', 200, 'copy', jsonb_build_object(
+      'en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+      'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')));
+  cid := (partner_submit(a, brief) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  perform pg_temp.fan(a);
+  update zone_state set flag = 'bottleneck' where zone_id = hot;
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  select quest_id into qid from quests where campaign_id = cid and from_zone = hot;
+  for i in 1..10 loop
+    update zone_state set flag = 'none' where zone_id = hot;
+    perform partner_tick(pass, 'tabA');
+    update zone_state set flag = 'bottleneck' where zone_id = hot;
+    perform partner_tick(pass, 'tabA');
+  end loop;
+  select count(*) into n from quests where campaign_id = cid;
+  assert n = 1 and (select status from quests where quest_id = qid) = 'approved', format('one record per campaign and place: %s', n);
+
+  -- one launched quest per campaign is enough for a screen
+  insert into quests (from_zone, to_zone, campaign_id, title, body, window_min, cap, status, risk_tier, expires_at)
+  values ('ursus-remix', stand.public_id, cid, 'T', 'B', 5, 1000, 'approved', 'low', now() + interval '1 day');
+  select count(*) into n from jsonb_array_elements(public_snapshot(null) -> 'quests') q where q ->> 'campaign_id' = cid::text;
+  assert n = 1, format('one per campaign in the snapshot: %s', n);
+
+  -- arriving at a crowded stand completes: the fan is already there
+  r := pg_temp.tap_at(a, hot);
+  assert quest_accept(r ->> 'offer_id', a) ->> 'result' = 'accepted';
+  r := public_snapshot(a);
+  assert exists (select 1 from jsonb_array_elements(r -> 'quests') q join jsonb_array_elements(r -> 'offers') o
+                   on o ->> 'quest_id' = q ->> 'quest_id'), 'the fan sees the quest they accepted';
+  update zone_state set occupancy = (select capacity * 0.95 from zones where zone_id = stand.public_id) where zone_id = stand.public_id;
+  r := pg_temp.tap_at(a, stand.public_id);
+  assert r ->> 'result' = 'quest_complete', format('full stand: %s', r);
+
+  assert exists (select 1 from pg_indexes where tablename = 'quests' and indexdef ilike '%(campaign_id%'), 'index';
 end $$;
 
 rollback;

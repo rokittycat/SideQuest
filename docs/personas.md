@@ -11,7 +11,7 @@ Five users touch the system. In the hackathon demo, the audience plays the Fan, 
 - **Who:** a festival-goer on the Beach, Please! / NIBIRU site, mostly Gen Z, including minors aged 14-17 at some NIBIRU events.
 - **Job:** "Don't waste my night in queues; give me stories to post."
 - **Pain:** long bar, toilet and gate queues; missing sets; weak or dead phone signal at peak.
-- **What QUESTLINE gives them:** live wait times, timed side quests with real rewards (drink credit, Fast Lane, secret sets), an auto-logged recap of the artists they saw, and a Hype level (GTA-style stars).
+- **What QUESTLINE gives them:** live wait times, timed side quests with real rewards (Fast Lane, secret sets), an auto-logged recap of the artists they saw, and a Hype level (GTA-style stars).
 - **How they use it:** the wristband is the controller. Every tap at a reader can show their active quest. The phone adds a richer view but is never required to earn or claim anything.
 - **In the demo:** scans the QR code, gets an anonymous virtual band, taps zones on the map, gets interrupted by a quest, accepts it, taps the destination and sees "Quest complete".
 - **Success signal:** less time queuing; recap shared.
@@ -46,7 +46,7 @@ Five users touch the system. In the hackathon demo, the audience plays the Fan, 
 - **What QUESTLINE gives them:** quests that route people to their activation when it has spare capacity; live footfall (taps per 10 minutes vs. the usual level); quest results with lift against a holdout group; busy and empty hours for staff and show planning.
 - **In the demo:** the activation impact card (people moved, forecast vs actual).
 - **Success signal:** footfall lift vs holdout; quest completions.
-- **Limits:** aggregates only, never a list of band IDs; no partner-targeted quests for minors; no new programming, quests point at what already exists; no monetization is designed (flagged only as a potential concept).
+- **Limits:** aggregates only, never a list of band IDs; no partner-targeted quests for minors; no new programming, quests point at what already exists.
 
 ## 5. Artist / stage manager
 

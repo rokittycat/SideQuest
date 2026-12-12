@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import zones from '../src/data/zones.json' with { type: 'json' }
-import { frameAround, rotatePoint, TAP_ROTATION } from '../src/lib/mapFrame.ts'
+import { frameAround, pickZone, rotatePoint, TAP_ROTATION } from '../src/lib/mapFrame.ts'
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
 
@@ -18,9 +18,16 @@ test('frameAround adds padding on each side', () => {
 })
 
 test('/tap view: main stage on top, taller than wide', () => {
-  const pts = zones.zones.map((z) => ({ id: z.id, ...rotatePoint(z, TAP_ROTATION) }))
+  // game places only: a brand may sit beyond the stage
+  const pts = zones.zones.filter((z) => z.kind !== 'stand').map((z) => ({ id: z.id, ...rotatePoint(z, TAP_ROTATION) }))
   const top = pts.reduce((a, b) => (b.y < a.y ? b : a))
   assert.equal(top.id, 'center-stage')
   const f = frameAround(pts, { top: 0, right: 0, bottom: 0, left: 0 })
   assert.ok(f.height / f.width > 1.5, `${f.width} x ${f.height}`)
+})
+
+test('a tap on a game place is not taken by a brand dot beside it', () => {
+  const zones = [{ id: 'bar', kind: 'bar', x: 0, y: 0 }, { id: 'brand', kind: 'stand', x: 13, y: 0 }]
+  assert.equal(pickZone({ x: 9, y: 0 }, zones), 'bar', 'inside the bar dot, though the brand is closer')
+  assert.equal(pickZone({ x: 20, y: 0 }, zones), 'brand')
 })

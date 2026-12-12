@@ -12,7 +12,7 @@ Snapshot of the plan doc as of 2026-12-12 (updated with the Vercel + Supabase + 
 
 The wristband is already mandatory and already tapped thousands of times an hour at bars, gates and top-up points. Every tap is a location ping with a timestamp. Add a handful of cheap NFC game points and we have a live crowd map that works without cell signal.
 
-- **For fans:** an auto-logged recap of every artist you saw, squad challenges, live wait-time heatmaps, and timed side quests that pay out real rewards (drink credit, Fast Lane entry, secret sets).
+- **For fans:** an auto-logged recap of every artist you saw, squad challenges, live wait-time heatmaps, and timed side quests that pay out real rewards (Fast Lane entry, secret sets).
 - **For organizers:** early warning on queue build-up and quiet stages, plus a lever to fix both by flashing a quest on LED screens and wristbands.
 - **For partners and activations:** quests that route people to the brand activations and attractions already on site, with tap-level evidence of who showed up.
 
@@ -37,7 +37,7 @@ Both events share one site, one organizer team and one wristband, so one engine 
 
 | Layer | Provider / assumption | Design impact |
 | --- | --- | --- |
-| Payments | [Banca Transilvania](https://www.bancatransilvania.ro/files/app/media/Regulament-oficial/Campanie/2026/regulamentul-oficial-al-campanieiregulamentul-oficial-al-campaniei-bt-pay-beach-please-2026.pdf) (also runs BT Pay campaigns with Beach, Please! top-up vouchers) | POS taps are the richest telemetry; rewards credited as top-up value fit an existing pattern |
+| Payments | [Banca Transilvania](https://www.bancatransilvania.ro/files/app/media/Regulament-oficial/Campanie/2026/regulamentul-oficial-al-campanieiregulamentul-oficial-al-campaniei-bt-pay-beach-please-2026.pdf) | POS taps are the richest telemetry |
 | Ticketing / check-in | [Event Platform Systems](https://event-platform-systems.ro/) (white-label ticket management) | Source of the band–ticket link, age and consent flags; integration via their API, to confirm |
 | Wristband | NFC-only (assumed) | No push to the band: quests reach fans through LED walls, reader screens and the app; progress counts on tap |
 | On-site network | Private Wi-Fi between bars and stages | Edge hubs sync over it; no dependence on fans' mobile data |
@@ -73,7 +73,7 @@ The fan plays an open-world game where the festival site is the map, stages and 
 1. **Explore:** tap game points (stage entry posts, totems, bars) to discover districts and log presence.
 2. **Get a mission:** quests appear on LED walls, on the reader screen whenever you tap, and in the app.
 3. **Act:** go somewhere, at a time, with your squad, and tap.
-4. **Earn:** XP ("Respect"), badges and real rewards credited to the wristband wallet.
+4. **Earn:** XP ("Respect"), badges and real rewards held on the wristband.
 5. **Show off:** recap card, squad leaderboard, unlocks.
 
 ### 4.2 Feature set
@@ -82,10 +82,10 @@ The fan plays an open-world game where the festival site is the map, stages and 
 | --- | --- | --- | --- |
 | Auto-logged artist recap | Stage-entry taps + dwell time matched to the set schedule produce "You saw 11 artists, 6h 40m of music"; shareable card at night's end | Logged offline, rendered on sync | Yes |
 | Live wait heatmap | Bar, toilet, gate and merch queue times estimated from tap rates | App shows last cached map + LED walls show live | Yes |
-| Side quests | Timed missions: "Be at Stage 3 in 10 min for the opener, tap in, win a drink credit" | Claimed by tapping the band at any reader, offline | Yes (core) |
+| Side quests | Timed missions: "Be at Stage 3 in 10 min for the opener, tap in, win Fast Lane entry" | Claimed by tapping the band at any reader, offline | Yes (core) |
 | Squad challenges | Squad formed by tapping each band in turn at the same reader; challenges like "all 4 tap at the Promenade totem within 5 min" | Yes, reader-side | Stretch |
 | Wanted level / streaks | GTA nod: a 1–5 star "Hype level" rises with streaks of quests; high levels unlock better quests | Yes | Yes (cosmetic) |
-| Real rewards | Drink credit, Fast Lane entry, secret-set access, merch discount, partner samples, ride or attraction passes | Stored on band, checked at POS/gate | Yes (drink credit + Fast Lane) |
+| Real rewards | Fast Lane entry, secret-set access, merch, partner samples, ride or attraction passes | Stored on band, checked at POS/gate | Yes (Fast Lane) |
 | Secret sets | Unannounced sets unlocked when a quest chain completes; only bands that finished the chain open the gate | Yes | Demo as scripted moment |
 
 ### 4.3 Design rules
@@ -93,7 +93,7 @@ The fan plays an open-world game where the festival site is the map, stages and 
 - **Never punish safety behaviour.** Quests never reward rushing, crowd-surfing or staying past exhaustion; no quests near the front-of-stage pit.
 - **Wristband-first, phone-second.** A fan with a dead phone can still play and claim every reward.
 - **Short quests.** 5–20 minutes, so missing one costs nothing.
-- **Age-aware rewards.** Under-18 bands never receive alcohol credit; they get non-alcoholic or merch rewards instead.
+- **Age-aware rewards.** Under-18 bands never receive alcohol rewards; they get non-alcoholic or merch rewards instead.
 
 ## 5. Organizer AI: the crowd-steering engine
 
@@ -120,7 +120,7 @@ The engine runs a sense → predict → decide → act → measure loop every 60
 
 - **Action menu:** spawn a quest pulling people *to* an under-used area, point people to an activation or attraction with spare capacity, open a Fast Lane, nudge a squad, or simply post a wait-time message.
 - **Optimizer:** maximise expected queue reduction and activation footfall, subject to hard limits: destination density below cap, no routes through pinch points, reward budget per activation, max quests per fan per hour.
-- **Learning reward sizes:** a contextual bandit tries reward sizes (e.g. 5 vs 10 vs 15 lei credit) and learns the cheapest that moves enough people per zone/time.
+- **Learning reward sizes:** a contextual bandit tries different rewards and learns the smallest one that moves enough people per zone/time.
 - **LLM role (narrow):** writes quest copy in Romanian and English and summarises incidents for the ops lead. It never decides where crowds go; the optimizer does.
 
 ### 5.4 Act: output channels
@@ -138,7 +138,7 @@ Each quest is a mini experiment: compare the zone's wait time and the destinatio
 
 | Risk tier | Example | Approval |
 | --- | --- | --- |
-| Low | Wait-time message, small drink-credit quest to an empty bar | Auto |
+| Low | Wait-time message, small quest to an empty bar | Auto |
 | Medium | Quest moving >500 people, Fast Lane opening | Ops lead one-click approve, auto-expires in 2 min |
 | High | Anything near a zone above 80% density cap | Blocked; alert only |
 
@@ -238,11 +238,8 @@ Every quest points at something the organizers already run, so the game adds no 
 | Hype Play family zone, 5,000 m² ([G4Media](https://www.g4media.ro/mina-si-noriel-intra-in-universul-nibiru-transformand-costinestiul-intr-un-spatiu-al-imaginatiei-si-al-experientelor-pentru-familii-si-copii.html)) | NIBIRU | Kids' badge trail on the parent's band | Family-safe quests; no alcohol rewards |
 | The Fool Comedy Club, Beer Garden, Hype Arena ([Zile și Nopți](https://zilesinopti.ro/?p=868563)) | NIBIRU | "Early seat" quests before a show | Even out arrivals at ticketed venues |
 | Genius Fast Lane gate by eMAG ([StartupCafé](https://startupcafe.ro/?p=99563)) | Beach, Please! entrance | Model for Fast Lane as a quest reward | Gate load balancing |
-| BT Pay top-up vouchers ([Banca Transilvania](https://www.bancatransilvania.ro/files/app/media/Regulament-oficial/Campanie/2026/regulamentul-oficial-al-campanieiregulamentul-oficial-al-campaniei-bt-pay-beach-please-2026.pdf)) | Cashless wallet | Model for top-up credit as a quest reward | Reward that redeems at any bar |
 
 **What activation teams get:** live footfall per activation (taps per 10 minutes vs. its usual level); quest results (how many fans each quest moved, with lift vs. a holdout group); timing insight (when each activation is empty or overloaded); aggregates only, never a list of band IDs.
-
-**Potential concept: monetization (not in scope).** Flagged for later only, not designed: partner-funded quest packages, fees tied to verified visits, paid Fast Lane next to the earned one, and licensing the ops engine to other events. The hackathon build and pilot plan assume no monetization.
 
 ## 10. Privacy, safety and compliance
 
@@ -265,7 +262,7 @@ Two people, 24 hours, laptops only, deployed online. A live crowd simulation run
 
 - **Live simulation (ops laptop):** ~5,000 agents over a scripted headliner night, running continuously with speed controls (1×, 10×). Bar B is scripted to clog; the gaming zone starts quiet.
 - **Audience tap map (`/tap`):** scan a QR code, get an anonymous "virtual band" (a session ID, no login), see the site map with zones. Tapping a zone sends exactly the same tap event an NFC reader would. Audience taps merge with simulated ones and show in their own colour on the ops map.
-- **Quest interrupt:** if the tapped zone is flagged, the reply is a quest card instead of "tap OK", e.g. "Bar B: ~18 min wait. The gaming zone bar is 2 min away: tap there within 5 min for 10 lei credit." Accept starts a pending reward; decline logs the original tap and teaches the engine what fans ignore.
+- **Quest interrupt:** if the tapped zone is flagged, the reply is a quest card instead of "tap OK", e.g. "Bar B: ~18 min wait. The gaming zone bar is 2 min away: tap there within 5 min." Accept starts a pending reward; decline logs the original tap and teaches the engine what fans ignore.
 - **Engine:** queue estimate, 10-minute forecast, rule-based quest picking. Safety limits visible live: one interrupt per band every 3 minutes, and a cap on how many people a quest can send before it closes.
 - **Screens:** `/ops` (heatmap with simulated and audience layers, alert feed, approve button, activation impact card), `/led` (big screen with the QR code and live quest countdowns), `/tap` (audience phone).
 - **Offline story:** an offline switch in `/tap`; taps wait in a visible outbox and sync when switched back on.
@@ -276,7 +273,7 @@ Two people, 24 hours, laptops only, deployed online. A live crowd simulation run
 
 - Audience leaderboard of hype levels on `/led`.
 - Squad: two phones that tap the same zone within a minute form a squad.
-- A real USB NFC reader (e.g. ACS ACR122U, about €46) feeding the same tap endpoint.
+- A real USB NFC reader (e.g. ACS ACR122U) feeding the same tap endpoint.
 - Bandit-tuned reward size.
 - Holdout comparison on the impact card (otherwise show forecast vs actual).
 
@@ -328,7 +325,7 @@ Lovable builds the screens, Supabase is the backend, and Vercel hosts the web ap
 2. **0:20** The audience scans and gets a virtual band. Presenter: "You're thirsty. Tap Bar B."
 3. **0:40** Bar B's forecast crosses the threshold; the engine flags it and proposes a quest; the ops lead approves it on `/ops`.
 4. **1:00** The next audience taps at Bar B get interrupted with the quest. `/led` shows the countdown; on `/ops`, audience dots flow toward the gaming zone.
-5. **1:40** Phones that accepted tap the gaming zone: "Quest complete, +10 lei", hype level rises.
+5. **1:40** Phones that accepted tap the gaming zone: "Quest complete", hype level rises.
 6. **2:00** The cap hits: the quest closes with "Gaming zone is full now". This is the safety logic working live.
 7. **2:20** Presenter switches one phone offline, taps, the outbox shows 1 pending; back online, it syncs.
 8. **2:40** Impact card: people moved, Bar B forecast vs actual, queue minutes saved. Close on the pitch line.
@@ -361,7 +358,7 @@ Plan for the irony that a room full of phones can congest the venue Wi-Fi: keep 
 1. **Off-season pilot (NIBIRU winter/spring events):** read-only crowd analytics from existing POS taps; no game. Proves the estimator on real data.
 2. **Beach, Please! 2027 (July):** game on one zone (e.g. Promenade + 2 stages), 3–5 existing activations, ops approval for every quest.
 3. **NIBIRU 2027 season:** full site, bandit-tuned rewards, season-long activation reports; aim for auto-approval of low-risk quests.
-4. **Other events on the same stack** (potential concept, see monetization flag).
+4. **Other events on the same stack.**
 
 ### 12.2 Risks
 

@@ -2,7 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
-import { capOf, isStand, mayTake, partnerOffer } from './partner'
+import { inStock, mayTake, partnerOffer, stillFits } from './partner'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -45,21 +45,9 @@ export function closeQuest(
 
 function ensureBand(d: LiveState, band_id: string): Band {
   if (!d.bands[band_id]) {
-    d.bands[band_id] = { band_id, hype_level: 0, last_interrupt_at: null, credit_lei: 0, pending_lei: 0 }
+    d.bands[band_id] = { band_id, hype_level: 0, last_interrupt_at: null }
   }
   return d.bands[band_id]
-}
-
-function recompute(d: LiveState, band_id: string) {
-  const b = d.bands[band_id]
-  if (!b) return
-  const now = Date.now()
-  const reward = (o: QuestOffer) => d.quests.find((q) => q.quest_id === o.quest_id)?.reward_lei ?? 0
-  const mine = d.offers.filter((o) => o.band_id === band_id)
-  b.credit_lei = mine.filter((o) => o.state === 'completed').reduce((n, o) => n + reward(o), 0)
-  b.pending_lei = mine
-    .filter((o) => o.state === 'accepted' && (o.deadline_at ?? 0) >= now)
-    .reduce((n, o) => n + reward(o), 0)
 }
 
 function finish(d: LiveState, event: TapEvent, reply: TapReply): TapReply {
@@ -74,8 +62,7 @@ export function tap(event: TapEvent): TapReply {
     if (!event.event_id || !event.band_id || !event.zone_id || !event.type || !event.source || !Number.isFinite(event.ts)) {
       return reject('bad_request')
     }
-    // a partner stand is a tap point for its quest only: no crowd numbers, never a quest of its own
-    const zone = ZONE_BY_ID[event.zone_id] ?? (isStand(event.zone_id) ? { quest_allowed: false } : undefined)
+    const zone = ZONE_BY_ID[event.zone_id]
     if (!zone) return reject('unknown_zone')
 
     // 3. de-duplicate: the stored reply again, never re-running the rules
@@ -98,14 +85,14 @@ export function tap(event: TapEvent): TapReply {
     const band = ensureBand(d, event.band_id)
     const zs = d.zones[event.zone_id]
     if (event.source !== 'sim') {
-      if (zs) zs.audience_taps += 1
+      zs.audience_taps += 1
       band.last_tap = { zone_id: event.zone_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, zone_id: event.zone_id, ts: now }].slice(-MAX_AUDIENCE)
     }
     const ok = (note?: string): TapReply => ({
       result: 'ok',
       tap_id,
-      zone: { zone_id: event.zone_id, wait_min: Math.round(zs?.wait_min ?? 0) },
+      zone: { zone_id: event.zone_id, wait_min: Math.round(zs.wait_min) },
       ...(note ? { note } : {}),
     })
 
@@ -121,19 +108,25 @@ export function tap(event: TapEvent): TapReply {
     )
     if (accepted) {
       const quest = d.quests.find((q) => q.quest_id === accepted.quest_id)!
-      if ((zs?.fill ?? 0) >= DENSITY_CAP) {
-        recompute(d, band.band_id)
+      if (quest.campaign_id && !stillFits(band.band_id, quest.campaign_id)) {
+        accepted.state = 'expired'
+        return finish(d, event, ok())
+      }
+      if (quest.campaign_id && !inStock(d, quest.campaign_id)) {
+        accepted.state = 'expired'
+        return finish(d, event, ok('ran_out'))
+      }
+      // the density rule is for sending people: a fan at a brand stand is already there
+      if (!quest.campaign_id && zs.fill >= DENSITY_CAP) {
         return finish(d, event, ok('reward_pending_zone_full'))
       }
       accepted.state = 'completed'
       accepted.completed_at = now
       quest.completed += 1
       band.hype_level = Math.min(5, band.hype_level + 1)
-      recompute(d, band.band_id)
       return finish(d, event, {
         result: 'quest_complete',
         tap_id,
-        reward_lei: quest.reward_lei,
         hype_level: band.hype_level,
         quest_id: quest.quest_id,
       })
@@ -184,7 +177,6 @@ export function tap(event: TapEvent): TapReply {
               copy: quest.copy,
               from_zone: quest.from_zone,
               to_zone: quest.to_zone,
-              reward_lei: quest.reward_lei,
               window_min: quest.window_min,
               expires_at,
             },
@@ -230,12 +222,6 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
         offer.state = 'expired'
         return { result: 'closed', reason: 'ops' }
       }
-      const taken = d.quests.filter((q) => q.campaign_id === quest.campaign_id).reduce((n, q) => n + q.accepts, 0)
-      if (taken >= capOf(quest.campaign_id)) {
-        offer.state = 'expired'
-        closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
-        return { result: 'closed', reason: 'full' }
-      }
     }
     if (quest.accepts >= quest.cap) {
       offer.state = 'expired'
@@ -246,8 +232,7 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
     offer.accepted_at = now
     offer.deadline_at = now + quest.window_min * 60_000
     quest.accepts += 1
-    recompute(d, band_id)
-    return { result: 'accepted', offer_id, reward_lei: quest.reward_lei, deadline_at: offer.deadline_at }
+    return { result: 'accepted', offer_id, deadline_at: offer.deadline_at }
   })
 }
 

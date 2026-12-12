@@ -33,15 +33,15 @@ Reference: `locations`, `entities`, `events`, `zones`, `scenario`, `game_config`
 | `zone_state` | `occupancy`, `queue_len`, `wait_min`, `forecast_wait_10`, `flag` none/bottleneck/quiet, `confidence`, `audience_taps` |
 | `bands` | `band_id`, `hype_level` 0-5, `last_interrupt_at` |
 | `taps` | `tap_id`, `event_id` unique, `band_id`, `zone_id`, `type` pos/gate/totem/redeem, `source` audience/sim/nfc, `ts_client`, `received_at`, `outcome` ok/interrupted/rejected, `result` |
-| `quests` | `from_zone`, `to_zone`, `title`, `body`, `copy {en,ro}`, `reward_lei`, `window_min`, `cap`, `accepts`, `sim_accepts`, `completed`, `declined`, `status` proposed/approved/closed_full/closed_expired/closed_by_ops, `risk_tier`, `expires_at`, `closed_reason` |
+| `quests` | `from_zone`, `to_zone`, `title`, `body`, `copy {en,ro}`, `window_min`, `cap`, `accepts`, `sim_accepts`, `completed`, `declined`, `status` proposed/approved/closed_full/closed_expired/closed_by_ops, `risk_tier`, `expires_at`, `closed_reason` |
 | `quest_offers` | unique `(quest_id, band_id)`, `state` shown/accepted/declined/completed/expired, `deadline_at`, `expires_at` |
 
 ## 5. Calls
 
 | Call | Reply |
 | --- | --- |
-| `tap(p_event_id, p_band_id, p_zone_id, p_type, p_ts, p_source)` | `ok {tap_id, zone{zone_id,wait_min}, note?}`, `quest {tap_id, offer_id, quest}`, `quest_complete {tap_id, quest_id, reward_lei, hype_level}`, `rejected {reason: unknown_zone\|bad_request\|clock_skew\|rate_limited}`; resend adds `duplicate: true` |
-| `quest_accept(p_offer_id, p_band_id)` | `accepted {offer_id, reward_lei, deadline_at}`, `closed {reason: full\|expired\|ops}`, `already_done {state}`, `rejected` |
+| `tap(p_event_id, p_band_id, p_zone_id, p_type, p_ts, p_source)` | `ok {tap_id, zone{zone_id,wait_min}, note?}`, `quest {tap_id, offer_id, quest}`, `quest_complete {tap_id, quest_id, hype_level}`, `rejected {reason: unknown_zone\|bad_request\|clock_skew\|rate_limited}`; resend adds `duplicate: true` |
+| `quest_accept(p_offer_id, p_band_id)` | `accepted {offer_id, deadline_at}`, `closed {reason: full\|expired\|ops}`, `already_done {state}`, `rejected` |
 | `quest_decline(...)` | `declined {offer_id}`, `already_done`, `rejected` |
 | `public_snapshot(p_band_id)` | `server_now`, `sim{clock,speed,running,agents,epoch}`, `emergency`, `zones` (with `fill`), last 30 `quests`, the caller's `offers` (30 min) and `bands` |
 | `ops_snapshot(p_passcode, p_band_id)` | the above plus `host`, `impact`, 60 `alerts`, hashed `audience` (90 s, 400), 120 `history` |

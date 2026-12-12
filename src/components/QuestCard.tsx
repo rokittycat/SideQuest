@@ -1,9 +1,9 @@
 import type { QuestCard as QuestCardData } from '../lib/types'
-import { REWARD_LABEL } from '../lib/partnerLabels'
+import { DEMO_LABEL, REWARD_LABEL } from '../lib/partnerLabels'
 import { formatCountdown, useNow } from '../lib/useNow'
 
 interface Props {
-  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'reward_lei' | 'partner'>
+  quest: Pick<QuestCardData, 'title' | 'body' | 'copy' | 'partner'>
   expiresAt: number
   onAccept?: () => void
   onDecline?: () => void
@@ -23,7 +23,7 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
   return (
     <div
       className={`rounded-3xl border-2 border-hot bg-gradient-to-br from-hot/25 via-panel to-panel shadow-[0_0_40px_rgba(255,61,139,0.35)] ${
-        led ? 'p-8' : 'p-5'
+        led ? (brand ? 'p-6' : 'p-8') : 'p-5'
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -39,16 +39,16 @@ export default function QuestCard({ quest, expiresAt, onAccept, onDecline, busy 
           </span>
         )}
       </div>
-      {brand && <p className={`mt-3 break-words font-bold ${led ? 'text-4xl' : 'text-xl'}`}>{quest.title}</p>}
-      <p className={`mt-3 break-words font-semibold leading-snug ${led ? 'text-4xl' : 'text-lg'}`}>{quest.body}</p>
+      {brand && <p className={`mt-3 break-words font-bold ${led ? 'text-3xl' : 'text-xl'}`}>{quest.title}</p>}
+      <p className={`mt-3 break-words font-semibold leading-snug ${led ? (brand ? 'text-3xl' : 'text-4xl') : 'text-lg'}`}>{quest.body}</p>
       {ro && <p className={`mt-2 text-white/70 ${led ? 'text-2xl' : 'text-sm'}`}>{ro}</p>}
       <div className={`mt-4 flex items-center gap-2 ${led ? 'text-2xl' : 'text-sm'}`}>
-        {!brand && <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">+{quest.reward_lei} lei credit</span>}
         {brand && brand.reward !== 'none' && (
           <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">{REWARD_LABEL[brand.reward]}</span>
         )}
         <span className="text-white/70">{brand ? `Tap your band at the ${brand.name} stand` : 'Tap your band at the destination'}</span>
       </div>
+      {brand?.demo && <p className={`mt-2 font-semibold text-warn ${led ? 'text-2xl' : 'text-xs'}`}>{DEMO_LABEL}</p>}
       {disclaimers.map((d, i) => (
         <p key={i} className={`mt-2 whitespace-pre-line break-words text-white/60 ${led ? 'text-2xl' : 'text-xs'}`}>{d}</p>
       ))}

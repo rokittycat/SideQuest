@@ -9,7 +9,9 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs, demo login).
+Screens: `/tap` (fan phone), `/ops` (control room, runs the simulation), `/led` (projector with QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs and on/off switches, demo login).
+
+Demo data lives in `demo-data/`: `node scripts/build-demo-data.mjs` picks it from `nibiru-data/`, `node scripts/generate-mocks.mjs` invents fans, campaigns and history, and `npm run db:generate` builds the seed.
 
 With no configuration the app uses an in-browser mock. To use Supabase, see [docs/database.md](docs/database.md):
 

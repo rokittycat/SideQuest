@@ -1,0 +1,225 @@
+[
+ {
+  "id": 373,
+  "title": "Pia Ioana @ NIBIRU Center Stage",
+  "url": "https://nibiru.net/en/event/pia-ioana-nibiru-center-stage-2026-09-04",
+  "start": "2026-09-04 21:00:00",
+  "end": "2026-09-04 22:00:00",
+  "location_id": 1,
+  "location": "Nibiru Promenade",
+  "sublocation_id": 8,
+  "sublocation": "Center Stage",
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "Smiley urcă pe Nibiru Center Stage pe 4 septembrie, în cadrul Christmas in September. O seară cu hiturile care au definit o generație, energie și un show pe măsură.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/pia_ioana_4sep.jpg",
+  "products": []
+ },
+ {
+  "id": 298,
+  "title": "Smiley @ NIBIRU Center Stage",
+  "url": "https://nibiru.net/en/event/smiley-nibiru-center-stage-4-septembrie",
+  "start": "2026-09-04 23:00:00",
+  "end": "2026-09-04 23:45:00",
+  "location_id": 1,
+  "location": "Nibiru Promenade",
+  "sublocation_id": 8,
+  "sublocation": "Center Stage",
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "Smiley takes the Nibiru Center Stage on September 4th, as part of Christmas in September. A night of the hits that defined a generation, high energy and a show to match.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/cs_smiley_4sept.jpg",
+  "products": []
+ },
+ {
+  "id": 340,
+  "title": "Jean de la Craiova @ Berăria Nibiru (4 septembrie)",
+  "url": "https://nibiru.net/en/event/jean-de-la-craiova-nibiru-beer-garden-4-septembrie",
+  "start": "2026-09-04 23:30:00",
+  "end": "2026-09-05 01:00:00",
+  "location_id": 2,
+  "location": "The Beer Garden",
+  "sublocation_id": null,
+  "sublocation": null,
+  "tags": [
+   "Beer Garden",
+   "August"
+  ],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "O seară de vară în care vibe-ul curge natural la NIBIRU Beer Garden. Refrene pe care le știi deja, energie relaxată și momente în care tot crowd-ul cântă la unison.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/bgposter_340.webp",
+  "products": [
+   {
+    "sku": "BG_JEANDELACRAIOVA_0409_CATA",
+    "name": "Cat. A: Jean de la Craiova @ Nibiru Beer Garden (4 septembrie)",
+    "price": 153.08
+   },
+   {
+    "sku": "BG_JEANDELACRAIOVA_0409_CATB",
+    "name": "Cat. B: Jean de la Craiova @ Nibiru Beer Garden (4 septembrie)",
+    "price": 99.23
+   },
+   {
+    "sku": "BG_JEANDELACRAIOVA_0409_CATC",
+    "name": "Cat. C: Jean de la Craiova @ Nibiru Beer Garden (4 septembrie)",
+    "price": 76.15
+   },
+   {
+    "sku": "BG_JEANDELACRAIOVA_0409_CATD",
+    "name": "Loc fără masă: Jean de la Craiova @ Nibiru Beer Garden (4 septembrie)",
+    "price": 76.15
+   }
+  ]
+ },
+ {
+  "id": 300,
+  "title": "Luis Gabriel @ Berăria Nibiru (4 septembrie)",
+  "url": "https://nibiru.net/en/event/luis-gabriel-nibiru-beer-garden-4-septembrie",
+  "start": "2026-09-05 02:00:00",
+  "end": "2026-09-05 04:00:00",
+  "location_id": 2,
+  "location": "The Beer Garden",
+  "sublocation_id": null,
+  "sublocation": null,
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "A summer night where the vibe flows naturally at NIBIRU Beer Garden. Familiar choruses, laid-back energy and moments when the whole crowd sings along.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/bgposter_300.webp",
+  "products": [
+   {
+    "sku": "BG_LUISGABRIEL_0409_CATA",
+    "name": "Cat. A: Luis Gabriel @ Nibiru Beer Garden (4 septembrie)",
+    "price": 153.08
+   },
+   {
+    "sku": "BG_LUISGABRIEL_0409_CATB",
+    "name": "Cat. B: Luis Gabriel @ Nibiru Beer Garden (4 septembrie)",
+    "price": 99.23
+   },
+   {
+    "sku": "BG_LUISGABRIEL_0409_CATC",
+    "name": "Cat. C: Luis Gabriel @ Nibiru Beer Garden (4 septembrie)",
+    "price": 76.15
+   },
+   {
+    "sku": "BG_LUISGABRIEL_0409_CATD",
+    "name": "Loc fără masă: Luis Gabriel @ Nibiru Beer Garden (4 septembrie)",
+    "price": 76.15
+   }
+  ]
+ },
+ {
+  "id": 313,
+  "title": "Carla's Dreams @ NIBIRU Center Stage",
+  "url": "https://nibiru.net/en/event/carlas-dreams-nibiru-center-stage-5-septembrie",
+  "start": "2026-09-05 21:00:00",
+  "end": "2026-09-06 00:00:00",
+  "location_id": 1,
+  "location": "Nibiru Promenade",
+  "sublocation_id": 8,
+  "sublocation": "Center Stage",
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "Nibiru Central Stage is the main stage of the NIBIRU universe - where the biggest shows, the most anticipated artists, and the energy that turns every night into a memorable experience come together.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/carla_5sept.jpg",
+  "products": []
+ },
+ {
+  "id": 303,
+  "title": "Vanilla @ Berăria Nibiru (5 septembrie)",
+  "url": "https://nibiru.net/en/event/vanilla-nibiru-beer-garden-5-septembrie",
+  "start": "2026-09-05 21:30:00",
+  "end": "2026-09-05 23:30:00",
+  "location_id": 2,
+  "location": "The Beer Garden",
+  "sublocation_id": null,
+  "sublocation": null,
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "A summer night where the vibe flows naturally at NIBIRU Beer Garden. Familiar choruses, laid-back energy and moments when the whole crowd sings along.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/bgposter_303.webp",
+  "products": [
+   {
+    "sku": "BG_VANILLA_0509_CATA",
+    "name": "Cat. A: Vanilla @ Nibiru Beer Garden (5 septembrie)",
+    "price": 99.23
+   },
+   {
+    "sku": "BG_VANILLA_0509_CATB",
+    "name": "Cat. B: Vanilla @ Nibiru Beer Garden (5 septembrie)",
+    "price": 68.46
+   },
+   {
+    "sku": "BG_VANILLA_0509_CATC",
+    "name": "Cat. C: Vanilla @ Nibiru Beer Garden (5 septembrie)",
+    "price": 37.69
+   },
+   {
+    "sku": "BG_VANILLA_0509_CATD",
+    "name": "Loc fără masă: Vanilla @ Nibiru Beer Garden (5 septembrie)",
+    "price": 37.69
+   }
+  ]
+ },
+ {
+  "id": 374,
+  "title": "Euphoria Cabaret @ NIBIRU Center Stage",
+  "url": "https://nibiru.net/en/event/euphoria-cabaret-nibiru-center-stage-2026-09-05",
+  "start": "2026-09-05 22:00:00",
+  "end": "2026-09-05 23:00:00",
+  "location_id": 1,
+  "location": "Nibiru Promenade",
+  "sublocation_id": 8,
+  "sublocation": "Center Stage",
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "Smiley urcă pe Nibiru Center Stage pe 4 septembrie, în cadrul Christmas in September. O seară cu hiturile care au definit o generație, energie și un show pe măsură.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/euphoria_5sep.jpg",
+  "products": []
+ },
+ {
+  "id": 309,
+  "title": "Costel Biju @ Berăria Nibiru (5 septembrie)",
+  "url": "https://nibiru.net/en/event/costel-biju-nibiru-beer-garden-5-septembrie",
+  "start": "2026-09-05 23:00:00",
+  "end": "2026-09-06 01:00:00",
+  "location_id": 2,
+  "location": "The Beer Garden",
+  "sublocation_id": null,
+  "sublocation": null,
+  "tags": [],
+  "min_price": 100,
+  "is_featured": false,
+  "short_description": "A summer night where the vibe flows naturally at NIBIRU Beer Garden. Familiar choruses, laid-back energy and moments when the whole crowd sings along.",
+  "poster": "https://cdn.nibiru.net/media/nibiru/events/bgposter_309.webp",
+  "products": [
+   {
+    "sku": "BG_COSTELBIJU_0509_CATA",
+    "name": "Cat. A: Costel Biju @ Nibiru Beer Garden (5 septembrie)",
+    "price": 153.08
+   },
+   {
+    "sku": "BG_COSTELBIJU_0509_CATB",
+    "name": "Cat. B: Costel Biju @ Nibiru Beer Garden (5 septembrie)",
+    "price": 99.23
+   },
+   {
+    "sku": "BG_COSTELBIJU_0509_CATC",
+    "name": "Cat. C: Costel Biju @ Nibiru Beer Garden (5 septembrie)",
+    "price": 76.15
+   },
+   {
+    "sku": "BG_COSTELBIJU_0509_CATD",
+    "name": "Loc fără masă: Costel Biju @ Nibiru Beer Garden (5 septembrie)",
+    "price": 76.15
+   }
+  ]
+ }
+]

@@ -10,7 +10,7 @@ Show that a partner can reach nearby fans who asked for offers, without ever see
 
 **Goals:** `/profile`, `/partner`, campaign approval on `/ops`, an offer card on `/tap`, the same behaviour on Supabase and on the in-browser mock.
 
-**Non-goals:** prices or billing, email or after-event contact, group size, real partner login, web push, activation opening hours, quiet hours, holdout groups, any change to quest selection.
+**Non-goals:** email or after-event contact, group size, real partner login, web push, activation opening hours, quiet hours, holdout groups, any change to quest selection.
 
 **Anti-goals:** a partner seeing a person, an ID or an exact small count; an offer reaching anyone under 18 or anyone who did not opt in.
 

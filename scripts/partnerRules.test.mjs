@@ -1,11 +1,11 @@
 // Run: node --test scripts/partnerRules.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INTERESTS, allowedSwitches, canLaunch, eligible, makeEstimate, nearZones, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
+import { INTERESTS, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearZones, showCount, syntheticAudience, validateBrief, validateProfile } from '../src/lib/partnerRules.ts'
 
 const text = (over = {}) => ({ title: 'Free rounds', body: 'Come and play.', disclaimer: '', ...over })
 const brief = ({ en = {}, ...over } = {}) => ({
-  partner_name: 'Coca-Cola', stand_id: 'x', interests: [], language: 'any', reward: 'none', cap: 200,
+  type: 'sample', partner_name: 'Coca-Cola', stand_id: 'x', interests: [], language: 'any', reward: 'none', cap: 200,
   copy: { en: text(en), ro: text() }, ...over,
 })
 
@@ -44,11 +44,23 @@ test('who is eligible', () => {
 })
 
 test('launch needs every condition', () => {
-  const ok = { flag: 'bottleneck', walkMin: 5, nearFills: [0.79], emergency: false }
+  const ok = { crowded: true, walkMin: 5, standFill: 0.59, nearFills: [0.79], emergency: false, live: false }
   assert.ok(canLaunch(ok))
-  for (const bad of [{ flag: 'none' }, { walkMin: 6 }, { nearFills: [0.2, 0.8] }, { emergency: true }]) {
+  for (const bad of [{ crowded: false }, { walkMin: 6 }, { standFill: 0.6 }, { nearFills: [0.2, 0.8] }, { emergency: true }]) {
     assert.ok(!canLaunch({ ...ok, ...bad }), JSON.stringify(bad))
   }
+  assert.ok(canLaunch({ ...ok, live: true, standFill: 0.69 }), 'a launched quest holds a little longer')
+  assert.ok(!canLaunch({ ...ok, live: true, standFill: 0.7 }))
+})
+
+test('crowded: the red level, held a little once launched', () => {
+  const at = (fill, wait_min, flag = 'none') => ({ fill, wait_min, flag })
+  assert.ok(isCrowded(at(0.8, 1), false))
+  assert.ok(isCrowded(at(0.2, 12), false))
+  assert.ok(isCrowded(at(0.2, 1, 'bottleneck'), false))
+  assert.ok(!isCrowded(at(0.79, 11), false))
+  assert.ok(isCrowded(at(0.7, 1), true))
+  assert.ok(!isCrowded(at(0.69, 10), true))
 })
 
 test('near zones', () => {
@@ -62,4 +74,14 @@ test('counts and estimate', () => {
   assert.equal(syntheticAudience([1000], ['gaming'], 'ro'), 52)
   assert.equal(makeEstimate({ audience: 500, fill: 0.7, cap: 100, seed: 'x' }).to_send, 100)
   assert.deepEqual(makeEstimate({ audience: 10, fill: 0.9, cap: 100, seed: 'x' }), { near: null, range: [null, null], to_send: null, capacity: 'red' })
+})
+
+test('no reward is about money', () => {
+  assert.ok(validateBrief(brief({ reward: 'merch_discount' })).length)
+  assert.deepEqual(validateBrief(brief({ reward: 'merch' })), [])
+})
+
+test('campaign type is required', () => {
+  for (const type of ['sample', 'merch', 'challenge']) assert.deepEqual(validateBrief(brief({ type })), [], type)
+  assert.ok(validateBrief(brief({ type: 'raffle' })).length)
 })

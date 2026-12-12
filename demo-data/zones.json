@@ -1,0 +1,315 @@
+{
+ "scenario": {
+  "headliner_event_id": 298,
+  "headliner_zone": "center-stage",
+  "hot_bar_zone": "ursus-beer-station",
+  "quiet_zone": "aryo-gaming",
+  "minutes_before_headliner_end": 7
+ },
+ "zones": [
+  {
+   "id": "center-stage",
+   "short": "Center Stage",
+   "kind": "stage",
+   "capacity": 3000,
+   "label": "right",
+   "quest_allowed": false
+  },
+  {
+   "id": "nibiru-arena",
+   "short": "Arena",
+   "kind": "stage",
+   "capacity": 30000,
+   "idle_fill": 0.05,
+   "label": "below",
+   "quest_allowed": false
+  },
+  {
+   "id": "the-fool",
+   "short": "The Fool",
+   "kind": "stage",
+   "capacity": 300,
+   "label": "below",
+   "quest_allowed": false
+  },
+  {
+   "id": "ursus-beer-station",
+   "short": "Ursus Beer Station",
+   "kind": "bar",
+   "capacity": 250,
+   "label": "above",
+   "quest_allowed": true,
+   "service_rate": 8
+  },
+  {
+   "id": "ursus-remix",
+   "short": "Ursus Remix",
+   "kind": "bar",
+   "capacity": 200,
+   "label": "below",
+   "quest_allowed": true,
+   "service_rate": 8
+  },
+  {
+   "id": "ursus-cooler",
+   "short": "Ursus Cooler",
+   "kind": "bar",
+   "capacity": 200,
+   "label": "above",
+   "quest_allowed": true,
+   "service_rate": 8
+  },
+  {
+   "id": "beer-garden",
+   "short": "Beer Garden",
+   "kind": "bar",
+   "capacity": 400,
+   "label": "left",
+   "quest_allowed": true,
+   "service_rate": 8
+  },
+  {
+   "id": "aryo-gaming",
+   "name": "Aryo Gaming",
+   "short": "Aryo Gaming",
+   "kind": "activation",
+   "capacity": 600,
+   "label": "right",
+   "quest_allowed": true
+  },
+  {
+   "id": "hype-play",
+   "short": "Hype Play",
+   "kind": "activation",
+   "capacity": 500,
+   "label": "below",
+   "quest_allowed": true
+  },
+  {
+   "id": "energy-games-roller-rink",
+   "short": "Roller Rink",
+   "kind": "activation",
+   "capacity": 300,
+   "label": "left",
+   "quest_allowed": true
+  },
+  {
+   "id": "ferris-wheel",
+   "short": "Ferris Wheel",
+   "kind": "activation",
+   "capacity": 200,
+   "label": "above",
+   "quest_allowed": true
+  },
+  {
+   "id": "treevi-bao-house",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 10,
+    "phase": 0.0
+   }
+  },
+  {
+   "id": "burgr-factory",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 12,
+    "phase": 0.419
+   }
+  },
+  {
+   "id": "cartofisserie-2",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 14,
+    "phase": 0.838
+   }
+  },
+  {
+   "id": "lidl-2",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 16,
+    "phase": 1.257
+   }
+  },
+  {
+   "id": "girl-code",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 18,
+    "phase": 1.676
+   }
+  },
+  {
+   "id": "noriel",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 10,
+    "phase": 2.094
+   }
+  },
+  {
+   "id": "enterprise",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 12,
+    "phase": 2.513
+   }
+  },
+  {
+   "id": "scena-2",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 14,
+    "phase": 2.932
+   }
+  },
+  {
+   "id": "hama",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 16,
+    "phase": 3.351
+   }
+  },
+  {
+   "id": "padel-court-2",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 18,
+    "phase": 3.77
+   }
+  },
+  {
+   "id": "nuba-2",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 10,
+    "phase": 4.189
+   }
+  },
+  {
+   "id": "sound-waves",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 12,
+    "phase": 4.608
+   }
+  },
+  {
+   "id": "kaf",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 14,
+    "phase": 5.027
+   }
+  },
+  {
+   "id": "buzz-over",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 16,
+    "phase": 5.445
+   }
+  },
+  {
+   "id": "bt",
+   "kind": "stand",
+   "capacity": 120,
+   "label": "below",
+   "quest_allowed": true,
+   "idle_fill": 0.6,
+   "wave": {
+    "base": 0.6,
+    "amp": 0.33,
+    "period_min": 18,
+    "phase": 5.864
+   }
+  }
+ ]
+}

@@ -61,7 +61,7 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>No login. Your band is an anonymous random ID.</li>
           <li>Taps are logged per zone, never with your name.</li>
-          <li>Quests are optional. Rewards are demo credit.</li>
+          <li>Quests are optional. Rewards are demo only.</li>
         </ul>
       </div>
       <button
@@ -120,10 +120,12 @@ function TapGame() {
           setCard({ quest: reply.quest, offer_id: reply.offer_id, connecting: false })
           break
         case 'quest_complete':
-          pushToast('reward', `${prefix}Quest complete${reply.reward_lei ? `, +${reply.reward_lei} lei` : ''} · Hype ${reply.hype_level}★`)
+          pushToast('reward', `${prefix}Quest complete · Hype ${reply.hype_level}★`)
           break
         case 'ok':
-          if (reply.note === 'reward_pending_zone_full') {
+          if (reply.note === 'ran_out') {
+            pushToast('info', `${prefix}It ran out. Your tap was logged.`)
+          } else if (reply.note === 'reward_pending_zone_full') {
             pushToast('pending', `${prefix}${zoneName(event.zone_id)} is full right now. Your reward stays pending.`)
           } else {
             const wait = reply.zone.wait_min
@@ -172,7 +174,7 @@ function TapGame() {
     }
     switch (reply.result) {
       case 'accepted':
-        pushToast('pending', `Quest accepted · +${quest.reward_lei} lei pending`)
+        pushToast('pending', `Quest accepted. Head to ${zoneName(quest.to_zone)}.`)
         break
       case 'declined':
         pushToast('info', `Original tap logged · ${zoneName(quest.from_zone)}`)
@@ -238,10 +240,6 @@ function TapGame() {
         </label>
         <div className="text-right">
           <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
-          <p className="text-xs text-white/70">
-            <span className="font-bold text-ok">{band?.credit_lei ?? 0} lei</span>
-            {(band?.pending_lei ?? 0) > 0 && <span className="text-warn"> · +{band?.pending_lei} pending</span>}
-          </p>
         </div>
       </header>
 
@@ -257,7 +255,6 @@ function TapGame() {
           showAudience
           ownBand={band_id}
           highlightZones={acceptedQuest ? [acceptedQuest.to_zone] : []}
-          stands={acceptedQuest?.partner ? [acceptedQuest.to_zone] : []}
           onZoneTap={onZoneTap}
           rotate={TAP_ROTATION}
           labels={TAP_LABELS}
@@ -315,7 +312,7 @@ function TapGame() {
           <p className="text-white/70">
             {acceptedQuest.partner
               ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
-              : `+${acceptedQuest.reward_lei} lei unlocks when a reader confirms your tap.`}
+              : 'Tap there to complete it.'}
           </p>
         </div>
       )}

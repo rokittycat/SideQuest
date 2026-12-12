@@ -2,6 +2,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import QuestCard from '../components/QuestCard'
 import { useLiveState } from '../lib/api'
+import { ledQuests } from '../lib/ledQuests'
 import { useNow } from '../lib/useNow'
 import { LEVEL_TEXT_CLASS, ZONES, formatClock, zoneLevel, zoneName } from '../lib/zones'
 
@@ -34,11 +35,7 @@ export default function LedPage() {
     )
   }
 
-  // one card per partner activation, however many bars it launched from
-  const active = state.quests
-    .filter((q) => q.status === 'approved')
-    .filter((q, i, all) => !q.campaign_id || all.findIndex((x) => x.campaign_id === q.campaign_id) === i)
-    .slice(0, 3)
+  const active = ledQuests(state.quests, now)
   const recentlyClosed = state.quests.filter(
     (q) => !q.campaign_id && q.status === 'closed_full' && q.closed_at !== null && now - q.closed_at < RECENTLY_CLOSED_MS,
   )
