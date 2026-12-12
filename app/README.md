@@ -39,6 +39,25 @@ VITE_SUPABASE_ANON_KEY=...   # the publishable key
 The top-right chip opens the **Demo** panel: mode, an Offline switch, and in Local: speed 1×/10×,
 pause, reset, and approving the newest proposed quest.
 
+## First run
+
+A first visit opens the **Link your wristband** sheet (`src/onboarding/`):
+
+1. **Tap wristband.** Simulated in the demo: a short tap animation, then the band's code (`NB-xxxx`,
+   from the anonymous band id, which stays the same).
+2. **Make it yours.** Age (Under 16, 16–17, 18+), up to 5 interests, Partner perks on or off
+   (18+ only, off until the fan turns it on), language. Saved with the vendored `saveProfile`,
+   unchanged, to the same side as the rest of the app (Live: Supabase, Local: the mock).
+   Linking turns on personalised quests and location while the app is open; the backend turns
+   off whatever the age band does not allow.
+3. **You're in.** Once the quests code exports the demo mission, the main button becomes
+   **Try your first mission**: three taps from opening the app to a mission.
+
+"Not now" (or tapping outside, or Escape) skips it. Linked or skipped, it never opens by itself
+again (`localStorage` key `sq:onboarding`). The wristband button in the top bar reopens it, with
+the saved choices filled in; its dot means not linked yet. `?onboarding=1` forces it open for
+rehearsal and screenshots; `?onboarding=0` and `?select=` deep links keep it shut.
+
 ## Deploy
 
 Live at **https://sidequest.davidpetrea.ro**: a static nginx container on David's server, behind his
@@ -68,6 +87,7 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
+- `src/onboarding/`: the first-run sheet and the top bar's wristband button.
 - `src/quests/`: missions: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
   capsule, check-in, Mission passed and reward screen, the Missions tab, and `startDemoMission`.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).

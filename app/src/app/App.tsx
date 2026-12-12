@@ -31,6 +31,7 @@ import { QuestsTab } from '../quests/QuestsTab'
 import { PlaceBody, PlaceHeader } from '../places/PlaceSheet'
 import { entityName } from '@vendor/lib/entities'
 import { byPlace, entityIdOf } from '../live/entityIds'
+import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -105,7 +106,7 @@ function Shell({ data }: { data: EditionData }) {
         brand={data.theme.name}
         clock={live.loaded ? formatClock(live.clock.clock) : '--:--'}
         clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
-        chips={<ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} />}
+        chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       <WalkCapsule />
@@ -117,6 +118,7 @@ function Shell({ data }: { data: EditionData }) {
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
         onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
+      <Onboarding band={live.band} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}

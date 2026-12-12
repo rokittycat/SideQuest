@@ -165,12 +165,16 @@ def approach_layer(ctx):
     if camp and gate:
         gx, gy = gate
         tip = min(camp["poly"], key=lambda v: math.hypot(v[0] - gx, v[1] - gy))
-        d, _, _, q = min((project_on_line(tip, l["line"]) for l in lines
-                          if math.hypot(l["line"][0][0] - gx, l["line"][0][1] - gy) < 30
-                          or math.hypot(l["line"][-1][0] - gx, l["line"][-1][1] - gy) < 30), key=lambda t: t[0])
+        # End on the street network OUTSIDE the fence, at the Parcare gate, without crossing the fence.
+        fence = ctx["venue"] + [ctx["venue"][0]]
+        outside = [v for l in lines for v in l["line"]
+                   if math.hypot(v[0] - gx, v[1] - gy) < 40 and not geo.point_in_ring(v[0], v[1], ctx["venue"])
+                   and project_on_line(v, fence)[0] >= 4 and not crossings([tip, v], ctx["venue"])]
+        q = min(outside, key=lambda v: math.hypot(v[0] - tip[0], v[1] - tip[1]))
+        d = math.hypot(q[0] - tip[0], q[1] - tip[1])
         out.append({"id": "connector-camping-parcare", "cls": "connector", "width": 3.0, "inferred": True,
                     "status": "unverified", "line": [[r1(tip[0]), r1(tip[1])], [r1(q[0]), r1(q[1])]],
-                    "src": f"unverified: camping west end to the street at the Parcare gate ({d:.0f} m). OSM maps "
+                    "src": f"unverified: camping west end to the street outside the Parcare gate ({d:.0f} m). OSM maps "
                            "no path; the 2025 official map shows camping access converging on this gate."})
     for k, p in enumerate(ctx["platforms"]):
         out.append({"id": f"osm-platform-{k}", "cls": "platform", "poly": p, "src": "osm"})
