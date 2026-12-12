@@ -63,7 +63,7 @@ export function questCopy(from: string, to: string, wait: number, reward: number
 }
 
 function movedFromHotBar(d: LiveState) {
-  return d.quests.filter((q) => q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
+  return d.quests.filter((q) => !q.campaign_id && q.from_zone === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
@@ -73,7 +73,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   // Simulated agents follow an active quest away from the bottleneck
   for (const q of d.quests) {
-    if (q.status !== 'approved' || q.from_zone !== HOT_BAR) continue
+    if (q.campaign_id || q.status !== 'approved' || q.from_zone !== HOT_BAR) continue
     carry.v += AGENTS_PER_SIM_MIN * dtSimMin
     const whole = Math.floor(carry.v)
     carry.v -= whole
@@ -84,7 +84,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t)
   const hotWait = Math.max(3, base.wait - moved * 0.03)
-  const questActive = d.quests.some((q) => q.status === 'approved' && q.from_zone === HOT_BAR)
+  const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_zone === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
 
@@ -153,8 +153,8 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
   for (const z of ZONES) {
     const s = d.zones[z.id]
     if (s.flag !== 'bottleneck') continue
-    const open = d.quests.some((q) => q.from_zone === z.id && isOpenQuest(q))
-    const recent = d.quests.some((q) => q.from_zone === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
+    const open = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && isOpenQuest(q))
+    const recent = d.quests.some((q) => !q.campaign_id && q.from_zone === z.id && now - q.created_at < REPROPOSE_AFTER_MS)
     if (open || recent) continue
     const dest = ZONES.filter((c) => c.kind === 'activation' && c.quest_allowed && d.zones[c.id].fill < 0.5).sort(
       (a, b) => d.zones[a.id].fill - d.zones[b.id].fill,

@@ -1,5 +1,6 @@
 import data from '../data/zones.json'
 import scenarioData from '../data/scenario.json'
+import { PARTNERS } from './partners'
 import type { Zone, ZoneState } from './types'
 
 // Generated from nibiru-data/ by `npm run db:generate` (real NIBIRU entities, projected to metres).
@@ -9,8 +10,13 @@ export const SCENARIO = scenarioData
 
 export const ZONE_BY_ID: Record<string, Zone> = Object.fromEntries(ZONES.map((z) => [z.id, z]))
 
+// Partner stands that are not game zones: tap points for partner quests.
+export const STANDS: Record<string, { name: string; x: number; y: number }> = Object.fromEntries(
+  PARTNERS.flatMap((p) => p.stands.map((s) => [s.id, { name: p.name, x: s.x, y: s.y }])),
+)
+
 export function zoneName(id: string): string {
-  return ZONE_BY_ID[id]?.name ?? id
+  return ZONE_BY_ID[id]?.name ?? STANDS[id]?.name ?? id
 }
 
 export function zoneCenter(id: string): { cx: number; cy: number } {
@@ -20,8 +26,8 @@ export function zoneCenter(id: string): { cx: number; cy: number } {
 
 // Straight-line walking time at ~80 m/min, at least 1 minute.
 export function walkMinutes(from: string, to: string): number {
-  const a = ZONE_BY_ID[from]
-  const b = ZONE_BY_ID[to]
+  const a = ZONE_BY_ID[from] ?? STANDS[from]
+  const b = ZONE_BY_ID[to] ?? STANDS[to]
   if (!a || !b) return 1
   return Math.max(1, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 80))
 }

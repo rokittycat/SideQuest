@@ -60,7 +60,16 @@ export interface QuestCopy {
   body: string
 }
 
+// Set on a partner's activation; crowd quests have neither.
+export interface QuestPartner {
+  name: string
+  reward: 'none' | 'fast_lane' | 'sample' | 'merch_discount' | 'ride_pass'
+  disclaimer: { en: string; ro: string } // the partner's own words
+}
+
 export interface Quest {
+  campaign_id?: string | null
+  partner?: QuestPartner | null
   quest_id: string
   from_zone: string
   to_zone: string
@@ -83,6 +92,8 @@ export interface Quest {
 
 // The quest as shown on a card (tap reply, variant B)
 export interface QuestCard {
+  campaign_id?: string | null
+  partner?: QuestPartner | null
   quest_id: string
   title: string
   body: string

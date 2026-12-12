@@ -2,6 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ZONE_BY_ID, zoneName } from '../lib/zones'
+import { capOf, isStand, mayTake, partnerOffer } from './partner'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -73,7 +74,8 @@ export function tap(event: TapEvent): TapReply {
     if (!event.event_id || !event.band_id || !event.zone_id || !event.type || !event.source || !Number.isFinite(event.ts)) {
       return reject('bad_request')
     }
-    const zone = ZONE_BY_ID[event.zone_id]
+    // a partner stand is a tap point for its quest only: no crowd numbers, never a quest of its own
+    const zone = ZONE_BY_ID[event.zone_id] ?? (isStand(event.zone_id) ? { quest_allowed: false } : undefined)
     if (!zone) return reject('unknown_zone')
 
     // 3. de-duplicate: the stored reply again, never re-running the rules
@@ -96,14 +98,14 @@ export function tap(event: TapEvent): TapReply {
     const band = ensureBand(d, event.band_id)
     const zs = d.zones[event.zone_id]
     if (event.source !== 'sim') {
-      zs.audience_taps += 1
+      if (zs) zs.audience_taps += 1
       band.last_tap = { zone_id: event.zone_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, zone_id: event.zone_id, ts: now }].slice(-MAX_AUDIENCE)
     }
     const ok = (note?: string): TapReply => ({
       result: 'ok',
       tap_id,
-      zone: { zone_id: event.zone_id, wait_min: Math.round(zs.wait_min) },
+      zone: { zone_id: event.zone_id, wait_min: Math.round(zs?.wait_min ?? 0) },
       ...(note ? { note } : {}),
     })
 
@@ -119,7 +121,7 @@ export function tap(event: TapEvent): TapReply {
     )
     if (accepted) {
       const quest = d.quests.find((q) => q.quest_id === accepted.quest_id)!
-      if (zs.fill >= DENSITY_CAP) {
+      if ((zs?.fill ?? 0) >= DENSITY_CAP) {
         recompute(d, band.band_id)
         return finish(d, event, ok('reward_pending_zone_full'))
       }
@@ -140,7 +142,12 @@ export function tap(event: TapEvent): TapReply {
     // 7. interrupt check
     const late = event.source !== 'sim' && Math.abs(now - event.ts) > LATE_TAP_MS
     if ((event.source === 'audience' || event.source === 'sim') && !d.emergency && zone.quest_allowed && !late) {
-      const quest = d.quests.find((q) => q.status === 'approved' && q.from_zone === event.zone_id && q.expires_at > now)
+      // a partner quest the fan's profile fits comes first; otherwise the crowd quest
+      if (event.source === 'audience') {
+        const offered = partnerOffer(d, band.band_id, [event.zone_id])
+        if (offered) return finish(d, event, { result: 'quest', tap_id, ...offered })
+      }
+      const quest = d.quests.find((q) => !q.campaign_id && q.status === 'approved' && q.from_zone === event.zone_id && q.expires_at > now)
       if (quest) {
         const dest = ZONE_BY_ID[quest.to_zone]
         const destFill = d.zones[quest.to_zone].fill
@@ -216,6 +223,19 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
       offer.state = 'expired'
       if (quest.expires_at < now) closeQuest(d, quest, 'closed_expired', 'time window ended')
       return { result: 'closed', reason: 'expired' }
+    }
+    // partner quests: the profile must still fit, and the cap is for the whole campaign
+    if (quest.campaign_id) {
+      if (!mayTake(band_id, quest.campaign_id)) {
+        offer.state = 'expired'
+        return { result: 'closed', reason: 'ops' }
+      }
+      const taken = d.quests.filter((q) => q.campaign_id === quest.campaign_id).reduce((n, q) => n + q.accepts, 0)
+      if (taken >= capOf(quest.campaign_id)) {
+        offer.state = 'expired'
+        closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
+        return { result: 'closed', reason: 'full' }
+      }
     }
     if (quest.accepts >= quest.cap) {
       offer.state = 'expired'
