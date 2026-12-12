@@ -1,0 +1,9 @@
+/* The river: overrides the map's plain route style (map/web/ui/map.css) inside the app. */
+.map .route-halo { stroke: var(--accent); stroke-width: 18px; opacity: .25; }
+.map .route-line { stroke: var(--accent); stroke-width: 5px; }
+.map .route-flow { stroke: #fff; stroke-width: 2.5px; stroke-dasharray: 3 12; animation: river-flow .9s linear infinite; }
+@keyframes river-flow { to { stroke-dashoffset: -15; } }
+.map .route-start { stroke: var(--accent); }
+.map .route-end { fill: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .map .route-flow { animation: none; } }
+.map .map2d-heat { opacity: .72; }

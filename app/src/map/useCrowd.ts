@@ -2,19 +2,11 @@
 // at most once a second, and pushes them to the map.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Edition } from '@map/core/data.js'
-import { buildWalkGrid, type WalkGrid } from '@map/core/walkgrid.js'
+import { walkGridOf } from './grid'
 import { createField, type Field } from '@map/core/heat.js'
 import type { ZoneState } from '@vendor/lib/types'
 import { crowdField } from './crowd'
 import { statusesFor, type Status } from './status'
-
-const grids = new WeakMap<Edition, WalkGrid>()
-/** The 2 m walk grid, built once per edition (also used by routing). */
-export function walkGridOf(ed: Edition): WalkGrid {
-  let g = grids.get(ed)
-  if (!g) grids.set(ed, (g = buildWalkGrid(ed, 2)))
-  return g
-}
 
 export interface Crowd { field: Field | null; statuses: Record<string, Status>; version: number }
 

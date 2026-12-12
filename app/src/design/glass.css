@@ -86,3 +86,19 @@
 .st-busy i::after { width: 6px; height: 6px; border-radius: 50%; }
 .st-packed { --st: var(--st-packed); }
 .st-packed i::after { width: 8px; height: 5px; border-radius: 1px; }
+
+/* Your dot */
+.me-dot { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; }
+.me-core { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: #0a84ff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.me-pulse { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(10,132,255,.18); animation: me-pulse 2s ease-out infinite; }
+.me-label { position: absolute; left: 14px; top: -24px; font-size: 10px; font-weight: 600; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: var(--panel-solid); color: var(--ink-soft); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+@keyframes me-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .me-pulse { animation: none; } }
+
+/* Walking capsule */
+.walk-capsule { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 84px); z-index: 25; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 6px 0 16px; border-radius: var(--r-pill); font-weight: 600; font-size: 15px; }
+.walk-capsule .chip { background: var(--accent); color: var(--accent-ink); }
+
+.place-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.route-summary { margin: 0; font-size: 15px; }
+.note { margin: 0; font-size: 14px; color: var(--ink-soft); }

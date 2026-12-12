@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Place } from '@map/core/data.js'
 import { CATEGORIES } from '@map/editions/themes.js'
 import { loadEditionData, type EditionData } from './edition'
@@ -18,6 +18,11 @@ import { Emergency } from './Emergency'
 import type { ClockView } from '../live/clock'
 import { useCrowd, type Crowd } from '../map/useCrowd'
 import { Legend } from '../map/Legend'
+import { createRouter, type Route } from '../map/routing'
+import { destinationOf } from '../map/crowd'
+import { showRiver } from '../map/river'
+import { MeDot, WalkCapsule } from '../map/MeDot'
+import { position, usePosition } from '../map/usePosition'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -37,13 +42,31 @@ function Shell({ data }: { data: EditionData }) {
   const [demo, setDemo] = useState(false)
   const live = useLive()
   const crowd = useCrowd(data.ed, live.state.zones, live.clock.clock, live.loaded)
+  const router = useMemo(() => createRouter(data.ed), [data.ed])
+  const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
+  useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
   const select = (p: Place | null) => { setPlace(p); if (p) setDetent('peek') }
+  const directions = (p: Place) => {
+    const from = position.get().pos
+    setNav({ placeId: p.id, route: from && router.routeTo(from, destinationOf(p), crowd.field) })
+  }
+  // Deep link for rehearsal and screenshots: ?select=<place id>&directions=1
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), p = data.ed.placeById.get(q.get('select') ?? '')
+    if (!p) return
+    const t = setTimeout(() => { select(p); if (q.get('directions') === '1') directions(p) }, 600)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
+  const navHere = nav && place && nav.placeId === place.id ? nav : null
 
   return (
     <>
       <MapView data={data} onSelect={select}>
         <Selection id={place?.id ?? null} />
         <CrowdLayer crowd={crowd} />
+        <RiverLayer route={nav?.route ?? null} onArrive={() => setNav(null)} />
+        <MeDot />
       </MapView>
       <TopBar
         brand={data.theme.name}
@@ -52,6 +75,7 @@ function Shell({ data }: { data: EditionData }) {
         chips={<ConnectionChip clock={live.clock} loaded={live.loaded} onClick={() => setDemo((d) => !d)} />}
       />
       {tab === 'map' && <Legend />}
+      <WalkCapsule />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)} />}
       <LocalHost />
       <Emergency message={live.state.emergency} />
@@ -71,7 +95,18 @@ function Shell({ data }: { data: EditionData }) {
             <div className="sub">{CATEGORIES[place.cat]?.label ?? place.cat}</div>
           </>
         )}
-      />
+      >
+        {place && (
+          <div className="place-actions">
+            {navHere && !navHere.route && <p className="note">No walking route from your position.</p>}
+            {navHere?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(navHere.route.minutes))} min walk</strong> · {Math.round(navHere.route.metres)} m</p>}
+            <div className="row">
+              <button className="btn" onClick={() => directions(place)}>Directions</button>
+              {navHere?.route && <button className="btn primary" onClick={walk}>Walk me there</button>}
+            </div>
+          </div>
+        )}
+      </Sheet>
       {SHOW_FPS && <Fps />}
     </>
   )
@@ -104,5 +139,20 @@ function CrowdLayer({ crowd }: { crowd: Crowd }) {
     map.setHeat(crowd.field)
     map.setPlaceStates(crowd.statuses)
   }, [map, crowd.version]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
+function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => void }) {
+  const map = useMapHandle()
+  const { arrived } = usePosition()
+  useEffect(() => {
+    if (!map) return
+    showRiver(map, route)
+    if (route) {
+      const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
+      map.fit([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 70)
+    }
+  }, [map, route])
+  useEffect(() => { if (arrived && route) onArrive() }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
