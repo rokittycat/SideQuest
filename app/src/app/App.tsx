@@ -21,6 +21,8 @@ import { createRouter, type Route } from '../map/routing'
 import { destinationOf } from '../map/crowd'
 import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
+import { is3D } from '../map/viewMode'
+import { ViewSwitch } from '../map/ViewSwitch'
 import { position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
@@ -100,8 +102,8 @@ function Shell({ data }: { data: EditionData }) {
       <MapView data={data} onSelect={select}>
         <Selection id={place?.id ?? null} />
         <CrowdLayer crowd={crowd} />
-        <RiverLayer route={nav?.route ?? null} onArrive={() => { setNav(null); setPlace(null) }} />
-        <MeDot />
+        <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} onArrive={() => { setNav(null); setPlace(null) }} />
+        <MeDot route={nav?.route ?? null} />
       </MapView>
       <TopBar
         brand={data.theme.name}
@@ -110,6 +112,7 @@ function Shell({ data }: { data: EditionData }) {
         chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
+      {tab === 'map' && <ViewSwitch />}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
@@ -191,12 +194,21 @@ function CrowdLayer({ crowd }: { crowd: Crowd }) {
   return null
 }
 
-function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => void }) {
+function RiverLayer({ route, label, onArrive }: { route: Route | null; label: string | null; onArrive: () => void }) {
   const map = useMapHandle()
   const arrived = usePositionValue((s) => s.arrived)
   useEffect(() => {
     if (!map) return
     showRiver(map, route)
+    if (is3D(map)) {
+      // 3D: heading-up follow on the way, a beacon on the destination, the scene kept between the
+      // legend and the half sheet. Without a route: the free area above the tab bar, camera released.
+      const H = window.innerHeight
+      map.setPadding(route ? { top: 150, bottom: Math.round(H * 0.5) + 40 } : { top: 110, bottom: 100 })
+      const end = route?.path[route.path.length - 1]
+      if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
+      return
+    }
     if (route) {
       // Frame the route between the legend (top) and the half-height place sheet (bottom half).
       const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
@@ -204,7 +216,7 @@ function RiverLayer({ route, onArrive }: { route: Route | null; onArrive: () => 
       map.fit(routeFrame([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }
-  }, [map, route])
+  }, [map, route, label])
   useEffect(() => { if (arrived && route) onArrive() }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

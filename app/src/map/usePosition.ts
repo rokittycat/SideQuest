@@ -40,6 +40,13 @@ export function pointAlong(path: XY[], metres: number): XY {
   return path[path.length - 1]
 }
 
+/** Compass heading in degrees (0 north, 90 east) towards the path 8 m ahead of `metres`; null at the end. */
+export function headingAt(path: XY[], metres: number): number | null {
+  const [x, y] = pointAlong(path, metres), [ax, ay] = pointAlong(path, metres + 8)
+  if (Math.hypot(ax - x, ay - y) < 0.5) return null
+  return ((Math.atan2(ax - x, ay - y) * 180) / Math.PI + 360) % 360
+}
+
 export const position = {
   get: (): PosState => state,
   /** First run: start at the centre stage's crowd point. */
