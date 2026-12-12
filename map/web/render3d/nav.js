@@ -20,19 +20,25 @@ export function navColors(theme, night) {
 }
 
 // ---------------------------------------------------------------- route ribbon
-function chaikin(path, iters = 2) {
-  let p = path
-  for (let k = 0; k < iters; k++) {
-    if (p.length < 3) break
-    const out = [p[0]]
-    for (let i = 0; i < p.length - 1; i++) {
-      const [ax, ay] = p[i], [bx, by] = p[i + 1]
-      out.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75])
+// Round each corner with a short curve (at most r metres from the corner), keeping the legs straight:
+// the route stays where the router put it, clear of stands and fences.
+function fillet(path, r = 2.5) {
+  if (path.length < 3) return path
+  const out = [path[0]]
+  for (let i = 1; i < path.length - 1; i++) {
+    const a = path[i - 1], b = path[i], c = path[i + 1]
+    const d1 = Math.hypot(a[0] - b[0], a[1] - b[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1])
+    const rr = Math.min(r, d1 * 0.45, d2 * 0.45)
+    if (rr < 0.05) { out.push(b); continue }
+    const p1 = [b[0] + ((a[0] - b[0]) / d1) * rr, b[1] + ((a[1] - b[1]) / d1) * rr]
+    const p2 = [b[0] + ((c[0] - b[0]) / d2) * rr, b[1] + ((c[1] - b[1]) / d2) * rr]
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6, u = 1 - t
+      out.push([u * u * p1[0] + 2 * u * t * b[0] + t * t * p2[0], u * u * p1[1] + 2 * u * t * b[1] + t * t * p2[1]])
     }
-    out.push(p[p.length - 1])
-    p = out
   }
-  return p
+  out.push(path[path.length - 1])
+  return out
 }
 // Drop near-duplicate and collinear points so the ribbon has clean joins.
 function simplify(path) {
@@ -85,7 +91,7 @@ void main() {
 // The route as a ribbon draped just above the ground. Two passes share the geometry: the normal one, and
 // an x-ray one drawn without depth test at low opacity, so a stretch behind a building still shows.
 export function buildRibbon(path, C, fovDeg) {
-  const pts = chaikin(simplify(path), 3)
+  const pts = simplify(fillet(simplify(path)))
   const n = pts.length
   const pos = new Float32Array(n * 2 * 3), dir = new Float32Array(n * 2 * 2), side = new Float32Array(n * 2), sArr = new Float32Array(n * 2)
   const idx = []

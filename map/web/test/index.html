@@ -14,6 +14,7 @@ import { toLocal, toWgs } from '../core/project.js'
 import { loadEdition } from '../core/data.js'
 import { buildWalkGrid, idx, WALK } from '../core/walkgrid.js'
 import { astar, pathLength } from '../core/astar.js'
+import { findRoute, footprintHits } from '../core/route.js'
 
 const out = document.getElementById('out'), results = []
 const near = (a, b, tol) => Math.abs(a - b) <= tol
@@ -60,6 +61,19 @@ for (const edName of ['nibiru', 'beach-please']) {
     assert(grid.w === c.w && grid.h === c.h, `size ${grid.w}x${grid.h} vs ${c.w}x${c.h}`)
     const dw = Math.abs(n(WALK) - c.walk) / c.walk, db = Math.abs(n(2) - c.block) / c.block
     assert(dw < 0.002 && db < 0.002, `walk ${n(WALK)} vs ${c.walk}, block ${n(2)} vs ${c.block}`)
+  })
+
+  await test(`${edName}: routes never cut through a stand, stage or block zone`, () => {
+    const P = ed.places.filter((p) => p.cat !== 'staff')
+    let n = 0
+    for (let k = 0; k < 40; k++) {
+      const a = P[(k * 37) % P.length], b = P[(k * 91 + 13) % P.length]
+      const path = findRoute(grid, ed, a.entry || [a.x, a.y], b.crowdX != null ? [b.crowdX, b.crowdY] : b.entry || [b.x, b.y])
+      if (!path) continue
+      n++
+      assert(footprintHits(path, ed) === 0, `${a.id} -> ${b.id} crosses a closed footprint`)
+    }
+    assert(n > 30, `only ${n} routes found`)
   })
 
   await test(`${edName}: closed buildings inside open floors stay blocked`, () => {
