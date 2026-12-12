@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import type { Mine, ProfileInput } from '../backend/partnerTypes'
 import { getVirtualBand } from '../lib/band'
 import { partner } from '../lib/partnerApi'
-import { INTEREST_LABEL, LANGUAGE_LABEL, SWITCH_LABEL } from '../lib/partnerLabels'
-import { INTERESTS, allowedSwitches, type AgeBand, type Interest, type Language, type SwitchName } from '../lib/partnerRules'
+import { INTEREST_LABEL, SWITCH_LABEL } from '../lib/partnerLabels'
+import { INTERESTS, allowedSwitches, type AgeBand, type Interest, type SwitchName } from '../lib/partnerRules'
 
 const SWITCH_NOTE: Record<SwitchName, string> = {
   personalised_quests: 'Stored only, not used in this demo yet.',
@@ -81,12 +81,6 @@ export default function ProfilePage() {
           selected={draft.interests}
           onPick={(i) => toggleInterest(i as Interest)}
         />
-        <Chips
-          label="Language"
-          options={(['ro', 'en', 'other'] as Language[]).map((l) => [l, LANGUAGE_LABEL[l]])}
-          selected={[draft.language]}
-          onPick={(language) => setDraft((d) => ({ ...d, language: language as Language }))}
-        />
       </Panel>
 
       <Panel title="What you allow">
@@ -127,7 +121,7 @@ export default function ProfilePage() {
       {mine?.profile && (
         <Panel title="My data">
           <p className="text-sm text-white/70">
-            Age {mine.profile.age_band}, {LANGUAGE_LABEL[mine.profile.language]},{' '}
+            Age {mine.profile.age_band},{' '}
             {mine.profile.interests.map((i) => INTEREST_LABEL[i]).join(', ') || 'no interests'}.
           </p>
           <p className="text-sm text-white/70">
