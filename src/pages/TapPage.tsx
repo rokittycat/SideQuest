@@ -239,12 +239,6 @@ function TapGame() {
         </div>
       </header>
 
-      {state.emergency && (
-        <div role="alert" className={`bg-bad py-3 text-lg font-bold text-night ${SAFE_X}`}>
-          ⚠ {state.emergency}
-        </div>
-      )}
-
       <section className="relative min-h-[26rem] flex-1">
         <SiteMap
           state={state}
@@ -278,7 +272,51 @@ function TapGame() {
           N
         </div>
 
+        {state.emergency && (
+          <div role="alert" className="absolute inset-x-3 top-2 z-10 rounded-2xl bg-bad px-4 py-3 text-lg font-bold text-night shadow-lg">
+            ⚠ {state.emergency}
+          </div>
+        )}
+
         <div className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col gap-2 ${SAFE_X}`}>
+        {acceptedQuest && accepted && (
+          <div className="rounded-2xl bg-panel px-4 py-3 text-sm shadow-lg ring-1 ring-hot">
+            <p className="flex justify-between gap-3 font-bold">
+              Head to {entityName(acceptedQuest.to_entity)} and tap there
+              <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
+            </p>
+            <p className="text-white/70">
+              {acceptedQuest.partner
+                ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
+                : 'Tap there to complete it.'}
+            </p>
+          </div>
+        )}
+
+        {(outbox.items.length > 0 || !online) && (
+          <section className="max-h-28 overflow-hidden rounded-2xl bg-panel px-4 py-2 text-sm shadow-lg ring-1 ring-edge">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold">Outbox</p>
+              <p className="text-white/70">
+                {outbox.items.length} pending · {outbox.synced} synced
+              </p>
+            </div>
+            <ul className="mt-1 space-y-1">
+              {outbox.items.map((item) => (
+                <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
+                  <span>{entityName(item.event.entity_id)}</span>
+                  <span>
+                    {!online
+                      ? 'waiting for signal'
+                      : item.next_at > now
+                        ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
+                        : 'sending…'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
           {toasts.map((t) => (
             <div
               key={t.id}
@@ -297,46 +335,6 @@ function TapGame() {
           ))}
         </div>
       </section>
-
-      {/* Lasting panels sit under the map, not over it, so they never hide an entity you need to tap. */}
-      {acceptedQuest && accepted && (
-        <div className={`border-t border-hot bg-hot/15 py-3 text-sm ${SAFE_X}`}>
-          <p className="flex justify-between gap-3 font-bold">
-            Head to {entityName(acceptedQuest.to_entity)} and tap there
-            <span className="font-mono tabular-nums">{formatCountdown((accepted.deadline_at ?? now) - now)}</span>
-          </p>
-          <p className="text-white/70">
-            {acceptedQuest.partner
-              ? acceptedQuest.partner.reward === 'none' ? 'Tap at the stand to complete it.' : `${REWARD_LABEL[acceptedQuest.partner.reward]} unlocks at the stand.`
-              : 'Tap there to complete it.'}
-          </p>
-        </div>
-      )}
-
-      {(outbox.items.length > 0 || !online) && (
-        <section className={`max-h-28 shrink-0 overflow-y-auto border-t border-edge bg-panel py-2 text-sm ${SAFE_X}`}>
-          <div className="flex items-center justify-between">
-            <p className="font-semibold">Outbox</p>
-            <p className="text-white/70">
-              {outbox.items.length} pending · {outbox.synced} synced
-            </p>
-          </div>
-          <ul className="mt-1 space-y-1">
-            {outbox.items.map((item) => (
-              <li key={item.event.event_id} className="flex justify-between font-mono text-xs text-white/70">
-                <span>{entityName(item.event.entity_id)}</span>
-                <span>
-                  {!online
-                    ? 'waiting for signal'
-                    : item.next_at > now
-                      ? `retry ${item.attempts} in ${((item.next_at - now) / 1000).toFixed(1)}s`
-                      : 'sending…'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {card && !state.emergency && (
         <div className="fixed inset-0 z-20 flex items-end overflow-y-auto bg-night/80 p-4 backdrop-blur-sm sm:items-center">
