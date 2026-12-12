@@ -9,9 +9,11 @@ import {
   INTERESTS, OBJECTIVES, REWARDS, validateBrief,
   type CampaignBrief, type Estimate, type Interest, type Language, type Objective, type Reward,
 } from '../lib/partnerRules'
+import { PARTNERS } from '../lib/partners'
 import { ZONES, zoneName } from '../lib/zones'
 
 const SESSION_KEY = 'questline:partner'
+const IDS_KEY = 'questline:partner-ids'
 const ACTIVATIONS = ZONES.filter((z) => z.kind === 'activation')
 const CAPACITY = {
   green: { text: 'Room to fill', className: 'text-ok' },
@@ -26,31 +28,62 @@ interface Session {
   name: string
 }
 
-function readSession(): Session | null {
+function readJson<T>(key: string): T | null {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
   } catch {
     return null
   }
 }
 
+function readSession(): Session | null {
+  const s = readJson<Session>(SESSION_KEY)
+  return s && PARTNERS.includes(s.name) && s.partner_id ? s : null
+}
+
+// One id per partner in this browser, so switching back shows the same campaigns.
+function partnerId(name: string): string {
+  const ids = readJson<Record<string, string>>(IDS_KEY) ?? {}
+  ids[name] ??= uuid()
+  localStorage.setItem(IDS_KEY, JSON.stringify(ids))
+  return ids[name]
+}
+
 export default function PartnerPage() {
   const [session, setSession] = useState(readSession)
   const [name, setName] = useState('')
-  if (session) return <Portal session={session} />
+  if (session) {
+    const leave = () => {
+      localStorage.removeItem(SESSION_KEY)
+      setName('')
+      setSession(null)
+    }
+    // keyed, so a different partner never inherits the previous one's half-filled form
+    return <Portal key={session.partner_id} session={session} onSwitch={leave} />
+  }
   const login = (e: FormEvent) => {
     e.preventDefault()
-    const next = { partner_id: uuid(), name: name.trim() }
+    if (!name) return
+    const next = { partner_id: partnerId(name), name }
     localStorage.setItem(SESSION_KEY, JSON.stringify(next))
     setSession(next)
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
       <h1 className="font-display text-3xl">Partner portal</h1>
-      <p className="text-sm text-white/70">Demo login, no password.</p>
+      <p className="text-sm text-white/70">Demo login, no password. Not affiliated with the brands listed.</p>
       <form onSubmit={login} className="space-y-3">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Partner name" aria-label="Partner name" className={INPUT} />
-        <button disabled={!name.trim()} className="min-h-12 w-full rounded-lg bg-hot font-bold text-night disabled:opacity-50">
+        <select value={name} onChange={(e) => setName(e.target.value)} aria-label="Partner" className={INPUT}>
+          <option value="" disabled>
+            Choose a partner
+          </option>
+          {PARTNERS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <button disabled={!name} className="min-h-12 w-full rounded-lg bg-hot font-bold text-night disabled:opacity-50">
           Continue
         </button>
       </form>
@@ -58,13 +91,18 @@ export default function PartnerPage() {
   )
 }
 
-function Portal({ session }: { session: Session }) {
+function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void }) {
   const [campaigns, refresh, failed] = usePolled(() => partner.partnerCampaigns(session.partner_id), 3000)
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
-      <header>
-        <h1 className="font-display text-2xl">Partner portal</h1>
-        <p className="text-sm text-white/70">{session.name} · demo login</p>
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl">Partner portal</h1>
+          <p className="text-sm text-white/70">{session.name} · demo login</p>
+        </div>
+        <button onClick={onSwitch} className="min-h-11 rounded-lg border border-edge px-4 text-sm">
+          Switch partner
+        </button>
       </header>
       {failed && <p role="alert" className="rounded-lg border border-bad p-3 text-sm text-bad">The partner service is not reachable.</p>}
       <div className="grid gap-4 lg:grid-cols-2">
