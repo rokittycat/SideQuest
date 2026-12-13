@@ -16,6 +16,7 @@ import geo  # noqa: E402
 import georef  # noqa: E402
 import access  # noqa: E402
 import ops  # noqa: E402
+import names  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 NIB = ROOT / "nibiru-data"
@@ -64,6 +65,15 @@ DROP_ENTITIES = {
     "grim": "duplicate of grm, no geometry",
     "hub-nibiru-selly": "a person (OMNIS agent), not a place",
 }
+# Cryptic or misspelled labels a fan can't read. id -> (fan name, keep the old one in aka)
+RENAME = {"bg-5": ("Coffee · Beer Garden", True), "bt": ("BT (Banca Transilvania)", True),
+          "poster-coca-cola": ("Coca-Cola", True), "poster-piateta-nibiru": ("Piațeta NIBIRU", True),
+          "poster-tiroliana-lidl": ("Tiroliana Lidl (zipline)", True)}
+# On the official poster but not a place a visitor goes to.
+NOT_A_DESTINATION = {"poster-promotors"}  # the promoters' (staff) point
+# OMNIS descriptions that describe a different place (found while translating; e.g. "Altos" carries Nuba's text).
+WRONG_DESC = {"nuba-2", "miniaturi", "dahlia", "hama", "secret-fashion-society-2"}
+STAGE_OF_VENUE = {"scena": "nibiru-arena"}  # Scena 02 is the Arena's stage (NIBIRU edition)
 GENERIC_NAMES = {"Scena"}  # use the building's own name ("Scena 01", "Scena 02") instead
 DISPLAY_NAME = [(r"^Poarta Acces (\d+)$", r"Entrance \1"), (r"^Cort Medical$", "Medical tent"), (r"^WC( \d+)?$", "Toilets"),
                 (r"^MAI$", "Police (MAI)"), (r"^Receptie$", "Reception")]
@@ -126,8 +136,55 @@ def load_json(p):
     return json.loads(Path(p).read_text(encoding="utf8"))
 
 
+def fan_names(ed):
+    """Names a fan reads: display names over official short forms, one place per facility cluster,
+    English descriptions, and no two fan-visible places with the same name (map/tools/names.py)."""
+    notes = ed["accuracy"]["notes"]
+    for p in ed["places"]:
+        dn = display_name(p["name"])
+        if dn != p["name"]:
+            p.setdefault("aka", []).append(p["name"])
+            p["name"] = dn
+    for pid, (name, aka) in (RENAME.items() if ed["edition"] == "nibiru" else ()):
+        p = next((q for q in ed["places"] if q["id"] == pid), None)
+        if p:
+            if aka:
+                p.setdefault("aka", []).append(p["name"])
+            p["name"] = name
+    ed["places"] = [p for p in ed["places"] if p["id"] not in NOT_A_DESTINATION]
+    en = load_json(SRC / "desc-en.json") if (SRC / "desc-en.json").exists() else {}
+    for p in ed["places"]:
+        if p["id"] in WRONG_DESC:
+            p.pop("desc", None)
+        elif p["id"] in en and p.get("desc"):
+            p["desc"] = en[p["id"]]
+    ed["places"] = names.merge_clusters(ed["places"], notes)
+    names.tell_apart(ed["places"], ed["buildings"], notes)
+
+
 def finish(ed):
+    fan_names(ed)
     access.apply(ed, load_json(SRC / "osm-context.json"))
+    # A stage that is the stage OF a walled venue is one destination with it: one pin, the venue's id, the
+    # stage's crowd point (the official map labels both nib-155 "Nibiru Arena" and its stage nib-189 "Scena 02").
+    for stage_id, venue_id in STAGE_OF_VENUE.items():
+        st = next((q for q in ed["places"] if q["id"] == stage_id), None)
+        ve = next((q for q in ed["places"] if q["id"] == venue_id), None)
+        if st and ve:
+            for k in ("crowdX", "crowdY", "crowd_src"):
+                if k in st:
+                    ve[k] = st[k]
+            ve.setdefault("aka", []).append(st["name"])
+            ve["merged"] = ve.get("merged", []) + [st["id"]]
+            ve["parts"] = ve.get("parts", []) + [st["building"]]
+            ed["places"].remove(st)
+            ed["accuracy"]["notes"].append(f"{stage_id} ({st['name']}) is the stage of {venue_id}: merged into it")
+    # Staff and production places (Tehnic, Backstage, Depozitare, Birou) are kept for ops and routing but out of
+    # "places", so no fan surface (search, chips, pins, deep links) can reach them.
+    ed["staffPlaces"] = ed.get("staffPlaces", []) + [{**p, "staff": True} for p in ed["places"] if p["cat"] == "staff"]
+    ed["places"] = [p for p in ed["places"] if p["cat"] != "staff"]
+    for p in ed["staffPlaces"]:
+        p["lon"], p["lat"] = (round(v, 7) for v in geo.to_wgs(p["x"], p["y"]))
     for p in ed["places"]:
         p["lon"], p["lat"] = (round(v, 7) for v in geo.to_wgs(p["x"], p["y"]))
     feats = [f for f in ed["ground"] + ed["buildings"] if not f.get("sketch")]
@@ -175,7 +232,7 @@ def build_nibiru():
 
     bcent = {b["id"]: geo.ring_centroid(b["poly"]) for b in buildings}
     by_entity = {b["entity"]: b["id"] for b in buildings if b.get("entity")}
-    places, notes = [], []
+    places, notes, unplaced = [], [], []
     real = [e for e in ents if not e["is_dummy"] and e["type"] != "hub"]
     real_names = {slug(e["name"]) for e in real if e["type"] != "agent" and e["public_id"] not in DROP_ENTITIES}
     linked = set()
@@ -192,6 +249,8 @@ def build_nibiru():
         if bid not in bcent and e["public_id"].startswith("ent-"):
             # OMNIS "ent-*" records without a building sit on a placeholder grid (legend audit): position unknown.
             notes.append(f"{e['public_id']}: dropped, placeholder coordinates and no building")
+            unplaced.append({"id": e["public_id"], "name": e["name"], "cat": entity_cat(e),
+                             "note": "Real NIBIRU vendor; its location is not published (OMNIS placeholder pin)"})
             continue
         if bid not in bcent:  # pin with no link: adopt the unlinked building it sits in, if any
             inside = [b["id"] for b in buildings if not b.get("entity") and b["id"] not in linked
@@ -234,7 +293,6 @@ def build_nibiru():
         linked.add(b["id"])
 
     apply_official_labels(buildings, places, bcent, linked, notes)
-    tell_branches_apart(places, buildings, notes)
 
     # Official poster legend: label every place it names; add what the poster shows but the data lacks.
     by_building = {p.get("building"): p for p in places if p.get("building")}
@@ -268,7 +326,7 @@ def build_nibiru():
         "edition": "nibiru", "version": 2,
         "origin": {"lat": geo.LAT0, "lon": geo.LON0},
         "ground": ground, "buildings": buildings, "props": props, "places": places,
-        "zones": [], "barriers": [],
+        "zones": [], "barriers": [], "unplaced": unplaced,
         "accuracy": {
             "base": "NIBIRU official map geometry (nibiru.net/en/map bundle, identical to live on 2026-12-12)",
             "georeference": "Checked against OpenStreetMap rail and footpaths: no rotation (<0.6 deg), ~3 m",
@@ -344,33 +402,6 @@ def apply_official_labels(buildings, places, bcent, linked, notes):
     missing = [bid for bid in labels if bid not in {p.get("building") for p in places} and bid not in SKETCH_BUILDINGS]
     assert not missing, f"official labels without a place: {missing}"
     notes.append(f"official labels applied: {len(labels)} buildings, {renamed} renamed to the official name")
-
-
-BRANCH_CATS = {"food", "coffee", "shop"}  # brands with two stands; generic facilities (Bar, ATM, Toilets) stay as they are
-BRANCH_AREAS = {"nib-162": "Beer Garden"}   # an open ground a stand sits inside names it better than a compass side
-
-
-def tell_branches_apart(places, buildings, notes):
-    """Two stands of one brand share the official label (e.g. two Cartofisserie): add where each one is.
-    A stand inside a named open ground gets that name; otherwise West/East (or North/South) of its twin."""
-    polys = {b["id"]: b["poly"] for b in buildings if b["id"] in BRANCH_AREAS}
-    groups = {}
-    for p in places:
-        if p.get("cat") in BRANCH_CATS:
-            groups.setdefault(p["name"], []).append(p)
-    for name, ps in groups.items():
-        if len(ps) < 2:
-            continue
-        xs, ys = [p["x"] for p in ps], [p["y"] for p in ps]
-        ew = max(xs) - min(xs) >= max(ys) - min(ys)
-        mid = (sum(xs) / len(xs)) if ew else (sum(ys) / len(ys))
-        for p in ps:
-            area = next((n for bid, n in BRANCH_AREAS.items() if geo.point_in_ring(p["x"], p["y"], polys[bid])), None)
-            side = area or (("East" if p["x"] > mid else "West") if ew else ("North" if p["y"] > mid else "South"))
-            p["name"] = f"{name} · {side}"
-            p["brand"] = name
-        assert len({p["name"] for p in ps}) == len(ps), f"cannot tell {name} stands apart"
-        notes.append(f"{name}: {len(ps)} stands, shown as " + ", ".join(p["name"] for p in ps))
 
 
 # ---------------------------------------------------------------- Beach, Please!
@@ -513,6 +544,7 @@ def build_bp(nib=None):
     fit = PosterFit(pairs)
     ed = copy.deepcopy(nib)
     ed["edition"] = "beach-please"
+    ed["unplaced"] = []  # NIBIRU vendors
 
     hidden_b = set(ov["hidden"]["buildings"])
     ed["buildings"] = [b for b in ed["buildings"] if b["id"] not in hidden_b]
@@ -520,10 +552,18 @@ def build_bp(nib=None):
     # Facility layer comes from the BP poster, not NIBIRU's. Stands, rides and shops stay.
     facility = {"bar", "toilet", "medical", "topup", "police", "atm", "gate", "checkin", "locker", "tickets",
                 "cupreturn", "info", "vip"}
-    ed["places"] = [p for p in ed["places"] if p.get("building") not in hidden_b and p["cat"] not in facility
-                    and p["cat"] != "stage" and not p["id"].startswith("poster-")]
+    # NIBIRU's tenants (food, shops, cafés, sponsor activations, help desk) are NIBIRU 2026 and opened after
+    # Beach, Please!; no source lists BP's vendors. Keep only the permanent attractions the BP poster draws,
+    # and the real surroundings (car parks, camping, the station). The stand buildings stay drawn.
+    keep = set(ov["keep_places"]["ids"]) | {"nib-camping", "nib-parking-1", "nib-parking-2", "costinesti-station"}
+    dropped = [p for p in ed["places"] if p["cat"] not in facility and p["cat"] != "stage" and p["id"] not in keep]
+    ed["places"] = [p for p in ed["places"] if p["id"] in keep and p.get("building") not in hidden_b]
     for p in ed["places"]:
         p.pop("legend", None)
+        p.pop("desc", None)  # NIBIRU's text; BP texts below where a BP source has one
+        p.pop("aka", None)
+        p.update(ov["keep_places"]["names"].get(p["id"], {}))
+    bp_notes = [f"{len(dropped)} NIBIRU tenants and services not shown: no Beach, Please! source places them"]
 
     bpoly = {b["id"]: b for b in ed["buildings"]}
     nib_fac = {}  # NIBIRU facility buildings by category, for snapping poster icons
@@ -609,6 +649,12 @@ def build_bp(nib=None):
     for cat, pts in ov["icons"].items():
         for i, px in enumerate(pts, 1):
             places.append(place_at(f"bp-{cat}-{px[0]}x{px[1]}", FACILITY_NAME.get(cat, cat.title()), cat, px))
+    # Things the BP poster draws that are not icons (bus station, check-in row), traced in poster pixels.
+    for f in ov["poster_places"]:
+        q = place_at(f["id"], f["name"], f["cat"], f["px"], snap=False, note=f["src"])
+        if f.get("count"):
+            q["count"] = f["count"]
+        places.append(q)
     # Two places may have snapped to the same NIBIRU building: keep the first.
     seen, uniq = set(), []
     for p in places:
@@ -625,7 +671,7 @@ def build_bp(nib=None):
         "landmarks": [{"name": nm, "loo_m": round(e, 1)} for nm, e in zip(names, fit.loo)],
         "loo_rms_m": round(georef.rms(fit.loo), 1),
         "m_per_poster_px": round(fit.m_per_px, 3),
-        "notes": nib["accuracy"]["notes"] + [
+        "notes": nib["accuracy"]["notes"] + bp_notes + [
             "Golden Circle: outline inferred from the official 2025 map's arrangement, sized from 2026 geometry (see zone bp-golden-circle).",
             "Essence Stage at the NIBIRU Center Stage structure is inferred (3 stages, 3 stage structures on the poster).",
         ],

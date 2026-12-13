@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from policy import BaselinePolicy, NoPolicy, V2Policy  # noqa: E402
-from sim import objective, run  # noqa: E402
+from robust import SAFETY_SEEDS, HOLDOUT_START, evaluate_nights  # noqa: E402
 
 SCENARIOS = {
     "nominal": {},
@@ -23,6 +23,7 @@ SCENARIOS = {
     "low-reach": {"reach": 0.25},  # half as many joiners tap the queue-entrance reader as the engine assumes
 }
 PROFILES = ["beach-please", "nibiru"]
+JITTER = 5.0  # sets really end up to +-5 min off the published time (the engine only sees the published one)
 SPACE = {
     "T_on": (9.0, 16.0), "T_off": (4.0, 9.0), "h": (0.5, 4.0), "pace": (2.0, 8.0),
     "stick": (1.0, 2.0), "auto_low": (60, 300), "guard_mult": (1.0, 2.5),
@@ -30,29 +31,17 @@ SPACE = {
 REWARD_SETS = [(0, 5, 10, 15), (0, 5, 10), (0, 10), (10,)]
 
 
-_NONE = {}
-
-
-def evaluate(make, seeds):
-    """Returns {(profile, scenario): mean stats} and the mean saving vs no quests."""
+def evaluate(make, seeds, kind=None, cfg=None, jitter=None):
+    """Returns {(profile, scenario): mean stats} (means over `seeds`). Runs nights in parallel.
+    `make` is only used to name the policy; pass kind/cfg ("rule" or "v2"+config) so workers can rebuild it."""
+    if kind is None:
+        kind, cfg = ("rule", None) if make is BaselinePolicy else ("v2", getattr(make, "cfg", None))
+    nights = evaluate_nights(PROFILES, SCENARIOS, seeds, {"p": (kind, cfg)}, jitter=jitter)
     out = {}
-    for prof in PROFILES:
-        for sc, stress in SCENARIOS.items():
-            agg = None
-            for sd in seeds:
-                key = (prof, sc, sd)
-                if key not in _NONE:  # the no-quest reference never changes: simulate it once
-                    _NONE[key] = run(prof, NoPolicy(), sd, stress)
-                base = _NONE[key]
-                s = run(prof, make(), sd, stress)
-                s["J"] = objective(s)
-                s["J_none"] = objective(base)
-                s["saved_pct"] = 100 * (base["queue_pmin"] - s["queue_pmin"]) / base["queue_pmin"]
-                if agg is None:
-                    agg = {k: 0.0 for k, v in s.items() if isinstance(v, (int, float))}
-                for k in agg:
-                    agg[k] += s[k] / len(seeds)
-            out[(prof, sc)] = {k: round(v, 2) for k, v in agg.items()}
+    for key, pols in nights.items():
+        rows = pols["p"]
+        out[key] = {k: round(sum(r[k] for r in rows) / len(rows), 2) for k in rows[0]}
+        out[key]["breach_nights"] = sum(1 for r in rows if r["breach_min"] > 0)
     return out
 
 
@@ -71,26 +60,36 @@ def main():
     seeds = list(range(100, 100 + n_seed))
     rng = random.Random(7)
     results = {}
-    results["baseline"] = evaluate(BaselinePolicy, seeds)
-    results["v2-default"] = evaluate(V2Policy, seeds)
+    results["baseline"] = evaluate(BaselinePolicy, seeds, jitter=JITTER)
+    dflt = dict(V2Policy.DEFAULTS, allow_substitute=False)
+    results["v2-default"] = evaluate(None, seeds, "v2", dflt, jitter=JITTER)
     print(f"baseline   score={score(results['baseline']):+.4f}")
     print(f"v2-default score={score(results['v2-default']):+.4f}")
-    best = ("v2-default", V2Policy.DEFAULTS, score(results["v2-default"]))
+    best = ("v2-default", dflt, score(results["v2-default"]))
     for i in range(n_cfg):
         cfg = {k: (rng.uniform(*b) if isinstance(b[0], float) else rng.randint(*b)) for k, b in SPACE.items()}
         if cfg["T_off"] >= cfg["T_on"] - 1:
             cfg["T_off"] = cfg["T_on"] - 2
         cfg["rewards"] = rng.choice(REWARD_SETS)
-        res = evaluate(lambda: V2Policy(**cfg), seeds)
+        cfg["allow_substitute"] = False  # substitute quests were what breached on 100 held-out seeds (doc 11)
+        res = evaluate(None, seeds, "v2", cfg, jitter=JITTER)
         sc = score(res)
         if sc > best[2]:
             best = (f"cfg{i}", cfg, sc)
             results["v2-tuned"] = res
-            print(f"  new best cfg{i} score={sc:+.4f} {cfg}")
+            print(f"  new best cfg{i} score={sc:+.4f} {cfg}", flush=True)
     if "v2-tuned" not in results:
         results["v2-tuned"] = results["v2-default"]
+    # Safety gate: the search only sees a handful of seeds, so the winner must also have ZERO breach nights
+    # on SAFETY_SEEDS held-out nights (seeds 500..) in every scenario. Otherwise it is not published.
+    hold = list(range(HOLDOUT_START, HOLDOUT_START + SAFETY_SEEDS))
+    gate = evaluate(None, hold, "v2", best[1], jitter=JITTER)
+    bad = {k: v["breach_nights"] for k, v in gate.items() if v["breach_nights"]}
+    print("safety gate on", len(hold), "held-out seeds:", "PASS (0 breach nights)" if not bad else f"FAIL {bad}")
+    if bad:
+        raise SystemExit("tuned config breaches on held-out nights; not writing tuning-results.json")
     out = {
-        "seeds": seeds, "scenarios": SCENARIOS, "best_config": best[1], "best_score": best[2],
+        "seeds": seeds, "set_jitter": JITTER, "safety_seeds": [hold[0], hold[-1]], "scenarios": SCENARIOS, "best_config": best[1], "best_score": best[2],
         "scores": {k: score(v) for k, v in results.items()},
         "results": {name: {f"{p}/{s}": v for (p, s), v in res.items()} for name, res in results.items()},
     }

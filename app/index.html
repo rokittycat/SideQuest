@@ -58,6 +58,9 @@
   a.card.main { box-shadow: 0 0 0 1px rgba(255,47,168,.45) inset; }
   a.card.main:hover { box-shadow: 0 0 0 1px var(--pink) inset; }
 
+  a.card.wide { box-shadow: 0 0 0 1px rgba(198,242,78,.4) inset; margin-top: -24px; }
+  a.card.wide:hover { box-shadow: 0 0 0 1px var(--lime) inset; }
+  a.card.wide .path { color: var(--lime); }
   .how { background: var(--panel); border-radius: 18px; box-shadow: 0 0 0 1px var(--edge) inset; padding: 22px 24px; }
   .how ol { margin: 0; padding-left: 22px; color: var(--ink-2); }
   .how li { margin: 6px 0; padding-left: 4px; }
@@ -81,9 +84,15 @@
     <span>
       <span class="tag">Start here · Project intro</span>
       <span class="t">Crowd operations for festivals, built for the moment the network fails.</span>
-      <span class="b">What SideQuest does, how the loop works, what sets it apart, and which parts are simulated. A three-minute read.</span>
+      <span class="b">What SideQuest does, how the loop works, the results, and which parts are simulated. A three-minute read.</span>
     </span>
     <span class="go">Read the intro <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="card wide" href="/demo/">
+    <span class="top"><span class="path">/demo</span><span class="arrow" aria-hidden="true">→</span></span>
+    <span class="title">Presenter view: the whole loop on one screen</span>
+    <span class="body">The fan app, SideQuest Ops and the LED wall side by side, with Start night, presenter pace, Hold and the five-minute script. Best on a laptop.</span>
   </a>
 
   <section>
@@ -92,13 +101,13 @@
       <a class="card main" href="/nibiru/">
         <span class="top"><span class="path">/nibiru</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Fan app</span>
-        <span class="body">Live map with Free, Busy and Packed for every place, a better option when it's busy, walking routes around the crowd, missions, and taps that work offline.</span>
+        <span class="body">Live map of quiet and busy places, walking routes around the crowd, quests with partner perks, and taps that work offline.</span>
         <span class="pill">Installable · works offline</span>
       </a>
       <a class="card" href="/profile">
         <span class="top"><span class="path">/profile</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Fan profile</span>
-        <span class="body">Optional age, interests and consent switches for personalised and partner quests.</span>
+        <span class="body">Optional age, interests and a separate consent switch for each purpose, all off until the fan turns them on.</span>
       </a>
     </div>
   </section>
@@ -108,13 +117,13 @@
     <div class="grid">
       <a class="card main" href="/ops">
         <span class="top"><span class="path">/ops</span><span class="arrow" aria-hidden="true">→</span></span>
-        <span class="title">Ops control room</span>
-        <span class="body">Crowd heat, alert feed, quest approvals and the impact card.</span>
+        <span class="title">SideQuest Ops</span>
+        <span class="body">Crowd heat, queue forecasts, quests to approve with the Overwatch briefing, and the impact of each quest.</span>
       </a>
       <a class="card" href="/admin">
         <span class="top"><span class="path">/admin</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">Simulation</span>
-        <span class="body">Runs a simulated night and sends its wristband taps. Press START.</span>
+        <span class="body">Runs the simulated night and its wristband taps, with presenter pace and Hold.</span>
       </a>
       <a class="card" href="/tap">
         <span class="top"><span class="path">/tap</span><span class="arrow" aria-hidden="true">→</span></span>
@@ -123,13 +132,13 @@
       </a>
       <a class="card" href="/led">
         <span class="top"><span class="path">/led</span><span class="arrow" aria-hidden="true">→</span></span>
-        <span class="title">LED wall</span>
-        <span class="body">Join QR code and live quest countdowns for the screens.</span>
+        <span class="title">SideQuest LED</span>
+        <span class="body">A capped quest with spots left and a countdown, for the bar and plaza screens between sets.</span>
       </a>
       <a class="card" href="/partner">
         <span class="top"><span class="path">/partner</span><span class="arrow" aria-hidden="true">→</span></span>
-        <span class="title">Partner portal</span>
-        <span class="body">Brands send a campaign brief for an activation (free samples, merch) and see counts only.</span>
+        <span class="title">Partner panel</span>
+        <span class="body">Campaign briefs for an activation, the crowd near the stand, and arrivals verified by wristband taps. Counts only.</span>
       </a>
       <a class="card" href="/map/web/app.html">
         <span class="top"><span class="path">/map</span><span class="arrow" aria-hidden="true">→</span></span>
@@ -139,7 +148,7 @@
       <a class="card" href="/engine/">
         <span class="top"><span class="path">/engine</span><span class="arrow" aria-hidden="true">→</span></span>
         <span class="title">The engine</span>
-        <span class="body">How missions are planned and what they cost a partner, tested on simulated nights, with the limits written down.</span>
+        <span class="body">How quests are planned and what they cost a partner, tested on simulated nights, with the limits written down.</span>
       </a>
     </div>
   </section>
@@ -147,9 +156,9 @@
   <section class="how">
     <h2>Try it</h2>
     <ol>
-      <li><b>Fan side, one tab:</b> open the <b>Fan app</b>, tap your wristband, choose 18+ and turn on Partner perks, then <b>Try your first mission</b>.</li>
-      <li><b>Full demo, same browser:</b> open <b>Simulation</b> and press START, then <b>Ops control room</b> and the <b>Fan app</b> in other tabs.</li>
-      <li>In Ops, approve the quest it proposes. In the Fan app, accept it, walk, and tap at the destination. Ops shows who moved.</li>
+      <li><b>The whole loop:</b> open the <b>Presenter view</b> and press <b>Start night</b>. Follow the steps on the left.</li>
+      <li>In SideQuest Ops, read the Overwatch briefing and approve the quest. On the phone, start it, walk, and tap at the destination. Ops shows who moved.</li>
+      <li><b>Fan side only:</b> open the <b>Fan app</b>, tap your wristband, choose 18+ and turn on Partner perks, then <b>Try your first quest</b>.</li>
     </ol>
     <p>The Fan app also runs alone. Each browser runs its own simulated night.</p>
   </section>

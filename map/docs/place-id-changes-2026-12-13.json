@@ -1,0 +1,510 @@
+{
+ "nibiru": {
+  "merged_into": {
+   "nib-ursus-beer-garden-bar": "nib-ursus-beer-garden-bar-323",
+   "nib-ursus-beer-garden-bar-321": "nib-ursus-beer-garden-bar-323",
+   "nib-ursus-beer-garden-bar-322": "nib-ursus-beer-garden-bar-323",
+   "nib-ursus-beer-garden-bar-324": "nib-ursus-beer-garden-bar-323",
+   "poster-checkin-1233x262": "poster-checkin-1290x313",
+   "poster-checkin-1250x280": "poster-checkin-1290x313",
+   "poster-checkin-1269x296": "poster-checkin-1290x313",
+   "poster-checkin-1309x329": "poster-checkin-1290x313",
+   "poster-checkin-1330x345": "poster-checkin-1290x313",
+   "poster-locker-1675x590": "poster-locker-1690x590",
+   "poster-locker-1705x590": "poster-locker-1690x590",
+   "poster-locker-3204x1836": "poster-locker-3190x1836",
+   "poster-tickets-3287x1867": "poster-tickets-3260x1862",
+   "scena": "nibiru-arena"
+  },
+  "moved_to_staffPlaces": [
+   "nib-backstage-01",
+   "nib-backstage-02",
+   "nib-backstage-03",
+   "nib-birou",
+   "nib-depozitare-01",
+   "nib-depozitare-02",
+   "nib-depozitare-recuzita",
+   "nib-tehnic-01",
+   "nib-tehnic-02",
+   "nib-tehnic-03",
+   "nib-tehnic-04",
+   "nib-tehnic-05",
+   "nib-tehnic-06",
+   "nib-tehnic-07",
+   "nib-tehnic-08",
+   "nib-tehnic-09",
+   "nib-tehnic-10",
+   "nib-tehnic-11"
+  ],
+  "removed": [
+   "poster-promotors"
+  ],
+  "added": [],
+  "renamed": {
+   "5-to-go-2": [
+    "5 to Go · East",
+    "5 to Go · Nibiru Space Theater"
+   ],
+   "5-to-go": [
+    "5 to Go · West",
+    "5 to Go · Tiroliana Lidl"
+   ],
+   "bg-5": [
+    "BG 5",
+    "Coffee · Beer Garden"
+   ],
+   "bt": [
+    "BT",
+    "BT (Banca Transilvania)"
+   ],
+   "basketball": [
+    "Basketball",
+    "Basketball 1"
+   ],
+   "basketball-2": [
+    "Basketball",
+    "Basketball 2"
+   ],
+   "padel-court-2": [
+    "Padel Court",
+    "Padel Court 2"
+   ],
+   "padel-court": [
+    "Padel Court",
+    "Padel Court 1"
+   ],
+   "red-bull": [
+    "Red Bull",
+    "Red Bull · Tiroliana Lidl"
+   ],
+   "redbull": [
+    "RedBull",
+    "Red Bull · Nibiru Space Theater"
+   ],
+   "taco-bell": [
+    "Taco Bell",
+    "Taco Bell · West"
+   ],
+   "tacobell": [
+    "TacoBell",
+    "Taco Bell · East"
+   ],
+   "vending-machines-2": [
+    "Vending Machines",
+    "Vending machines · North"
+   ],
+   "vending-machines": [
+    "Vending machines",
+    "Vending machines · South"
+   ],
+   "nib-wc-1": [
+    "Toilets",
+    "Toilets · Beer Garden"
+   ],
+   "nib-wc": [
+    "Toilets",
+    "Toilets · Nibiru Central Stage"
+   ],
+   "nib-mai": [
+    "MAI",
+    "Police (MAI) · Entrance 2"
+   ],
+   "nib-mai-303": [
+    "MAI",
+    "Police (MAI) · Entrance 1"
+   ],
+   "poster-5-to-go": [
+    "5 To Go",
+    "5 to Go · Basketball Court"
+   ],
+   "poster-tiroliana-lidl": [
+    "Tiroliana Lidl",
+    "Tiroliana Lidl (zipline)"
+   ],
+   "poster-piateta-nibiru": [
+    "Piateta Nibiru",
+    "Piațeta NIBIRU"
+   ],
+   "poster-coca-cola": [
+    "Coca Cola",
+    "Coca-Cola"
+   ],
+   "poster-bar-1330x408": [
+    "Bar",
+    "Bar · Bus stop"
+   ],
+   "poster-bar-2846x1252": [
+    "Bar",
+    "Bar · Nibiru Space Theater"
+   ],
+   "poster-bar-2212x592": [
+    "Bar",
+    "Bar · Parc de distracții"
+   ],
+   "poster-toilet-2790x1499": [
+    "Toilets",
+    "Toilets · Hype Play"
+   ],
+   "poster-locker-1690x590": [
+    "Lockers (Fanbox)",
+    "Lockers (Fanbox) · Beer Garden"
+   ],
+   "poster-locker-3180x1836": [
+    "Lockers (Fanbox)",
+    "Lockers (Fanbox) · Hype Play"
+   ],
+   "poster-locker-3190x1836": [
+    "Lockers (Fanbox)",
+    "Lockers (Fanbox) · Entrance 2"
+   ],
+   "poster-medical-2417x1338": [
+    "First aid",
+    "First aid · Tiroliana Lidl"
+   ],
+   "poster-medical-3089x601": [
+    "First aid",
+    "First aid · Nibiru Central Stage"
+   ],
+   "poster-medical-3240x1403": [
+    "First aid",
+    "First aid · Entrance 2"
+   ],
+   "poster-cupreturn-3302x887": [
+    "Cup return",
+    "Cup return · Nibiru Central Stage, south"
+   ],
+   "poster-cupreturn-3438x903": [
+    "Cup return",
+    "Cup return · Nibiru Central Stage"
+   ],
+   "poster-atm-1986x627": [
+    "ATM",
+    "ATM · Entrance 1"
+   ],
+   "poster-atm-3207x1547": [
+    "ATM",
+    "ATM · Entrance 2"
+   ]
+  }
+ },
+ "beach-please": {
+  "merged_into": {},
+  "moved_to_staffPlaces": [
+   "nib-backstage-01",
+   "nib-backstage-02",
+   "nib-backstage-03",
+   "nib-birou",
+   "nib-depozitare-01",
+   "nib-depozitare-02",
+   "nib-depozitare-recuzita",
+   "nib-tehnic-01",
+   "nib-tehnic-02",
+   "nib-tehnic-03",
+   "nib-tehnic-04",
+   "nib-tehnic-05",
+   "nib-tehnic-06",
+   "nib-tehnic-07",
+   "nib-tehnic-08",
+   "nib-tehnic-09",
+   "nib-tehnic-10",
+   "nib-tehnic-11"
+  ],
+  "removed": [
+   "5-to-go",
+   "5-to-go-2",
+   "alibaba",
+   "american-ice-cream",
+   "american-ice-cream-2",
+   "art-area",
+   "aryo-gaming",
+   "asap-lidl",
+   "august-rumenit",
+   "barner",
+   "basketball",
+   "basketball-2",
+   "blockbuster-line",
+   "bogas",
+   "book-zone-plus-cafenea",
+   "boutique-sweet",
+   "bt",
+   "bt-mclaren",
+   "bulevard-doner",
+   "bump",
+   "burgerini",
+   "burgr-factory",
+   "buzz-over",
+   "cannoleria",
+   "cartofisserie",
+   "cartofisserie-2",
+   "codite-nazra",
+   "colours-islands",
+   "dabo",
+   "dahlia",
+   "domeniile-mitroi",
+   "domino-s",
+   "dooz",
+   "eat-here-donuts",
+   "eat-here-donuts-2",
+   "eau-dubai",
+   "eclipse-music",
+   "emag",
+   "energy-games-roller-rink",
+   "ent-dubai-modish",
+   "enterprise",
+   "essence",
+   "famous-waffles",
+   "famous-waffles-2",
+   "fda",
+   "fly-tower",
+   "girl-code",
+   "gold-baklava",
+   "grm",
+   "hama",
+   "hamza",
+   "help-desk",
+   "henkel",
+   "hook-a-duck",
+   "ice-concept",
+   "ikaria",
+   "japanos",
+   "kaf",
+   "kamalion",
+   "kfc",
+   "kozel",
+   "kranz",
+   "krust",
+   "la-mici",
+   "lainer",
+   "lidl",
+   "lidl-2",
+   "lidl-tower",
+   "lobster-pot-line",
+   "lotto",
+   "macaroni",
+   "maws-shop",
+   "meat-inc",
+   "miniaturi",
+   "neovista",
+   "nib-407",
+   "nib-bus-stop",
+   "nib-flash-art",
+   "nib-gyros",
+   "nib-kent",
+   "nib-le-jambon",
+   "nib-love-beach",
+   "nib-mina-square",
+   "nib-miniso",
+   "nib-waves",
+   "nikos",
+   "noriel",
+   "oppo",
+   "panadrino",
+   "pandg",
+   "party-shop",
+   "pendul",
+   "pick-up-coffee",
+   "pizza-burger-mafia",
+   "pizza-mafia",
+   "pizza-vibe",
+   "plescavita",
+   "pokka",
+   "porc",
+   "pure-vibe",
+   "rebound-island",
+   "reina",
+   "ring-toss",
+   "ruby",
+   "safir-popcorn",
+   "sea-you-noodles",
+   "secret-fashion-society",
+   "secret-fashion-society-2",
+   "seray-shaorma",
+   "shaormeria-baneasa",
+   "sombrero",
+   "sound-waves",
+   "splendid-chicken",
+   "sprite",
+   "taco-bell",
+   "tacobell",
+   "takis",
+   "tanz-coffee",
+   "texas-bbq",
+   "the-bus",
+   "the-food-story",
+   "transalpina",
+   "treevi-bao-house",
+   "trenta-pizza",
+   "urban-brands",
+   "ursus-sport-bar",
+   "vafe-obraznice",
+   "velo",
+   "vending-machines",
+   "vending-machines-2",
+   "vitium-burgers",
+   "yrw"
+  ],
+  "added": [
+   "bp-bus-station",
+   "bp-checkin",
+   "poster-tiroliana-lidl"
+  ],
+  "renamed": {
+   "basketball-court": [
+    "Basketball Court",
+    "Basketball court"
+   ],
+   "space-theater": [
+    "Nibiru Space Theater",
+    "Space Theatre"
+   ],
+   "padel-court-2": [
+    "Padel Court",
+    "Padel Court 2"
+   ],
+   "padel-court": [
+    "Padel Court",
+    "Padel Court 1"
+   ],
+   "pista-cu-masinute": [
+    "Parc de distracții",
+    "Funfair"
+   ],
+   "ferris-wheel": [
+    "Roata Panoramică",
+    "Ferris wheel"
+   ],
+   "bp-bar-631x310": [
+    "Bar",
+    "Bar · Bus station"
+   ],
+   "bp-bar-916x491": [
+    "Bar",
+    "Bar · Funfair, south-east"
+   ],
+   "bp-bar-938x518": [
+    "Bar",
+    "Bar · Ferris wheel"
+   ],
+   "bp-bar-962x540": [
+    "Bar",
+    "Bar · Funfair"
+   ],
+   "bp-bar-896x683": [
+    "Bar",
+    "Bar · Basketball court"
+   ],
+   "bp-bar-1220x684": [
+    "Bar",
+    "Bar · Space Theatre, north-east 1"
+   ],
+   "bp-bar-678x700": [
+    "Bar",
+    "Bar · VIP platform, east"
+   ],
+   "bp-bar-669x725": [
+    "Bar",
+    "Bar · VIP platform"
+   ],
+   "bp-bar-935x735": [
+    "Bar",
+    "Bar · Zipline, east"
+   ],
+   "bp-bar-1162x777": [
+    "Bar",
+    "Bar · Space Theatre, north-east 2"
+   ],
+   "bp-bar-1260x784": [
+    "Bar",
+    "Bar · Space Theatre, east"
+   ],
+   "bp-bar-889x820": [
+    "Bar",
+    "Bar · Zipline, south-west"
+   ],
+   "bp-bar-1183x874": [
+    "Bar",
+    "Bar · Space Theatre, south-east"
+   ],
+   "bp-bar-1076x877": [
+    "Bar",
+    "Bar · Space Theatre"
+   ],
+   "bp-bar-889x881": [
+    "Bar",
+    "Bar · Zipline"
+   ],
+   "bp-bar-1150x902": [
+    "Bar",
+    "Bar · Hype Play"
+   ],
+   "bp-bar-859x940": [
+    "Bar",
+    "Bar · NIBIRU Arena, north-west"
+   ],
+   "bp-bar-1214x951": [
+    "Bar",
+    "Bar · South-East entrance"
+   ],
+   "bp-bar-985x995": [
+    "Bar",
+    "Bar · NIBIRU Arena"
+   ],
+   "bp-toilet-690x475": [
+    "Toilets",
+    "Toilets · Main entrance"
+   ],
+   "bp-toilet-605x680": [
+    "Toilets",
+    "Toilets · VIP platform"
+   ],
+   "bp-toilet-1192x632": [
+    "Toilets",
+    "Toilets · Space Theatre"
+   ],
+   "bp-toilet-1010x960": [
+    "Toilets",
+    "Toilets · Hype Play"
+   ],
+   "bp-medical-660x568": [
+    "First aid",
+    "First aid · VIP platform"
+   ],
+   "bp-medical-1262x657": [
+    "First aid",
+    "First aid · Space Theatre"
+   ],
+   "bp-medical-1173x1065": [
+    "First aid",
+    "First aid · South-East entrance"
+   ],
+   "bp-topup-808x416": [
+    "Top-up",
+    "Top-up · Main entrance"
+   ],
+   "bp-topup-1186x652": [
+    "Top-up",
+    "Top-up · Space Theatre"
+   ],
+   "bp-topup-1174x1000": [
+    "Top-up",
+    "Top-up · South-East entrance"
+   ],
+   "bp-police-763x463": [
+    "Police (MAI)",
+    "Police (MAI) · Main entrance"
+   ],
+   "bp-police-1165x1092": [
+    "Police (MAI)",
+    "Police (MAI) · South-East entrance"
+   ],
+   "bp-atm-838x490": [
+    "ATM",
+    "ATM · Funfair"
+   ],
+   "bp-atm-1162x1040": [
+    "ATM",
+    "ATM · South-East entrance"
+   ]
+  }
+ }
+}

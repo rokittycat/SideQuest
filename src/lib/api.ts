@@ -9,6 +9,8 @@ const backend = supabaseConfigured ? supabaseBackend : mockBackend
 export const backendMode = backend.mode
 export const needsPasscode = backend.needsPasscode
 export const hostsInBrowser = backend.hostsInBrowser
+/** Mock only: the demo director (one tab runs the night). Undefined with Supabase. */
+export const demo = backend.demo
 export const {
   verifyPasscode,
   useLiveState,

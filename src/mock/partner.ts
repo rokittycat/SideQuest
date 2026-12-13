@@ -14,6 +14,7 @@ import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { alcoholAt, competes } from '../lib/sponsors'
 import { HOLDOUT_SHARE, lift, reasonCounts } from '../lib/targeting'
 import { getState, update as updateGame } from './store'
+import { routed } from './director'
 import { noteArrival, offerAtTap, phoneCounts, targetRound } from './targeting'
 
 const KEY = 'questline:partner:v4'
@@ -265,7 +266,8 @@ function view(d: PartnerState, game: LiveState, c: Campaign) {
 const estimateFor = (d: PartnerState, game: LiveState, t: Parameters<typeof audience>[2], cap: number, seed: string) =>
   makeEstimate({ audience: audience(d, game, t), fill: maxFill(game, t.stand_id), cap, seed: d.secret + seed })
 
-export const mockPartner: PartnerBackend = {
+/** The partner calls, run in this tab. Screens use `mockPartner`, which runs them on the demo director. */
+export const localPartner: PartnerBackend = {
   async getMine(band_id) {
     const d = load()
     return { profile: d.profiles[band_id] ?? null, log: d.log[band_id] ?? [] }
@@ -454,3 +456,5 @@ export const mockPartner: PartnerBackend = {
     )
   },
 }
+
+export const mockPartner: PartnerBackend = routed('partner', localPartner)

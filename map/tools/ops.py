@@ -68,7 +68,11 @@ def bp_ops():
                           "note": "Outline inferred from the official 2025 map (organiser: almost the same as 2025); "
                                   "capacity not published"},
         "unknown": ["gate closing / last entry", "exit-only gates", "per-stage capacity", "Golden Circle capacity",
-                    "Genius Fast Lane location", "water point locations", "end time of the last set per stage"],
+                    "Genius Fast Lane location", "water point locations (press: free water from taps and hydration "
+                    "stations; neither poster draws them)", "end time of the last set per stage",
+                    "toilet capacity (the poster draws 4 WC icons for up to 155,000 a day; real counts not published)",
+                    "food and shop vendors and where they stand (no 2026 source; NIBIRU's tenants are not shown)",
+                    "lockers (none drawn on the BP poster)"],
         "sources": ["map/docs/research/beach-please-2026-operations.md"] + s.get("source", []),
     }
 
@@ -85,7 +89,10 @@ def nibiru_ops(ed):
                      "note": "organiser: 2M+ season visitors, ~42,000/day, peaks ~50,000; press reported 70,000 "
                              "(18 Jul) and 82,000 (19 Jul) for the whole resort"},
         "unknown": ["ride throughput / duration / height limits", "per-gate entry/exit use",
-                    "Arena and Beer Garden checkpoint locations", "step-free routes"],
+                    "Arena and Beer Garden checkpoint locations", "step-free routes",
+                    "water point locations (none on the official map)",
+                    "toilet capacity (the official map shows 3 toilet places for ~42,000 a day)",
+                    "locations of 10 OMNIS vendors (listed under unplaced)"],
         "sources": ["map/docs/research/nibiru-2026-operations.md"] + o.get("source", []),
     }
 

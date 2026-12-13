@@ -1,6 +1,7 @@
 import json
 import math
 import sys
+import re
 import unittest
 from pathlib import Path
 
@@ -23,6 +24,17 @@ class GeoTest(unittest.TestCase):
 
     def test_centroid_of_square(self):
         self.assertEqual(geo.ring_centroid([(0, 0), (2, 0), (2, 2), (0, 2)]), (1.0, 1.0))
+
+
+def assert_fan_places(t, ed):
+    """No staff place a fan can reach, and no two fan-visible places with the same name (audit P1-3, P1-4)."""
+    t.assertFalse([p["id"] for p in ed["places"] if p["cat"] == "staff"])
+    t.assertEqual(len(ed["staffPlaces"]), 18)
+    t.assertTrue(all(p["staff"] and p["cat"] == "staff" for p in ed["staffPlaces"]))
+    seen = {}
+    for p in ed["places"]:
+        t.assertNotIn(p["name"], seen, (p["id"], seen.get(p["name"])))
+        seen[p["name"]] = p["id"]
 
 
 class NibiruBuildTest(unittest.TestCase):
@@ -55,14 +67,50 @@ class NibiruBuildTest(unittest.TestCase):
         self.assertEqual(P["cartofisserie-2"]["name"], "Cartofisserie · Beer Garden")
         self.assertEqual(P["cartofisserie"]["name"], "Cartofisserie · East")
         self.assertEqual(P["cartofisserie"]["brand"], "Cartofisserie")
-        seen = {}
+        assert_fan_places(self, self.ed)
+
+    def test_clustered_poster_icons_are_one_place(self):
+        # Audit P1-4: the poster draws one check-in area with 6 lanes, one long Ursus bar in 5 counters.
+        P = {p["id"]: p for p in self.ed["places"]}
+        checkin = [p for p in self.ed["places"] if p["cat"] == "checkin"]
+        self.assertEqual(len(checkin), 1)
+        self.assertEqual(checkin[0]["count"], 6)
+        ursus = [p for p in self.ed["places"] if p["name"].startswith("Ursus Beer Garden Bar")]
+        self.assertEqual(len(ursus), 1)
+        self.assertEqual(len(ursus[0]["parts"]), 4)
+        self.assertEqual(P["padel-court"]["name"], "Padel Court 1")
+
+    def test_fan_names_and_english_text(self):
+        P = {p["id"]: p for p in self.ed["places"]}
+        self.assertTrue(P["nib-mai"]["name"].startswith("Police (MAI)"))  # audit P2-2: the official pass undid it
+        self.assertIn("MAI", P["nib-mai"]["aka"])
+        self.assertEqual(P["bg-5"]["name"], "Coffee · Beer Garden")
+        self.assertNotIn("poster-promotors", P)
+        self.assertNotIn("desc", P["nuba-2"])  # OMNIS gave it Nuba's text
+        ro = re.compile(r"\b(si|cu|pentru|langa|intre|traseul|servite|preparate)\b")
         for p in self.ed["places"]:
-            if p["cat"] in ("food", "coffee", "shop"):
-                self.assertNotIn(p["name"], seen, (p["id"], seen.get(p["name"])))
-                seen[p["name"]] = p["id"]
+            self.assertIsNone(ro.search(p.get("desc", "")), (p["id"], p.get("desc")))
+
+    def test_arena_is_one_stage_pin(self):
+        # The Arena and its stage (Scena 02) were two overlapping stage pins (MapRework, 13 Dec).
+        P = {p["id"]: p for p in self.ed["places"]}
+        self.assertNotIn("scena", P)
+        self.assertEqual(P["nibiru-arena"]["merged"], ["scena"])
+        self.assertIn("Scena 02", P["nibiru-arena"]["aka"])
+        self.assertIn("crowdX", P["nibiru-arena"])
+        self.assertEqual(sorted(p["id"] for p in self.ed["places"] if p["cat"] == "stage"),
+                         ["center-stage", "nibiru-arena", "scena-2", "the-fool"])
+
+    def test_unpublished_vendors_are_listed_not_placed(self):
+        # Audit P2-13: real OMNIS vendors on a placeholder grid. Searchable by name, never drawn.
+        un = {u["id"] for u in self.ed["unplaced"]}
+        self.assertEqual(len(un), 10)
+        self.assertIn("ent-little-new-york", un)
+        self.assertFalse(un & {p["id"] for p in self.ed["places"]})
 
     def test_every_named_building_is_labelled(self):
-        on_building = {p.get("building") for p in self.ed["places"]}
+        ps = self.ed["places"] + self.ed["staffPlaces"]
+        on_building = {p.get("building") for p in ps} | {b for p in ps for b in p.get("parts", [])}
         for b in self.ed["buildings"]:
             if not b.get("sketch"):
                 self.assertIn(b["id"], on_building, b["name"])
@@ -149,6 +197,26 @@ class BeachPleaseBuildTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.ed = build.build_bp()
+
+    def test_fan_places(self):
+        assert_fan_places(self, self.ed)
+
+    def test_no_nibiru_tenants(self):
+        # Audit P1-6: NIBIRU's food, shops and sponsor stands opened after Beach, Please!; no BP source lists vendors.
+        cats = {p["cat"] for p in self.ed["places"]}
+        self.assertFalse(cats & {"food", "coffee", "shop", "service", "info"}, cats)
+        kept = {p["id"] for p in self.ed["places"] if p["cat"] in ("ride", "activity")}
+        self.assertEqual(kept, {"ferris-wheel", "pista-cu-masinute", "basketball-court", "padel-court", "padel-court-2",
+                                "space-theater", "hype-play", "poster-tiroliana-lidl"})
+        self.assertFalse([p["id"] for p in self.ed["places"] if p.get("desc") and p["id"] in kept])  # no NIBIRU texts
+        self.assertEqual(self.ed["unplaced"], [])
+
+    def test_bus_station_from_the_bp_poster(self):
+        # Audit P2-7: not NIBIRU's hand-drawn sketch.
+        ids = {p["id"]: p for p in self.ed["places"]}
+        self.assertNotIn("nib-bus-stop", ids)
+        self.assertEqual(ids["bp-bus-station"]["src"], "poster-fit")
+        self.assertEqual(ids["bp-checkin"]["count"], 6)
 
     def test_three_stages(self):
         stages = sorted(p["id"] for p in self.ed["places"] if p["cat"] == "stage")
