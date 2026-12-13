@@ -76,8 +76,9 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
 
 const REJECTED_TEXT: Record<string, string> = {
   clock_skew: 'Your phone clock looks wrong. Check the time and try again.',
+  too_old: 'This tap waited more than 12 hours offline, so it no longer counts.',
   rate_limited: 'Too many taps. Wait a few seconds.',
-  unknown_entity: 'That entity is not part of the game.',
+  unknown_entity: 'That place is not part of the game.',
   bad_request: 'Tap not accepted.',
 }
 

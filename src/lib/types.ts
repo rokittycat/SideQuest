@@ -10,8 +10,10 @@ export interface TapEvent {
   band_id: string // uuid
   entity_id: string
   type: TapType
-  ts: number
+  ts: number // when the tap was made (the sender's clock)
   source: TapSource
+  /** The sender's clock when this attempt was sent. Lets a tap kept offline arrive late (0024_late_taps). */
+  sent_at?: number
 }
 
 export type EntityKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest' | 'stand'
@@ -215,7 +217,7 @@ export interface LiveState {
   targeting?: TargetingLog // mock only: who was offered or held out (Supabase: target_decisions)
 }
 
-export type RejectReason = 'unknown_entity' | 'bad_request' | 'clock_skew' | 'rate_limited'
+export type RejectReason = 'unknown_entity' | 'bad_request' | 'clock_skew' | 'too_old' | 'rate_limited'
 
 // tap() reply (spec 5.2). Always returned, never thrown, for a valid request.
 export type TapReply =
