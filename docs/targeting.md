@@ -43,15 +43,18 @@ Each eligible fan gets a score. Every point comes with a reason code, which is s
 
 The best-scored fans get the quest, up to the slots:
 
-- crowd quest: its cap less its accepts (the engine sets the cap);
+- crowd quest: its cap less its accepts (the engine sets the cap). A card a real phone holds and hasn't answered keeps its slot: the simulated crowd (the engine's aggregate accepts, `sim_accepts` in SQL) can't take it, so the card is still good when the fan accepts. When the card expires, the slot goes back;
 - partner campaign: the stock left (cap less arrivals). Accepting doesn't reserve stock, but no more cards wait unanswered than there is stock left.
 
 Ties are broken at random, the same way every time.
+
+**In the demo, real phones are offered first so the presenter sees it; at a festival every fan is real.** A linked band that isn't one of the simulated fans ranks ahead of every simulated fan near the same source, whatever their scores. In the mock "real" means a profile and not one of `mocks.fans`; in SQL it means not a `demo_fans` band and not a band the simulation made (`bands.source = 'sim'`). At a festival with no simulated fans this changes nothing, and the score decides alone.
 
 Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like hip-hop · 2 min walk"), never as names or band ids. `reasonText()` turns the codes into words.
 
 **When the decision is made:**
 
+- **When ops approve a crowd quest**, it goes out per person straight away: everyone near the source is ranked and the best get it, up to the slots. Their phones show it on the next poll, and the reader hands it over on their next tap. Without this, a quest the simulated crowd filled in seconds never reached the real fan who tapped a moment later.
 - When a fan taps the source's reader, everyone near is ranked, and the fan gets the card only if they rank inside the slots and, for a partner campaign, aren't held out.
 - On every host tick, a round offers each open quest to its best-ranked fans who aren't decided yet. That reaches phones near a source, and the simulated demo fans. The source's reader hands the card over on that fan's next tap, and the app's pop-up shows it.
 
@@ -102,3 +105,4 @@ What would make it learned, next: the holdout logs real arrivals per reason code
 - Phone positions come only from the fan app while it's open. In the demo, that is the presenter's phone.
 - A tap at a reader proves presence at that moment, not that the fan is still in the queue five minutes later.
 - With few fans per quest, lift is noise. Show counts, and say "too few to say" below about 50 per group.
+- Real-first ranking is a demo rule. It means a real phone near a source always beats the simulated fans, even one with a worse score. That is right for showing the presenter the offer, and wrong as evidence of how well the ranking works: don't read the demo's ranking as a test of the score.

@@ -339,6 +339,42 @@ test('mock: the /demo/ quest also reaches the demo fan by phone alone, through t
   assert.ok(game.getState().offers.find((o) => o.offer_id === pop.offer_id).reasons.includes('near_phone'))
 })
 
+test('mock: on Approve, a linked fan with location on near Ursus gets the quest at once, ahead of 50 simulated fans, and keeps the slot', async () => {
+  const sim = await load('/src/mock/simulation.ts')
+  await person('real-fan', '18+')
+  await p.shareLocation('real-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  game.update((d) => {
+    // not the fan's first quest, so the welcome rule plays no part
+    d.offers.push({ offer_id: 'old', quest_id: 'old', band_id: 'real-fan', state: 'declined', shown_at: 0, accepted_at: null, completed_at: null, deadline_at: null, expires_at: 0 })
+    // 50 simulated fans tapped the Ursus reader in the last minute, all of them just joined the queue
+    for (let i = 0; i < 50; i++) d.audience.push({ band_id: `sim-${i}`, entity_id: HOT, ts: Date.now() - 1000 * i })
+    d.entities[HOT].wait_min = 18
+  })
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: HOT, to_entity: entityId('energy-games-roller-rink'), title: 'Skate now', body: 'Go',
+      copy: {}, window_min: 8, cap: 9, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
+  // no tap and no tick: the phone's next poll shows it
+  const pop = await p.popup('real-fan')
+  assert.equal(pop?.quest.quest_id, q.quest_id, 'offered at approval')
+  assert.ok(game.getState().offers.find((o) => o.offer_id === pop.offer_id).reasons.includes('near_phone'))
+  assert.equal(game.getState().offers.filter((o) => o.quest_id === q.quest_id).length, 9, 'the other slots went to simulated fans')
+  // the engine's simulated crowd fills the cap on its own, but not the slot the real phone holds
+  game.update((d) => void (d.sim.running = true))
+  for (let i = 0; i < 10; i++) sim.feedTick('feed', 2)
+  const now = game.getState().quests.find((x) => x.quest_id === q.quest_id)
+  assert.equal(now.accepts, 8, 'simulated agents filled every other slot')
+  assert.equal(now.status, 'approved')
+  assert.equal(rules.questAccept(pop.offer_id, 'real-fan').result, 'accepted')
+  assert.equal(game.getState().quests.find((x) => x.quest_id === q.quest_id).accepts, 9)
+})
+
 test('mock: no partner campaign launches from a competitor in the same category', async () => {
   resetPartner() // the demo set: food stands next to each other
   const { SPONSORS: S, competes: c } = await load('/src/lib/sponsors.ts')

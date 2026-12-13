@@ -163,6 +163,44 @@ begin
                       and (partner ->> 'alcohol')::boolean is distinct from sponsor_alcohol(to_entity)), 'alcohol flag set';
 end $$;
 
+-- ---- on Approve, a real fan with location on near Ursus gets the quest at once, ahead of 50 simulated fans,
+-- and keeps the slot while the simulated crowd fills the cap
+do $$
+declare pass text := 'test-passcode'; hot text; q uuid; real_fan text := gen_random_uuid()::text; b uuid; r jsonb; i int;
+begin
+  perform ops_reset(pass);
+  delete from campaigns; delete from profiles;
+  update game_config set holdout_share = 0 where id = 1;
+  update entity_state set occupancy = 0;
+  select hot_bar_entity into hot from scenario where id = 1;
+  perform pg_temp.person(real_fan); perform pg_temp.seen(real_fan);
+  perform location_share(real_fan, (select lat from entities where id = hot), (select lng from entities where id = hot) + 0.00003, 5,
+                         to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
+  update entity_state set wait_min = 18 where entity_id = hot;
+  -- 50 simulated fans (bands the sim made) just tapped the Ursus reader: freshly in the queue, so they outscore a phone
+  for i in 1..50 loop
+    b := gen_random_uuid();
+    insert into bands (band_id, source) values (b, 'sim');
+    perform tap(gen_random_uuid()::text, b::text, hot, 'totem', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'audience');
+  end loop;
+  delete from quest_offers where band_id in (select band_id from bands where source = 'sim');
+  insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at)
+  values (hot, pg_temp.eid('energy-games-roller-rink'), 'Skate now', 'Go', 8, 9, 'proposed', 'medium', now() + interval '2 minutes')
+  returning quest_id into q;
+  assert ops_approve(pass, q) ->> 'result' = 'approved', 'approved';
+  -- no tap and no tick: the phone's next poll shows it
+  r := partner_pop(real_fan);
+  assert (r #>> '{quest,quest_id}')::uuid = q, format('offered at approval: %s', r);
+  assert (select count(*) from quest_offers where quest_id = q) = 9, 'the other slots went to simulated fans';
+  assert (select ranked_out from target_last where quest_id = q) = 42, 'the real fan outranked 42 simulated fans';
+  -- the simulated crowd fills the cap, but not the slot the real phone holds
+  update quests set sim_accepts = sim_accepts + 20 where quest_id = q;
+  assert (select sim_accepts from quests where quest_id = q) = 8, 'the simulated crowd took every other slot';
+  perform run_quest_lifecycle();
+  assert (select status from quests where quest_id = q) = 'approved', 'still open for the real fan';
+  assert quest_accept((r ->> 'offer_id'), real_fan) ->> 'result' = 'accepted', 'the real fan can take it';
+end $$;
+
 -- ---- the browser may call only the ops readers
 do $$
 begin

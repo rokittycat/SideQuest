@@ -57,6 +57,11 @@ export interface Candidate {
   last_offer_ms: number | null
   /** Already offered or held out for this quest, or another quest to the same destination tonight. */
   decided: boolean
+  /**
+   * A real fan's phone in a demo full of simulated fans: ranked ahead of every simulated fan, so the presenter sees
+   * the offer. At a festival every fan is real and nobody has this.
+   */
+  first?: boolean
   /** A real fan's first quest since linking the band (never a simulated fan): never held out, and left out of the lift. */
   welcome?: boolean
 }
@@ -144,6 +149,7 @@ export function decide(t: Target, candidates: Candidate[], slots: number, seed: 
   const excluded: Decision['excluded'] = {}
   const eligible: Pick[] = []
   const welcome = new Set<string>()
+  const first = new Set(candidates.filter((c) => c.first).map((c) => c.band_id))
   for (const c of candidates) {
     const why = exclusion(t, c)
     if (why) excluded[why] = (excluded[why] ?? 0) + 1
@@ -156,8 +162,9 @@ export function decide(t: Target, candidates: Candidate[], slots: number, seed: 
       eligible.push(pick)
     }
   }
-  // best first; ties are broken at random, but the same way every time
-  const ranked = eligible.sort((a, b) => b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
+  // real phones in a demo first, then best first; ties are broken at random, but the same way every time
+  const lead = (p: Pick) => (first.has(p.band_id) ? 1 : 0)
+  const ranked = eligible.sort((a, b) => lead(b) - lead(a) || b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
   const held = t.campaign ? ranked.filter((p) => !welcome.has(p.band_id) && inHoldout(seed, t.quest_id, p.band_id, share)) : []
   const rest = ranked.filter((p) => !held.includes(p))
   const n = Math.max(0, Math.floor(slots))
