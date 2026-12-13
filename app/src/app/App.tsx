@@ -254,6 +254,7 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
       // Frame the route between the legend (top) and the half-height place sheet (bottom half).
       const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
       const W = window.innerWidth, H = window.innerHeight
+      map.setPadding({ top: 150, rects: [[0, 0, W, 150]] }) // the top bar and legend: keep labels out from under them
       map.fit(routeFrame([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }
