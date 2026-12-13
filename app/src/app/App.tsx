@@ -116,7 +116,7 @@ function Shell({ data }: { data: EditionData }) {
       <TopBar
         brand={data.theme.name}
         clock={live.loaded ? formatClock(live.clock.clock) : '--:--'}
-        clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
+        clockNote={mode === 'local' ? undefined /* this phone is the host: Paused/Stalled would only be demo states */ : live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
         chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
@@ -136,10 +136,13 @@ function Shell({ data }: { data: EditionData }) {
       )}
       <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
-        onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
+        onTryMission={async () => { const r = await startDemoMission(quest, data.ed, { timeoutMs: 30_000 }); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
       <Onboarding band={live.band} onStartMission={mode === 'local'
-        ? async () => { setDemo(false); setTab('map'); setPlace(null); return startDemoMission(quest, data.ed) } : undefined} />
+        ? async ({ partnerFirst, signal }) => {
+          setDemo(false); setTab('map'); setPlace(null)
+          return startDemoMission(quest, data.ed, { partnerFirst, signal })
+        } : undefined} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}
