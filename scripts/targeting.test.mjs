@@ -520,6 +520,33 @@ test('mock: a partner card the fan did not take does not hold back the approved 
   assert.ok(!game.getState().offers.some((o) => o.band_id === 'busy' && o.quest_id === crowd2.quest_id))
 })
 
+test('mock: the simulated crowd takes an approved crowd quest from a bar other than the hot bar, after the real phone', async () => {
+  const sim = await load('/src/mock/simulation.ts')
+  const REMIX = entityId('ursus-remix')
+  await person('presenter', '18+')
+  await p.shareLocation('presenter', { ...(await lonLat(REMIX, 3)), accuracy_m: 10, ts: Date.now() })
+  game.update((d) => { d.sim.running = true; d.feed = { tab_id: 'feed', at: Date.now(), taps: {} } })
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: REMIX, to_entity: AryoGaming, title: 'Shorter queue', body: 'Go', copy: {},
+      window_min: 8, cap: 28, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
+  const pop = await p.popup('presenter')
+  assert.equal(pop?.quest.quest_id, q.quest_id, 'the real phone first')
+  sim.feedTick('feed', 2) // a few festival minutes, as the director's ticks do
+  sim.feedTick('feed', 2)
+  const now = game.getState().quests.find((x) => x.quest_id === q.quest_id)
+  assert.ok(now.accepts > 1, `the simulated crowd takes it too: ${now.accepts}`)
+  assert.ok(now.completed > 0, 'and arrivals follow')
+  assert.ok(now.accepts <= q.cap - 1, 'the real phone keeps its slot')
+  assert.equal(rules.questAccept(pop.offer_id, 'presenter').result, 'accepted')
+})
+
 test('mock: a card that ends early carries the real reason', async () => {
   await person('f')
   const q = crowdQuest(AryoGaming)
