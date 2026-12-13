@@ -120,11 +120,12 @@ export function validateBrief(b: CampaignBrief): string[] {
   return errors
 }
 
-// Profile targeting is the one restriction: adults who opted in and fit the activation.
+// The profile rules for a partner item: adults who opted in and fit the activation's audience. A fan who chose
+// no interests is into anything. Nearness, the holdout, cooldown and ranking are in targeting.ts.
 export function eligible(p: Profile | undefined, t: Pick<CampaignBrief, 'interests' | 'language'>): boolean {
   return (
     !!p && p.age_band === '18+' && p.switches.partner_offers &&
-    (t.interests.length === 0 || t.interests.some((i) => p.interests.includes(i))) &&
+    (t.interests.length === 0 || p.interests.length === 0 || t.interests.some((i) => p.interests.includes(i))) &&
     (t.language === 'any' || t.language === p.language)
   )
 }

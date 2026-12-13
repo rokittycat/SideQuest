@@ -19,14 +19,14 @@ export function useLive(): { state: LiveState; loaded: boolean; band: string; cl
   const loaded = state !== BOOT_STATE
   const record = (at: number) => {
     if (!loaded) return
-    const { clock, running, speed } = state.sim
+    const { clock, running, speed, pace, held } = state.sim
     const list = samples.current
-    list.push({ clock, running, speed, at })
+    list.push({ clock, running, speed, pace, held, at })
     while (list.length > 2 && at - list[0].at > KEEP_MS) list.shift()
   }
 
   // A new snapshot is a sample.
-  useEffect(() => record(Date.now()), [state, state.sim.clock, state.sim.running, state.sim.speed]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => record(Date.now()), [state, state.sim.clock, state.sim.running, state.sim.speed, state.sim.pace, state.sim.held]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tick the display; while we can reach the backend, an unchanged snapshot is also a sample
   // (that is how a stalled sim host shows up). Offline, the clock is estimated.

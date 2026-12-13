@@ -112,6 +112,7 @@ function subscribe(l: () => void) {
 // ---------------------------------------------------------------- writing
 
 const rpc = <T = any>(fn: string, args: Record<string, unknown>) => callApi<T>(getSupabase(), fn, args)
+let noSentAt = false // the database has no tap(p_sent_at) yet (migration 0024 not applied)
 
 const ops = async (fn: string, args: Record<string, unknown> = {}) => {
   const out = await rpc(fn, { p_passcode: passcode(), ...args })
@@ -219,14 +220,25 @@ export const supabaseBackend: Backend = {
   },
   useLiveState: () => useSyncExternalStore(subscribe, () => state, () => state),
   async tap(event) {
-    const r = await rpc('tap', {
+    const args: Record<string, unknown> = {
       p_event_id: event.event_id,
       p_band_id: event.band_id,
       p_entity_id: event.entity_id,
       p_type: event.type,
       p_ts: new Date(event.ts).toISOString(),
       p_source: event.source,
-    })
+    }
+    let r
+    if (event.sent_at != null && !noSentAt) {
+      try {
+        r = await rpc('tap', { ...args, p_sent_at: new Date(event.sent_at).toISOString() })
+      } catch (e) {
+        // a database without migration 0024 has no p_sent_at: send the old call from now on
+        if (!/p_sent_at|could not find the function/i.test(e instanceof Error ? e.message : String(e))) throw e
+        noSentAt = true
+      }
+    }
+    r ??= await rpc('tap', args)
     void refresh()
     return convertTapReply(r)
   },

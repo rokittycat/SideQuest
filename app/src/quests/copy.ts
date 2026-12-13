@@ -20,7 +20,8 @@ export const CROWD_THANKS = 'Thanks for walking. The queue you left just got sho
 
 export const REJECTED: Record<RejectReason, string> = {
   rate_limited: 'Too many taps. Wait a few seconds.',
-  clock_skew: 'This tap waited too long offline to count.', // in this app only an old offline tap trips the clock check
+  clock_skew: "Your phone's clock is off.", // since the late-tap fix this means a really wrong clock
+  too_old: 'This tap waited more than 12 hours offline, so it no longer counts.',
   unknown_entity: "There's no reader here.",
   bad_request: "That tap didn't go through. Try again.",
 }
