@@ -5,6 +5,9 @@
 -- (Test 12, 200 concurrent clients, is a load test and is not covered here.)
 begin;
 
+-- the random 10% holdout (0025_targeting) is tested in targeting.test.sql; here every eligible fan is offered
+update game_config set holdout_share = 0 where id = 1;
+
 create function pg_temp.eid(p_public text) returns text language sql as $$ select id from entities where public_id = p_public $$;
 
 create function pg_temp.new_event() returns text language sql as $$ select gen_random_uuid()::text $$;

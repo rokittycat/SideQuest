@@ -57,7 +57,25 @@ The planner's simulation results are at [`/engine/`](https://sidequest.davidpetr
 
 It is a forecasting and optimisation engine (model-predictive control) that re-plans every minute. Its parameters were tuned in a simulator on the real site map, and it acts before a queue exists because it reads the line-up. Overwatch, a Gemini copilot, explains each plan from the engine's numbers. Nothing has been learned from festival data yet. The first real nights would fit the acceptance model, and the holdout would measure the real effect.
 
-<!-- RESULTS: filled from algorithms/ when the 100-seed numbers land. Every figure must trace to a file there. -->
+## Results (simulated)
+
+On 100 simulated nights at Beach, Please! that the planner never saw during tuning (Main Stage changeover, normal crowd). Mean, with the middle 80% of nights in brackets. The comparison is a simple rule that sends people away when a bar is full.
+
+| | Planner | Simple rule |
+| --- | --- | --- |
+| Queue time saved against no quests | **12.9%** (8.9–17.1) | 9.8% (5.7–14.7) |
+| Nights where it did better on the same crowd | **81 of 100** | |
+| Partner reward cost a night | 3,210 lei (+14%) | 2,806 lei |
+| Busy/quiet flag flips a night | 5.5 | 29.1 |
+| Nights with a density breach (2,400 nights, both events, crowds up to 1.5×) | 0 | 0 |
+
+What these numbers don't say:
+- **The gain needs partner rewards.** With information alone, the planner saves 1.6% (2.1% at NIBIRU).
+- **Peak waits don't drop.** They stay at about 16 minutes either way. The gain is a shorter tail.
+- **Set times matter.** If a set ends up to 5 minutes off the published time, the planner's lead shrinks to 1.3 points at Beach, Please! and to none at NIBIRU.
+- **It's a simulation**, and the simulator shares some structure with the planner. The real test is the holdout on a live night.
+
+Sources: [algorithms/RANGES.md](algorithms/RANGES.md), [algorithms/data/ranges.json](algorithms/data/ranges.json), [algorithms/WHAT-IS-AI.md](algorithms/WHAT-IS-AI.md), and the results page at [`/engine/`](https://sidequest.davidpetrea.ro/engine/).
 
 ## How it plugs into what a festival already runs
 
