@@ -1,8 +1,9 @@
 // Mock of the Supabase calls (tap, quest_accept, quest_decline, ops_*). Same rules as
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
-import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type QuestOffer, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
+import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ENTITY_BY_ID, entityName } from '../lib/entities'
-import { inStock, mayTake, partnerOffer, stillFits } from './partner'
+import { inStock, mayTake, readPartner, stillFits } from './partner'
+import { noteArrival, offerAtTap } from './targeting'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -89,6 +90,7 @@ export function tap(event: TapEvent): TapReply {
       band.last_tap = { entity_id: event.entity_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, entity_id: event.entity_id, ts: now }].slice(-MAX_AUDIENCE)
     }
+    noteArrival(d, event.band_id, event.entity_id, now) // for the holdout: offered or not, did they come?
     const ok = (note?: string): TapReply => ({
       result: 'ok',
       tap_id,
@@ -132,57 +134,11 @@ export function tap(event: TapEvent): TapReply {
       })
     }
 
-    // 7. interrupt check
+    // 7. interrupt check: who gets which offer is decided per person (src/mock/targeting.ts, docs/targeting.md)
     const late = event.source !== 'sim' && Math.abs(now - event.ts) > LATE_TAP_MS
     if ((event.source === 'audience' || event.source === 'sim') && !d.emergency && entity.quest_allowed && !late) {
-      // a partner quest the fan's profile fits comes first; otherwise the crowd quest
-      if (event.source === 'audience') {
-        const offered = partnerOffer(d, band.band_id, [event.entity_id])
-        if (offered) return finish(d, event, { result: 'quest', tap_id, ...offered })
-      }
-      const quest = d.quests.find((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === event.entity_id && q.expires_at > now)
-      if (quest) {
-        const dest = ENTITY_BY_ID[quest.to_entity]
-        const destFill = d.entities[quest.to_entity].fill
-        if (!dest.quest_allowed || destFill >= DENSITY_CAP) {
-          closeQuest(d, quest, 'closed_full', `${entityName(quest.to_entity)} is full now`, 'warn')
-        } else if (quest.accepts >= quest.cap) {
-          closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
-        } else if (
-          (band.last_interrupt_at === null || now - band.last_interrupt_at >= COOLDOWN_MS) &&
-          !d.offers.some((o) => o.quest_id === quest.quest_id && o.band_id === band.band_id)
-        ) {
-          const expires_at = Math.min(now + quest.window_min * 60_000, quest.expires_at)
-          const offer: QuestOffer = {
-            offer_id: uid(),
-            quest_id: quest.quest_id,
-            band_id: band.band_id,
-            state: 'shown',
-            shown_at: now,
-            accepted_at: null,
-            completed_at: null,
-            deadline_at: null,
-            expires_at,
-          }
-          d.offers.push(offer)
-          band.last_interrupt_at = now
-          return finish(d, event, {
-            result: 'quest',
-            tap_id,
-            offer_id: offer.offer_id,
-            quest: {
-              quest_id: quest.quest_id,
-              title: quest.title,
-              body: quest.body,
-              copy: quest.copy,
-              from_entity: quest.from_entity,
-              to_entity: quest.to_entity,
-              window_min: quest.window_min,
-              expires_at,
-            },
-          })
-        }
-      }
+      const offered = offerAtTap(d, readPartner(), band.band_id, event.entity_id, now)
+      if (offered) return finish(d, event, { result: 'quest', tap_id, ...offered })
     }
 
     // 8. plain tap
