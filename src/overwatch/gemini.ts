@@ -46,25 +46,29 @@ export async function callModel(req: ModelRequest, opts: { fetchImpl?: typeof fe
       }),
     })
   } catch (e) {
-    throw new ModelError(ctrl.signal.aborted ? 'timeout' : 'unavailable', String(e))
-  } finally {
     clearTimeout(timer)
+    throw new ModelError(ctrl.signal.aborted ? 'timeout' : 'unavailable', String(e))
   }
+  // the timer keeps running through the body read: a reply that stalls half-way is cut too
+  if (!res.ok) clearTimeout(timer)
   if (res.status === 429) throw new ModelError('rate_limited')
   if (res.status === 503 || res.status === 404 || res.status === 502) throw new ModelError('unavailable', `HTTP ${res.status}`)
   if (!res.ok) throw new ModelError('error', `HTTP ${res.status}`)
   let text: string | undefined
   try {
-    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+    const stalled = new Promise<never>((_, reject) => ctrl.signal.addEventListener('abort', () => reject(new Error('aborted'))))
+    const body = (await Promise.race([res.json(), stalled])) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
     text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('')
     return JSON.parse(text ?? '')
   } catch {
-    throw new ModelError('invalid', 'reply is not JSON')
+    throw new ModelError(ctrl.signal.aborted ? 'timeout' : 'invalid', ctrl.signal.aborted ? 'reply stalled' : 'reply is not JSON')
+  } finally {
+    clearTimeout(timer)
   }
 }
 
 export const FAILURE_TEXT: Record<ModelFailure, string> = {
-  timeout: 'the model took longer than 6 s',
+  timeout: 'the model took longer than the time allowed',
   unavailable: 'the model is not reachable',
   rate_limited: 'the model is rate-limited',
   error: 'the model returned an error',
