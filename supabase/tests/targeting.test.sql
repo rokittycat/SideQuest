@@ -260,6 +260,24 @@ begin
   assert (select verdict from target_rank(q, false, 8) where band_id = fan::uuid) = 'x:cooldown', 'an accepted card still holds it';
 end $$;
 
+-- ---- the planner closes a quest with closed_expired and its own reason (0028): an open card says why
+-- ("the queue went back to normal", "a better destination"), not "time ran out"
+do $$
+declare hot text; fan text := gen_random_uuid()::text; q uuid; reason text; want text; o uuid;
+begin
+  select hot_bar_entity into hot from scenario where id = 1;
+  perform pg_temp.person(fan);
+  for reason, want in values ('queue back to normal', 'cleared'), ('better destination found', 'replaced'), ('time window ended', 'window') loop
+    insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at)
+    values (hot, pg_temp.eid('aryo-gaming'), 'Shorter queue', 'Go', 8, 8, 'approved', 'medium', now() + interval '5 minutes')
+    returning quest_id into q;
+    insert into quest_offers (quest_id, band_id, state, expires_at) values (q, fan::uuid, 'shown', now() + interval '5 minutes')
+    returning offer_id into o;
+    perform close_quest(q, 'closed_expired', reason);
+    assert (select ended from quest_offers where offer_id = o) = want, format('closed_expired, %s: %s', reason, (select ended from quest_offers where offer_id = o));
+  end loop;
+end $$;
+
 -- ---- the browser may call only the ops readers
 do $$
 begin
