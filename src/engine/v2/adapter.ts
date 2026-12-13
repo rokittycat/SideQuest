@@ -135,7 +135,6 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
   // and countdown for MIN_LIFE_MIN. Either way the planner only takes it back sooner if it became invalid: the source is no
   // longer congested (source_cleared), or, for a card not yet approved, the target is full.
   const sticky = new Set<string>()
-  const proposedIds = new Set(d.quests.filter((q) => q.status === 'proposed').map((q) => q.quest_id)) // a pending card whose source cleared is invalid: withdraw it at once
   for (const q of d.quests) {
     if (q.campaign_id || !isOpenQuest(q)) continue
     if (q.status === 'approved') { sticky.add(q.quest_id); continue }
