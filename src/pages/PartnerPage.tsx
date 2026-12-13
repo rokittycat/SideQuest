@@ -103,7 +103,7 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
         </button>
       </header>
       {failed && <p role="alert" className="rounded-lg border border-bad p-3 text-sm text-bad">The partner service is not reachable.</p>}
-      <PartnerCopilot partnerName={session.name} partnerId={session.partner_id} stands={stands} onSubmitted={refresh} />
+      <PartnerCopilot partnerName={session.name} partnerId={session.partner_id} stands={stands} campaigns={campaigns} onSubmitted={refresh} />
       <div className="grid gap-4 lg:grid-cols-2">
         <BriefForm session={session} onSubmitted={refresh} />
         <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
@@ -285,7 +285,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
       <p className={c.promoted ? 'text-ok' : 'text-white/70'}>{questStatus(c)}</p>
       {c.status !== 'pending' && c.status !== 'rejected' && c.results && (
         <p className="mt-1 tabular-nums">
-          Offered {shownCount(c.results.offered)} · Accepted {shownCount(c.results.accepted)} · Completed {shownCount(c.results.completed)}
+          All evenings incl. tonight: offered {shownCount(c.results.offered)} · accepted {shownCount(c.results.accepted)} · completed {shownCount(c.results.completed)}
         </p>
       )}
       {c.trend.length > 0 && <Trend rows={c.trend} />}

@@ -107,7 +107,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
           `. ${e.to} is ${pct(dest.fill)}% full, ${walkMinutes(q.from_entity, q.to_entity)} min walk.`,
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
-          `${e.model} On the LED wall, and offered to the next eligible fans who tap ${e.from}'s reader.`,
+          `On the LED wall, and offered to the next eligible fans who tap ${e.from}'s reader.`,
         cost: `No partner cost. Closes by itself if ${e.to} reaches ${pct(RULES.FULL_FILL)}% full.`,
       })
     }
@@ -131,10 +131,10 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
       const leading = open(id).filter((q) => q.to_entity === id)
       out.push({
         key: `staff:${r.key}`, kind: 'staff_task', level: 'safety',
-        title: `Safety: send stewards to ${r.place}`,
+        title: `Flag for the safety officer: ${r.place}`,
         reason: r.text,
-        effect: `Stewards check exits and barrier lines. ${leading.length ? `End the ${leading.length} quest(s) leading there.` : 'No quest or offer sends people there now.'}`,
-        cost: 'Staff action. Overwatch never does this by itself.',
+        effect: `The safety officer decides what to do there. ${leading.length ? `${leading.length} quest(s) still lead there: consider ending them.` : 'No quest or offer sends people there now.'}`,
+        cost: 'A person decides. Overwatch only raises the flag.',
       })
     } else if (r.rule === 'queue_bottleneck' && !state.emergency && open(id).every((q) => q.from_entity !== id)) {
       const s = state.entities[id]
