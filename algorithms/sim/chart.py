@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE))
 from policy import BaselinePolicy, NoPolicy, V2Policy  # noqa: E402
 from sim import DT, T_SET, run  # noqa: E402
 
-COLORS = {"No quests": "#9aa0a6", "Current rule": "#e8710a", "QUESTLINE v2": "#1a73e8"}
+COLORS = {"No quests": "#9aa0a6", "Current rule": "#e8710a", "SideQuest planner v2": "#1a73e8"}
 
 
 def mean_trace(make, profile, seeds):
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     series = {
         "No quests": mean_trace(NoPolicy, profile, seeds),
         "Current rule": mean_trace(BaselinePolicy, profile, seeds),
-        "QUESTLINE v2": mean_trace(lambda: V2Policy(**tuned), profile, seeds),
+        "SideQuest planner v2": mean_trace(lambda: V2Policy(**tuned), profile, seeds),
     }
     title = {"beach-please": "Beach, Please! Saturday: Main Stage headliner ends",
              "nibiru": "NIBIRU night: Center Stage set ends"}[profile]

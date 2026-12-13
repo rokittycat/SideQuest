@@ -80,7 +80,7 @@ The parts:
 | Real (built and running) | Simulated |
 | --- | --- |
 | The fan app, its consent switches, quests, routes and offline outbox | The crowd. Every person on the ops map is simulated, and so are their taps. |
-| The ops room, LED page, tap point and partner panel, on one shared state | The demo night. It follows a script so every run is the same; the engine still decides from the taps. |
+| SideQuest Ops, the LED wall, the tap point and the partner panel, on one shared state (within one browser) | The demo night. It follows a script so every run is the same; the engine still decides from the taps. |
 | The planner and its capacity cap | The planner's results. They come from simulated nights on the real site map, not from a festival. |
 | Per-person targeting and the holdout | No NFC reader is involved. The tap in the demo is a button. |
 | Overwatch with Gemini, its checks and its template fallback | On a laptop the browser's real location is off the festival site; the demo uses "Move me here". |
@@ -92,7 +92,7 @@ The parts:
 
 ## Results, in one line
 
-On 100 simulated nights the planner never saw, it cut bar queueing by 12.9% against 9.8% for a simple rule, and did better on 81 of them, for 14% more partner reward cost (3,210 lei a night). With information alone and no rewards it saves 1.6% (2.1% at NIBIRU). It sent people into a full area on 0 of 2,400 nights. Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
+On 100 simulated nights the planner never saw, it cut bar queueing by 12.9% against 9.8% for a simple rule, and did better on 81 of them, for 14% more partner reward cost (3,210 lei a night). With information alone and no rewards it saves 1.6% (2.1% at NIBIRU). It sent people into a full area on 0 of 2,400 nights. With noisy sensors the simple rule does better; the planner wins the other five scenarios. Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
 
 ## Further reading
 

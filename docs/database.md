@@ -1,4 +1,4 @@
-# SideQuest (QUESTLINE): Database (Supabase)
+# SideQuest: Database (Supabase)
 
 **Last updated:** 2026-12-12
 

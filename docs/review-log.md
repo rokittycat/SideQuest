@@ -61,7 +61,7 @@ Scope: the fan app at `988e06b`, the same code as the live site at the time. 20 
 | P1 | The quest and reward copy repeated itself and read as machine-made. | `5fed9d5` |
 | P1 | The vendored code was out of date, location sharing was write-only, and linking turned location on without asking. | `ba9e9d0`, `5fed9d5` |
 | P1 | "Better option" could send a general-admission fan to the VIP bar. | `4049c37` |
-| P1 | The control panel and intro did not match the pitch. | `1fdb344` |
+| P1 | The main menu (`/`) and intro did not match the pitch. | `1fdb344` |
 
 ## Audit 3: the site map
 

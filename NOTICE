@@ -1,0 +1,12 @@
+SideQuest
+HACKSTAGE 2026 entry by David Petrea and Alexandra Petrea.
+
+The source code in this repository is licensed under the Apache License 2.0 (see LICENSE).
+
+Third-party material is NOT covered by that licence and remains the property of its owners:
+
+- nibiru-data/: data and map assets extracted from the public NIBIRU website, (c) NIBIRU / OMNIS.
+- map/assets/: festival site maps and official renders, (c) NIBIRU / OMNIS and Beach, Please!,
+  and press photos, (c) G4Media.
+
+They are included only as references for this prototype. Ask their owners before any other use.
