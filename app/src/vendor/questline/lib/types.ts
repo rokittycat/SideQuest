@@ -193,7 +193,7 @@ export interface TapLogEntry {
 
 export interface LiveState {
   /** Mock only: the latest taps from /admin (Supabase keeps them in sim_taps). */
-  feed?: { tab_id: string; at: number; taps: Record<string, number> } | null
+  feed?: { tab_id: string; at: number; taps: Record<string, number>; baseline?: number } | null
   sim: {
     clock: number // simulated minutes since 00:00 of the festival day
     speed: 1 | 10
