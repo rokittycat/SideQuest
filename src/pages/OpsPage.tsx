@@ -26,7 +26,7 @@ import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, displayName, walkMinutes } from '../lib/entities'
 import { questReward, questWalk } from '../lib/ledQuests'
 import { fillText, isOverCapacity } from '../lib/capacity'
-import { impactCounts, impactSources } from '../lib/impact'
+import { impactCounts, impactSources, movedLabel } from '../lib/impact'
 
 const useDemoRole = demo ? demo.useRole : () => null
 
@@ -414,7 +414,7 @@ function ImpactCard({ state }: { state: LiveState }) {
       </h2>
       {!live && <p className="mt-2 text-sm text-white/70">No crowd quest has gone out tonight yet, so nobody has been moved.</p>}
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <Stat label="People moved" value={moved.toLocaleString()} />
+        <Stat label={movedLabel(moved)} value={moved.toLocaleString()} />
         <Stat label="With the app" value={withApp.toLocaleString()} />
         <Stat label="Queue min saved (est.)" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
       </div>

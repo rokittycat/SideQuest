@@ -3,7 +3,7 @@
 import { SET_END_MIN, type Proposal } from '../engine'
 import { isOpenQuest, type LiveState } from '../../lib/types'
 import { alcoholAt, competes } from '../../lib/sponsors'
-import { SCENARIO, ENTITY_BY_ID, entityId, entityName } from '../../lib/entities'
+import { SCENARIO, ENTITY_BY_ID, displayName, entityId, entityName } from '../../lib/entities'
 import { newMemory, plan, type HoldReason, type NewQuest, type PlannerMemory, type PlannerObs, type PlannerParams } from './planner'
 import { PROFILES, type EventProfile } from './profiles'
 import { TUNED_PARAMS } from './tuned'
@@ -165,7 +165,7 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
     if (!res.flags[b] || res.create.some((c) => c.from_entity === b)) delete st.holdSent[id]
     else if (h && st.holdSent[id] === undefined) {
       st.holdSent[id] = h.return_wait
-      alerts.push(`${entityName(id)}: holding, people sent now would return to a ${Math.round(h.return_wait)}-min queue. ${holdText(h, clock).replace(/^Holding: /, '')}`)
+      alerts.push(`${displayName(id)}: holding, people sent now would return to a ${Math.round(h.return_wait)}-min queue. ${holdText(h, clock).replace(/^Holding: /, '')}`)
     }
     Object.assign(d.entities[id], st.bars[id])
   }
@@ -197,8 +197,8 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       partner: reward
         ? { demo: true, alcohol: alcoholAt(ids.to_entity), name: item.name, reward: item.reward, item: { en: item.en, ro: item.ro }, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
         : null,
-      alert: `${entityName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
-        `Move ${q.cap} people → ${entityName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
+      alert: `${displayName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
+        `Move ${q.cap} people → ${displayName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
         `${q.reward_lei > 0 && item ? `reward: ${item.en} (partner item, planner value ${q.reward_lei} lei)` : 'information only'}.`,
     })
     st.planned[`${ids.from_entity}->${ids.to_entity}`] = q.life_min

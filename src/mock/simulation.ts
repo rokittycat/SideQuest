@@ -8,7 +8,7 @@ import { distill } from '../engine/distill'
 import { FAN_PEOPLE, FAN_WINDOW_MIN, fromTaps, toTaps, type FanCounts, type Trend } from '../engine/crowd'
 import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
 import mocks from '../data/mocks.json'
-import { entityName } from '../lib/entities'
+import { displayName } from '../lib/entities'
 import { localPartner, readPartner } from './partner'
 import { promised } from './targeting'
 import { START_CLOCK, getState, initialState, uid, update } from './store'
@@ -54,7 +54,7 @@ function step(d: LiveState) {
       closeQuest(d, q, 'closed_expired', 'approval expired (2 min)')
     } else if (q.status === 'approved' && !q.campaign_id) {
       // partner quests are launched and paused by the partner tick
-      if (d.entities[q.to_entity].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${entityName(q.to_entity)} is full now`, 'warn')
+      if (d.entities[q.to_entity].fill >= DENSITY_CAP) closeQuest(d, q, 'closed_full', `${displayName(q.to_entity)} is full now`, 'warn')
       else if (q.accepts >= q.cap) closeQuest(d, q, 'closed_full', 'cap reached', 'warn')
       else if (now > q.expires_at) closeQuest(d, q, 'closed_expired', 'time window ended')
     }

@@ -131,7 +131,7 @@ export default function LedPage() {
           {active.length === 0 && recentlyClosed.length === 0 && room[0] && (
             <div className="flex flex-1 flex-col justify-center rounded-3xl border border-edge bg-panel p-5 lg:p-10">
               <p className="text-xl text-white/60 lg:text-3xl">Most room right now · Cel mai mult loc acum</p>
-              <p className="mt-2 font-display text-4xl lg:text-7xl">{entityName(room[0].z.id)}</p>
+              <p className="mt-2 font-display text-4xl lg:text-7xl">{displayName(room[0].z.id)}</p>
               <p className="mt-2 text-2xl text-ok lg:text-4xl">{Math.round(room[0].s.fill * 100)}% full</p>
             </div>
           )}
@@ -141,7 +141,7 @@ export default function LedPage() {
       <footer className="flex flex-wrap gap-2 lg:gap-4">
         {room.map(({ z, s }) => (
           <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-4 py-2 lg:px-6 lg:py-3">
-            <span className="text-base font-semibold lg:text-2xl">{entityName(z.id)}</span>
+            <span className="text-base font-semibold lg:text-2xl">{displayName(z.id)}</span>
             <span className={`font-mono text-lg font-bold tabular-nums lg:text-3xl ${s.fill < 0.5 ? 'text-ok' : s.fill < 0.8 ? 'text-warn' : 'text-bad'}`}>
               {Math.round(s.fill * 100)}%
             </span>
