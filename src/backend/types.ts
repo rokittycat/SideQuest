@@ -44,6 +44,8 @@ export interface DemoControls {
   setHold(held: boolean): Promise<void>
   /** Skips ahead: `minutes` festival minutes, or (none) to the engine's next crowd quest. */
   skip(minutes?: number): Promise<void>
+  /** Wipes everything (profiles and campaigns too) and starts a clean night that runs. */
+  reset(): Promise<void>
   /** Back to the start of the night, keeping profiles, consent and earned rewards. */
   restartNight(): Promise<void>
   status(): Promise<{ clock: number; start_clock: number; end_clock: number; running: boolean; held: boolean; pace: number; speed: 1 | 10; night: number; director: string; skipping: boolean }>

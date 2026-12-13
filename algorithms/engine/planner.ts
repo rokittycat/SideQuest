@@ -113,6 +113,19 @@ export interface PlanResult {
   peak: Record<string, number> // max forecast wait within H
   close: { id: string; reason: 'source_cleared' | 'better_destination' }[]
   create: NewQuest[]
+  /** Why a flagged bar has no quest yet. Explanation only: it never changes a decision (parity ignores it). */
+  hold: Record<string, HoldReason>
+}
+
+export interface HoldReason {
+  /** minutes for people sent now to walk, spend the activation time and walk back (nearest activation) */
+  return_in_min: number
+  /** the forecast queue wait at that moment */
+  return_wait: number
+  /** a time-shift is only sent when the queue at the return is below this (T_off) */
+  limit: number
+  /** minutes from now until a quest sent then would return to a queue under the limit; null if not within the horizon */
+  act_in_min: number | null
 }
 
 const walk = (p: PlannerProfile, a: string, b: string) => WALK[p.name]?.[a]?.[b] ?? 99
@@ -346,5 +359,21 @@ export function plan(
       expected_wait_saved: c.net,
     })
   }
-  return { flags: { ...mem.flag }, forecasts: F, peak, close, create }
+  const hold: Record<string, HoldReason> = {}
+  if (k.allow_activation) {
+    for (const s of sources) {
+      if (create.some((c) => c.from_entity === s) || live.some((q) => q.from_entity === s)) continue
+      let best: HoldReason | null = null
+      for (const a of p.activations) {
+        const back = 2 * walk(p, s, a) + k.dwell
+        const wBack = at(F[s], back)
+        if (best === null || wBack < best.return_wait) {
+          const i = F[s].findIndex((v, j) => v < k.T_off && j * STEP >= back)
+          best = { return_in_min: back, return_wait: wBack, limit: k.T_off, act_in_min: i < 0 ? null : Math.max(0, i * STEP - back) }
+        }
+      }
+      if (best) hold[s] = best
+    }
+  }
+  return { flags: { ...mem.flag }, forecasts: F, peak, close, create, hold }
 }

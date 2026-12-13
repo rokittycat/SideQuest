@@ -15,12 +15,16 @@ export const REPROPOSE_AFTER_MS = 60_000
 // Simulated minutes per real second at 1×: 1 real minute is 30 festival minutes
 export const SIM_MIN_PER_SEC = 0.5
 // One run of the simulation, in festival minutes from the start of the night
-export const RUN_MIN = 30
+export const RUN_MIN = 60
 
 const HEADLINER = SCENARIO.headliner_entity
 const HOT_BAR = SCENARIO.hot_bar_entity
 const QUIET = SCENARIO.quiet_entity
-const HEADLINER_END = SCENARIO.headliner_end_clock - SCENARIO.start_clock // minutes after the night starts
+// The scripted night is one hour, 21:58-22:58. The headliner's set ends at minute 2 (22:00): the Ursus queue starts
+// to build two minutes later (the walk), peaks at minute 12, holds two minutes and drains slowly (the simulator's own curve) to normal by minute 44.
+// SCENARIO.headliner_end_clock (23:45) is the real timetable; the demo compresses it to fit the hour.
+export const SET_END_MIN = 2
+const HEADLINER_END = SET_END_MIN
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed) * amp
@@ -30,7 +34,6 @@ const wobble = (t: number, seed: number, amp: number) => Math.sin(t * 0.9 + seed
 const CROWDED_STAND = entityId('cartofisserie-2')
 const CROWDED_RIDE = entityId('ferris-wheel')
 const CAMPAIGN_STANDS = new Set(['kaf', 'enterprise', 'burgr-factory'].map(entityId)) // kept quiet: room for visitors
-const BAR_RUSH_FROM = 20
 /** 0.92 full between two minutes (filling over 2), otherwise the calm level. */
 const turn = (t: number, from: number, to: number, calm: number) =>
   t >= from && t < to ? calm + (0.92 - calm) * clamp(from === 0 ? 1 : (t - from) / 2, 0, 1) : calm
@@ -48,18 +51,29 @@ export interface Proposal {
   window_min: number
   cap: number
   alert: string
+  /** v2: the reward is the partner's own item at the destination, sized by the planner. Not set on v1 quests. */
+  partner?: Quest['partner']
+  reward_lei?: number
 }
 
 export interface CarryRef {
   v: number
 }
 
+const RISE_MIN = 6
+const HOLD_MIN = 2
+const DECAY_MIN = 32
+const smooth = (x: number) => x * x * (3 - 2 * x)
+/** The Ursus queue after the set ends: rises from minute SET_END+2 to a 22 min peak, holds, then decays to normal. */
 function hotBarBaseline(t: number) {
-  const rising = t >= 2 && t < 10.2
-  const wait = 4 + clamp((t - 2) * 2.2, 0, 18) - clamp((t - 25) * 0.8, 0, 14)
+  const rise0 = SET_END_MIN + 2
+  const x = clamp((t - rise0) / RISE_MIN, 0, 1)
+  const y = clamp((t - (rise0 + RISE_MIN + HOLD_MIN)) / DECAY_MIN, 0, 1)
+  const wait = 2 + 20 * smooth(x) * (1 - smooth(y))
   // Forecast confidence builds over the first minutes of the trend
-  const ramp = clamp((t - 2) / 3, 0, 1)
-  return { wait, slope: rising ? 2.2 * ramp : 0 }
+  const rising = t >= rise0 - 1 && t < rise0 + RISE_MIN
+  const slope = rising ? ((20 * 6 * x * (1 - x)) / RISE_MIN) * clamp((t - (rise0 - 1)) / 3, 0, 1) : 0
+  return { wait, slope }
 }
 
 export function questCopy(from: string, to: string, wait: number) {
@@ -97,7 +111,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   }
 
   const moved = movedFromHotBar(d)
-  const base = hotBarBaseline(t - (BAR_RUSH_FROM - 2)) // the script's rise starts at its own minute 2
+  const base = hotBarBaseline(t)
   const hotWait = Math.max(3, base.wait - moved * WAIT_CUT_PER_PERSON)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
@@ -198,7 +212,7 @@ export function propose(d: LiveState, now: number): { proposals: Proposal[]; ale
       risk_tier: QUEST_CAP > 500 ? 'medium' : 'low',
       window_min: 5,
       cap: QUEST_CAP,
-      alert: `Bottleneck forming at ${z.name}: forecast ${Math.round(s.forecast_wait_10)} min (confidence ${s.confidence.toFixed(2)}). Quest proposed → ${dest.name}.`,
+      alert: `Bottleneck forming at ${z.name}: forecast ${Math.round(s.forecast_wait_10)} min, ${Math.round(s.forecast_wait_10 - FLAG_FORECAST_MIN)} min over the limit. Quest proposed → ${dest.name}.`,
     })
   }
   return { proposals, alerts }

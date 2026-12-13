@@ -25,7 +25,7 @@ import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
 import { Recenter } from '../map/Recenter'
 import { FindBar } from '../map/FindBar'
-import { position, usePositionValue } from '../map/usePosition'
+import { pointAlong, position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
 import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
@@ -61,7 +61,13 @@ function Shell({ data }: { data: EditionData }) {
   const crowd = useCrowd(data.ed, entities, live.clock.clock, live.loaded)
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
-  useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
+  // Start the demo dot on the walkway 30 m from the Central Stage towards The Fool: on the stage's own
+  // crowd point it would sit on the stage pin.
+  useEffect(() => {
+    const at = destinationOf(data.ed.placeById.get('center-stage')!), fool = data.ed.placeById.get('the-fool')
+    const r = fool && router.routeTo(at, destinationOf(fool))
+    position.init(r ? pointAlong(r.path, Math.min(30, r.metres / 2)) : at)
+  }, [data.ed, router])
   // Phone location telemetry for /ops, tied to the wristband profile (kept only while its location switch is on)
   useEffect(() => startLocationShare({ band: live.band, share: profiles.shareLocation }), [live.band])
   const select = (p: Place | null) => {

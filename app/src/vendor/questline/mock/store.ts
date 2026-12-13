@@ -4,8 +4,10 @@
 import type { LiveState, EntityState } from '../lib/types'
 import { withAllEntities } from '../lib/entityStates'
 import { SCENARIO, ENTITIES } from '../lib/entities'
+import { isWriter } from './director'
 
 const KEY = 'questline:state:v6'
+export const STATE_KEY = KEY
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
@@ -28,7 +30,7 @@ export function initialState(): LiveState {
     }
   }
   return {
-    sim: { clock: START_CLOCK, speed: 1, running: false, agents: 5000 },
+    sim: { clock: START_CLOCK, speed: 1, running: false, agents: 0, pace: 0.5, night: 1 },
     host: null,
     entities,
     quests: [],
@@ -88,7 +90,9 @@ export function subscribe(listener: () => void): () => void {
 }
 
 // Read-modify-write against the latest persisted state, then fan out to other tabs.
+// Only the demo director writes (./director.ts); a write from any other tab would be lost.
 export function update<T>(fn: (draft: LiveState) => T): T {
+  if (!isWriter()) console.warn('questline: a follower tab wrote the shared state; route it through the demo director')
   const draft = load()
   const result = fn(draft)
   localStorage.setItem(KEY, JSON.stringify(draft))

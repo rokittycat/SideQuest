@@ -1,6 +1,6 @@
 // Distils the taps into the two history views on /ops: the wait chart and the impact card.
 // Waits come from the crowd taps (./crowd.ts); people moved are the fans whose tap completed a quest.
-import { SCENARIO, ENTITY_BY_ID } from '../lib/entities'
+import { SCENARIO, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import type { HistoryPoint, LiveState } from '../lib/types'
 
 export interface Move {
@@ -17,8 +17,8 @@ export function distill(d: LiveState, moves: Move[]): HistoryPoint | null {
   const moved = moves.reduce((n, m) => n + m.completed, 0)
   const gained = moved - d.impact.people_moved
   if (gained > 0) {
-    // each new person saved the gap between the queue they left and the one they went to
-    const gap = moves.reduce((n, m) => n + m.completed * Math.max(0, wait(m.from_entity) - wait(m.to_entity)), 0) / moved
+    // each new person saved the gap between the queue they left and the one they went to, less the walk (doc 07)
+    const gap = moves.reduce((n, m) => n + m.completed * Math.max(0, wait(m.from_entity) - wait(m.to_entity) - walkMinutes(m.from_entity, m.to_entity)), 0) / moved
     d.impact = { people_moved: moved, queue_min_saved: d.impact.queue_min_saved + gained * gap }
   }
 

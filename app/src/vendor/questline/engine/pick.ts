@@ -1,11 +1,11 @@
-// Which quest picker the sim host runs: ?engine=v2 (planner), otherwise v1 (old rules).
+// Which quest picker the sim host runs: the tuned planner (v2) by default; ?engine=v1 runs the old rules for comparison.
 // Read once when the page loads.
 import type { LiveState } from '../lib/types'
 import { propose } from './engine'
 import { createV2State, proposeV2 } from './v2/adapter'
 
 const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('engine')
-export const ENGINE: 'v1' | 'v2' = asked === 'v2' ? 'v2' : 'v1'
+export const ENGINE: 'v1' | 'v2' = asked === 'v1' ? 'v1' : 'v2'
 
 export type Decide = (d: LiveState, now: number) => ReturnType<typeof proposeV2>
 
