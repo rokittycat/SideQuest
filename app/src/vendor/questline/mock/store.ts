@@ -7,6 +7,7 @@ import { SCENARIO, ENTITIES } from '../lib/entities'
 import { isWriter } from './director'
 
 const KEY = 'questline:state:v6'
+export const STATE_KEY = KEY
 const CHANNEL = 'questline'
 
 export const START_CLOCK = SCENARIO.start_clock
