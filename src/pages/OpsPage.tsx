@@ -510,23 +510,26 @@ function ImpactCard({ state }: { state: LiveState }) {
       </div>
       <details className="fold mt-2 text-xs">
         <summary className="faint">How these are counted</summary>
-      <p className="soft mt-1">
-        People moved counts arrivals on crowd quests only (partner campaigns are not counted): {withApp.toLocaleString()} tapped in with
-        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate, fixed for each person when
-        they arrive: the wait they left minus the wait where they went, less the walk (at most 20 min each).
-      </p>
-      </details>
-      <div className="mt-3">
-        <div className="soft mb-1 flex flex-wrap justify-between gap-x-2 text-xs">
-          <span>{displayName(SCENARIO.hot_bar_entity)} wait</span>
-          <span>
-            <span className="text-bad">- - without quests (model) {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
-            {' · '}
-            <span style={{ color: 'var(--ink)' }}>— now {last ? `${last.actual.toFixed(0)}′` : ''}</span>
-          </span>
+        <p className="soft mt-1">
+          People moved counts arrivals on crowd quests only (partner campaigns are not counted): {withApp.toLocaleString()} tapped in with
+          the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate, fixed for each person when
+          they arrive: the wait they left minus the wait where they went, less the walk (at most 20 min each).
+        </p>
+        <div className="mt-3">
+          <div className="soft mb-1 flex flex-wrap justify-between gap-x-2">
+            <span>{displayName(SCENARIO.hot_bar_entity)} wait</span>
+            <span>
+              <span className="text-bad">- - without quests (model) {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
+              {' · '}
+              <span style={{ color: 'var(--ink)' }}>— now {last ? `${last.actual.toFixed(0)}′` : ''}</span>
+            </span>
+          </div>
+          <Sparkline points={state.history} />
+          <p className="soft mt-1">
+            One quest moves about a dozen people, so the bar's queue barely changes (about 0.3 min); the saving is for the people who moved.
+          </p>
         </div>
-        <Sparkline points={state.history} />
-      </div>
+      </details>
     </section>
   )
 }
