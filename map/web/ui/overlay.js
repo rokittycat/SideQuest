@@ -4,17 +4,20 @@
 //   mpp = metres per screen pixel (a number, or a function of position in tilted 3D)
 //
 // Level of detail, by category tier (editions/themes.js):
-//   tier 1  stages, entrances, first aid: always shown
+//   tier 1  stages, entrances, first aid: always shown; stages always named, entrances from 2 m/px
 //   tier 2  toilets, top-up, info, VIP, camping: once the site fills the screen
-//   tier 3  food, bars, shops, fun: once you zoom into an area
+//   tier 3  food, bars, shops, fun: once you zoom into an area. At area zoom a named stand shows only
+//           with its name (a wall of identical icons tells a fan nothing); at street zoom every icon shows.
 //   tier 0  staff only: never shown to fans
 // Pins are placed in priority order; a pin or label that would overlap one already placed is dropped.
+// Tier-1 dots are placed before any label, so a label never hides an entrance or first aid.
 // Generic names ("Bar", "Toilets", "First aid") get no label: the icon already says it.
-import { CATEGORIES, pinColor, pinInk } from '../editions/themes.js'
+import { CATEGORIES, pinColor, pinInk, isFanPlace } from '../editions/themes.js'
 import { iconSvg } from './icons.js'
 
 const SHOW_AT = { 1: Infinity, 2: 0.95, 3: 0.42 }      // max metres per pixel at which a tier appears
-const LABEL_AT = { 1: 1.3, 2: 0.32, 3: 0.2 }           // ... and at which its pins get a label
+const LABEL_AT = { stage: Infinity, 1: 2, 2: 0.95, 3: 0.42 }   // ... and at which its pins get a label
+const STREET = 0.2                                     // m/px: below this every tier-3 icon shows, named or not
 const SIZE = { stage: 30, 1: 24, 2: 20, 3: 17 }        // dot diameter, px
 const PRIORITY = { stage: 100, gate: 92, medical: 88, vip: 70, camping: 68, toilet: 60, topup: 52, atm: 48, info: 46, police: 40, transport: 38, parking: 36, bar: 30, food: 28, coffee: 26, ride: 25, activity: 24, shop: 20 }
 const GENERIC = /^(bar|toilets?|wc|first aid|medical|medical tent|top-?up|atm|check-?in|lockers?|police|police \(mai\)|info|info point|help desk|cup return|tickets)$/i
@@ -28,8 +31,8 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
 
   const items = []
   for (const p of ed.places) {
+    if (!isFanPlace(p)) continue   // staff-only, and OSM fence gates that are an entrance shown elsewhere
     const meta = CATEGORIES[p.cat] || CATEGORIES.service
-    if (!meta.tier || p.same_as) continue   // staff-only, and OSM fence gates that are an entrance shown elsewhere
     const name = shortName(p)
     const size = p.cat === 'stage' ? SIZE.stage : SIZE[meta.tier]
     const el = document.createElement('button')
@@ -50,6 +53,7 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       prio: (PRIORITY[p.cat] ?? 15) + (p.legend ? 1 : 0),
       generic: GENERIC.test(name.trim()),
       labelW: Math.ceil(measure.measureText(name).width) + 8,
+      labelAt: stage ? LABEL_AT.stage : LABEL_AT[meta.tier],
       lift: stage ? 6 : 0,
     })
   }
@@ -64,30 +68,51 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     if (!W) { W = container.clientWidth; H = container.clientHeight }
     // The page's own panels count as taken, so pins and labels never sit under them.
     const taken = chrome.slice()
-    const hit = (r) => { for (const t of taken) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return true; return false }
+    const hitIn = (r, list) => { for (const t of list) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return true; return false }
+    const hit = (r) => hitIn(r, taken)
     // The selected pin goes first so nothing hides it.
     const order = selected ? [...items.filter((i) => i.p.id === selected), ...items.filter((i) => i.p.id !== selected)] : items
-    for (const it of order) {
-      const { p, el } = it
-      const isSel = selected === p.id
-      const m = typeof mpp === 'function' ? mpp(p.x, p.y) : mpp
-      let show = isSel || (it.tier <= tierCap && !hiddenCats.has(p.cat) && m < SHOW_AT[it.tier])
-      const s = show ? project(p.x, p.y, it.lift) : null
-      if (!s || s[0] < -60 || s[1] < -60 || s[0] > W + 60 || s[1] > H + 60) { hide(it); continue }
+    // Pass 1: the dots of the selected pin and of tier 1 (stages, entrances, first aid), so no label can
+    // push one of them off the map. Pass 2: their labels, then every other pin with its label.
+    const place = (it) => {
+      const m = typeof mpp === 'function' ? mpp(it.p.x, it.p.y) : mpp
+      const isSel = selected === it.p.id
+      const show = isSel || (it.tier <= tierCap && !hiddenCats.has(it.p.cat) && m < SHOW_AT[it.tier])
+      const s = show ? project(it.p.x, it.p.y, it.lift) : null
+      if (!s || s[0] < -60 || s[1] < -60 || s[0] > W + 60 || s[1] > H + 60) return null
       const r = it.size / 2 + 2
       const box = [s[0] - r, s[1] - r, s[0] + r, s[1] + r]
-      if (!isSel && hit(box)) { hide(it); continue }
-      taken.push(box)
+      // Tier-1 pins may overlap each other by up to about a third of a dot (an entrance beside a stage),
+      // and a stage gives way only to the page's panels: every stage is always on the map.
+      const k = it.tier === 1 ? r * 0.35 : 0, kb = k ? [box[0] + k, box[1] + k, box[2] - k, box[3] - k] : box
+      if (!isSel && (it.p.cat === 'stage' ? hitIn(kb, chrome) : hit(kb))) return null
+      return { s, r, m, isSel, box }
+    }
+    const firm = new Map()
+    for (const it of order) {
+      if (it.tier !== 1 && selected !== it.p.id) continue
+      const at = place(it)
+      if (at) { taken.push(at.box); firm.set(it, at) } else hide(it)
+    }
+    for (const it of order) {
+      const { el } = it
+      let at = firm.get(it)
+      if (!at) { if (it.tier === 1 || selected === it.p.id) continue; at = place(it); if (!at) { hide(it); continue } }
+      const { s, r, m, isSel, box } = at
       // The label goes right of its pin, or left of it when the right side runs off the screen or into
       // something already placed; with neither side free it is dropped (the selected pin always keeps it).
-      let labelled = false, left = false
-      if (isSel || (!it.generic && m < LABEL_AT[it.tier])) {
+      let labelled = false, left = false, lb = null
+      if (isSel || (!it.generic && m < it.labelAt)) {
         const rbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
         const lbox = [s[0] - r - it.labelW, s[1] - 9, s[0] - r, s[1] + 9]
         const fitsR = rbox[2] <= W - 4 && !hit(rbox), fitsL = lbox[0] >= 4 && !hit(lbox)
-        if (fitsR || fitsL) { left = !fitsR; taken.push(left ? lbox : rbox); labelled = true }
-        else if (isSel) { left = rbox[2] > W - 4 && lbox[0] >= 4; taken.push(left ? lbox : rbox); labelled = true }
+        if (fitsR || fitsL) { left = !fitsR; lb = left ? lbox : rbox; labelled = true }
+        else if (isSel) { left = rbox[2] > W - 4 && lbox[0] >= 4; lb = left ? lbox : rbox; labelled = true }
       }
+      // Area zoom: a named stand without room for its name is left out rather than shown as a bare icon.
+      if (!firm.has(it) && it.tier === 3 && !it.generic && !labelled && m >= STREET) { hide(it); continue }
+      if (!firm.has(it)) taken.push(box)
+      if (lb) taken.push(lb)
       if (it.left !== left) { el.classList.toggle('label-left', left); it.left = left }
       // Write only what changed: this runs every frame while the 3D camera follows the visitor.
       if (it.shown !== true) { el.hidden = false; it.shown = true }

@@ -117,7 +117,7 @@ for (const edName of ['nibiru', 'beach-please']) {
       assert(!inside(...p.entry, B.get(p.building).poly), `${p.id} entry inside its own footprint`)
       n++
     }
-    assert(n > 150, `only ${n} entries`)
+    assert(n > (edName === "beach-please" ? 25 : 150), `only ${n} entries`)  // BP shows no NIBIRU tenants (audit P1-6)
   })
 
   if (edName === 'nibiru') {

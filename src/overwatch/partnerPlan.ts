@@ -33,6 +33,8 @@ export interface Footprint {
 }
 
 export interface Plan {
+  /** Set when the stand is too full for an offer to launch now (canLaunch: under 60%). */
+  stand_full: string | null
   hours: string
   source: string | null
   walk_min: number | null
@@ -99,6 +101,10 @@ export function plan(f: Footprint, stand: Stand, state: LiveState): Plan {
   // enough stock for two good hours, in steps of 50, inside the 50 to 1000 the rules allow
   const stock = Math.min(1000, Math.max(50, Math.ceil(((perHour ?? 25) * 2) / 50) * 50))
   return {
+    stand_full:
+      f.now.fill_pct >= 60
+        ? `Your stand is ${f.now.fill_pct}% full now: an offer only launches while it is under 60%, so it waits until the stand has room.`
+        : null,
     hours: f.past.best_hours[0]?.hours ?? 'when a nearby queue builds',
     source: f.source?.place ?? null,
     walk_min: f.source?.walk_min ?? null,
@@ -106,7 +112,7 @@ export function plan(f: Footprint, stand: Stand, state: LiveState): Plan {
     expected_visits_per_hour: perHour,
     offers_per_visit: rate ? Math.round((1 / rate) * 10) / 10 : null,
     stock,
-    cost: `1 reward per visit, paid from your stock only when someone arrives${rate ? `; about ${Math.round((1 / rate) * 10) / 10} offers per visit` : ''}.`,
+    cost: `1 reward per arrival, from your stock (stock counts arrivals only)${rate ? `. Earlier evenings (demo data): ${Math.round((1 / rate) * 10) / 10} offers per arrival` : ''}.`,
   }
 }
 
@@ -144,7 +150,7 @@ export interface Advice {
 
 export function templateSummary(f: Footprint, p: Plan): string {
   const parts = [
-    `${f.stand} is ${f.now.fill_pct}% full now (${f.now.people} people).`,
+    p.stand_full ?? `${f.stand} is ${f.now.fill_pct}% full now (${f.now.people} people).`,
     f.past.visits
       ? `Over ${f.past.nights} earlier evenings your offers brought ${f.past.visits} visits from ${f.past.offered} offers (${f.past.visit_rate_pct}%).`
       : 'No earlier evenings on record for this stand.',
@@ -209,3 +215,70 @@ export async function advise(f: Footprint, p: Plan, brief: CampaignBrief, opts: 
     return { ...fallback, source: 'template', note: FAILURE_TEXT[e instanceof ModelError ? e.reason : 'error'] }
   }
 }
+
+// ---------- results: tonight against earlier evenings (audit-1 P1-9) ----------
+
+export interface RoiRow {
+  campaign_id: string
+  label: string
+  status: string
+  stock: number
+  tonight: { offered: number | null; accepted: number | null; visits: number | null; accept_pct: number | null; visit_pct: number | null }
+  earlier: { evenings: number; offered_per_evening: number; visits_per_evening: number; accept_pct: number | null; visit_pct: number | null } | null
+  stock_left: number
+  offers_per_visit: number | null
+}
+
+const rate = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null)
+
+/**
+ * Tonight from the live offers of the campaign's quests; earlier evenings from the demo history.
+ * Counts under 50 stay hidden, and so do rates built on fewer than 50 offers.
+ */
+export function campaignRoi(
+  campaigns: { campaign_id: string; partner_name: string; type: CampaignType; status: string; cap: number; demo?: boolean }[],
+  state: LiveState,
+): RoiRow[] {
+  return campaigns
+    .filter((c) => c.status !== 'rejected')
+    .map((c) => {
+      const quests = new Set(state.quests.filter((q) => q.campaign_id === c.campaign_id).map((q) => q.quest_id))
+      const offers = state.offers.filter((o) => quests.has(o.quest_id))
+      const offered = offers.length
+      const accepted = offers.filter((o) => o.accepted_at).length
+      const visits = offers.filter((o) => o.completed_at).length
+      const enough = offered >= K
+      const past = c.demo ? mocks.history.filter((h) => h.campaign_id === c.campaign_id) : []
+      const evenings = new Set(past.map((h) => h.day)).size
+      const sum = (k: 'offered' | 'accepted' | 'completed') => past.reduce((n, h) => n + h[k], 0)
+      const allOffered = offered + sum('offered')
+      const allVisits = visits + sum('completed')
+      return {
+        campaign_id: c.campaign_id,
+        label: `${TYPE_TEXT[c.type]}`,
+        status: c.status,
+        stock: c.cap,
+        tonight: {
+          offered: shown(offered),
+          accepted: shown(accepted),
+          visits: shown(visits),
+          accept_pct: enough ? rate(accepted, offered) : null,
+          visit_pct: enough ? rate(visits, offered) : null,
+        },
+        earlier: evenings
+          ? {
+              evenings,
+              offered_per_evening: Math.round(sum('offered') / evenings),
+              visits_per_evening: Math.round(sum('completed') / evenings),
+              accept_pct: rate(sum('accepted'), sum('offered')),
+              visit_pct: rate(sum('completed'), sum('offered')),
+            }
+          : null,
+        // stock goes down with arrivals, as inStock() counts them
+        stock_left: Math.max(0, c.cap - state.quests.filter((q) => q.campaign_id === c.campaign_id).reduce((n, q) => n + q.completed, 0)),
+        offers_per_visit: allVisits ? Math.round((allOffered / allVisits) * 10) / 10 : null,
+      }
+    })
+}
+
+const TYPE_TEXT: Record<CampaignType, string> = { sample: 'Free sample', merch: 'Merch giveaway', challenge: 'Challenge' }

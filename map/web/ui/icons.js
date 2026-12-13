@@ -1,6 +1,6 @@
 // Minimal 24x24 line glyphs (stroke = currentColor, width 2). Drawn for this map; no icon fonts or emoji.
 const G = {
-  stage: '<path d="M4 18h16M6 18V9l6-4 6 4v9"/><path d="M10 18v-5h4v5"/>',
+  stage: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/>',   // music, not a house
   gate: '<path d="M10 4h8a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-8"/><path d="M4 12h10M11 8l4 4-4 4"/>',
   bar: '<path d="M6 5h12l-1.5 6a4.5 4.5 0 0 1-9 0z"/><path d="M12 15.5V20M9 20h6"/>',
   food: '<path d="M7 4v7a2 2 0 0 0 2 2v7M11 4v7M9 4v5"/><path d="M16 20V4c2 1.5 3 4 3 7h-3"/>',

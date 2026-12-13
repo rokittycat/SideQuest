@@ -5,9 +5,11 @@ import { partner as partnerApi } from '../lib/partnerApi'
 import { REWARD_LABEL, TYPE_LABEL } from '../lib/partnerLabels'
 import { CAMPAIGN_TYPES, validateBrief, type CampaignBrief, type CampaignType } from '../lib/partnerRules'
 import type { Stand } from '../lib/partners'
-import { advise, briefFor, draftCopy, footprint, plan, type Advice } from './partnerPlan'
+import type { CampaignView } from '../backend/partnerTypes'
+import { advise, briefFor, campaignRoi, draftCopy, footprint, plan, type Advice, type RoiRow } from './partnerPlan'
 
-export default function PartnerCopilot({ partnerName, partnerId, stands, onSubmitted }: {
+export default function PartnerCopilot({ partnerName, partnerId, stands, campaigns, onSubmitted }: {
+  campaigns: CampaignView[] | undefined
   partnerName: string
   partnerId: string
   stands: Stand[]
@@ -102,8 +104,11 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, onSubmi
         </div>
       </div>
 
+      <Results rows={campaignRoi((campaigns ?? []).filter((c) => c.stand_id === stand.id && (c.status === 'live' || c.promoted || c.launched || !c.demo)), state)} />
+
       <div className="mt-3 rounded-lg border border-sea/40 p-3 text-sm">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-sea">Suggestion</h3>
+        {p.stand_full && <p className="mt-1 text-warn">{p.stand_full}</p>}
         <p className="mt-1 text-white/90">{advice?.summary ?? suggestion(p)}</p>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-white/70">
           <dt className="text-white/40">When</dt><dd>{p.hours}</dd>
@@ -127,7 +132,7 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, onSubmi
         {(['en', 'ro'] as const).map((lang) => (
           <div key={lang} className="grid gap-1">
             <input aria-label={`Title ${lang.toUpperCase()}`} maxLength={40} value={draft[lang].title} onChange={(e) => edit(lang, 'title', e.target.value)} className="min-h-11 rounded-lg border border-edge bg-night px-3 font-semibold" />
-            <textarea aria-label={`Message ${lang.toUpperCase()}`} maxLength={140} rows={2} value={draft[lang].body} onChange={(e) => edit(lang, 'body', e.target.value)} className="rounded-lg border border-edge bg-night px-3 py-2" />
+            <textarea aria-label={`Message ${lang.toUpperCase()}`} maxLength={140} rows={3} value={draft[lang].body} onChange={(e) => edit(lang, 'body', e.target.value)} className="rounded-lg border border-edge bg-night px-3 py-2" />
             <p className="text-right text-[11px] text-white/40">{lang.toUpperCase()} · {[...draft[lang].title].length}/40 · {[...draft[lang].body].length}/140</p>
           </div>
         ))}
@@ -138,6 +143,51 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, onSubmi
         </button>
       </div>
     </section>
+  )
+}
+
+const pctText = (n: number | null) => (n == null ? '–' : `${n}%`)
+const countText = (n: number | null) => (n == null ? 'under 50' : n.toLocaleString('en-US'))
+
+// Tonight against earlier evenings, per campaign. No holdout yet, so no claim of lift: only "usual".
+function Results({ rows }: { rows: RoiRow[] }) {
+  if (!rows.length) return null
+  return (
+    <div className="mt-3 text-sm">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Results · tonight against earlier evenings</h3>
+      <ul className="mt-1 space-y-2 text-xs tabular-nums">
+        {rows.map((r) => (
+          <li key={r.campaign_id} className="rounded-lg bg-white/5 p-2">
+            <p className="flex justify-between gap-2">
+              <span className="font-semibold">{r.label}</span>
+              <span className="text-white/50">{r.stock_left} of {r.stock} left</span>
+            </p>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <div>
+                <p className="text-white/40">Tonight</p>
+                <p>{countText(r.tonight.offered)} offered · {countText(r.tonight.visits)} visits</p>
+                <p>Visit rate {pctText(r.tonight.visit_pct)}</p>
+              </div>
+              <div>
+                <p className="text-white/40">Usual evening{r.earlier ? ` (${r.earlier.evenings})` : ''}</p>
+                {r.earlier ? (
+                  <>
+                    <p>{r.earlier.offered_per_evening} offered · {r.earlier.visits_per_evening} visits</p>
+                    <p>Visit rate {pctText(r.earlier.visit_pct)}</p>
+                  </>
+                ) : (
+                  <p className="text-white/50">New campaign</p>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-white/40">
+        Cost: one reward per visit, from your stock. Counts under 50 and rates on fewer than 50 offers stay hidden. Tonight includes the simulated
+        demo audience.
+      </p>
+    </div>
   )
 }
 

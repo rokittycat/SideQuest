@@ -5,7 +5,7 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, type Action } from './actions'
-import { ask, getBriefing, templateBriefing, type Answer, type Briefing } from './briefing'
+import { ask, getBriefing, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, readLog, settle, type Decision, type LogEntry } from './log'
 import { buildSnapshot, type Level, type Risk } from './snapshot'
 
@@ -20,7 +20,8 @@ const LEVEL_LABEL: Record<Level, string> = { safety: 'Safety', warn: 'Act', info
 
 export default function OverwatchPanel({ state }: { state: LiveState }) {
   const [campaigns, refreshCampaigns] = usePolled(() => partner.opsCampaigns(), 3000)
-  const snapshot = useMemo(() => buildSnapshot(state, campaigns), [state, campaigns])
+  const [shared] = usePolled(() => partner.opsLocations(), 5000)
+  const snapshot = useMemo(() => buildSnapshot(state, campaigns, shared?.length), [state, campaigns, shared])
   const allActions = useMemo(() => buildActions(state, campaigns, snapshot.risks), [state, campaigns, snapshot.risks])
 
   // staff tasks handled here stay hidden while they last
@@ -52,12 +53,16 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   const asked = useRef({ at: 0, sig: '' })
   const sig = actions.map((a) => a.key).join('|')
 
-  const refresh = async () => {
+  const [rejected, setRejected] = useState<(NonNullable<Briefing['rejected']> & { clock: string }) | null>(null)
+  const refresh = async (planted = false) => {
     if (loading) return
     setLoading(true)
     asked.current = { at: Date.now(), sig }
     try {
-      setBriefing(await getBriefing(latest.current.snapshot, latest.current.actions))
+      const { snapshot: s, actions: list } = latest.current
+      const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
+      if (b.rejected) setRejected({ ...b.rejected, clock: b.clock })
+      setBriefing(b)
     } finally {
       setLoading(false)
     }
@@ -87,7 +92,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     setBusy(a.key)
     try {
       if (a.kind === 'staff_task') {
-        record(a, approve ? 'assigned to staff' : 'dismissed')
+        record(a, approve ? (a.level === 'safety' ? 'flagged for the safety officer' : 'assigned to staff') : 'dismissed')
         setHidden((h) => new Set(h).add(a.key))
       } else if (a.kind === 'approve_quest' && a.quest_id) {
         if (approve) {
@@ -113,6 +118,8 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     }
   }
 
+  const [grounded, setGrounded] = useState(false)
+
   // ---- ask ----
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState<(Answer & { q: string }) | null>(null)
@@ -133,9 +140,10 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   return (
     <section aria-label="Overwatch" className="rounded-2xl border border-edge bg-panel p-4">
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto font-semibold">Overwatch</h2>
+        <h2 className="font-semibold">Overwatch</h2>
+        <span className="mr-auto text-[11px] text-white/40">{state.feed || state.sim.running ? 'simulated night' : ''}</span>
         <SourceBadge briefing={shown} loading={loading} />
-        <button onClick={refresh} disabled={loading} className="rounded-lg border border-edge px-2.5 py-1 text-xs disabled:opacity-50">
+        <button onClick={() => refresh()} disabled={loading} className="rounded-lg border border-edge px-2.5 py-1 text-xs disabled:opacity-50">
           Refresh
         </button>
       </div>
@@ -150,6 +158,17 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
           <p className="text-white/50">Reading the situation…</p>
         )}
       </div>
+
+      {rejected && (
+        <div role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/5 p-2 text-xs">
+          <p className="font-semibold text-warn">
+            {rejected.clock} · {rejected.planted ? 'Test reply (planted on purpose)' : 'Gemini reply'} rejected by the checks
+          </p>
+          <p className="mt-0.5 text-white/60">“{rejected.reply}”</p>
+          <p className="mt-0.5 text-white/70">Why: {rejected.problems.join('; ')}. Overwatch showed the template briefing instead.</p>
+          <button onClick={() => setRejected(null)} className="mt-1 text-white/50 underline">Hide</button>
+        </div>
+      )}
 
       <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/50">Recommended · you approve</h3>
       {actions.length === 0 && <p className="mt-2 text-sm text-white/50">Nothing to do right now.</p>}
@@ -195,12 +214,29 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         {log.slice(0, 10).map((x) => <LogRow key={x.id} entry={x} state={state} />)}
       </ul>
 
-      <details className="mt-4 text-xs">
-        <summary className="cursor-pointer text-white/50">What Overwatch sees (the facts sent to the model)</summary>
-        <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-night p-2 text-[11px] leading-snug text-white/70">
-          {JSON.stringify({ snapshot, actions: actions.map(({ ref, title, reason, effect, cost }) => ({ ref, title, reason, effect, cost })) }, null, 1)}
-        </pre>
-      </details>
+      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        <button onClick={() => setGrounded(true)} className="text-sea underline">Grounded in these numbers</button>
+        <button onClick={() => refresh(true)} disabled={loading} className="text-white/50 underline disabled:opacity-50" title="Sends a planted bad reply through the same checks as a real one">
+          Test the checks (demo)
+        </button>
+      </div>
+      {grounded && (
+        <div role="dialog" aria-label="Grounded in these numbers" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setGrounded(false)}>
+          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl border border-edge bg-panel p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2">
+              <h2 className="mr-auto font-semibold">Grounded in these numbers</h2>
+              <button onClick={() => setGrounded(false)} className="rounded-lg border border-edge px-3 py-1 text-sm">Close</button>
+            </div>
+            <p className="mt-1 text-xs text-white/60">
+              Everything Overwatch knows at {snapshot.clock}: this JSON goes to the model with every request. Counts only, no ids. The model may only
+              use these numbers and recommend these actions; replies that do not are rejected.
+            </p>
+            <pre className="mt-2 flex-1 overflow-auto rounded-lg bg-night p-3 text-[11px] leading-snug text-white/80">
+              {JSON.stringify({ FACTS: snapshot, ACTIONS: actions.map(({ ref, kind, title, reason, effect, cost }) => ({ ref, kind, title, reason, effect, cost })) }, null, 2)}
+            </pre>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -233,11 +269,17 @@ function ActionCard({ action: a, why, whyAt, busy, onDecide }: { action: Action;
         <dd>{a.effect}</dd>
         <dt className="text-white/40">Cost</dt>
         <dd>{a.cost}</dd>
+        {a.expect && (
+          <>
+            <dt className="text-white/40">Basis</dt>
+            <dd className="text-white/50">{a.expect.model}</dd>
+          </>
+        )}
       </dl>
       {why && whyAt && <p className="mt-1 text-xs text-white/60">Overwatch at {whyAt}: {why}</p>}
       <div className="mt-2 flex gap-2">
         <button onClick={() => onDecide(true)} disabled={busy} className="flex-1 rounded-lg bg-ok py-1.5 text-sm font-bold text-night disabled:opacity-50">
-          {staff ? 'Assign to staff' : a.kind === 'end_quest' ? 'End quest' : 'Approve'}
+          {staff ? (a.level === 'safety' ? 'Flag for the safety officer' : 'Assign to staff') : a.kind === 'end_quest' ? 'End quest' : 'Approve'}
         </button>
         <button onClick={() => onDecide(false)} disabled={busy} className="rounded-lg border border-edge px-3 py-1.5 text-sm disabled:opacity-50">
           Dismiss
@@ -262,7 +304,7 @@ function LogRow({ entry: x, state }: { entry: LogEntry; state: LiveState }) {
     <li className="border-l-2 border-edge pl-2">
       <p className="text-white/80">
         <span className="font-mono text-white/50">{x.suggested}</span> Overwatch suggested “{x.title}” ·{' '}
-        <span className={x.decision === 'approved' || x.decision === 'assigned to staff' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
+        <span className={x.decision === 'approved' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
           {x.decision} by {x.by}
         </span>{' '}
         <span className="font-mono text-white/50">{x.decided}</span>

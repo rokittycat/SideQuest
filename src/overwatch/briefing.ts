@@ -12,6 +12,8 @@ export interface Briefing {
   source: 'model' | 'template'
   /** Why the template is shown, when it is. */
   note?: string
+  /** The model's reply that failed the checks, and why. Shown on the panel. */
+  rejected?: { reply: string; problems: string[]; planted?: boolean }
   clock: string
   at: number
 }
@@ -188,7 +190,7 @@ export function templateAnswer(question: string, snapshot: Snapshot, actions: Ac
 
 // ---------- the calls ----------
 
-type Opts = { fetchImpl?: typeof fetch; timeoutMs?: number }
+type Opts = { fetchImpl?: typeof fetch; timeoutMs?: number; planted?: boolean }
 
 const failure = (e: unknown): ModelFailure => (e instanceof ModelError ? e.reason : 'error')
 
@@ -206,10 +208,33 @@ export async function getBriefing(snapshot: Snapshot, actions: Action[], opts: O
     const checked = checkBriefing(raw, snapshot, actions)
     if (checked.ok) return { ...checked.value, source: 'model', ...stamp }
     console.warn('[overwatch] briefing rejected:', checked.problems.join('; '))
-    return { ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT.invalid, ...stamp }
+    const r = raw as { summary?: unknown; watch?: unknown; recommend?: { ref?: unknown; why?: unknown }[] }
+    const reply = [r?.summary, ...(Array.isArray(r?.recommend) ? r.recommend.map((x) => `${String(x?.ref)}: ${String(x?.why)}`) : []), r?.watch]
+      .filter((x) => typeof x === 'string' && x)
+      .join(' · ')
+    return {
+      ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT.invalid, ...stamp,
+      rejected: { reply: reply || JSON.stringify(raw).slice(0, 300), problems: checked.problems, planted: opts.planted },
+    }
   } catch (e) {
     return { ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT[failure(e)], ...stamp }
   }
+}
+
+/**
+ * For the demo button "Test the checks": a reply such as a careless model could write, with an action that
+ * does not exist and a number that is in no fact. It goes through the same checks as a real reply.
+ */
+export function plantedReply(snapshot: Snapshot, actions: Action[]) {
+  const known = knownNumbers(snapshot, actions)
+  let n = 47
+  while (unsupportedNumbers(String(n), known).length === 0) n++
+  const place = [...snapshot.queues].sort((a, b) => b.trend_10_min - a.trend_10_min)[0]?.place ?? 'The main bar'
+  const ref = `A${actions.length + 7}`
+  const body = { summary: `${place} will reach a ${n} minute wait.`, recommend: [{ ref, why: 'Open the side gate now.' }], watch: '' }
+  const fetchImpl: typeof fetch = async () =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] }), { status: 200 })
+  return { fetchImpl, planted: true }
 }
 
 export async function ask(question: string, snapshot: Snapshot, actions: Action[], log: object[], opts: Opts = {}): Promise<Answer> {
