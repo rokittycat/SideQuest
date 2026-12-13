@@ -20,12 +20,18 @@ function joinUrl(): string {
   return override ?? `${window.location.origin}/tap`
 }
 
+/** English names for places whose own name is Romanian, used in the wall's English lines. */
+const ENGLISH: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
+const englishName = (id: string) => ENGLISH[ENTITIES.find((e) => e.id === id)?.public_id ?? ''] ?? entityName(id)
+
 /** A place on the public wall: an alcohol brand is named only as "the bar". */
-const wallName = (id: string, ro = false) => (alcoholAt(id) ? (ro ? 'bar' : 'the bar') : entityName(id))
+const wallName = (id: string, ro = false) =>
+  alcoholAt(id) ? (ro ? 'bar' : 'the bar') : ro ? entityName(id) : englishName(id)
 
 /** A crowd quest as the wall shows it: the wall's own words, so a beer brand is never advertised. */
 function CrowdQuest({ q, now }: { q: Quest; now: number }) {
-  const to = entityName(q.to_entity)
+  const to = englishName(q.to_entity)
+  const toRo = entityName(q.to_entity)
   const walk = Math.max(1, Math.round(walkMinutes(q.from_entity, q.to_entity)))
   const spots = spotsLeft(q)
   const left = q.expires_at - now
@@ -42,7 +48,7 @@ function CrowdQuest({ q, now }: { q: Quest; now: number }) {
         Skip {wallName(q.from_entity)} queue: {to} is {walk} min away.
       </p>
       <p className="mt-2 text-lg text-white/70 lg:text-3xl">
-        Sari peste coada de la {wallName(q.from_entity, true)}: {to} e la {walk} min.
+        Sari peste coada de la {wallName(q.from_entity, true)}: {toRo} e la {walk} min.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3 text-lg lg:text-3xl">
         {spots !== null && (
@@ -121,7 +127,7 @@ export default function LedPage() {
           {recentlyClosed.map((q) => (
             <div key={q.quest_id} className="rounded-3xl border-2 border-warn bg-warn/10 p-5 lg:p-8">
               <p className="font-display text-2xl uppercase text-warn lg:text-4xl">Quest full · Complet</p>
-              <p className="mt-2 text-xl lg:text-3xl">Thanks to everyone who went to {entityName(q.to_entity)}.</p>
+              <p className="mt-2 text-xl lg:text-3xl">Thanks to everyone who went to {englishName(q.to_entity)}.</p>
             </div>
           ))}
           {active.length === 0 && recentlyClosed.length === 0 && room[0] && (

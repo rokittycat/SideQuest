@@ -130,8 +130,9 @@ function OpsConsole() {
         <div className="mr-auto">
           <p className="font-display text-xl leading-none">SideQuest Ops</p>
           <p className="text-xs text-white/50">
-            Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
-            {SCENARIO.headliner_event.end.slice(11, 16)})
+            Crowd-steering control room · Set ended {formatClock(SCENARIO.start_clock)} at{' '}
+            {entityName(SCENARIO.headliner_entity)} · next: {SCENARIO.headliner_event.title.split(' @ ')[0]}{' '}
+            {SCENARIO.headliner_event.start.slice(11, 16)}
           </p>
           <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
         </div>
