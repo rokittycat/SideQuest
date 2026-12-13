@@ -5,7 +5,8 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, BADGE_TEXT, briefingBadge, getBriefing, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { FAILURE_TEXT } from './gemini'
+import { ask, BADGE_TEXT, chooseBriefing, getBriefing, UPDATING_MAX_MS, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -110,6 +111,8 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   // ---- briefing ----
   // with the run and festival minute it was written for: a reset or the night's loop makes it stale
   const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number; pending: string }) | null>(null)
+  // the last briefing Gemini wrote that passed the checks: a failed or rate-limited refresh keeps it, with its time
+  const [good, setGood] = useState<(Briefing & { night: number; clock_min: number; pending: string }) | null>(null)
   const [loading, setLoading] = useState(false)
   // (night: the run of the night, from above)
   const latest = useRef({ snapshot, actions, night })
@@ -127,9 +130,15 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     asked.current = { at: Date.now(), sig }
     try {
       const { snapshot: s, actions: list, night: n } = latest.current
-      const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
+      // "Updating…" is capped: the call is cut at UPDATING_MAX_MS, whatever the network does
+      const cut = new Promise<Briefing>((done) =>
+        setTimeout(() => done({ ...templateBriefing(s, list), source: 'template', note: FAILURE_TEXT.timeout, clock: s.clock, at: Date.now() }), UPDATING_MAX_MS),
+      )
+      const b = await Promise.race([getBriefing(s, list, { timeoutMs: UPDATING_MAX_MS - 1000, ...(planted ? plantedReply(s, list) : {}) }), cut])
       if (b.rejected) setRejected({ ...b.rejected, clock: b.clock, night: n, clock_min: s.clock_min })
-      setBriefing({ ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) })
+      const stamped = { ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) }
+      setBriefing(stamped)
+      if (b.source === 'model') setGood(stamped)
     } finally {
       setLoading(false)
     }
@@ -151,15 +160,17 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
 
   // a rejection from another run, or from a later minute than now (a reset), is gone
   const lastRejected = ofThisNight(rejected, night, snapshot.clock_min) ? rejected : null
-  // the template stands in while a fresh Gemini briefing is on its way: 'Updating…'; after a reply the checks
-  // turned down: 'Template briefing'; 'Offline briefing' only for a call that failed, timed out or was rate-limited
-  const badge = briefingBadge(briefing?.source ?? null, loading, outdated, !!briefing?.rejected)
-  const updating = badge === 'updating'
-  // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
+  // 'Updating…' only while a call is in flight, and the call is cut at UPDATING_MAX_MS
+  const chosen = chooseBriefing({ last: briefing, good, loading, night, clockMin: snapshot.clock_min, pending: pendingOf(actions), keys })
+  const badge = chosen.badge
+  // The last good Gemini briefing while it fits the cards, stamped with its festival time; otherwise the
+  // template, which never goes stale: it follows every tick.
   const shown: Briefing | null =
-    briefing && (briefing.source === 'template' || outdated)
-      ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: outdated ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
-      : briefing
+    chosen.show === 'good'
+      ? good
+      : chosen.show === 'template' && briefing
+        ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: good ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
+        : null
   const why = new Map((shown?.recommend ?? []).map((r) => [r.key, r.why]))
 
   // ---- decisions ----
@@ -244,13 +255,23 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       <div className="flex items-center gap-2">
         <h2 className="whitespace-nowrap font-semibold">Overwatch briefing</h2>
         <span className="faint mr-auto truncate text-[11px]">{state.feed || state.sim.running ? 'AI assistant · simulated night' : 'AI assistant'}</span>
-        <SourceBadge briefing={shown} updating={updating} rejected={badge === 'template'} />
+        <SourceBadge briefing={shown} badge={badge} />
         <button onClick={() => refresh()} disabled={loading} className="btn btn-line px-3 py-1 text-xs">
           Refresh
         </button>
       </div>
 
-      <p className="mt-2 text-[15px] leading-snug">{shown ? shown.summary : <span className="text-white/50">Reading the situation…</span>}</p>
+      <p className="mt-2 text-[15px] leading-snug">
+        {shown ? (
+          <>
+            {/* a Gemini briefing is a snapshot: it says when, so its numbers are not read as live next to the table */}
+            {shown.source === 'model' && <span className="faint">As of {shown.clock} · </span>}
+            {shown.summary}
+          </>
+        ) : (
+          <span className="text-white/50">Reading the situation…</span>
+        )}
+      </p>
 
 
       {actions.length > 0 && (
@@ -284,7 +305,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       {risks.length > 0 && (
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer font-semibold uppercase tracking-wider text-white/50">
-            Watching · {risks.length} rule{risks.length > 1 ? 's' : ''} triggered
+            What Overwatch is watching · {risks.length}
           </summary>
           <ul className="mt-1 space-y-1">
             {risks.map((r) => <RiskRow key={r.key} risk={r} />)}
@@ -365,22 +386,17 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   )
 })
 
-function SourceBadge({ briefing, updating, rejected }: { briefing: Briefing | null; updating: boolean; rejected: boolean }) {
-  if (!briefing) return updating ? <span className="text-xs text-white/50">Updating…</span> : null
-  if (briefing.source !== 'model' && updating) {
-    return (
-      <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title="Gemini is writing a fresh briefing for the new cards; until it arrives, the briefing comes from the numbers on screen">
-        Updating…
-      </span>
-    )
-  }
-  return briefing.source === 'model' ? (
-    <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70" title="Written by Gemini from the facts below, checked before it is shown">
-      Gemini · as of {briefing.clock}
-    </span>
-  ) : (
-    <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={`Template briefing: ${briefing.note ?? ''}`}>
-      {BADGE_TEXT[rejected ? 'template' : 'offline']}
+function SourceBadge({ briefing, badge }: { briefing: Briefing | null; badge: 'gemini' | 'updating' | 'offline' | 'template' | null }) {
+  if (!badge) return null
+  const title =
+    badge === 'gemini'
+      ? 'Written by Gemini from the facts below at the festival time shown, checked before it is shown'
+      : badge === 'updating'
+        ? 'Gemini is writing a fresh briefing; until it arrives, the briefing comes from the numbers on screen'
+        : `Template briefing, from the numbers on screen: ${briefing?.note ?? ''}`
+  return (
+    <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={title}>
+      {badge === 'gemini' && briefing ? `Gemini · as of ${briefing.clock}` : BADGE_TEXT[badge]}
     </span>
   )
 }

@@ -13,7 +13,7 @@ flowchart LR
   SNAP --> ACT["2 · Actions<br/>from the quest engine + rules"]
   SNAP --> LLM
   ACT --> LLM["3 · Gemini writes words<br/>(briefing, answers)"]
-  LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 6 s"}
+  LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 7 s"}
   CHECK -->|yes| UI["/ops panel"]
   CHECK -->|no| TPL["template briefing<br/>'Template briefing' (rejected)<br/>'Offline briefing' (no reply)"] --> UI
   ACT --> UI
@@ -130,8 +130,13 @@ A reply that fails a check is listed, with the reasons, in "Grounded in these nu
 bad reply (an action that does not exist, a number in no fact) through the same checks, labelled as planted, so the
 rejection can be seen on stage. **Grounded in these numbers** opens the exact JSON sent with every request.
 
-If the call takes more than 6 s, fails or is rate-limited, the panel shows the deterministic template briefing
-with a small "Offline briefing" label (hover for the reason). If Gemini answered but the reply failed a check, the
+A Gemini briefing is a snapshot and says so: "As of 22:15 ·" before its text and "Gemini · as of 22:15" on the
+badge, so its numbers are not read as live next to the table. If a refresh fails, times out or is rate-limited,
+the last good Gemini briefing stays, with its time, as long as it still fits the cards. Only when it no longer
+fits (a new proposal, a decided card, a reset) does the live template take over, labelled "Template briefing".
+"Offline briefing" means there has never been a good Gemini briefing this run and the call failed. "Updating…"
+shows only while a call is in flight, and the client cuts the call at 8 s (the request itself at 7 s, including
+a reply that stalls half-way). Hover the badge for the reason. If Gemini answered but the reply failed a check, the
 same template carries "Template briefing" instead: Gemini is not offline. While a fresh call is on its way the
 label is "Updating…". The template follows every
 tick; a Gemini briefing carries "as of hh:mm". The briefing is asked for when the set of actions changes (at most
