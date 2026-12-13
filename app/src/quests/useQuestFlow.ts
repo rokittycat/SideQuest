@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOutbox } from '@vendor/lib/outbox'
 import { newEventId } from '@vendor/lib/band'
-import type { OfferReply, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
+import type { OfferReply, Quest, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
 import { backend, useOnline } from '../live/mode'
-import { loadFlow, saveFlow, step, type Est, type Flow, type FlowEvent } from './questFlow'
+import { goneEvent, loadFlow, saveFlow, step, type Est, type Flow, type FlowEvent } from './questFlow'
 import { entityIdOf, placeIdOf } from '../live/entityIds'
-import { REJECTED, SAVED_OFFLINE, SENDING } from './copy'
+import { CLOSED_SHOW_MS, REJECTED, SAVED_OFFLINE, SENDING } from './copy'
 import { logTap, loadTapLog, tapEntry, type TapLogEntry } from './tapLog'
 import { MIN_GAP_MS, addDone, gateOffer, loadMissions, markShown, notNow as snooze, saveMissions, type Missions } from './missions'
 
@@ -18,8 +18,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * offers(): this band's offers from the live snapshot (for the server's deadline).
  * opts.busy(from): true while the fan is on the way somewhere other than the offer's place (no pop-ups then);
  * opts.gapMs: least time between pop-up cards.
+ * opts.quests(): the snapshot's quests (for why an offer ended); opts.night: which demo night this is (a new one clears old notes).
  */
-export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number } = {}) {
+export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number; quests?: () => Quest[]; night?: number } = {}) {
   const online = useOnline()
   const [flow, setFlow] = useState<Flow>(() => loadFlow())
   const flowRef = useRef(flow)
@@ -130,11 +131,28 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     const id = setInterval(() => {
       // An open offer the server already closed (the crowd moved on): end the card now, not at its timer.
       const f = flowRef.current
-      if (f.s === 'offer' && offersRef.current().find((o) => o.offer_id === f.offer_id)?.state === 'expired') dispatch({ t: 'offerGone' })
+      const gone = f.s === 'offer' ? offersRef.current().find((o) => o.offer_id === f.offer_id && o.state === 'expired') : undefined
+      if (gone) dispatch(goneEvent(gone, optsRef.current.quests?.().find((q) => q.quest_id === gone.quest_id)))
       dispatch({ t: 'tick' })
     }, 1000)
     return () => clearInterval(id)
   }, [dispatch])
+
+  // The closed note is read once, then clears by itself.
+  useEffect(() => {
+    if (flow.s !== 'closed') return
+    const t = setTimeout(() => dispatch({ t: 'dismiss' }), CLOSED_SHOW_MS)
+    return () => clearTimeout(t)
+  }, [flow, dispatch])
+
+  // A new demo night (Reset, Restart or the loop): last night's note and offer go.
+  const night = opts.night
+  const lastNight = useRef(night)
+  useEffect(() => {
+    if (night === undefined) return
+    if (lastNight.current !== undefined && lastNight.current !== night) dispatch({ t: 'newNight' })
+    lastNight.current = night
+  }, [night, dispatch])
 
   return {
     flow,

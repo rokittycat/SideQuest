@@ -1,6 +1,6 @@
 // The fan's side of one quest, as a pure reducer. The server decides everything that matters
 // (offers, completion, rewards); this only follows its replies, and survives a reload.
-import type { OfferReply, QuestCard, TapReply } from '@vendor/lib/types'
+import type { OfferReply, Quest, QuestCard, QuestOffer, TapReply } from '@vendor/lib/types'
 import type { Reward } from '@vendor/lib/partnerRules'
 import { placeIdOf } from '../live/entityIds'
 
@@ -28,15 +28,17 @@ export type Flow =
   | { s: 'complete'; reward: Reward | null; partner?: string; place?: string; title?: string; at?: number; saved?: number }
   // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
   | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'full_now'; est?: Est; title?: string }
-  // ended: the server closed the offer before the card's own timer ran out (the queue cleared, or the partner stopped).
-  | { s: 'closed'; reason: 'full' | 'expired' | 'ops' | 'ended' }
+  // ended: the server closed the offer before the card's own timer ran out. why: the reason Targeting gave
+  // (the offer's end_reason, else the quest's closed_reason), in plain words; never saved across a reload.
+  | { s: 'closed'; reason: 'full' | 'expired' | 'ops' | 'ended'; why?: string }
 
 export type FlowEvent =
   | { t: 'tapReply'; reply: TapReply; place_id: string }
   | { t: 'offerReply'; reply: OfferReply; deadline_at?: number } // deadline_at: the server's, when known from the snapshot
   | { t: 'accept'; est?: Est; title?: string }
   | { t: 'decline' }
-  | { t: 'offerGone' } // the live snapshot shows the open offer expired early
+  | { t: 'offerGone'; reason?: 'full' | 'ops' | 'ended'; why?: string } // the live snapshot shows the open offer expired early
+  | { t: 'newNight' } // the demo night restarted: a note or an offer from the last night means nothing now
   | { t: 'tick' }
   | { t: 'dismiss' }
 
@@ -81,7 +83,9 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
     case 'accept':
       return flow.s === 'offer' ? { s: 'accepting', card: flow.card, offer_id: flow.offer_id, ...(ev.est ? { est: ev.est } : {}), ...(ev.title ? { title: ev.title } : {}) } : flow
     case 'offerGone':
-      return flow.s === 'offer' ? { s: 'closed', reason: 'ended' } : flow
+      return flow.s === 'offer' ? { s: 'closed', reason: ev.reason ?? 'ended', ...(ev.why ? { why: ev.why } : {}) } : flow
+    case 'newNight':
+      return flow.s === 'closed' || flow.s === 'offer' || flow.s === 'accepting' ? IDLE : flow
     case 'decline':
       return flow.s === 'offer' || flow.s === 'accepting' ? IDLE : flow
     case 'tick':
@@ -103,8 +107,16 @@ export function saveFlow(flow: Flow): string {
 export function loadFlow(raw: string | null = localStorage.getItem(KEY)): Flow {
   try {
     const f = raw ? JSON.parse(raw) : null
-    return f && typeof f.s === 'string' ? (f as Flow) : IDLE
+    // A closed note is seen once: after a reload it never comes back.
+    return f && typeof f.s === 'string' && f.s !== 'closed' ? (f as Flow) : IDLE
   } catch {
     return IDLE
   }
+}
+
+/** The server ended an open offer early: why, from what Targeting put on the offer, else on the quest. */
+export function goneEvent(offer: QuestOffer & { end_reason?: string | null }, quest?: Pick<Quest, 'status' | 'closed_reason'>): FlowEvent {
+  const reason = quest?.status === 'closed_by_ops' ? 'ops' : quest?.status === 'closed_full' ? 'full' : 'ended'
+  const why = (offer.end_reason || quest?.closed_reason || '').trim()
+  return { t: 'offerGone', reason, ...(why ? { why } : {}) }
 }
