@@ -1,4 +1,6 @@
-# QUESTLINE: AI engine
+# SideQuest: the first rule engine (v1, now the baseline)
+
+> This page documents **v1, the simple rule** that the planner is compared against (still reachable with `?engine=v1`). The running engine is the tuned planner (`src/engine/v2/`, see [how-it-works.md](how-it-works.md), [algorithms/](../algorithms/README.md) and [algorithms/WHAT-IS-AI.md](../algorithms/WHAT-IS-AI.md)), with Overwatch ([overwatch.md](overwatch.md)) and per-person targeting with a holdout ([targeting.md](targeting.md)). The "Not built yet" list at the end describes v1 as it was on 12 Dec; most of it has since been built.
 
 **Last updated:** 2026-12-12
 

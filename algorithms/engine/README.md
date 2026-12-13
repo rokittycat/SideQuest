@@ -1,6 +1,6 @@
 # algorithms/engine: quest planner v2 (TypeScript)
 
-A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of `V2Policy` from `algorithms/sim/policy.py`, which is the version tuned in the simulator. Nothing in `src/` has been changed: wiring it in is one small edit (below), to be done by whoever owns the engine.
+A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of `V2Policy` from `algorithms/sim/policy.py`, which is the version tuned in the simulator. Wired in: `src/engine/v2/` is this code (adapter extended), and v2 is the default engine in `src/engine/pick.ts` (`?engine=v1` keeps the old rule).
 
 | File | What |
 |---|---|
@@ -14,11 +14,11 @@ A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of
 
 ## Verified
 
-- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `cd app && npm ci && npm test` (vitest picks up `algorithms/engine/*.test.ts`). The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/entity-walk.json`, per edition: `WALK[profile.name]`). Last checked with Node 24 (type stripping), not `tsc`.
+- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `cd app && npm ci && npm test` (vitest picks up `algorithms/engine/*.test.ts`). The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/entity-walk.json`, per edition: `WALK[profile.name]`). Type-checked by the app build (`tsc -b`).
 - **Syntax:** all files parse (Node 24 type stripping).
-- **Not verified here:** `tsc` type-checking against `src/` (no `node_modules` on this machine). Run `npm run build` after wiring it in.
+- **Type-checking:** the app build (`cd app && npm run build`) checks it with `tsc`.
 
-## Wiring (mock mode: `src/mock/simulation.ts`)
+## How it was wired (mock mode: `src/mock/simulation.ts`; already done)
 
 ```ts
 import { createV2State, proposeV2, registerCreated } from '../../algorithms/engine/adapter'

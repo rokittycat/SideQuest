@@ -1,14 +1,14 @@
 # algorithms/
 
-Research, design, a tuned planner, and a TypeScript port for the QUESTLINE engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit 8d78c4c): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
+Research, design, a tuned planner, and a TypeScript port for the SideQuest engine: the part that decides when to send people where, and how to prove it helped. Everything here runs on the rebuilt map (`map/data/built/`, commit 8d78c4c): fence, gates, walls, rail crossings, stand entries and the Beach, Please! Golden Circle. Beach, Please! is the primary (worst) case.
 
 ## TL;DR
 
 1. **Result (simulated, held-out seeds, `11-simulation-results.md`).**
    - Tuned planner (V2) cuts Beach, Please! bar queue time by **12.9%** (middle 80% of nights 8.9–17.1%) on a nominal night, against 9.8% for the simple rule, and is better on **81 of 100** simulated nights. Flag flips are about 5× fewer (5.5 vs 29.1); **0 density breaches in 2,400 planner nights**. Numbers with ranges: `RANGES.md`.
-   - It costs more in partner items on a nominal night (3,210 vs 2,806 lei) and **the gain depends on those rewards**: information only saves about 2%. If a set ends up to 5 min off the published time, the edge over the simple rule is about zero. Is it AI? See `WHAT-IS-AI.md`.
-   - Caveats. The gap moves with the map (9.1% vs 8.3% on the previous map version), so don't read one number as a measurement. The current rule wins queue time on noisy sensors. And the exit bottleneck is one gate (67% through Faleza) unless the unverified camping connector or Lidl gap is real (doc 03).
-2. **Peak wait does not drop.** It stays ~15 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
+   - It costs more in partner items on a nominal night (3,210 vs 2,806 lei) and **the gain depends on those rewards**: information only saves 1.6% at Beach, Please! and 2.1% at NIBIRU. If a set ends up to 5 min off the published time, the lead shrinks to +1.3 points at Beach, Please! and to zero at NIBIRU. Is it AI? See `WHAT-IS-AI.md`.
+   - Caveats. The gap moves with the map (an earlier map version gave a smaller gap), so don't read one number as a measurement. The current rule wins queue time on noisy sensors. And the exit bottleneck is one gate (67% through Faleza) unless the unverified camping connector or Lidl gap is real (doc 03).
+2. **Peak wait does not drop.** It stays about 16 min with any policy. Quests shorten the tail, not the peak. Pitch "less queue time", not "no long queues".
 3. **Physics first, ML later.** There's no historical tap data, so V2 uses a schedule-driven fluid queue with walk times from the real map, corrected online from taps (`pos` = service rate, queue-entrance reader = join rate).
 4. **Quest size is computed, not fixed.** Equalisation sizing plus an in-flight ledger. Two quest kinds:
    - **substitute**: go to another bar now;
@@ -63,6 +63,6 @@ python -I -X utf8 algorithms/web/build_engine.py           # public Engine page 
 | Walking graph on the rebuilt map | Done (8d78c4c); gridCheck matched; 6 correctness checks pass |
 | `WHAT-IS-AI.md`, `RANGES.md`, `data/decision-card.*` | Is it AI? The honest answer; headline numbers with ranges; real decisions from a held-out night |
 | Simulator + tuning + held-out eval | Done; 100 held-out nights per scenario, p10–p90 ranges, 0 breaches in 2,400 planner nights (`RANGES.md`) |
-| TS planner + adapter | Done; parity 0/320 mismatches, plan() p99 4–7 ms (Node 24). **Not yet type-checked with `tsc`, not wired into `src/`** (left to the app owner; one call site, see `engine/README.md`) |
-| Reward bandit, causal holdout | Designed (06, 07); needs live data |
+| TS planner + adapter | Done; parity 0/320 mismatches, plan() p99 4–7 ms (Node 24). vendored into `src/engine/v2/` and the default engine (`src/engine/pick.ts`; `?engine=v1` keeps the old rule); type-checked by the app build |
+| Reward bandit, causal holdout | Bandit designed (06, 07), needs live data. The random 10% holdout is built for partner campaigns (`src/lib/targeting.ts`) |
 | Needs outside confirmation | Drink share after a set, beer garden open during Beach, Please!, reader placement at queue entry, acceptance rates |

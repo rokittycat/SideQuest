@@ -11,7 +11,8 @@ Short answer: it is a **forecasting and optimisation engine** (model-predictive 
 | **Optimised every minute** | For each flagged bar it picks destination, reward and size by maximising expected queue-minutes saved minus the reward cost. Size comes from equalising the queues. A pessimistic guard never sends people into an area that would pass 80% full. Quests already in flight are counted. | `candidates()`, `plan()` |
 | **Optimised offline** | Seven parameters and the reward set, found by random search (120 candidates, 8 nights each, set time up to 5 min off) in the simulator. A candidate is kept only with zero density breaches on 100 held-out nights in every scenario. | `sim/tune.py` |
 | **Hand-set or taken from literature** | How willing people are to accept a quest, the wait/walk trade-off, the share who want a drink (the biggest unknown), crowd sizes, bar capacities, the exit curve, the weights in the objective. Each is written next to its source or marked as an estimate. | `10-parameters.md`, `sim/profiles.py` |
-| **Designed, not built** | A reward bandit and an acceptance model fitted to real taps, a random 10% holdout on the night, switchback tests. | `06-offer-and-reward.md`, `07-measurement.md` |
+| **Built** | A random 10% holdout for partner campaigns: ops-approved crowd quests are never held out. | `src/lib/targeting.ts`, `supabase/migrations/0025_targeting.sql` |
+| **Designed, not built** | A reward bandit and an acceptance model fitted to real taps, switchback tests, and a holdout on a real night. | `06-offer-and-reward.md`, `07-measurement.md` |
 
 ## What would be learned from real nights
 

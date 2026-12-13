@@ -26,7 +26,7 @@ Nobody else is considered.
 
 A crowd quest without a reward needs no profile: a fan who taps the reader can get it. A phone is only shared with a profile.
 
-**Alcohol is never shown on the LED wall.** Every launched partner quest carries `partner.alcohol`, and `isAlcoholQuest(q)` also checks the destination. The LED page filters on that flag.
+**Alcohol is never shown on the LED wall.** Every launched partner quest carries `partner.alcohol`, and `isAlcoholQuest(q)` also checks the destination. The LED wall filters on that flag.
 
 ## 3. Ranking (which of the eligible fans first)
 

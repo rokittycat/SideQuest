@@ -22,4 +22,4 @@ Machine-readable copy: `data/ranges.json`.
 - Simple rule: 0 of 2,400.
 
 ## Copy that matches these numbers
-"12% less bar queueing vs 10% for a simple rule, over 100 simulated nights (the planner is better on 81 of them). About 14% more reward cost. About 5x steadier signal. The gain depends on partner rewards: with information alone it is about 2%."
+"13% less bar queueing vs 10% for a simple rule, over 100 simulated nights (the planner is better on 81 of them). About 14% more reward cost. About 5x steadier signal. The gain depends on partner rewards: with information alone it is about 2%."

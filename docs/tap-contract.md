@@ -1,4 +1,4 @@
-# QUESTLINE: Tap and quest contract
+# SideQuest: Tap and quest contract
 
 **Last updated:** 2026-12-12 · **Version:** 0.2
 
