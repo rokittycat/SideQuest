@@ -13,8 +13,7 @@
 <style>
   /* Hero */
   .hero { padding: clamp(36px, 6vw, 72px) 0 clamp(40px, 6vw, 72px); }
-  .hero-text { display: grid; gap: 28px; align-items: end; }
-  @media (min-width: 1000px) { .hero-text { grid-template-columns: 1fr auto; gap: 56px; } .hero-text .cta { margin-top: 0; } }
+  .hero-text .lead { max-width: 40em; }
   .events { font-size: 14px; color: var(--ink-soft); margin-bottom: 18px; }
   .events b { color: var(--ink); font-weight: 600; }
   h1 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.04; letter-spacing: -.03em; max-width: 18em; }
@@ -22,19 +21,10 @@
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
   @media (max-width: 520px) { .cta .btn { flex: 1 1 100%; } }
 
-  /* The product: Ops on a laptop, the fan app on a phone in front of it */
-  .shot { position: relative; margin-top: clamp(36px, 5vw, 56px); padding-bottom: 4%; }
-  .shot .laptop { width: 86%; }
-  .shot .phone { position: absolute; right: 0; bottom: 0; width: 22%; border-radius: 40px; padding: 8px; }
-  .shot .phone img { border-radius: 32px; }
-  .shot figcaption { margin-top: 16px; font-size: 13.5px; color: var(--ink-3); }
-  @media (max-width: 640px) {
-    .shot { padding: 0; }
-    .shot .laptop { width: 100%; }
-    .shot .phone { position: relative; width: 62%; margin: -22% auto 0; border-radius: 40px; padding: 8px; }
-    .shot .phone img { border-radius: 33px; }
-    .shot figcaption { text-align: center; }
-  }
+  /* The loop recording, in a screen frame */
+  .film { margin-top: clamp(36px, 5vw, 56px); scroll-margin-top: 84px; }
+  .film video { scroll-margin-top: 76px; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #0a0b0e; box-shadow: 0 0 0 1px rgba(238,241,246,.14), var(--shadow); }
+  .film figcaption { margin-top: 14px; font-size: 14px; color: var(--ink-3); }
 
   /* Screens: grouped lists, like iOS settings */
   .screens { padding: clamp(40px, 6vw, 72px) 0; border-top: .5px solid var(--hairline); }
@@ -97,14 +87,17 @@
           <p class="lead">SideQuest spots bar queues before they form and moves just enough fans with partner-funded quests, on their phones and the bar screens. It keeps working when the network fails.</p>
         </div>
         <div class="cta">
-          <a class="btn primary" href="/intro/">Read the intro</a>
+          <a class="btn primary" href="#demo-video" id="watch">Watch the 80-second demo</a>
+          <a class="btn" href="/intro/">Read the intro</a>
           <a class="btn" href="/demo/">Open the presenter view</a>
         </div>
       </div>
-      <figure class="shot">
-        <div class="laptop"><img src="/img/ops.webp" width="2560" height="1600" alt="SideQuest Ops: the live heatmap and a quest waiting for approval" /></div>
-        <div class="phone"><img src="/intro/img/fan-quest.png" width="585" height="1266" alt="The fan app: a partner quest card, a free sample at KAF, with a countdown" /></div>
-        <figcaption>SideQuest Ops and the fan app, on a simulated night</figcaption>
+      <figure class="film" id="demo-video">
+        <video id="loop" controls muted playsinline preload="metadata" poster="/img/loop-poster.jpg" width="1280" height="720" aria-describedby="loop-cap">
+          <source src="/img/loop.mp4" type="video/mp4" />
+          <a href="/img/loop.mp4">Download the recording (MP4)</a>
+        </video>
+        <figcaption id="loop-cap">The whole loop in 80 seconds: a simulated night, recorded from the presenter view.</figcaption>
       </figure>
     </div>
   </section>
@@ -173,5 +166,14 @@
   </div>
 </footer>
 
+<script>
+  // "Watch the demo": scroll to the recording and start it (muted, so browsers allow it).
+  document.getElementById('watch').addEventListener('click', (e) => {
+    const v = document.getElementById('loop');
+    e.preventDefault();
+    v.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    v.play().catch(() => {});
+  });
+</script>
 </body>
 </html>
