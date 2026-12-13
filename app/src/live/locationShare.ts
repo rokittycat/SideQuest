@@ -10,7 +10,7 @@ import { position } from '../map/usePosition'
 export const SHARE_MS = 5000
 /** The simulated dot is exact; a phone's GPS is typically good to a few metres. */
 const ACCURACY_M = 5
-/** After a rejection (not linked yet, location off) or a failed call, try the same place again this much later. */
+/** After a rejection (not linked yet, location off) or a failed call, try the same place again this much later (a new place goes at once). */
 export const RETRY_MS = 30_000
 
 type XY = [number, number]
@@ -29,12 +29,14 @@ interface Options {
 /** Sends the current position now, then the latest one each interval in which it changed. Returns stop. */
 export function startLocationShare({ band, share }: Options): () => void {
   let sent: XY | null = null
+  // the back-off holds only the position that failed: a move (Move me here, right after linking the band) goes at once
+  let failedPos: XY | null = null
   let retryAt = 0
-  const failed = () => { sent = null; retryAt = Date.now() + RETRY_MS }
   const send = () => {
     const pos = position.get().pos
-    if (!pos || pos === sent || Date.now() < retryAt) return
+    if (!pos || pos === sent || (pos === failedPos && Date.now() < retryAt)) return
     sent = pos
+    const failed = () => { sent = null; failedPos = pos; retryAt = Date.now() + RETRY_MS }
     share(band, readingAt(pos, Date.now())).then((r) => { if (r.result !== 'ok') failed() }, failed)
   }
   send()

@@ -53,4 +53,15 @@ describe('location share', () => {
     expect(share).toHaveBeenCalledTimes(3)
     stop()
   })
+
+  it('after a rejection, a new position goes at the next interval, not after the back-off (Move me here right after linking)', async () => {
+    const share = vi.fn().mockResolvedValueOnce({ result: 'rejected', reason: 'no_profile' }).mockResolvedValue({ result: 'ok' })
+    const stop = startLocationShare({ band: 'b1', share })
+    await vi.advanceTimersByTimeAsync(0)
+    position.setPos([40, -60]) // the band is linked now and the fan moves to the bar
+    await vi.advanceTimersByTimeAsync(SHARE_MS)
+    expect(share).toHaveBeenCalledTimes(2)
+    expect(share.mock.calls[1][1].lon).toBeCloseTo(readingAt([40, -60], 0).lon, 9)
+    stop()
+  })
 })
