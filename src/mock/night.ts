@@ -8,7 +8,7 @@ let fans: Fans | null = null
 const resetFans = () => fans?.resetFans()
 import { broadcast, command, getRole, onLead } from './director'
 import { TICK_MS, claimNight, feedTick, hostTick, resetSimMemory, restartNight, setHold, setPace, setRunning, setSpeed } from './simulation'
-import { START_CLOCK, getState, resetState } from './store'
+import { START_CLOCK, STATE_KEY, getState, resetState } from './store'
 import { resetPartner } from './partner'
 
 const END_CLOCK = START_CLOCK + RUN_MIN
@@ -50,7 +50,27 @@ export function resetNightMemory() {
   endedAt = null
 }
 
+/**
+ * No saved state (a first visit, or storage cleared while the demo runs): start a clean night that
+ * runs, rather than leave a stopped 22:00 behind with a stale feed. Returns whether it did.
+ */
+export function startIfNoState(): boolean {
+  if (localStorage.getItem(STATE_KEY) !== null) return false
+  freshNight()
+  return true
+}
+
+/** Everything wiped (profiles and campaigns too), back to the first minute, running. */
+export function freshNight() {
+  resetState()
+  resetPartner()
+  resetNightMemory()
+  if (getRole() === 'leader') claimNight(tabId)
+  setRunning(true)
+}
+
 async function tick() {
+  startIfNoState()
   const now = Date.now()
   const realSeconds = last ? Math.min(2, (now - last) / 1000) : TICK_MS / 1000
   last = now
@@ -124,7 +144,7 @@ function start() {
   const where = typeof location !== 'undefined' ? location.pathname : ''
   if (getRole() === 'leader') {
     tabId = `director:${where}`
-    claimNight(tabId)
+    if (!startIfNoState()) claimNight(tabId)
   } else tabId = `solo:${where}:${Math.random().toString(36).slice(2, 8)}` // no locks: the old leases decide
   let busy = false
   void import('../engine/fans').then((m) => (fans = m))
@@ -152,11 +172,7 @@ command('demo.restart', () => {
   lastTurn = -1
   setRunning(true)
 })
-command('demo.reset', () => {
-  resetState()
-  resetPartner()
-  resetNightMemory()
-})
+command('demo.reset', () => freshNight())
 command('demo.status', () => status())
 command('demo.skip', (minutes?: number) => skipAhead(minutes))
 
