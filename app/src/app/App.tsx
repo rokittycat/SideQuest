@@ -121,7 +121,8 @@ function Shell({ data }: { data: EditionData }) {
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       {tab === 'map' && <ViewSwitch />}
-      {tab === 'map' && !place && !nav && !walking && (quest.flow.s === 'idle' || quest.flow.s === 'closed') && (
+      {/* Gives way to the place sheet, a route, the walk and the active-quest panel (same spot); quest cards sit above it. */}
+      {tab === 'map' && !place && !nav && !walking && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && quest.flow.s !== 'accepting' && (
         <FindBar places={data.ed.places} statuses={crowd.statuses} theme={data.theme} onPick={(p) => goTo(p.id)}
           routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
       )}

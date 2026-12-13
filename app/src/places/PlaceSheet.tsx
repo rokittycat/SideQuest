@@ -10,7 +10,6 @@ import type { Route, Router } from '../map/routing'
 import { position } from '../map/usePosition'
 import { isGameZone } from '../app/edition'
 import { HoldToTap } from '../quests/HoldToTap'
-import { LANG } from '../quests/copy'
 import './places.css'
 import { ESTIMATED_WAIT, betterOption, roughWalkMin } from './better'
 
@@ -87,7 +86,7 @@ export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router,
         {game && !questHere && <HoldToTap label="Tap wristband" onTap={() => onTap(place.id)} />}
         <button className="demo-btn" onClick={() => position.setPos(destinationOf(place))}>Move me here</button>
       </div>
-      {place.desc && LANG === 'ro' && <p className="desc">{place.desc}</p>}
+      {place.desc && <p className="desc">{place.desc}</p>}
     </div>
   )
 }
