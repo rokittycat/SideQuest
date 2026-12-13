@@ -32,5 +32,6 @@
 .find-hit-text small { font-size: 12.5px; color: var(--ink-soft); }
 .find-none { margin: 0; padding: 10px; color: var(--ink-soft); font-size: 14px; }
 
-/* "You've arrived at …": below the 2D | 3D switch, not beside it. */
-.toast.arrived-note { top: calc(var(--top) + 150px); }
+/* "Arrived · …": a one-line pill like "Demo night", centred below the 2D | 3D switch. */
+.arrived-note { position: fixed; top: calc(var(--top) + 140px); left: 50%; transform: translateX(-50%); z-index: 70; max-width: calc(100vw - 32px); cursor: default; box-shadow: var(--shadow); animation: arrived-in .2s ease-out; }
+@keyframes arrived-in { from { opacity: 0; transform: translate(-50%, -6px); } }

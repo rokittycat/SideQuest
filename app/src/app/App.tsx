@@ -175,7 +175,7 @@ function Shell({ data }: { data: EditionData }) {
           routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
       )}
       <WalkCapsule />
-      {arrivedNote && <div key={arrivedNote.at} className="toast glass-thick good arrived-note" role="status">You've arrived at {arrivedNote.name}</div>}
+      {arrivedNote && <div key={arrivedNote.at} className="chip glass arrived-note" role="status" aria-label={`You've arrived at ${arrivedNote.name}`}><span className="dot" /><span className="chip-text">Arrived · {arrivedNote.name}</span></div>}
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />

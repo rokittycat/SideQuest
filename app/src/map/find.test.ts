@@ -44,6 +44,17 @@ describe('searchPlaces', () => {
   it('is empty for an empty query', () => {
     expect(searchPlaces(places, '  ')).toEqual([])
   })
+  it('lists the place itself before the services named after it', () => {
+    const stage = [P('cup', 'Cup return · NIBIRU Central Stage', 'service'), P('aid', 'First aid · NIBIRU Central Stage', 'medical'),
+      P('cs', 'NIBIRU Central Stage', 'stage', 100, 0)]
+    expect(searchPlaces(stage, 'central')[0].id).toBe('cs')
+    expect(searchPlaces(stage, 'nibiru')[0].id).toBe('cs')
+  })
+  it('matches the start of any word, and other names', () => {
+    const ps = [P('f', 'The Fool', 'stage', 0, 0, { aka: ['Comedy tent'] }), P('x', 'Toolbox', 'service')]
+    expect(searchPlaces(ps, 'fool').map((p) => p.id)).toEqual(['f'])
+    expect(searchPlaces(ps, 'comedy').map((p) => p.id)).toEqual(['f'])
+  })
 })
 
 describe('nearestFor', () => {

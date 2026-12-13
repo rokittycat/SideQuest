@@ -8,6 +8,7 @@ import { fanCanEnter } from './access'
 export { fanCanEnter }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const wordStart = (s: string, q: string) => s.split(/[\s·,()/-]+/).some((w) => w.startsWith(q))
 /** The same name within this many metres is one place listed twice in the data (a poster and a stand). */
 const SAME_SPOT_M = 40
 
@@ -19,7 +20,11 @@ export function searchPlaces(places: Place[], query: string, max = 8): Place[] {
   for (const p of places) {
     if (!fanCanEnter(p)) continue
     const n = norm(p.name), b = p.brand ? norm(p.brand) : '', cat = norm(CATEGORIES[p.cat]?.label ?? '')
-    const s = n.startsWith(q) ? 4 : n.includes(q) ? 3 : b.includes(q) ? 2.5 : (p.aka ?? []).some((a) => norm(a).includes(q)) ? 2 : cat.includes(q) ? 1 : 0
+    // "Cup return · NIBIRU Central Stage" is a service named after the stage: its own name is the part
+    // before " · ", so a search for the stage lists the stage first.
+    const own = n.split(' · ')[0]
+    const s = own.startsWith(q) ? 6 : wordStart(own, q) ? 5 : n.startsWith(q) ? 4 : wordStart(n, q) ? 3.5 : n.includes(q) ? 3
+      : b.includes(q) ? 2.5 : (p.aka ?? []).some((a) => norm(a).includes(q)) ? 2 : cat.includes(q) ? 1 : 0
     if (s) hits.push([s, p])
   }
   hits.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name))
