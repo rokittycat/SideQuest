@@ -14,6 +14,25 @@ export const SKEW_MS = 10 * 60_000
 export const RATE_LIMIT = 5 // more than 5 taps from one band ...
 export const RATE_WINDOW_MS = 10_000 // ... in 10 seconds
 export const LATE_TAP_MS = 2 * 60_000 // a replayed old tap never triggers a quest
+export const MAX_LATE_MS = 12 * 3_600_000 // a tap kept offline is accepted up to 12 hours after it was made
+
+/**
+ * Step 2, the clock check (supabase/migrations/0024_late_taps.sql). With `sent_at` (the sender's clock
+ * when this attempt went out) the check is on that, so a tap kept offline is accepted late; without
+ * it a late tap cannot be told from a wrong clock and `ts` itself must be within 10 minutes.
+ * Returns the capture time on the server clock, or the reason to reject.
+ */
+export function captureTime(event: TapEvent, now: number): { at: number } | { reason: RejectReason } {
+  if (event.source === 'sim') return { at: event.ts }
+  const sent = event.sent_at
+  if (sent == null) {
+    if (Math.abs(now - event.ts) > SKEW_MS) return { reason: 'clock_skew' }
+  } else if (!Number.isFinite(sent) || Math.abs(now - sent) > SKEW_MS || event.ts > sent + SKEW_MS) {
+    return { reason: 'clock_skew' }
+  }
+  const at = Math.min(now, event.ts + (sent == null ? 0 : now - sent))
+  return now - at > MAX_LATE_MS ? { reason: 'too_old' } : { at }
+}
 
 const MAX_LOG = 600
 const MAX_AUDIENCE = 400
@@ -70,8 +89,12 @@ export function tap(event: TapEvent): TapReply {
     const prev = d.tap_log.find((t) => t.event_id === event.event_id)
     if (prev) return { ...prev.reply, duplicate: true }
 
-    // 2. clock check (sim is exempt)
-    if (event.source !== 'sim' && Math.abs(now - event.ts) > SKEW_MS) return finish(d, event, reject('clock_skew'))
+    // 2. clock check (sim is exempt); a tap kept offline is late, not wrong
+    const capture = captureTime(event, now)
+    if ('reason' in capture) return finish(d, event, reject(capture.reason))
+    const at = capture.at
+    // a late tap is logged and can complete a quest accepted in time, but never starts one or counts as presence
+    const late = event.source !== 'sim' && now - at > LATE_TAP_MS
 
     // 4. rate limit
     if (event.source !== 'sim') {
@@ -85,12 +108,12 @@ export function tap(event: TapEvent): TapReply {
     const tap_id = uid()
     const band = ensureBand(d, event.band_id)
     const zs = d.entities[event.entity_id]
-    if (event.source !== 'sim') {
+    if (event.source !== 'sim' && !late) {
       zs.audience_taps += 1
       band.last_tap = { entity_id: event.entity_id, at: now }
       d.audience = [...d.audience, { band_id: event.band_id, entity_id: event.entity_id, ts: now }].slice(-MAX_AUDIENCE)
     }
-    noteArrival(d, event.band_id, event.entity_id, now) // for the holdout: offered or not, did they come?
+    noteArrival(d, event.band_id, event.entity_id, at) // for the holdout: offered or not, did they come?
     const ok = (note?: string): TapReply => ({
       result: 'ok',
       tap_id,
@@ -98,14 +121,18 @@ export function tap(event: TapEvent): TapReply {
       ...(note ? { note } : {}),
     })
 
-    // 6. completion: an accepted offer for this entity, before its deadline
+    // 6. completion: an accepted offer for this entity, tapped (captured) before its deadline. A tap
+    // made in time but synced later still counts, also when the host has expired the offer since.
     for (const o of d.offers) {
       if (o.band_id === band.band_id && o.state === 'accepted' && (o.deadline_at ?? 0) < now) o.state = 'expired'
     }
     const accepted = d.offers.find(
       (o) =>
         o.band_id === band.band_id &&
-        o.state === 'accepted' &&
+        (o.state === 'accepted' || o.state === 'expired') &&
+        o.accepted_at !== null &&
+        at >= o.accepted_at - SKEW_MS &&
+        at <= (o.deadline_at ?? 0) &&
         d.quests.find((q) => q.quest_id === o.quest_id)?.to_entity === event.entity_id,
     )
     if (accepted) {
@@ -135,7 +162,6 @@ export function tap(event: TapEvent): TapReply {
     }
 
     // 7. interrupt check: who gets which offer is decided per person (src/mock/targeting.ts, docs/targeting.md)
-    const late = event.source !== 'sim' && Math.abs(now - event.ts) > LATE_TAP_MS
     if ((event.source === 'audience' || event.source === 'sim') && !d.emergency && entity.quest_allowed && !late) {
       const offered = offerAtTap(d, readPartner(), band.band_id, event.entity_id, now)
       if (offered) return finish(d, event, { result: 'quest', tap_id, ...offered })
