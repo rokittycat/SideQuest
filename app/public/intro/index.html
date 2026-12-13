@@ -152,7 +152,7 @@
       <a href="#sides">Demo screens</a>
       <a href="#status">Status</a>
     </nav>
-    <div class="end back"><a class="btn small" href="/">Control panel</a></div>
+    <div class="end back"><a class="btn small" href="/">All screens</a></div>
   </div>
 </header>
 
@@ -166,7 +166,7 @@
         <span>HACKSTAGE 2026 · Live &amp; Festivals</span>
       </p>
       <h1>Crowd operations for festivals, built for the moment the network fails.</h1>
-      <p class="lead">SideQuest reads the line-up, the wristband taps and the phones whose owners said yes, and forecasts each queue before it forms. A person approves a small, sized plan. Then a partner-funded quest goes to <b>the right fans</b>, picked one by one, and a capped quest goes on the bar screens. The next taps show who moved. Partner campaigns are measured against a holdout that got nothing.</p>
+      <p class="lead">SideQuest sees a bar queue coming before it forms, from the line-up and the wristband taps. A person approves a small plan, and a partner-funded quest goes to just enough fans, on their phones and on the bar screens. The next taps show who moved, even if the network was down.</p>
       <div class="cta">
         <a class="btn primary" href="/">Open the demo screens</a>
         <a class="btn" href="/demo/">Watch the loop run</a>
@@ -178,9 +178,9 @@
          Flag 02:56 at forecast 14.6 vs threshold 12.4 with wait 2.0; at 03:12 wait 10.0; up to 33 people; Funfair 5.3 min walk, 51% full;
          about 15 lei partner item; tap within 10 min. Gauge scale 0-20 min: 14.6 -> 73%, threshold 12.4 -> 62%. -->
     <figure class="rec" style="margin:0" aria-label="One real decision by the planner, from a simulated night">
-      <div class="rec-h"><span><b>Night 501</b> · 03:12 · Beach, Please!</span><span class="sim">Simulated night</span></div>
+      <div class="rec-h"><span><b>A held-out night</b> · 03:12 · Beach, Please!</span><span class="sim">Simulated night</span></div>
       <dl>
-        <div class="r"><dt>Context</dt><dd>The Main Stage set ended 22 min ago. Bar · Zipline: 10.0 min wait now.<div class="gauge"><span style="width:73%;--c:var(--st-busy)"></span><em style="left:62%"></em></div><small>Flagged at 02:56, when the wait was 2.0 min: forecast 14.6 min against the 12.4-min threshold</small></dd></div>
+        <div class="r"><dt>Context</dt><dd>The Main Stage set ended 22 min ago. Bar · Zipline: 10.0 min wait now.<div class="gauge"><span style="width:73%;--c:var(--st-busy)"></span><em style="left:62%"></em></div><small>Flagged at 02:56, while the wait was still 2 min. Forecast: 15 min.</small></dd></div>
         <div class="r"><dt>Question</dt><dd>Who can step away now and come back to a short queue?<small>Funfair: 5.3 min walk, 51% full</small></dd></div>
         <div class="r act"><dt>Action</dt><dd>Offer up to 33 people a partner item at the Funfair<small>Worth about 15 lei. Tap there within 10 min, then come back.</small></dd></div>
         <div class="r"><dt>Measure</dt><dd>Taps at the Funfair within 10 min<small>Counts only, no names</small></dd></div>
@@ -204,13 +204,13 @@
 <section class="sec alt" id="loop">
   <div class="wrap">
     <p class="label">How it works</p>
-    <h2>A closed loop. Every number comes from the last step.</h2>
+    <h2>A closed loop: each night's taps feed the next forecast.</h2>
     <p class="intro">In the demo the crowd follows a script, so every run is the same. The engine decides from the taps, and nothing tells it what to pick. Quests are nudges: stewards and the safety officer stay in charge, and the emergency message from ops overrides every screen.</p>
     <div class="loopwrap"><ol class="loop">
       <li style="--c:var(--st-busy)"><h3>See it coming</h3><p>The line-up, wristband taps at bars and gates, and phone positions shared with consent. Readers and phones store taps and forward them when they have a connection.</p><span class="st">Crowd and taps simulated</span></li>
       <li style="--c:var(--st-ok)"><h3>Plan</h3><p>The planner forecasts each queue. It picks how many people to move, where to and for which partner reward, and never sends anyone into a full area.</p><span class="st">Built · tuned in simulation</span></li>
       <li style="--c:var(--st-ok)"><h3>Approve</h3><p>Overwatch, a copilot, explains the plan in plain words using only the engine's numbers. A person in the ops room approves or dismisses it.</p><span class="st">Built</span></li>
-      <li style="--c:var(--st-ok)"><h3>Reach the right fans</h3><p>Picked one by one: near the queue, a fit for the partner, most to gain, not offered anything recently. For partner campaigns, about one in ten is held back at random. The bar screens get a quest capped at a set number of spots.</p><span class="st">Built</span></li>
+      <li style="--c:var(--st-ok)"><h3>Reach the right fans</h3><p>Only fans near the queue who opted in, fit the partner and haven't had an offer lately. For brand campaigns, one fan in ten gets nothing, so the lift can be measured. The bar screens show a quest capped at a set number of spots.</p><span class="st">Built</span></li>
     </ol>
     <div class="loopback" aria-hidden="true"><i></i><span>Arrival taps measure it and feed the next forecast</span></div></div>
   </div>
@@ -239,10 +239,6 @@
       <li><b>The gain needs partner rewards.</b> With information alone, the same planner saves 1.6% (2.1% at NIBIRU).</li>
       <!-- engine.html limits -->
       <li><b>Peak waits do not drop.</b> About 16 minutes either way. The gain is a shorter tail: less time in queues, not no long queues.</li>
-      <!-- ranges.json set_end_jitter_5min_* gap_pts -->
-      <li><b>Late or early sets cost it.</b> If a set ends up to 5 minutes off the published time, the lead over the simple rule shrinks to 1.3 points, and to none at NIBIRU.</li>
-      <!-- ranges.json flips_planner / flips_rule -->
-      <li><b>A steadier signal.</b> 5.5 busy/quiet flag flips a night against 29.1 for the rule, so ops and fans aren't chasing noise.</li>
       <li><b>The live test is next.</b> The holdout is part of the design; it needs a real night to measure.</li>
       <li><b>Is it AI?</b> Forecasting and optimisation (model-predictive control), tuned in a simulator on the real site map, plus a Gemini copilot that explains each plan. Nothing is learned from festival data yet; that starts with the first real night and the holdout.</li>
     </ul>
@@ -267,7 +263,7 @@
         <p class="who label">Fans</p>
         <h3>The festival app</h3>
         <p>Live map of quiet and busy places, walking routes around the crowd, and quests with partner perks, such as Fast Lane on the partner's own ride or activation queue. Link a wristband, choose what to share, and it works offline.</p>
-        <div class="links"><a href="/nibiru/">Fan app <span>/nibiru</span></a><a href="/profile">Fan profile and consent <span>/profile</span></a></div>
+        <div class="links"><a href="/nibiru/">Fan app <span>/nibiru</span></a></div>
       </div>
       <div class="side">
         <p class="who label">Organizers</p>
