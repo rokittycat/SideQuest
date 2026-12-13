@@ -157,7 +157,12 @@ language sql stable set search_path = public as $$
     select c.band_id, c.tap_ms, c.to_dest, p.band_id is not null as has_profile, p.age_band, p.interests, p.language,
            coalesce(p.partner_offers, false) as partner_offers, coalesce(p.personalised_quests, false) as personalised,
            (select count(*) from quest_offers o where o.band_id = c.band_id)::int as offers_tonight,
-           bb.last_interrupt_at,
+           -- a crowd quest isn't held back by a partner card the fan didn't take (the card that started the cooldown)
+           case when (select campaign_id from q) is null and exists (
+                  select 1 from quest_offers o join quests x using (quest_id)
+                   where o.band_id = c.band_id and o.shown_at = bb.last_interrupt_at and x.campaign_id is not null
+                     and o.accepted_at is null) then null
+                else bb.last_interrupt_at end as last_interrupt_at,
            -- one decision per destination per night (one arrival never counts for two quests)
            exists (select 1 from quest_offers o join quests x using (quest_id)
                     where o.band_id = c.band_id and x.to_entity = (select to_entity from q))

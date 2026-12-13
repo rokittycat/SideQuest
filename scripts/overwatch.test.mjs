@@ -18,11 +18,12 @@ after(() => vite.close())
 const load = (m) => vite.ssrLoadModule(m)
 const { initialState } = await load('/src/mock/store.ts')
 const { entityId, SCENARIO } = await load('/src/lib/entities.ts')
-const { buildSnapshot, RULES, findHolding } = await load('/src/overwatch/snapshot.ts')
-const { ENGINE } = await load('/src/engine/pick.ts')
-// the wait-ahead figure is a trend under the v1 rule and a forecast peak under the v2 planner (the default)
-const AHEAD_SHORT = ENGINE === 'v2' ? 'forecast peak' : 'on the 10 minute trend'
-const AT_APPROVAL = ENGINE === 'v2' ? "The planner's forecast at approval was" : 'The trend at approval said'
+const { buildSnapshot, RULES, findHolding, engineOf } = await load('/src/overwatch/snapshot.ts')
+// The wait-ahead figure is a trend under the v1 rule and a forecast peak under the v2 planner. Overwatch reads
+// the engine from the night (engineOf): the test night has no planner hold fields, so it reads as v1.
+const ENGINE = 'v1'
+const AHEAD_SHORT = 'on the 10 minute trend'
+const AT_APPROVAL = 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
 const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
@@ -59,6 +60,15 @@ const pending = {
   copy: { en: { title: 'x', body: 'y', disclaimer: '' }, ro: { title: 'x', body: 'y', disclaimer: '' } },
 }
 
+test('the engine is read from the night, not the tab: the planner writes hold on the bars', () => {
+  const d = busyNight()
+  assert.equal(engineOf(d), 'v1')
+  for (const z of Object.values(d.entities)) z.hold = null
+  assert.equal(engineOf(d), 'v2')
+  assert.equal(buildSnapshot(d, []).engine.picker, 'planner (v2)')
+  assert.match(buildSnapshot(d, []).definitions.ahead_min, /planner/)
+})
+
 test('the snapshot holds counts only: no wristband or offer ids', () => {
   const s = buildSnapshot(busyNight(), [pending])
   const json = JSON.stringify(s)
@@ -90,9 +100,19 @@ test('targeting counts per quest and the holdout comparison, by ref and in words
   assert.equal(buildSnapshot(busyNight(), []).targeting, null)
 })
 
+test('over capacity is read from occupancy and capacity, not the clamped fill, and goes to the safety officer', () => {
+  const d = busyNight()
+  Object.assign(d.entities[entityId('cartofisserie-2')], { fill: 1, occupancy: 170 })
+  const r = buildSnapshot(d, []).risks.find((x) => x.place === 'Cartofisserie')
+  assert.equal(r.level, 'safety')
+  assert.match(r.text, /over capacity: 170 of 120 \(142%\)/)
+  assert.ok(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.title === 'Flag for the safety officer: Cartofisserie'))
+})
+
 test('risk rules: safety only for big areas, full, bottleneck, quiet, sets', () => {
   const d = busyNight()
   d.entities[entityId('cartofisserie-2')].fill = 0.92 // a stand of 120: full, not a safety risk
+  d.entities[entityId('cartofisserie-2')].occupancy = 110
   const risks = buildSnapshot(d, []).risks
   const stage = risks.find((r) => r.place === 'Nibiru Central Stage')
   assert.equal(stage.level, 'safety') // 92% of 3,000
@@ -183,8 +203,15 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
     const b = await getBriefing(s, actions, { fetchImpl, timeoutMs: 50 })
     assert.equal(b.source, 'template')
     assert.match(b.note, new RegExp(note))
-    assert.match(b.summary, new RegExp(`Ursus Beer Station, 7 min now, 21 min ${AHEAD_SHORT}`))
+    assert.match(b.summary, new RegExp(`Ursus Beer Station is at 7 min, 21 min ${AHEAD_SHORT}\\. Flag for the safety officer`))
+    // reads in 5 seconds: 3 sentences, about 45 words at most
+    assert.ok(b.summary.split(/(?<=\.)\s+/).length <= 3 && b.summary.split(/\s+/).length <= 45, b.summary)
   }
+  // a long reply is rejected like an invented number
+  const long = Array.from({ length: 5 }, () => 'Ursus Beer Station is at 7 min now and rising.').join(' ')
+  const tooLong = await getBriefing(s, actions, { fetchImpl: reply({ summary: long, recommend: [] }) })
+  assert.equal(tooLong.source, 'template')
+  assert.match(tooLong.rejected.problems.join(), /too long/)
   const good = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station: 7 min now, 21 min forecast.', recommend: [{ ref: actions[0].ref, why: '92% of capacity.' }], watch: '' }) })
   assert.equal(good.source, 'model')
   assert.equal(good.recommend[0].key, actions[0].key)

@@ -45,14 +45,29 @@ for (const c of fx.cases) {
 }
 console.log(`${checked} steps checked, ${failures} mismatches`)
 // Hot path: plan() runs once per sim minute on the ops screen / director. Budget: one animation frame.
-times.sort((a, b) => a - b)
-const p50 = times[Math.floor(times.length / 2)], p99 = times[Math.floor(times.length * 0.99)], max = times[times.length - 1]
-console.log(`plan(): median ${p50.toFixed(2)} ms, p99 ${p99.toFixed(2)} ms, max ${max.toFixed(2)} ms (first call includes JIT warm-up)`)
-// timing budget is generous so a loaded CI machine does not flake; the quiet-machine p99 is ~3 ms
-// plan() mutates its memory, so a step cannot be re-timed; the budget is wide (quiet machine: median 0.3 ms, p99 3 ms) and
-// uses the median as the main check, so a loaded machine cannot fail the final run. A real slowdown moves the median.
+// plan() mutates its memory, so a step cannot be re-timed alone. Replay every case on fresh memory several times and keep
+// each step's fastest run: a loaded machine (other test files in parallel, GC) inflates single samples, a real slowdown
+// would inflate every run. The correctness check above is exact and does not depend on timing.
+const REPLAYS = 5
+const best = times.slice()
+for (let r = 0; r < REPLAYS; r++) {
+  let k = 0
+  for (const c of fx.cases) {
+    const mem = newMemory()
+    for (const s of c.steps) {
+      const t0 = performance.now()
+      plan(s.obs, s.open, c.profile, mem, c.params)
+      best[k] = Math.min(best[k], performance.now() - t0)
+      k++
+    }
+  }
+}
+best.sort((a, b) => a - b)
+const p50 = best[Math.floor(best.length / 2)], p99 = best[Math.floor(best.length * 0.99)], max = best[best.length - 1]
+console.log(`plan(): median ${p50.toFixed(2)} ms, p99 ${p99.toFixed(2)} ms, max ${max.toFixed(2)} ms (fastest of ${REPLAYS + 1} replays per step)`)
+// quiet machine: median 0.3 ms, p99 3 ms
 expect(p50).toBeLessThan(40)
-expect(p99).toBeLessThan(1500)
+expect(p99).toBeLessThan(250)
 expect(failures).toBe(0)
 expect(checked).toBeGreaterThan(300)
 })
