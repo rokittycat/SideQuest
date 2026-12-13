@@ -79,6 +79,7 @@ export interface QuestPartner {
   disclaimer: { en: string; ro: string } // the partner's own words
   promo_until?: number // end of the 10 minute promotion slot
   alcohol?: boolean // the item is alcohol: 18+ only, never on the LED (src/lib/sponsors.ts)
+  item?: { en: string; ro: string } // the reward as the quest names it ("a free play-zone token"); every screen shows this
 }
 
 export interface Quest {
@@ -91,6 +92,7 @@ export interface Quest {
   body: string
   copy: { en?: QuestCopy; ro?: QuestCopy }
   window_min: number
+  walk_min?: number // the walk the quest's copy states; every screen shows this, none recomputes it
   cap: number
   accepts: number // includes simulated agents
   completed: number
@@ -213,6 +215,7 @@ export interface LiveState {
     epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
     pace?: number // mock only: presenter pace, a share of 1x (0.5 = half speed)
     held?: boolean // mock only: Hold, the festival clock is frozen
+    driven?: boolean // a presenter drives this night: at its end it stops (Night over), no loop
     night?: number // mock only: which loop of the demo night this is, from 1
   }
   host: { tab_id: string; heartbeat: number } | null

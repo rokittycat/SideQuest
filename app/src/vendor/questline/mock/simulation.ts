@@ -162,6 +162,7 @@ export function setPace(pace: number) {
   if (!(pace > 0 && pace <= 1)) throw new Error('Pace must be above 0 and at most 1.')
   update((d) => {
     d.sim.pace = pace
+    d.sim.driven = true
   })
 }
 
@@ -169,6 +170,7 @@ export function setPace(pace: number) {
 export function setHold(held: boolean) {
   update((d) => {
     d.sim.held = held
+    d.sim.driven = true
   })
 }
 
@@ -193,6 +195,13 @@ export function resetSimMemory() {
  * real phones with the closed quests they belong to. The demo fans' offers go, so campaign stock
  * does not run out after a few loops. Profiles and campaigns live in the partner store: untouched.
  */
+/** A presenter is driving this night (a pace, Hold, Skip, Restart, Reset or an approval): it will not loop by itself. */
+export function markDriven() {
+  update((d) => {
+    d.sim.driven = true
+  })
+}
+
 export function restartNight() {
   update((d) => {
     const fresh = initialState()
@@ -209,6 +218,7 @@ export function restartNight() {
     }
     d.sim.clock = START_CLOCK
     d.sim.held = false
+    d.sim.driven = false
     d.sim.night = (d.sim.night ?? 1) + 1
     Object.assign(d, {
       entities: fresh.entities,
@@ -219,6 +229,7 @@ export function restartNight() {
       history: [],
       impact: fresh.impact,
       feed: d.feed ? { ...d.feed, taps: {} } : null,
+      targeting: { rows: [], last: {} }, // each night's holdout comparison stands on its own
     })
     pushAlert(d, 'info', `Night ${d.sim.night} started: the simulated night runs again from ${String(Math.floor(START_CLOCK / 60)).padStart(2, '0')}:00.`)
   })

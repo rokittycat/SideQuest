@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { clearResetNote, resetNote } from './bandCheck'
 import { AnimatePresence, motion } from 'motion/react'
 import type { PartnerBackend } from '@vendor/backend/partnerTypes'
 import { INTERESTS, type AgeBand, type Interest, type Language } from '@vendor/lib/partnerRules'
@@ -60,6 +61,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mission, setMission] = useState(false)
+  const [note, setNote] = useState(resetNote) // "The demo was reset", after /demo/ Reset cleared the link
   const alive = useRef(true)
   const waiting = useRef<AbortController | null>(null)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // StrictMode mounts twice
@@ -68,7 +70,14 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
 
   // Each time it opens: an existing profile goes straight to the choices, filled in.
   // Closing the sheet, however it closes, stops waiting for the first quest.
-  useEffect(() => { if (!open) { waiting.current?.abort(); waiting.current = null } }, [open])
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const closing = wasOpen.current && !open
+    wasOpen.current = open
+    if (open) return
+    waiting.current?.abort(); waiting.current = null
+    if (closing && note) { clearResetNote(); setNote(null) } // the reset note is read once
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open) return
@@ -150,6 +159,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
               {(step === 'link' || step === 'linking') && (
                 <motion.div key="link" className="onb-step" {...FADE}>
                   <BandArt state={step === 'linking' ? 'linking' : 'idle'} />
+                  {note && <p className="onb-reset" role="status">{note}</p>}
                   <h2 id="onb-title">Link your wristband</h2>
                   <p className="onb-lead">Hold your NIBIRU wristband to the back of your phone. Your quests and perks follow it.</p>
                   <div className="onb-actions">
