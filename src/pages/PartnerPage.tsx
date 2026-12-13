@@ -4,8 +4,10 @@ import { uuid } from '../lib/band'
 import { partner, usePolled } from '../lib/partnerApi'
 import { INTEREST_LABEL, DEMO_LABEL, LANGUAGE_LABEL, REWARD_LABEL, TYPE_LABEL, questStatus, shownCount } from '../lib/partnerLabels'
 import { CAMPAIGN_TYPES, INTERESTS, REWARDS, validateBrief, type CampaignBrief, type CampaignType, type Estimate, type Interest, type Language, type Reward } from '../lib/partnerRules'
-import { PARTNERS } from '../lib/partners'
-import { entityName } from '../lib/entities'
+import { FUNDERS, PARTNERS } from '../lib/partners'
+import { displayName, entityName } from '../lib/entities'
+import { useLiveState } from '../lib/api'
+import { funderResults, movedLabel } from '../lib/impact'
 import PartnerCopilot from '../overwatch/PartnerCopilot'
 
 const SESSION_KEY = 'questline:partner'
@@ -32,7 +34,7 @@ function readJson<T>(key: string): T | null {
 
 function readSession(): Session | null {
   const s = readJson<Session>(SESSION_KEY)
-  return s && PARTNERS.some((p) => p.name === s.name) && s.partner_id ? s : null
+  return s && (PARTNERS.some((p) => p.name === s.name) || FUNDERS.some((f) => f.name === s.name)) && s.partner_id ? s : null
 }
 
 // One id per partner in this browser, so switching back shows the same campaigns.
@@ -52,6 +54,8 @@ export default function PartnerPage() {
       setName('')
       setSession(null)
     }
+    const funder = FUNDERS.find((f) => f.name === session.name)
+    if (funder) return <FunderPortal name={funder.name} entity_id={funder.entity_id} onSwitch={leave} />
     // keyed, so a different partner never inherits the previous one's half-filled form
     return <Portal key={session.partner_id} session={session} onSwitch={leave} />
   }
@@ -71,17 +75,84 @@ export default function PartnerPage() {
           <option value="" disabled>
             Choose a partner
           </option>
-          {PARTNERS.map((p) => (
-            <option key={p.name} value={p.name}>
-              {p.name}
-            </option>
-          ))}
+          <optgroup label="Brands (partner quests)">
+            {PARTNERS.map((p) => (
+              <option key={p.name} value={p.name}>
+                {p.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Activations (fund crowd quests)">
+            {FUNDERS.map((f) => (
+              <option key={f.name} value={f.name}>
+                {f.name}
+              </option>
+            ))}
+          </optgroup>
         </select>
         <button disabled={!name} className="min-h-12 w-full rounded-lg bg-hot font-bold text-night disabled:opacity-50">
           Continue
         </button>
       </form>
     </main>
+  )
+}
+
+// An activation partner funds the free item on crowd quests to its place. It sees what those quests did tonight,
+// counted as on the /ops impact card (src/lib/impact.ts): people moved, items given on arrival, and their cost.
+function FunderPortal({ name, entity_id, onSwitch }: { name: string; entity_id: string; onSwitch: () => void }) {
+  const state = useLiveState()
+  const r = funderResults(entity_id, state?.quests ?? [], state?.offers ?? [])
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 p-4">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl">Partner portal</h1>
+          <p className="text-sm text-white/70">{name} · demo login</p>
+        </div>
+        <button onClick={onSwitch} className="min-h-11 rounded-lg border border-edge px-4 text-sm">
+          Switch partner
+        </button>
+      </header>
+      <section className="space-y-3 rounded-2xl border border-sea/50 bg-panel p-4">
+        <h2 className="font-semibold">Crowd quests to {displayName(entity_id)} tonight</h2>
+        {!r.quests && (
+          <p className="text-sm text-white/70">No crowd quest has sent people here tonight yet. When ops approve one, its results show here.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+          <FunderStat label={movedLabel(r.moved)} value={r.moved} />
+          <FunderStat label="With the app" value={r.withApp} />
+          <FunderStat label="Rewards given" value={r.rewards} />
+          <FunderStat label="Cost (lei, est.)" value={r.cost_lei} />
+        </div>
+        <ul className="space-y-2 text-sm">
+          {r.rows.map((q) => (
+            <li key={q.quest_id} className="rounded-lg border border-edge p-3">
+              <p className="font-medium">
+                {displayName(q.from_entity)} → {displayName(entity_id)}{' '}
+                <span className="text-white/60">· {q.status === 'approved' ? 'live' : 'ended'}</span>
+              </p>
+              <p className="text-white/70">
+                {q.moved.toLocaleString()} moved · {q.item ? `${q.rewards.toLocaleString()} × ${q.item}` : 'no reward'} · {q.cost_lei.toLocaleString()} lei
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-white/50">
+          People moved counts everyone who arrived on these quests: fans with the app and the simulated crowd, as on the ops impact card. Your
+          item is given on arrival; the cost is the planner's value of the item. Counts only, never who. Demo data, not a real offer.
+        </p>
+      </section>
+    </main>
+  )
+}
+
+function FunderStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl bg-white/5 p-2">
+      <p className="font-mono text-2xl font-bold tabular-nums">{value.toLocaleString()}</p>
+      <p className="text-[10px] uppercase tracking-wider text-white/50">{label}</p>
+    </div>
   )
 }
 

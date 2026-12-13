@@ -403,6 +403,7 @@ test('mock: on Approve, a linked fan with location on near Ursus gets the quest 
   // one countdown: the phone's card ends when the quest ends, the same moment /led and /ops count down to
   const ends = game.getState().quests.find((x) => x.quest_id === q.quest_id).expires_at
   assert.equal(pop.quest.expires_at, ends, 'the phone counts down to the end of the quest')
+  assert.equal(ends % 1000, 0, 'on a whole second, so screens ticking on whole seconds show the same number')
   assert.ok(game.getState().offers.filter((o) => o.quest_id === q.quest_id).every((o) => o.expires_at === ends), 'every card of it too')
   // the engine's simulated crowd fills the cap on its own, but not the slot the real phone holds
   game.update((d) => void (d.sim.running = true))

@@ -8,6 +8,27 @@ import { fromSnapshot } from './snapshot'
 
 export type Rpc = <T = any>(fn: string, args: Record<string, unknown>) => Promise<T>
 
+/**
+ * The planner's own close is closed_expired, as in the mock (host_close_quest, migration 0028); any other close is
+ * the ops close. Before 0028 is applied the function is missing: fall back to the ops close (closed_by_ops).
+ */
+export function closer(rpc: Rpc, auth: () => Record<string, unknown>) {
+  let hostClose = true
+  return async (c: { quest_id: string; reason: string; status?: string }) => {
+    const args = { ...auth(), p_quest_id: c.quest_id, p_reason: c.reason }
+    if (c.status === 'closed_expired' && hostClose) {
+      try {
+        return await rpc('host_close_quest', args)
+      } catch (e) {
+        const missing = (e as { code?: string }).code === 'not_found' || /could not find the function|host_close_quest/i.test(String((e as Error)?.message))
+        if (!missing) throw e
+        hostClose = false
+      }
+    }
+    await rpc('ops_close_quest', args)
+  }
+}
+
 export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: string; decide: Decide }) {
   const trend: Trend = {}
   const credited: Credited = {} // arrivals per quest already in queue minutes saved
@@ -19,6 +40,8 @@ export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: 
     isHost = await o.rpc<boolean>('ops_claim_host', { ...auth(), p_tab_id: o.tabId, p_force: force })
     return isHost
   }
+
+  const closeQuest = closer(o.rpc, auth)
 
   async function tick(): Promise<'hosting' | 'standby'> {
     if (!isHost && !(await claim(false))) return 'standby' // another host is live
@@ -39,7 +62,7 @@ export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: 
       const point = distill(draft, await o.rpc<Move[]>('sim_moves', auth()), credited)
       const { proposals, alerts, close } = o.decide(draft, Date.now())
       // closed first, so the server accepts a replacement quest
-      for (const c of close) await o.rpc('ops_close_quest', { ...auth(), p_quest_id: c.quest_id, p_reason: c.reason })
+      for (const c of close) await closeQuest(c)
 
       Object.assign(payload, {
         impact: draft.impact,

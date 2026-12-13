@@ -1,0 +1,83 @@
+/* SideQuest site pages (/, /intro/, /demo/): the fan app's design language in its night palette.
+   Colours: NIBIRU night (map/web/editions/themes.js, night + DARK_CHROME). Sizes: app/src/design/tokens.css. */
+@import url(/fonts/fonts.css);
+
+:root {
+  color-scheme: dark;
+  /* surfaces, stepped by lightness */
+  --base: #121419;
+  --raised: #1a1d24;
+  --raised-2: #23262e;
+  --raised-3: #2c3039;
+  --hairline: rgba(238, 241, 246, .10);
+  --hairline-2: rgba(238, 241, 246, .18);
+  /* type */
+  --ink: #eef1f6;
+  --ink-soft: #a3abbd;
+  --ink-3: #8790a3;
+  /* one accent: NIBIRU pink. --accent-fill is the same hue, deep enough for white text (AA). */
+  --accent: #ff2fa8;
+  --accent-text: #ff6cbf;
+  --accent-fill: #d81482;
+  --accent-fill-hover: #e51a8d;
+  /* status, only where they mean something */
+  --st-free: #38bdf8; --st-busy: #f59e0b; --st-packed: #dc2626; --st-ok: #34d399;
+  --r-pill: 999px; --r-card: 18px; --r-sheet: 26px; --r-small: 12px;
+  --shadow: 0 1px 2px rgba(0,0,0,.45), 0 12px 34px rgba(0,0,0,.5);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+  --pad: clamp(20px, 5vw, 48px);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--base); }
+body { margin: 0; background: var(--base); color: var(--ink); font: 16px/1.55 var(--ui); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+a { color: inherit; }
+p, ul, ol, h1, h2, h3, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 var(--pad); }
+
+/* Top bar */
+.bar { position: sticky; top: 0; z-index: 10; background: rgba(18, 20, 25, .92); border-bottom: .5px solid var(--hairline); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .bar { background: rgba(18, 20, 25, .78); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+}
+.bar .wrap { height: 60px; display: flex; align-items: center; gap: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 18px/1 var(--display); letter-spacing: -.01em; min-height: 44px; }
+.mark { width: 22px; height: 22px; border-radius: 7px; background: var(--ink); position: relative; flex: none; }
+.mark::after { content: ''; position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.bar nav { display: none; gap: 4px; margin-left: auto; }
+.bar nav a { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: var(--r-pill); font-size: 14px; font-weight: 500; color: var(--ink-soft); text-decoration: none; }
+.bar nav a:hover { color: var(--ink); background: var(--raised-2); }
+.bar .end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+@media (min-width: 940px) { .bar nav { display: flex; } .bar nav + .end { margin-left: 8px; } }
+
+/* Chip: word + dot, like the fan app's "Demo night" chip */
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--raised-2); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-busy); flex: none; }
+
+/* Buttons (fan app .btn, pill-shaped like its primary actions) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--r-pill); border: 0; font: 600 15.5px/1 var(--ui); text-decoration: none; white-space: nowrap; cursor: pointer; background: var(--raised-2); color: var(--ink); transition: background-color .15s, transform .15s var(--spring); }
+.btn:hover { background: var(--raised-3); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent-fill); color: #fff; }
+.btn.primary:hover { background: var(--accent-fill-hover); }
+.btn.small { min-height: 44px; padding: 0 16px; font-size: 14.5px; }
+
+/* Section label: the fan app's small caps label */
+.label { font: 600 12.5px/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+
+/* Device frames for real screenshots */
+.phone { border-radius: 44px; padding: 9px; background: #0a0b0e; box-shadow: 0 0 0 1px rgba(238,241,246,.14), var(--shadow); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 36px; }
+.laptop { border-radius: 14px; padding: 8px; background: #0a0b0e; box-shadow: 0 0 0 1px rgba(238,241,246,.14), var(--shadow); }
+.laptop img { display: block; width: 100%; height: auto; border-radius: 7px; }
+
+footer.site { border-top: .5px solid var(--hairline); padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--ink-3); }
+footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+footer.site a { color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

@@ -200,6 +200,7 @@ begin
   -- one countdown: a crowd quest's card lasts exactly as long as the quest (what /led and /ops show)
   assert (select bool_and(o.expires_at = x.expires_at) from quest_offers o join quests x using (quest_id) where o.quest_id = q),
     'every card of the crowd quest ends when the quest ends';
+  assert (select expires_at = date_trunc('second', expires_at) from quests where quest_id = q), 'the quest ends on a whole second';
   -- the simulated crowd fills the cap, but not the slot the real phone holds
   update quests set sim_accepts = sim_accepts + 20 where quest_id = q;
   assert (select sim_accepts from quests where quest_id = q) = 8, 'the simulated crowd took every other slot';
@@ -208,7 +209,7 @@ begin
   assert quest_accept((r ->> 'offer_id'), real_fan) ->> 'result' = 'accepted', 'the real fan can take it';
   -- when the quest's time runs out, the cards nobody answered end with it: ended 'window'
   update quests set expires_at = now() - interval '1 second' where quest_id = q;
-  update quest_offers set expires_at = now() - interval '1 second' where quest_id = q;
+  update quest_offers o set expires_at = x.expires_at from quests x where x.quest_id = o.quest_id and o.quest_id = q;
   perform close_quest(q, 'closed_expired', 'time window ended');
   assert (select bool_and(ended = 'window') from quest_offers where quest_id = q and state = 'expired'), 'ended: window';
 end $$;

@@ -8,7 +8,8 @@ const vite = await createServer({
   configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, entries: [] },
 })
 after(() => vite.close())
-const { impactSources } = await vite.ssrLoadModule('/src/lib/impact.ts')
+const { impactSources, funderResults } = await vite.ssrLoadModule('/src/lib/impact.ts')
+const { FUNDERS } = await vite.ssrLoadModule('/src/lib/partners.ts')
 
 const q = (id, over) => ({ quest_id: id, from_entity: 'remix', to_entity: 'aryo', status: 'approved', accepts: 0, completed: 0, created_at: 1, campaign_id: null, ...over })
 
@@ -47,4 +48,29 @@ test('"1 person moved", plural otherwise', () => {
   assert.equal(movedLabel(1), 'Person moved')
   assert.equal(movedLabel(0), 'People moved')
   assert.equal(movedLabel(21), 'People moved')
+})
+
+test('an activation partner sees its crowd quests: moved as on the impact card, items given on arrival, and their cost', () => {
+  const item = { name: 'Aryo Gaming', reward: 'sample', item: { en: 'a free 15-minute gaming session', ro: '' } }
+  const quests = [
+    q('a', { completed: 13, accepts: 14, reward_lei: 10, partner: item }),
+    q('b', { to_entity: 'hype', completed: 5, accepts: 5, reward_lei: 8 }), // another partner's place
+    q('c', { campaign_id: 'k', completed: 40 }), // a partner campaign, not a crowd quest
+    q('d', { status: 'proposed' }), // never went out
+  ]
+  const offers = [{ quest_id: 'a', state: 'completed' }, { quest_id: 'a', state: 'shown' }]
+  const r = funderResults('aryo', quests, offers)
+  assert.equal(r.quests, 1)
+  assert.equal(r.moved, 13)
+  assert.equal(r.withApp, 1)
+  assert.equal(r.rewards, 13)
+  assert.equal(r.cost_lei, 130)
+  assert.equal(r.rows[0].item, 'a free 15-minute gaming session')
+  // with one crowd quest tonight, the numbers are the /ops impact card's
+  const ops = impactCounts(quests.filter((x) => x.quest_id === 'a'), offers)
+  assert.equal(r.moved, ops.moved)
+  assert.equal(r.withApp, ops.withApp)
+  // a quest without the partner's item moves people but gives nothing and costs nothing
+  assert.deepEqual([funderResults('hype', quests, offers).rewards, funderResults('hype', quests, offers).cost_lei], [0, 0])
+  assert.deepEqual(FUNDERS.map((f) => f.name), ['Aryo Gaming', 'Hype Play', 'Energy Games Roller Rink'])
 })

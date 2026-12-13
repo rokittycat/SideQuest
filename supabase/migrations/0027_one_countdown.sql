@@ -30,5 +30,20 @@ begin
   return new;
 end $$;
 
+-- An approved crowd quest ends on a whole second. Countdowns round up and the screens tick on whole seconds, so with
+-- the end on a whole second the phone, /led and /ops change at the same moment and show the same number.
+create function target_whole_second() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.campaign_id is null and new.status = 'approved' and new.expires_at is not null
+     and new.expires_at <> date_trunc('second', new.expires_at) then
+    new.expires_at := date_trunc('second', new.expires_at) + interval '1 second';
+  end if;
+  return new;
+end $$;
+
+create trigger target_whole_second before insert or update of status, expires_at on quests
+  for each row execute function target_whole_second();
+
 -- New functions are executable by everyone by default: revoke, then grant only what the browser calls (nothing here).
-revoke execute on function target_offer_lasts() from public, anon, authenticated;
+revoke execute on function target_offer_lasts(), target_whole_second() from public, anon, authenticated;

@@ -129,6 +129,7 @@ All calls are Supabase RPC: `POST /rest/v1/rpc/<name>` with a JSON body, using t
 | `quest_decline` | `/tap` | Decline a shown quest |
 | `ops_approve` | `/ops` | Approve a proposed quest. **(built)** Returns `approved`, or `refused` with a reason (`not_proposed`, `expired`, `density`) |
 | `ops_close_quest` | `/ops` | Kill switch for one quest. **(built)** Also used to reject a proposal |
+| `host_close_quest` | sim host | The planner's own close (queue back to normal, better destination): `closed_expired`, not an ops action. **(built, 0028)** |
 | `sim_write_state` | sim host | Write `entity_state` rows and propose quests. **(built)** One batched call per second |
 | Read `entity_state`, `quests` | `/ops`, `/led` | Via snapshot reads and a Broadcast ping |
 | `public_snapshot` | all screens | **(built, extra)** One read for what the spec leaves open: sim clock, the emergency message, and the caller's own band, offers and rewards. Never other bands |

@@ -33,6 +33,8 @@ These steps are the v2 planner (`src/engine/v2`), which decides once per simulat
 4. **Running.** A short quest, a few simulated minutes, sized to the people that need to move. A fan taps at the crowded place, accepts, and taps at the destination within the window.
 5. **Closing.** When time runs out, the cap is reached, the destination fills, the queue clears, a better destination appears, ops ends it, or the kill switch is used.
 
+**The activation partner's view.** The free item on a crowd quest to an activation (Aryo Gaming, Hype Play, Energy Games Roller Rink) is funded by that partner. They log in to `/partner` (the "Activations" group) and see that night's crowd quests to their place: people moved (counted as on the `/ops` impact card: fans with the app plus the simulated crowd), how many have the app, items given on arrival, and the cost (items × the planner's value of the item, in lei). Counts only, never who. Code: `funderResults` in `src/lib/impact.ts`, `FUNDERS` in `src/lib/partners.ts`. It reads the live state, as `/led` does; the cost needs the planner's `reward_lei`, which the mock keeps on the quest.
+
 ## 4. Partner activations
 
 ### 4.1 Lifecycle
