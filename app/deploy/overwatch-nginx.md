@@ -47,11 +47,26 @@ location = /api/overwatch {
     client_max_body_size 32k;
 
     proxy_pass https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent;
+    # verify Google's certificate (system CA bundle; Debian/Ubuntu path) and send the name it is issued for
     proxy_ssl_server_name on;
+    proxy_ssl_name generativelanguage.googleapis.com;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+    # send Google nothing from the browser or from CloudPanel: no cookies, no auth, no client or internal IPs
+    proxy_pass_request_headers off;
     proxy_set_header Host generativelanguage.googleapis.com;
+    proxy_set_header Content-Type application/json;
     proxy_set_header Cookie "";
     proxy_set_header Authorization "";
-    proxy_set_header Content-Type application/json;
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Real-IP "";
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Proto "";
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Server "";
+    proxy_set_header Forwarded "";
     include /etc/nginx/overwatch-key.conf;
 
     proxy_hide_header Set-Cookie;
@@ -60,7 +75,10 @@ location = /api/overwatch {
 }
 ```
 
-Then `nginx -t && systemctl reload nginx`.
+Then `nginx -t && systemctl reload nginx`. If `nginx -t` cannot find the CA bundle, point
+`proxy_ssl_trusted_certificate` at the system's bundle (`/etc/pki/tls/certs/ca-bundle.crt` on RHEL-like systems).
+`proxy_pass_request_headers off` already drops every header the browser or CloudPanel sent; the empty
+`proxy_set_header` lines make that explicit for the ones that carry addresses (an empty value is not sent).
 
 ## 4. Check
 
