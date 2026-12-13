@@ -143,36 +143,7 @@ function OpsConsole() {
         </div>
         <div className="text-right">
           <p className="h text-[32px] leading-none">{formatClock(state.sim.clock)}</p>
-          <p className="faint mt-1 whitespace-nowrap text-[11px]">
-            {state.sim.running ? 'Simulated night' : 'Night stopped'} · {audienceBands} bands tapped in the last 90 s
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <span className={`pill whitespace-nowrap ${badgeOk ? '' : 'text-warn'}`}>
-            <span className={`dot ${badgeOk ? 'bg-ok' : 'bg-warn'}`} />
-            {badge.charAt(0) + badge.slice(1).toLowerCase()}
-          </span>
-          <div className="flex items-center gap-2 text-[12px]">
-            <Link to="/admin" className="soft whitespace-nowrap underline">
-              Simulation: {state.sim.running ? 'on' : 'off'}
-            </Link>
-            {needsPasscode && (
-              <button
-                onClick={() => {
-                  forgetPasscode()
-                  window.location.reload()
-                }}
-                className="soft underline"
-              >
-                Lock
-              </button>
-            )}
-            {hostsInBrowser && !demo && otherHostLive && (
-              <button onClick={() => takeOverHost(tabId)} className="underline">
-                Take over
-              </button>
-            )}
-          </div>
+          <p className="faint mt-1 whitespace-nowrap text-[11px]">{state.sim.running ? 'Simulated night' : 'Night stopped'}</p>
         </div>
       </header>
 
@@ -289,6 +260,34 @@ function OpsConsole() {
           </div>
         </aside>
       </div>
+
+      <footer className="faint mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-edge pt-3 text-[12px]">
+        <span className="font-semibold">Demo controls</span>
+        <span className={`pill whitespace-nowrap ${badgeOk ? '' : 'text-warn'}`}>
+          <span className={`dot ${badgeOk ? 'bg-ok' : 'bg-warn'}`} />
+          {badge.charAt(0) + badge.slice(1).toLowerCase()}
+        </span>
+        <span>{audienceBands} wristbands tapped in the last 90 s</span>
+        <Link to="/admin" className="underline">
+          Simulation: {state.sim.running ? 'on' : 'off'}
+        </Link>
+        {needsPasscode && (
+          <button
+            onClick={() => {
+              forgetPasscode()
+              window.location.reload()
+            }}
+            className="underline"
+          >
+            Lock
+          </button>
+        )}
+        {hostsInBrowser && !demo && otherHostLive && (
+          <button onClick={() => takeOverHost(tabId)} className="underline">
+            Take over
+          </button>
+        )}
+      </footer>
     </main>
   )
 }
@@ -543,12 +542,19 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** The planner's alert text, in plain words for the room: the hold line once, without "time-shift"; no planner value in lei. */
+function plainAlert(text: string): string {
+  const hold = text.match(/^(.+?): holding, people sent now would return to a (\d+)-min queue\./)
+  if (hold) return `Holding ${hold[1]}: anyone sent away now would come back to a ${hold[2]}-min queue. We'll send a quest when the line will be short on their return.`
+  return text.replace(/ \(partner item, planner value \d+ lei\)/, '')
+}
+
 function AlertRow({ alert }: { alert: Alert }) {
   const tone = alert.level === 'critical' ? 'border-bad text-bad' : alert.level === 'warn' ? 'border-warn' : 'border-edge'
   return (
     <li className={`border-l-2 pl-3 ${tone}`}>
       <span className="faint mr-2 text-xs tabular-nums">{formatClock(alert.sim_clock)}</span>
-      <span className="text-white/90">{alert.text}</span>
+      <span className="text-white/90">{plainAlert(alert.text)}</span>
     </li>
   )
 }

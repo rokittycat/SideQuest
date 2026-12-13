@@ -284,7 +284,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       {risks.length > 0 && (
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer font-semibold uppercase tracking-wider text-white/50">
-            Watching · {risks.length} rule{risks.length > 1 ? 's' : ''} triggered
+            What Overwatch is watching · {risks.length}
           </summary>
           <ul className="mt-1 space-y-1">
             {risks.map((r) => <RiskRow key={r.key} risk={r} />)}
