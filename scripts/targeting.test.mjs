@@ -7,9 +7,10 @@ import {
   HOLDOUT_SHARE, NEAR_PHONE_M, decide, exclusion, inHoldout, lift, phoneCounts, reasonCounts, reasonText, score,
 } from '../src/lib/targeting.ts'
 import { SPONSORS, alcoholAt, competes, isAlcoholQuest } from '../src/lib/sponsors.ts'
+import { partnerLift } from '../src/lib/partnerRules.ts'
 
 const target = (over = {}) => ({
-  quest_id: 'q1', partner: true, alcohol: false, interests: [], language: 'any', source_wait_min: 15, walk_min: 3,
+  quest_id: 'q1', partner: true, campaign: true, alcohol: false, interests: [], language: 'any', source_wait_min: 15, walk_min: 3,
   dest: { x: 100, y: 0 }, ...over,
 })
 const profile = (over = {}) => ({
@@ -111,6 +112,8 @@ test('lift compares arrivals among the offered with the comparable holdout', () 
   assert.deepEqual(lift(withWelcome).offered, { fans: 10, arrived: 4 }, 'welcome quests are left out')
   const d = decide(target(), [fan('new', { welcome: true })], 5, 's', 1)
   assert.equal(d.offered[0].band_id, 'new', 'a welcome quest is never held out')
+  const crowd = decide(target({ partner: false, campaign: false }), [fan('x'), fan('y')], 5, 's', 1)
+  assert.equal(crowd.holdout.length, 0, 'a crowd quest ops approved is never held out')
   assert.equal(lift([]).lift_pts, null)
   assert.deepEqual(reasonCounts([['near_tap', 'walk:2'], ['near_tap', 'walk:4', 'likes:trap']]), { near_tap: 2, walk: 2, 'likes:trap': 1 })
 })
@@ -128,8 +131,8 @@ test('sponsor categories: never from a sponsor to its competitor; alcohol is fla
   const id = (name) => Object.entries(SPONSORS).find(([, s]) => s.brand === name)[0]
   const URSUS = '31cc3063-2191-4b79-a297-1d706b2e13df'
   const REMIX = '80b9474f-8671-4e66-beef-e764a4b2697d'
-  assert.ok(competes(URSUS, id('Beer Garden')), 'beer to another beer brand')
   assert.ok(!competes(URSUS, REMIX), 'same brand')
+  assert.ok(!competes(URSUS, '1612e1d1-d3cc-48dc-904a-6431f50e100f'), 'the Beer Garden pours Ursus')
   assert.ok(competes(id('Burgr Factory'), id('Cartofisserie')), 'food to food')
   assert.ok(!competes(URSUS, id('Aryo')), 'beer to gaming is fine')
   assert.ok(!competes(URSUS, '5040acff-0a4a-4181-accd-6b44a3a4ad59'), 'a stage has no sponsor')
@@ -259,8 +262,22 @@ test('mock: a partner audience ranks the fitting fan first, and a phone within 4
   assert.equal(summary.quests[0].reasons.near_phone, 1)
 })
 
+const launchGirlCode = async () => {
+  const r = await p.submit('partner-1', {
+    type: 'sample', partner_name: 'Girl Code', stand_id: entityId('girl-code'), interests: [], language: 'any', reward: 'sample', cap: 50,
+    copy: { en: { title: 'Free sample', body: 'Come by.', disclaimer: '' }, ro: { title: 'Mostră', body: 'Vino.', disclaimer: '' } },
+  })
+  assert.equal(r.result, 'pending', JSON.stringify(r))
+  await p.opsDecide(r.campaign_id, 'approve')
+  game.update((d) => void (d.entities[HOT].flag = 'bottleneck'))
+  await p.tick('t')
+  const q = game.getState().quests.find((x) => x.campaign_id === r.campaign_id && x.from_entity === HOT && x.status === 'approved')
+  assert.ok(q, 'launched from the hot bar')
+  return q
+}
+
 test('mock: held-out fans get nothing, are logged, and their arrivals count for the lift', async () => {
-  setHoldout(1) // everyone held out
+  setHoldout(1) // everyone who can be held out is
   await person('a')
   // a's first quest since linking is a welcome quest, never held out
   const first = crowdQuest(entityId('hype-play'))
@@ -269,15 +286,128 @@ test('mock: held-out fans get nothing, are logged, and their arrivals count for 
   assert.ok(game.getState().offers.find((o) => o.offer_id === welcome.offer_id).reasons.includes('welcome'))
   rules.opsCloseQuest(first.quest_id)
   game.update((d) => void (d.bands.a.last_interrupt_at = 0))
-  const q = crowdQuest(AryoGaming)
+  const q = await launchGirlCode()
   assert.equal(tapAt('a', HOT).result, 'ok')
   const row = game.getState().targeting.rows.find((x) => x.band_id === 'a' && x.quest_id === q.quest_id)
   assert.equal(row.group, 'holdout')
-  tapAt('a', AryoGaming) // went anyway
+  tapAt('a', entityId('girl-code')) // went anyway
   const summary = await p.opsTargeting()
   const mine = summary.quests.find((x) => x.quest_id === q.quest_id)
   assert.deepEqual(mine.lift.holdout, { fans: 1, arrived: 1 })
   assert.equal(mine.offered, 0)
+  const [c] = await p.partnerCampaigns(entityId('girl-code'))
+  assert.equal(c.lift, undefined, 'a partner sees no lift below 50 fans a group (ops see the exact counts)')
+})
+
+test('mock: in a night with a feed, held-out simulated fans still arrive at the base rate, and a new night starts a new log', async () => {
+  const mocks = (await load('/src/data/mocks.json')).default
+  const sim = await load('/src/mock/simulation.ts')
+  setHoldout(1)
+  const q = await launchGirlCode()
+  const fans = mocks.fans.filter((f) => f.partner_offers && f.age_band === '18+').slice(0, 80)
+  for (const f of fans) await person(f.band_id)
+  game.update((d) => {
+    d.feed = { tab_id: 'feed', at: Date.now(), taps: {} } // the director's night: /admin's fans tap for real
+    for (const f of fans) d.audience.push({ band_id: f.band_id, entity_id: HOT, ts: Date.now() - 30_000 })
+  })
+  await p.tick('t')
+  const held = () => game.getState().targeting.rows.filter((r) => r.quest_id === q.quest_id && r.group === 'holdout')
+  assert.ok(held().length >= 60, `held out: ${held().length}`)
+  // the fans had time to walk over
+  game.update((d) => { for (const r of d.targeting.rows) r.at -= 3 * 60_000 })
+  await p.tick('t')
+  const arrived = held().filter((r) => r.arrived_at !== null).length
+  assert.ok(arrived > 0 && arrived < held().length / 4, `about one in ten arrive anyway: ${arrived} of ${held().length}`)
+  const summary = await p.opsTargeting()
+  assert.equal(summary.quests.find((x) => x.quest_id === q.quest_id).lift.holdout.arrived, arrived)
+  sim.restartNight()
+  assert.equal(game.getState().targeting.rows.length, 0, 'the next night compares its own fans')
+})
+
+test('a partner sees the lift only from 50 fans a group, rounded; arrivals keep their rate', () => {
+  assert.equal(partnerLift({ offered: { fans: 200, arrived: 100 }, holdout: { fans: 49, arrived: 5 }, lift_pts: 39.8 }, 's'), null)
+  const l = partnerLift({ offered: { fans: 200, arrived: 100 }, holdout: { fans: 60, arrived: 6 }, lift_pts: 40.04 }, 's')
+  assert.equal(l.offered.fans % 10, 0)
+  assert.ok(l.holdout.fans >= 50)
+  assert.equal(l.offered.arrived, Math.round(l.offered.fans / 2))
+  assert.equal(l.lift_pts, 40)
+})
+
+test('mock: /demo/ path: an ops-approved Ursus time-shift quest reaches the demo fan near Ursus, never held out or ranked out', async () => {
+  setHoldout(1)
+  await person('demo-fan', '18+', { interests: ['rock'] }) // adult, partner perks on, as the fan app's onboarding sets it
+  // the demo fan already had its first quest (the welcome one), so nothing here is a welcome exemption
+  const first = crowdQuest(entityId('hype-play'))
+  assert.equal(tapAt('demo-fan', HOT).result, 'quest')
+  rules.opsCloseQuest(first.quest_id)
+  game.update((d) => void (d.bands['demo-fan'].last_interrupt_at = Date.now() - 4 * 60_000))
+  // ten simulated fans also queued at Ursus a minute ago
+  game.update((d) => {
+    for (let i = 0; i < 10; i++) d.audience.push({ band_id: `queued-${i}`, entity_id: HOT, ts: Date.now() - 60_000 })
+  })
+  // the planner's time-shift quest (src/engine/v2/adapter.ts): Ursus → an activation, a partner item, approved by ops
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: HOT, to_entity: AryoGaming, title: 'Come back later', body: 'Play now, skip the line after',
+      copy: {}, window_min: 12, cap: 40, accepts: 0, completed: 0, declined: 0, status: 'approved', risk_tier: 'medium',
+      partner: { demo: true, alcohol: false, name: 'Aryo Gaming', reward: 'fast_lane', disclaimer: { en: '', ro: '' } },
+      expires_at: Date.now() + 600_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  await p.shareLocation('demo-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  const r = tapAt('demo-fan', HOT)
+  assert.equal(r.result, 'quest', JSON.stringify(r))
+  assert.equal(r.quest.quest_id, q.quest_id)
+  assert.equal(game.getState().targeting.last[q.quest_id].ranked_out, 0)
+  assert.ok(!game.getState().targeting.rows.some((x) => x.quest_id === q.quest_id && x.group === 'holdout'), 'a crowd quest has no holdout')
+})
+
+test('mock: the /demo/ quest also reaches the demo fan by phone alone, through the pop-up', async () => {
+  setHoldout(1)
+  await person('demo-fan', '18+')
+  await p.shareLocation('demo-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  const q = crowdQuest(AryoGaming, 40)
+  const pop = await p.popup('demo-fan')
+  assert.equal(pop?.quest.quest_id, q.quest_id)
+  assert.ok(game.getState().offers.find((o) => o.offer_id === pop.offer_id).reasons.includes('near_phone'))
+})
+
+test('mock: on Approve, a linked fan with location on near Ursus gets the quest at once, ahead of 50 simulated fans, and keeps the slot', async () => {
+  const sim = await load('/src/mock/simulation.ts')
+  await person('real-fan', '18+')
+  await p.shareLocation('real-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  game.update((d) => {
+    // not the fan's first quest, so the welcome rule plays no part
+    d.offers.push({ offer_id: 'old', quest_id: 'old', band_id: 'real-fan', state: 'declined', shown_at: 0, accepted_at: null, completed_at: null, deadline_at: null, expires_at: 0 })
+    // 50 simulated fans tapped the Ursus reader in the last minute, all of them just joined the queue
+    for (let i = 0; i < 50; i++) d.audience.push({ band_id: `sim-${i}`, entity_id: HOT, ts: Date.now() - 1000 * i })
+    d.entities[HOT].wait_min = 18
+  })
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: HOT, to_entity: entityId('energy-games-roller-rink'), title: 'Skate now', body: 'Go',
+      copy: {}, window_min: 8, cap: 9, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
+  // no tap and no tick: the phone's next poll shows it
+  const pop = await p.popup('real-fan')
+  assert.equal(pop?.quest.quest_id, q.quest_id, 'offered at approval')
+  assert.ok(game.getState().offers.find((o) => o.offer_id === pop.offer_id).reasons.includes('near_phone'))
+  assert.equal(game.getState().offers.filter((o) => o.quest_id === q.quest_id).length, 9, 'the other slots went to simulated fans')
+  // the engine's simulated crowd fills the cap on its own, but not the slot the real phone holds
+  game.update((d) => void (d.sim.running = true))
+  for (let i = 0; i < 10; i++) sim.feedTick('feed', 2)
+  const now = game.getState().quests.find((x) => x.quest_id === q.quest_id)
+  assert.equal(now.accepts, 8, 'simulated agents filled every other slot')
+  assert.equal(now.status, 'approved')
+  assert.equal(rules.questAccept(pop.offer_id, 'real-fan').result, 'accepted')
+  assert.equal(game.getState().quests.find((x) => x.quest_id === q.quest_id).accepts, 9)
 })
 
 test('mock: no partner campaign launches from a competitor in the same category', async () => {

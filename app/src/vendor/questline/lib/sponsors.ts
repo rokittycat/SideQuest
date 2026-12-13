@@ -20,8 +20,7 @@ export const SPONSORS: Record<string, Sponsor> = {
   '31cc3063-2191-4b79-a297-1d706b2e13df': s('Ursus', 'beer', true), // ursus-beer-station
   '80b9474f-8671-4e66-beef-e764a4b2697d': s('Ursus', 'beer', true), // ursus-remix
   '23905154-dbd8-4772-9d84-118789ee5a27': s('Ursus', 'beer', true), // ursus-cooler
-  // The data does not say whose beer the Beer Garden pours: treated as a competitor of Ursus until the organiser says.
-  '1612e1d1-d3cc-48dc-904a-6431f50e100f': s('Beer Garden', 'beer', true), // beer-garden
+  '1612e1d1-d3cc-48dc-904a-6431f50e100f': s('Ursus', 'beer', true), // beer-garden: the site map names it Ursus Beer Garden Bar
   'f4ba2778-e492-4104-a829-ae70fe99815b': s('Altos', 'spirits', true), // nuba-2, Altos Bar
   '22dd1d5b-a9d1-4863-925a-a94d0a3254db': s('Aryo', 'gaming'), // aryo-gaming
   'e2907948-f0d3-4862-b50b-74b8adadeb8d': s('Hype Play', 'play'), // hype-play

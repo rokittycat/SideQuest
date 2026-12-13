@@ -20,6 +20,17 @@ const SIMULATED = new Set(mocks.fans.map((f) => f.band_id)) // the demo fans: ne
 /** After the quest's window, an arrival no longer counts for the decision. */
 const ARRIVAL_GRACE_MS = 5 * 60_000
 
+/** A linked phone in the demo (a profile, not one of the simulated fans): offered before simulated fans. */
+export const isReal = (p: PartnerState, band_id: string) => !!p.profiles[band_id] && !SIMULATED.has(band_id)
+
+/**
+ * Cards a real phone holds for this crowd quest and hasn't answered yet. The engine's simulated crowd fills a crowd
+ * quest's cap on its own; these slots are kept out of that fill, so the real fan's card is still good when they accept.
+ */
+export function promised(game: LiveState, p: PartnerState, q: Quest, now: number): number {
+  return game.offers.filter((o) => o.quest_id === q.quest_id && o.state === 'shown' && o.expires_at > now && isReal(p, o.band_id)).length
+}
+
 export const targetingLog = (game: LiveState): TargetingLog => (game.targeting ??= { rows: [], last: {} })
 
 export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Target {
@@ -28,6 +39,7 @@ export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Targe
   return {
     quest_id: q.quest_id,
     partner: !!q.campaign_id || (!!q.partner && q.partner.reward !== 'none'),
+    campaign: !!q.campaign_id,
     alcohol: isAlcoholQuest(q),
     interests: campaign?.interests ?? [],
     language: campaign?.language ?? 'any',
@@ -94,6 +106,7 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
       offers_tonight: offers.get(band_id) ?? 0,
       last_offer_ms: last === null ? null : now - last,
       decided: decided.has(band_id),
+      first: isReal(p, band_id),
       welcome: !SIMULATED.has(band_id) && !everDecided.has(band_id),
     }
   })
@@ -196,15 +209,29 @@ export function targetRound(game: LiveState, p: PartnerState, now: number, extra
   for (const entity_id of sources) {
     for (const { q, c } of questsFrom(game, p, entity_id, now)) {
       if (made.length >= budget) return made
-      if (!crowdStillOpen(game, q)) continue
-      const cands = candidates(game, p, q, now, extra(q))
-      if (!cands.length) continue
-      const d = decide(targetFor(game, q, c), cands, Math.min(slotsFor(game, q, c, now), budget - made.length), p.secret, p.holdout)
-      log(game, q, d, now)
-      for (const x of d.offered) made.push(makeOffer(game, q, x.band_id, x.reasons, now))
+      made.push(...offerQuest(game, p, q, c, now, extra(q), budget - made.length))
     }
   }
   return made
+}
+
+/** One quest's round: rank everyone near its source, offer it to the best inside the slots (less the holdout). */
+function offerQuest(game: LiveState, p: PartnerState, q: Quest, c: Campaign | undefined, now: number, extra: ExtraFan[] = [], budget = Infinity): QuestOffer[] {
+  if (!crowdStillOpen(game, q)) return []
+  const cands = candidates(game, p, q, now, extra)
+  if (!cands.length) return []
+  const d = decide(targetFor(game, q, c), cands, Math.min(slotsFor(game, q, c, now), budget), p.secret, p.holdout)
+  log(game, q, d, now)
+  return d.offered.map((x) => makeOffer(game, q, x.band_id, x.reasons, now))
+}
+
+/**
+ * Ops approved a crowd quest: its offers go out per person straight away, to everyone near the source (real phones
+ * first), instead of waiting for whoever taps next. Their phones show it on the next poll.
+ */
+export function offerOnApproval(game: LiveState, p: PartnerState, q: Quest, now: number): QuestOffer[] {
+  if (game.emergency || q.status !== 'approved' || competes(q.from_entity, q.to_entity)) return []
+  return offerQuest(game, p, q, undefined, now)
 }
 
 /** Tap rules, after recording a tap: an offered or held-out fan who reaches the destination in time has arrived. */
@@ -212,7 +239,8 @@ export function noteArrival(game: LiveState, band_id: string, entity_id: string,
   for (const r of game.targeting?.rows ?? []) {
     if (r.band_id !== band_id || r.arrived_at !== null) continue
     const q = game.quests.find((x) => x.quest_id === r.quest_id)
-    if (q?.to_entity === entity_id && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
+    // as in SQL: from a minute before the decision (a tap's capture time can be a little early) to the window plus grace
+    if (q?.to_entity === entity_id && now >= r.at - 60_000 && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
   }
 }
 
