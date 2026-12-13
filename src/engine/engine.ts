@@ -24,6 +24,8 @@ const QUIET = SCENARIO.quiet_entity
 // to build two minutes later (the walk), peaks at minute 12, holds two minutes and drains slowly (the simulator's own curve) to normal by minute 44.
 // SCENARIO.headliner_end_clock (23:45) is the real timetable; the demo compresses it to fit the hour.
 export const SET_END_MIN = 2
+/** The hot bar's wait never shows under 3 min (a few people are always served), with or without quests. */
+const HOT_WAIT_FLOOR = 3
 const HEADLINER_END = SET_END_MIN
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -129,7 +131,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t)
-  const hotWait = Math.max(3, base.wait - moved * WAIT_CUT_PER_PERSON)
+  const hotWait = Math.max(HOT_WAIT_FLOOR, base.wait - moved * WAIT_CUT_PER_PERSON)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
@@ -192,7 +194,8 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   if (!last || d.sim.clock - last.clock >= 0.5) {
     d.history = [
       ...d.history,
-      { clock: d.sim.clock, actual: hotWait, forecast_no_quest: clamp(base.wait, 0, 30) },
+      // the same floor as the actual wait: without it the no-quest line sat under the actual one before and after the peak
+      { clock: d.sim.clock, actual: hotWait, forecast_no_quest: clamp(Math.max(HOT_WAIT_FLOOR, base.wait), 0, 30) },
     ].slice(-120)
   }
 }
