@@ -25,6 +25,17 @@ export interface Answer {
   note?: string
 }
 
+/**
+ * The panel's badge. 'Updating…' while a call is in flight, or while the last good Gemini briefing no longer
+ * matches the cards (a fresh one is about to be asked for); 'Offline briefing' only when the last call failed,
+ * timed out, was rate-limited or its reply was rejected.
+ */
+export function briefingBadge(last: 'model' | 'template' | null, loading: boolean, outdated: boolean): 'gemini' | 'updating' | 'offline' | null {
+  if (loading || (outdated && last === 'model')) return 'updating'
+  if (!last) return null
+  return last === 'model' ? 'gemini' : 'offline'
+}
+
 /** The quests waiting for approval, as a key: a briefing written under another set no longer applies (the panel shows the template until a fresh one comes). */
 export const pendingOf = (list: Action[]) => list.filter((a) => a.kind === 'approve_quest').map((a) => a.key).sort().join('|')
 

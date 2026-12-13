@@ -25,7 +25,7 @@ const ENGINE = 'v1'
 const AHEAD_SHORT = 'on the 10 minute trend'
 const AT_APPROVAL = 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
-const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf } = await load('/src/overwatch/briefing.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf, briefingBadge } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
 const { RUN_MIN } = await load('/src/engine/engine.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
@@ -235,6 +235,13 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   const before = pendingOf(actions)
   assert.notEqual(before, pendingOf(actions.filter((a) => a.kind !== 'approve_quest')))
   assert.equal(before, pendingOf([...actions].reverse()))
+  // the badge: 'Updating…' while the fresh briefing is pending or in flight; 'Offline briefing' only after a failed call
+  assert.equal(briefingBadge('model', false, true), 'updating') // proposals changed, fresh call about to go
+  assert.equal(briefingBadge('model', true, true), 'updating') // the call is in flight
+  assert.equal(briefingBadge('template', true, false), 'updating') // retrying after a failure
+  assert.equal(briefingBadge('template', false, true), 'offline') // the last call failed or was rejected
+  assert.equal(briefingBadge('model', false, false), 'gemini')
+  assert.equal(briefingBadge(null, false, false), null)
   // a long reply is rejected like an invented number
   const long = Array.from({ length: 5 }, () => 'Ursus Beer Station is at 7 min now and rising.').join(' ')
   const tooLong = await getBriefing(s, actions, { fetchImpl: reply({ summary: long, recommend: [] }) })
