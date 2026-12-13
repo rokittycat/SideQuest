@@ -6,6 +6,7 @@ import type { OpsCampaignView } from '../backend/partnerTypes'
 import mocks from '../data/mocks.json'
 import { AGENTS_PER_SIM_MIN, FLAG_FORECAST_MIN, RUN_MIN, WAIT_CUT_PER_PERSON } from '../engine/engine'
 import { ENTITY_BY_ID, SCENARIO, walkMinutes } from '../lib/entities'
+import { questReward, questWalk } from '../lib/ledQuests'
 import { REWARD_LABEL, TYPE_LABEL } from '../lib/partnerLabels'
 import type { LiveState, Quest } from '../lib/types'
 import { AHEAD, RULES, engineOf, placeName, questRefs, type Level, type Risk } from './snapshot'
@@ -107,7 +108,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         reason:
           `${e.from}: ${e.wait_now_min} min wait, ${AHEAD.says(e.forecast_min)}` +
           (s.flag !== 'bottleneck' ? '' : engine === 'v2' ? ' (flagged by the planner)' : ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)`) +
-          `. ${e.to} is ${pct(dest.fill)}% full, ${Math.round(q.walk_min ?? walkMinutes(q.from_entity, q.to_entity))} min walk.`,
+          `. ${e.to} is ${pct(dest.fill)}% full, ${questWalk(q, walkMinutes(q.from_entity, q.to_entity))} min walk.`,
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
           `On the LED wall, and offered to the next eligible fans who tap ${e.from}'s reader.`,
@@ -177,7 +178,8 @@ function headline(state: LiveState, a: Omit<Action, 'ref' | 'headline'>): string
   if (a.kind === 'approve_quest' && a.expect) {
     const e = a.expect
     const cut = e.wait_cut_min ? `, ${e.from} wait −${e.wait_cut_min} min` : ''
-    const pay = q?.partner && q.partner.reward !== 'none' ? ` ${q.partner.name} funds the reward.` : ''
+    const reward = q ? questReward(q) : null
+    const pay = reward && q?.partner ? ` Reward: ${reward}, funded by ${q.partner.name}.` : ''
     return `Up to ${e.people} people move${cut}.${pay}`
   }
   return a.reason.match(/^[^.]*\d[^.]*\./)?.[0] ?? a.reason.split('. ')[0].replace(/\.?$/, '.')
@@ -185,8 +187,9 @@ function headline(state: LiveState, a: Omit<Action, 'ref' | 'headline'>): string
 
 /** Who pays for a quest's reward: none, or the destination partner's own item, one per arrival (demo data). */
 export function questCost(q: LiveState['quests'][number]): string {
-  if (!q.partner || q.partner.reward === 'none') return 'No partner cost: information only.'
+  const reward = questReward(q)
+  if (!q.partner || !reward) return 'No partner cost: information only.'
   const value = (q as { reward_lei?: number }).reward_lei // the planner's proposal carries it; not every backend keeps it
   const lei = value ? ` The planner values it at ${value} lei.` : ''
-  return `One partner item per arrival, funded by ${q.partner.name}${q.partner.demo ? ' (demo data)' : ''}.${lei}`
+  return `One ${reward.toLowerCase()} per arrival, funded by ${q.partner.name}${q.partner.demo ? ' (demo data)' : ''}.${lei}`
 }
