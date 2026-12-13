@@ -138,3 +138,33 @@ describe('step', () => {
     expect(step(act, tap(done), 1)).toMatchObject({ s: 'complete', title: 'Ride Enterprise now, skip the line later' })
   })
 })
+
+describe('an offer that ended early', () => {
+  it('says the reason Targeting gave, else the quest\'s, else a plain "has ended"', async () => {
+    const { goneEvent } = await import('./questFlow')
+    const { closedText } = await import('./copy')
+    const o = { offer_id: 'o1', quest_id: 'q1', band_id: 'b', state: 'expired' as const, shown_at: 0, accepted_at: null, completed_at: null, deadline_at: null, expires_at: 1 }
+    const say = (ev: ReturnType<typeof goneEvent>) => { const f = step(offer, ev, 0); return f.s === 'closed' ? closedText(f) : '' }
+    const { ENDED } = await import('./copy')
+    expect(say(goneEvent({ ...o, ended: 'cleared' }))).toBe('This offer ended: the queue went back to normal.')
+    expect(say(goneEvent({ ...o, ended: 'replaced' }, { status: 'closed_expired', closed_reason: 'the night ended' }))).toBe('This offer ended: a better spot opened up.') // the code wins
+    for (const code of ['filled', 'dest_full', 'ops', 'partner', 'profile', 'window', 'cleared', 'replaced'] as const) {
+      expect(say(goneEvent({ ...o, ended: code }))).toBe(`This offer ended: ${ENDED[code]}.`)
+      expect(ENDED[code]).not.toMatch(/[!A-Z]/)
+    }
+    expect(say(goneEvent(o, { status: 'closed_expired', closed_reason: 'the night ended' }))).toBe('This offer ended: the night ended.')
+    expect(say(goneEvent(o, { status: 'closed_by_ops', closed_reason: null }))).toBe('The festival closed this quest.')
+    expect(say(goneEvent(o, { status: 'approved', closed_reason: null }))).toBe('This offer has ended.')
+    expect(say(goneEvent(o))).not.toMatch(/queue cleared/)
+  })
+
+  it('is never brought back by a reload, and a new night clears it', () => {
+    const closed: Flow = { s: 'closed', reason: 'ended', why: 'the night ended' }
+    saveFlow(closed)
+    expect(loadFlow()).toEqual({ s: 'idle' })
+    expect(step(closed, { t: 'newNight' }, 0)).toEqual({ s: 'idle' })
+    expect(step(offer, { t: 'newNight' }, 0)).toEqual({ s: 'idle' })
+    expect(step(active, { t: 'newNight' }, 0)).toBe(active) // a quest under way keeps going
+    expect(step(closed, { t: 'dismiss' }, 0)).toEqual({ s: 'idle' })
+  })
+})

@@ -12,7 +12,7 @@ import { PARTNERS, STAND_BY_ID } from '../lib/partners'
 import type { LiveState, Quest } from '../lib/types'
 import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { alcoholAt, competes } from '../lib/sponsors'
-import { HOLDOUT_SHARE, lift, reasonCounts, unit } from '../lib/targeting'
+import { HOLDOUT_SHARE, endedReason, lift, reasonCounts, unit } from '../lib/targeting'
 import { getState, update as updateGame } from './store'
 import { routed } from './director'
 import { noteArrival, offerAtTap, phoneCounts, targetRound } from './targeting'
@@ -20,6 +20,7 @@ import { noteArrival, offerAtTap, phoneCounts, targetRound } from './targeting'
 const KEY = 'questline:partner:v4'
 const LAUNCH_MS = 24 * 3_600_000
 const PROMO_MS = 10 * 60_000
+const crowdFirst = (game: LiveState, o: { quest_id: string }) => (game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id ? 1 : 0)
 const promoting = (q: Quest) => q.status === 'approved' && (q.partner?.promo_until ?? 0) > Date.now()
 const HISTORY_MIN = 30
 const LOCATION_FRESH_MS = 2 * 60_000 // ops_locations shows the last 2 minutes
@@ -132,7 +133,7 @@ function closeLaunch(game: LiveState, q: Quest, status: 'closed_expired' | 'clos
   q.status = status
   q.closed_reason = reason
   q.closed_at = Date.now()
-  for (const o of game.offers) if (o.quest_id === q.quest_id && o.state === 'shown') o.state = 'expired'
+  for (const o of game.offers) if (o.quest_id === q.quest_id && o.state === 'shown') Object.assign(o, { state: 'expired', ended: endedReason(q) })
 }
 
 function launchOrPause(d: PartnerState, game: LiveState) {
@@ -357,7 +358,9 @@ export const localPartner: PartnerBackend = {
     const state = getState()
     if (state.emergency) return null
     // the open offer first, while the profile still fits
-    for (const o of [...state.offers].reverse()) {
+    // a crowd quest's card before a partner's, then the newest
+    const open = [...state.offers].reverse().sort((a, b) => crowdFirst(state, a) - crowdFirst(state, b))
+    for (const o of open) {
       if (o.band_id !== band_id || o.state !== 'shown' || o.expires_at <= Date.now()) continue
       const q = state.quests.find((x) => x.quest_id === o.quest_id)
       if (q?.status === 'approved' && (!q.campaign_id || mayTake(band_id, q.campaign_id))) {

@@ -5,8 +5,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import QuestCard from '../components/QuestCard'
 import { useLiveState } from '../lib/api'
-import { ledQuests, spotsLeft } from '../lib/ledQuests'
-import { REWARD_LABEL } from '../lib/partnerLabels'
+import { ledQuests, spotsLeft, questReward, questWalk } from '../lib/ledQuests'
 import { alcoholAt } from '../lib/sponsors'
 import type { Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
@@ -32,10 +31,10 @@ const wallName = (id: string, ro = false) =>
 function CrowdQuest({ q, now }: { q: Quest; now: number }) {
   const to = englishName(q.to_entity)
   const toRo = entityName(q.to_entity)
-  const walk = Math.max(1, Math.round(walkMinutes(q.from_entity, q.to_entity)))
+  const walk = questWalk(q, walkMinutes(q.from_entity, q.to_entity))
   const spots = spotsLeft(q)
   const left = q.expires_at - now
-  const reward = q.partner?.reward && q.partner.reward !== 'none' ? REWARD_LABEL[q.partner.reward] : null
+  const reward = questReward(q)
   return (
     <div className="rounded-3xl border-2 border-hot bg-gradient-to-br from-hot/25 via-panel to-panel p-5 shadow-[0_0_40px_rgba(255,61,139,0.35)] lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">

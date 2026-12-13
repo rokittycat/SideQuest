@@ -2,6 +2,7 @@
 // this decides which fans, from those near the quest's source queue. supabase/migrations/0025_targeting.sql
 // holds the same rules. No runtime imports, so Node tests can load it.
 import type { Interest, Language, Profile } from './partnerRules'
+import type { EndedReason } from './types'
 
 /** Tapped the source's reader this recently: still in or by the queue. */
 export const NEAR_TAP_MS = 5 * 60_000
@@ -245,4 +246,18 @@ export function phoneCounts(phones: (Point & { age_ms: number })[], places: (Poi
     if (best) out[best] = (out[best] ?? 0) + 1
   }
   return out
+}
+
+/** Why a card ended early, from its quest (SQL target_ended mirrors it). An open quest: the accept was refused. */
+export function endedReason(q: { status: string; closed_reason: string | null; campaign_id?: string | null; accepts: number; cap: number }): EndedReason {
+  const why = q.closed_reason ?? ''
+  if (q.status === 'closed_expired') return q.campaign_id && why === 'paused' ? 'partner' : 'window'
+  if (q.status === 'closed_full') return why === 'cap reached' ? 'filled' : 'dest_full'
+  if (q.status === 'closed_by_ops') {
+    if (why === 'queue back to normal') return 'cleared' // the engine's own close (src/engine/v2/adapter.ts)
+    if (why === 'better destination found') return 'replaced'
+    if (why === 'planned window done') return 'window'
+    return q.campaign_id && !/ops/.test(why) ? 'partner' : 'ops'
+  }
+  return !q.campaign_id && q.accepts >= q.cap ? 'filled' : 'profile'
 }

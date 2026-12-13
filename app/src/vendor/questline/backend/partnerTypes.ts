@@ -12,6 +12,7 @@ export type CampaignView = Campaign & {
   /** Earlier evenings, hour by hour. */
   trend: { label: string; offered: number; completed: number }[]
   /** Tonight: arrivals at the stand among offered fans against the random holdout (docs/targeting.md). */
+  /** Absent (null from SQL) until both groups have K fans; then sizes rounded with noise (partnerLift). */
   lift?: Lift
 }
 export type OpsCampaignView = CampaignView & { estimate: Estimate }
