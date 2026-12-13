@@ -13,7 +13,7 @@ export const NOT_NOW_MS = 20 * 60_000
 export const ARRIVED_M = 25
 
 export interface MissionPrefs { lastShownAt: number; snoozes: Record<string, number> }
-export interface DoneMission { quest_id: string; title: string; partner?: string; reward: Reward | null; place?: string; saved?: number; at: number }
+export interface DoneMission { quest_id: string; title: string; partner?: string; reward: Reward | null; item?: string; place?: string; saved?: number; at: number }
 export interface Missions { prefs: MissionPrefs; done: DoneMission[] }
 
 /** Who an offer comes from: the partner, or for a crowd mission, where it sends you. */

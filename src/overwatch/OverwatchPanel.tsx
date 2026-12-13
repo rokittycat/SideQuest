@@ -5,7 +5,7 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, getBriefing, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { ask, briefingBadge, getBriefing, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -13,6 +13,8 @@ import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } fr
 const AUTO_GAP_MS = 30_000
 const STALE_MS = 180_000
 const RETRY_MS = 20_000
+/** When the pending proposals change, a fresh briefing is asked for at once, at most this often. */
+const CHANGE_GAP_MS = 5_000
 
 const STRIPE: Record<Level, string> = { safety: 'border-l-bad', warn: 'border-l-warn', info: 'border-l-sea' }
 const LEVEL_TEXT: Record<Level, string> = { safety: 'text-bad', warn: 'text-warn', info: 'text-sea' }
@@ -144,9 +146,12 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   useEffect(() => {
     const since = Date.now() - asked.current.at
     const retry = briefing?.source === 'template' && since > RETRY_MS // the model was out: try again sooner
-    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry || (outdated && since > RETRY_MS / 2)) void refresh()
+    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry || (outdated && since > CHANGE_GAP_MS)) void refresh()
   }, [sig, snapshot.clock, outdated]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the template stands in while a fresh Gemini briefing is on its way: 'Updating…', not 'Offline briefing',
+  // which is kept for a call that failed, timed out, was rate-limited or was rejected
+  const updating = briefingBadge(briefing?.source ?? null, loading, outdated) === 'updating'
   // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
   const shown: Briefing | null =
     briefing && (briefing.source === 'template' || outdated)
@@ -236,7 +241,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       <div className="flex items-center gap-2">
         <h2 className="font-semibold">Overwatch</h2>
         <span className="mr-auto text-[11px] text-white/40">{state.feed || state.sim.running ? 'simulated night' : ''}</span>
-        <SourceBadge briefing={shown} loading={loading} />
+        <SourceBadge briefing={shown} updating={updating} />
         <button onClick={() => refresh()} disabled={loading} className="rounded-lg border border-edge px-2.5 py-1 text-xs disabled:opacity-50">
           Refresh
         </button>
@@ -299,7 +304,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={300}
-          placeholder="Ask Overwatch, e.g. why Aryo Gaming?"
+          placeholder="Ask Overwatch, e.g. why this quest?"
           aria-label="Ask Overwatch"
           className="min-w-0 flex-1 rounded-lg border border-edge bg-night px-3 py-2 text-sm"
         />
@@ -355,9 +360,15 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   )
 })
 
-function SourceBadge({ briefing, loading }: { briefing: Briefing | null; loading: boolean }) {
-  if (loading && !briefing) return <span className="text-xs text-white/50">Thinking…</span>
-  if (!briefing) return null
+function SourceBadge({ briefing, updating }: { briefing: Briefing | null; updating: boolean }) {
+  if (!briefing) return updating ? <span className="text-xs text-white/50">Updating…</span> : null
+  if (briefing.source !== 'model' && updating) {
+    return (
+      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title="Gemini is writing a fresh briefing for the new cards; until it arrives, the briefing comes from the numbers on screen">
+        Updating…
+      </span>
+    )
+  }
   return briefing.source === 'model' ? (
     <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70" title="Written by Gemini from the facts below, checked before it is shown">
       Gemini · as of {briefing.clock}

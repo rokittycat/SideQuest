@@ -168,3 +168,11 @@ describe('an offer that ended early', () => {
     expect(step(closed, { t: 'dismiss' }, 0)).toEqual({ s: 'idle' })
   })
 })
+
+describe('Quest complete names the reward as the quest does', () => {
+  it('carries partner.item into the completed flow', () => {
+    const p = { name: 'Aryo Gaming', reward: 'sample' as const, disclaimer: { en: '', ro: '' }, item: { en: 'Free 15-minute gaming session', ro: '' } }
+    const f = step({ ...active, card: { ...card, partner: p } }, tap({ result: 'quest_complete', tap_id: 't', hype_level: 1, quest_id: 'q1' }), 1)
+    expect(f).toMatchObject({ s: 'complete', reward: 'sample', item: 'Free 15-minute gaming session', partner: 'Aryo Gaming' })
+  })
+})
