@@ -7,6 +7,7 @@ import { ENGINE } from '../engine/pick'
 import { ENTITIES, ENTITY_BY_ID, SCENARIO, entityId, formatClock } from '../lib/entities'
 import type { EntityKind, LiveState } from '../lib/types'
 import { simPhones } from '../lib/phones'
+import { fillText, isOverCapacity } from '../lib/capacity'
 import { reasonText, type Lift } from '../lib/targeting'
 import { SETS } from './sets'
 
@@ -375,9 +376,11 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
     if (!s) continue
     const people = `${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')}`
     // from occupancy and capacity, not the engine's fill (clamped at 100%): over capacity is the safety story
-    const ratio = z.capacity ? s.occupancy / z.capacity : 0
-    if (ratio > 1) {
-      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is over capacity: ${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')} (${Math.round(ratio * 100)}%).` })
+    // the same words as the ops figures (lib/capacity.ts): over capacity only above it; exactly full is "at capacity"
+    if (isOverCapacity(s.occupancy, z.capacity)) {
+      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is ${fillText(s.occupancy, z.capacity)}.` })
+    } else if (z.capacity > 0 && Math.round(s.occupancy) === z.capacity) {
+      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is at capacity: ${z.capacity} of ${z.capacity} (100%). Quests no longer send people there.` })
     } else if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
       risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
     } else if (s.fill >= RULES.FULL_FILL) {

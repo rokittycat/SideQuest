@@ -44,7 +44,12 @@ Top to bottom: the briefing (at most 3 sentences and 45 words: what is happening
 each), the recommended card with Approve in view (its why, effect, cost and basis behind "Why, effect and
 cost"; other actions behind "+N more"), one hold line for the most important bar ("+N more"), then collapsed:
 the rules that fired, the decisions log (its header shows the latest measured result), Ask, "Grounded in these
-numbers" and "Test the checks". The model's reply is checked for length as well; a longer one is rejected and
+numbers" and "Test the checks". While a quest waits for approval, the briefing's first sentence is always Overwatch's own approval line
+("Approve the quest X → Y: up to N people move."), verbatim; Gemini writes only the rest, inside the same
+45 words, with its numbers checked. A rejected reply never appears in the panel body: a planted test reply gets
+one muted line under "Test the checks", a real one is listed in "Grounded in these numbers", and both are dropped
+on a reset or a new night. Exactly full reads "at capacity: 120 of 120 (100%)"; only above capacity is
+"over capacity" and a safety flag. The model's reply is checked for length as well; a longer one is rejected and
 the template, which keeps the same limit, is shown.
 
 The panel reads the night at most once a second: a follower `/ops` tab re-reads the shared state on every

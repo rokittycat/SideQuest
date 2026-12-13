@@ -36,6 +36,16 @@ export function briefingBadge(last: 'model' | 'template' | null, loading: boolea
   return last === 'model' ? 'gemini' : 'offline'
 }
 
+/** A briefing or a rejection note belongs to this run of the night and to a minute that has happened: a reset or a new night drops it. */
+export const ofThisNight = (x: { night: number; clock_min: number } | null | undefined, night: number, clockMin: number) =>
+  !!x && x.night === night && x.clock_min <= clockMin + 0.5
+
+/** The briefing's first sentence while a quest waits for approval: written here, never by the model. */
+export function approvalLine(actions: Action[]): string | null {
+  const q = actions.find((a) => a.kind === 'approve_quest' && a.expect)
+  return q?.expect ? `Approve the quest ${q.expect.from} → ${q.expect.to}: up to ${q.expect.people} people move.` : null
+}
+
 /** The quests waiting for approval, as a key: a briefing written under another set no longer applies (the panel shows the template until a fresh one comes). */
 export const pendingOf = (list: Action[]) => list.filter((a) => a.kind === 'approve_quest').map((a) => a.key).sort().join('|')
 
@@ -54,7 +64,7 @@ const RULES_TEXT = [
   'Safety actions are staff tasks: say staff must do them.',
   'A place above its capacity is said exactly as in FACTS.risks: "over capacity: N of M (P%)", never as 100%.',
   'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity.',
-  'Lead with what needs the person: if ACTIONS has an "approve_quest", the first sentence names it (from and to) and asks for approval. Never say no action is needed while ACTIONS is not empty.',
+  'Lead with what needs the person. Never say no action is needed while ACTIONS is not empty, safety items included.',
   'Never open with the crowd being simulated: the panel header already says so.',
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
   'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',
@@ -134,19 +144,20 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
     else if (typeof item.why !== 'string') problems.push('missing reason')
     else recommend.push({ key: a.key, why: item.why.trim() })
   }
-  const pending = actions.find((a) => a.kind === 'approve_quest' && a.expect)
-  if (pending?.expect && ![pending.expect.from, pending.expect.to, pending.ref].some((w) => r.summary!.toString().includes(w))) {
-    problems.push(`does not mention the quest waiting for approval (${pending.expect.from} → ${pending.expect.to})`)
-  }
-  if (/^\W*(tonight,?\s+)?(the\s+)?(crowd|night|numbers?|data)\b[^.]*\bsimulated/i.test(r.summary)) problems.push('opens with the crowd being simulated')
-  if (actions.length && /no action (is )?(needed|required)|nothing to (do|approve)/i.test(r.summary)) problems.push('says no action is needed while actions are waiting')
-  const n = wordCount(r.summary)
+  // while a quest waits for approval the first sentence is ours, verbatim; the model writes the rest
+  const lead = approvalLine(actions)
+  let rest = r.summary.trim()
+  if (lead && rest.startsWith(lead)) rest = rest.slice(lead.length).trim()
+  const summary = lead ? `${lead} ${rest}`.trim() : rest
+  if (/^\W*(tonight,?\s+)?(the\s+)?(crowd|night|numbers?|data)\b[^.]*\bsimulated/i.test(rest)) problems.push('opens with the crowd being simulated')
+  if (actions.length && /no (further )?action (is )?(needed|required)|nothing to (do|approve)/i.test(summary)) problems.push('says no action is needed while actions are waiting')
+  const n = wordCount(summary)
   if (n > BRIEF_MAX_WORDS + 5) problems.push(`too long: ${n} words (at most ${BRIEF_MAX_WORDS})`)
-  const sentences = sentenceCount(r.summary)
+  const sentences = sentenceCount(summary)
   if (sentences > BRIEF_MAX_SENTENCES) problems.push(`too long: ${sentences} sentences (at most ${BRIEF_MAX_SENTENCES})`)
   for (const x of recommend) if (wordCount(x.why) > WHY_MAX_WORDS + 5) problems.push(`reason too long: ${wordCount(x.why)} words`)
   const known = knownNumbers(snapshot, actions)
-  const text = [r.summary, ...recommend.map((x) => x.why)].join(' ')
+  const text = [summary, ...recommend.map((x) => x.why)].join(' ')
   const bad = unsupportedNumbers(text, known)
   if (bad.length) problems.push(`numbers not in the facts: ${bad.join(', ')}`)
   for (const m of text.matchAll(/\bA\d+\b/g)) if (!byRef.has(m[0])) problems.push(`unknown action ${m[0]}`)
@@ -154,7 +165,7 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
   const plain = (s: string) => s.trim().replace(/\b(A\d+)\b/g, (m) => `"${byRef.get(m)?.title ?? m}"`)
   return problems.length
     ? { ok: false, problems }
-    : { ok: true, value: { summary: plain(r.summary), recommend: recommend.map((x) => ({ ...x, why: plain(x.why) })), watch: '' } }
+    : { ok: true, value: { summary: plain(summary), recommend: recommend.map((x) => ({ ...x, why: plain(x.why) })), watch: '' } }
 }
 
 export function checkAnswer(raw: unknown, snapshot: Snapshot, actions: Action[], extra?: object): Checked<Omit<Answer, 'source'>> {
@@ -192,11 +203,15 @@ export function templateBriefing(snapshot: Snapshot, actions: Action[]): Omit<Br
       : hot && hot.ahead_min >= 10
         ? `${hot.place} is at ${Math.round(hot.wait_min)} min, ${AHEAD.short(Math.round(hot.ahead_min))}.`
         : 'Queues are short everywhere.'
-  // lead with what needs the person: the action first, then why, then the situation
+  // lead with what needs the person: the approval line first when a quest waits, then why, then the rest
   const parts: string[] = []
-  if (top?.kind === 'approve_quest' && top.expect) {
-    parts.push(`Approve the quest ${top.expect.from} → ${top.expect.to}: up to ${top.expect.people} people move.`)
-    parts.push(top.expect.wait_cut_min ? `It should cut the ${top.expect.from} wait by about ${top.expect.wait_cut_min} min.` : 'It spreads the queue without filling the destination.')
+  const lead = approvalLine(actions)
+  const pending = actions.find((a) => a.kind === 'approve_quest' && a.expect)
+  const safety = actions.find((a) => a.level === 'safety')
+  if (lead && pending?.expect) {
+    parts.push(lead)
+    if (safety) parts.push(`Also ${safety.title.replace(/^Flag/, 'flag')}: ${safety.reason.replace(/^[^:]*?\bis /, '').replace(/\.$/, '')}.`)
+    else parts.push(pending.expect.wait_cut_min ? `It should cut the ${pending.expect.from} wait by about ${pending.expect.wait_cut_min} min.` : 'It spreads the queue without filling the destination.')
     parts.push(situation)
   } else if (top) {
     parts.push(`${top.title}.`)
@@ -209,6 +224,8 @@ export function templateBriefing(snapshot: Snapshot, actions: Action[]): Omit<Br
     else if (hold?.limit_min != null) parts.push(`It proposes a quest when returns land under ${hold.limit_min} min.`)
     else parts.push('Nothing to approve right now.')
   }
+  // three sentences can still run long: drop the situation before going over the limit
+  while (parts.length > 1 && wordCount(parts.join(' ')) > BRIEF_MAX_WORDS) parts.pop()
   return {
     summary: parts.slice(0, BRIEF_MAX_SENTENCES).join(' '),
     recommend: actions.slice(0, 3).map((a) => ({ key: a.key, why: a.reason })),
@@ -254,7 +271,9 @@ export async function getBriefing(snapshot: Snapshot, actions: Action[], opts: O
     const raw = await callModel(
       {
         system: RULES_TEXT,
-        prompt: `${facts(snapshot, actions)}\n\nWrite the shift briefing: what is happening, what you would do (from ACTIONS) and why.`,
+        prompt: approvalLine(actions)
+          ? `${facts(snapshot, actions)}\n\nThe briefing already starts with this sentence, written for you: "${approvalLine(actions)}"\nWrite only what follows it: one or two short sentences (at most ${BRIEF_MAX_WORDS - wordCount(approvalLine(actions)!)} words) on why, with one number each, and anything else that needs staff. Do not repeat the first sentence.`
+          : `${facts(snapshot, actions)}\n\nWrite the shift briefing: what is happening, what you would do (from ACTIONS) and why.`,
         schema: BRIEFING_SCHEMA,
       },
       opts,

@@ -25,7 +25,7 @@ const ENGINE = 'v1'
 const AHEAD_SHORT = 'on the 10 minute trend'
 const AT_APPROVAL = 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
-const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf, briefingBadge } = await load('/src/overwatch/briefing.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf, briefingBadge, approvalLine, ofThisNight } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
 const { RUN_MIN } = await load('/src/engine/engine.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
@@ -98,6 +98,17 @@ test('targeting counts per quest and the holdout comparison, by ref and in words
   assert.equal(s.targeting.quests[0].why_offered['likes hip-hop'], 9)
   assert.ok(!JSON.stringify(s.targeting).includes('q-1'))
   assert.equal(buildSnapshot(busyNight(), []).targeting, null)
+})
+
+test('exactly full is "at capacity", not over it; only above capacity is a safety item', () => {
+  const d = busyNight()
+  Object.assign(d.entities[entityId('cartofisserie-2')], { fill: 1, occupancy: 120 })
+  const r = buildSnapshot(d, []).risks.find((x) => x.place === 'Cartofisserie')
+  assert.equal(r.level, 'warn')
+  assert.match(r.text, /at capacity: 120 of 120 \(100%\)/)
+  assert.doesNotMatch(r.text, /over capacity/)
+  d.entities[entityId('cartofisserie-2')].occupancy = 120.4 // rounds to 120: still at capacity, as on the ops figures
+  assert.match(buildSnapshot(d, []).risks.find((x) => x.place === 'Cartofisserie').text, /at capacity/)
 })
 
 test('over capacity is read from occupancy and capacity, not the clamped fill, and goes to the safety officer', () => {
@@ -209,8 +220,8 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
     const b = await getBriefing(s, actions, { fetchImpl, timeoutMs: 50 })
     assert.equal(b.source, 'template')
     assert.match(b.note, new RegExp(note))
-    // leads with what needs the person (the safety flag sorts first), then why, then the situation
-    assert.match(b.summary, new RegExp(`^Flag for the safety officer: Nibiru Central Stage\\. .* Ursus Beer Station is at 7 min, 21 min ${AHEAD_SHORT}\\.$`))
+    // a quest waits: the approval line first, verbatim; then the safety flag (never "no action needed")
+    assert.match(b.summary, /^Approve the quest Ursus Beer Station → Aryo Gaming: up to 600 people move\. Also flag for the safety officer: Nibiru Central Stage/)
     assert.doesNotMatch(b.summary, /simulated/i)
     // reads in 5 seconds: 3 sentences, about 45 words at most
     assert.ok(b.summary.split(/(?<=\.)\s+/).length <= 3 && b.summary.split(/\s+/).length <= 45, b.summary)
@@ -225,6 +236,30 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
     assert.equal(b.source, 'template', summary)
     assert.match(b.rejected.problems.join(), problem)
   }
+  // (1) while a quest waits, the first sentence is ours verbatim and the model writes only the rest
+  const lead = approvalLine(actions)
+  const m1 = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station is at 7 min, 21 min forecast.', recommend: [] }) })
+  assert.equal(m1.source, 'model')
+  assert.equal(m1.summary, `${lead} Ursus Beer Station is at 7 min, 21 min forecast.`)
+  const m2 = await getBriefing(s, actions, { fetchImpl: reply({ summary: `${lead} Aryo Gaming has room.`, recommend: [] }) })
+  assert.equal(m2.summary, `${lead} Aryo Gaming has room.`, 'a repeated first sentence is not doubled')
+  // (3) a rejection note or briefing from night 1 at 22:23 is gone in night 2, and after a reset to 22:00
+  const note = { night: 1, clock_min: 1343 }
+  assert.equal(ofThisNight(note, 1, 1350), true)
+  assert.equal(ofThisNight(note, 2, 1350), false)
+  assert.equal(ofThisNight(note, 1, 1320), false)
+  assert.equal(ofThisNight(null, 1, 1350), false)
+  // (4) never "no action is needed" while any card waits, safety included
+  const safe = busyNight()
+  safe.quests = []
+  const ss = buildSnapshot(safe, [])
+  const safeActions = buildActions(safe, [], ss.risks)
+  assert.ok(safeActions.some((a) => a.level === 'safety') && !safeActions.some((a) => a.kind === 'approve_quest'))
+  assert.equal(approvalLine(safeActions), null)
+  assert.match(templateBriefing(ss, safeActions).summary, /^Flag for the safety officer: Nibiru Central Stage\./)
+  const noAction = await getBriefing(ss, safeActions, { fetchImpl: reply({ summary: 'Nibiru Central Stage is at 92%. No further action is needed.', recommend: [] }) })
+  assert.equal(noAction.source, 'template')
+  assert.match(noAction.rejected.problems.join(), /no action is needed/)
   // no safety item: the template leads with the proposal itself
   const quiet = busyNight()
   quiet.entities[entityId('center-stage')].fill = 0.5
