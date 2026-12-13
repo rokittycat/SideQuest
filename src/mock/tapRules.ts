@@ -1,7 +1,7 @@
 // Mock of the Supabase calls (tap, quest_accept, quest_decline, ops_*). Same rules as
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
-import { ENTITY_BY_ID, entityName } from '../lib/entities'
+import { ENTITY_BY_ID, displayName } from '../lib/entities'
 import { endedReason } from '../lib/targeting'
 import { inStock, mayTake, readPartner, stillFits } from './partner'
 import { noteArrival, offerAtTap, offerOnApproval } from './targeting'
@@ -63,7 +63,7 @@ export function closeQuest(
   for (const o of d.offers) {
     if (o.quest_id === quest.quest_id && o.state === 'shown') Object.assign(o, { state: 'expired', ended: endedReason(quest) })
   }
-  pushAlert(d, level, `Quest to ${entityName(quest.to_entity)} closed: ${reason}`, quest.quest_id)
+  pushAlert(d, level, `Quest to ${displayName(quest.to_entity)} closed: ${reason}`, quest.quest_id)
 }
 
 function ensureBand(d: LiveState, band_id: string): Band {
@@ -251,12 +251,12 @@ export function opsApprove(quest_id: string): OpsApproveReply {
     }
     const dest = ENTITY_BY_ID[q.to_entity]
     if (q.risk_tier === 'high' || d.entities[q.to_entity].fill >= DENSITY_CAP || !dest.quest_allowed) {
-      closeQuest(d, q, 'closed_by_ops', `blocked: ${entityName(q.to_entity)} above density cap`, 'critical')
+      closeQuest(d, q, 'closed_by_ops', `blocked: ${displayName(q.to_entity)} above density cap`, 'critical')
       return { result: 'refused', reason: 'density' }
     }
     q.status = 'approved'
     q.expires_at = Date.now() + QUEST_DURATION_MS
-    pushAlert(d, 'info', `Ops approved quest: ${entityName(q.from_entity)} → ${entityName(q.to_entity)}`, q.quest_id)
+    pushAlert(d, 'info', `Ops approved quest: ${displayName(q.from_entity)} → ${displayName(q.to_entity)}`, q.quest_id)
     offerOnApproval(d, readPartner(), q, Date.now()) // offered per person now, real phones first (docs/targeting.md)
     return { result: 'approved', quest_id }
   })

@@ -22,3 +22,6 @@ export function impactCounts(quests: Quest[], offers: { quest_id: string; state:
   const moved = Math.max(withApp, crowd.reduce((n, q) => n + q.completed, 0))
   return { live: crowd.length > 0, moved, withApp, simulated: moved - withApp }
 }
+
+/** "1 person moved", "0 people moved", "21 people moved": the card's label for a count. */
+export const movedLabel = (n: number) => (n === 1 ? 'Person moved' : 'People moved')
