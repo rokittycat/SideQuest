@@ -39,10 +39,10 @@ The key choices behind SideQuest, one short entry each: the decision, why, what 
 
 ## 6. Taps work offline first
 
-- **Decision.** Wristband readers store taps and forward them when they have a connection. The fan app saves every action to an IndexedDB outbox first and replays it in order. The server dedupes on the event id and accepts taps up to 10 minutes late, judged by when the tap was made.
+- **Decision.** Wristband readers store taps and forward them when they have a connection. The fan app saves every action to an IndexedDB outbox first and replays it in order. The server dedupes on the event id. A tap kept offline is accepted up to 12 hours late, with its capture time worked out from the sender's clock when it was sent.
 - **Why.** Signal drops exactly when the crowd peaks, which is the moment SideQuest is for.
-- **Rejected.** Online-only taps; trusting the time the tap arrived at the server.
-- **Trade-off.** Late taps arrive after the decision they would have informed. A tap replayed late doesn't count as "near the queue now". Readers with synced clocks would allow a longer window than 10 minutes.
+- **Rejected.** Online-only taps; trusting the time the tap arrived at the server; a short window (an earlier version rejected taps more than 10 minutes old, which broke the offline promise).
+- **Trade-off.** Late taps arrive after the decision they would have informed. A late tap can complete a quest the fan accepted in time, but it never starts a new quest and never counts as "near the queue now", so an old tap replayed can't trigger anything.
 
 ## 7. Overwatch: Gemini for the words, code for the facts
 
