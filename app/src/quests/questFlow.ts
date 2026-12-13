@@ -3,6 +3,7 @@
 import type { OfferReply, Quest, QuestCard, QuestOffer, TapReply } from '@vendor/lib/types'
 import type { Reward } from '@vendor/lib/partnerRules'
 import { placeIdOf } from '../live/entityIds'
+import { ENDED, type EndedCode } from './copy'
 
 /** Where a quest sends the fan, as a map place id (the backend names it by entity UUID). */
 export const questDest = (card: QuestCard): string => placeIdOf(card.to_entity)
@@ -29,7 +30,7 @@ export type Flow =
   // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
   | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'full_now'; est?: Est; title?: string }
   // ended: the server closed the offer before the card's own timer ran out. why: the reason Targeting gave
-  // (the offer's end_reason, else the quest's closed_reason), in plain words; never saved across a reload.
+  // (Targeting's code on the offer, offer.ended, worded in copy.ts ENDED, else the quest's closed_reason), in plain words; never saved across a reload.
   | { s: 'closed'; reason: 'full' | 'expired' | 'ops' | 'ended'; why?: string }
 
 export type FlowEvent =
@@ -39,6 +40,7 @@ export type FlowEvent =
   | { t: 'decline' }
   | { t: 'offerGone'; reason?: 'full' | 'ops' | 'ended'; why?: string } // the live snapshot shows the open offer expired early
   | { t: 'newNight' } // the demo night restarted: a note or an offer from the last night means nothing now
+  | { t: 'pushed'; card: QuestCard; offer_id: string } // an offer the server sent without a tap (ops approved a quest)
   | { t: 'tick' }
   | { t: 'dismiss' }
 
@@ -47,6 +49,9 @@ const KEY = 'sq:flow:v2' // v2: cards name places by entity UUID (to_entity); a 
 
 export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
   switch (ev.t) {
+    case 'pushed':
+      // like a tap's offer: a new card only when nothing is in progress
+      return flow.s === 'offer' || flow.s === 'accepting' || flow.s === 'active' ? flow : { s: 'offer', card: ev.card, offer_id: ev.offer_id }
     case 'tapReply': {
       const r = ev.reply
       if (r.result === 'quest_complete') {
@@ -114,9 +119,12 @@ export function loadFlow(raw: string | null = localStorage.getItem(KEY)): Flow {
   }
 }
 
-/** The server ended an open offer early: why, from what Targeting put on the offer, else on the quest. */
-export function goneEvent(offer: QuestOffer & { end_reason?: string | null }, quest?: Pick<Quest, 'status' | 'closed_reason'>): FlowEvent {
+/**
+ * The server ended an open offer early: why, from Targeting's code on the offer (offer.ended, worded in copy.ts),
+ * else the quest's closed_reason. `ended` is typed here until the vendored types carry it.
+ */
+export function goneEvent(offer: QuestOffer & { ended?: EndedCode | null }, quest?: Pick<Quest, 'status' | 'closed_reason'>): FlowEvent {
   const reason = quest?.status === 'closed_by_ops' ? 'ops' : quest?.status === 'closed_full' ? 'full' : 'ended'
-  const why = (offer.end_reason || quest?.closed_reason || '').trim()
+  const why = ((offer.ended && ENDED[offer.ended]) || quest?.closed_reason || '').trim()
   return { t: 'offerGone', reason, ...(why ? { why } : {}) }
 }

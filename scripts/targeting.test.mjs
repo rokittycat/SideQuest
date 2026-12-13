@@ -450,6 +450,50 @@ test('mock: a partner card already waiting at the source gives way to the approv
   assert.equal(pop?.quest.quest_id, crowd.quest_id, 'the phone shows the crowd quest too')
 })
 
+test('mock: the /demo/ step 5 path end to end: Approve at Ursus Remix, the phone shows the crowd card, tap, accept, arrive', async () => {
+  const REMIX = entityId('ursus-remix')
+  // linked in the fan app: 18+, perks and location on; Move me here puts the phone at the bar
+  await person('presenter', '18+')
+  await p.shareLocation('presenter', { ...(await lonLat(REMIX, 3)), accuracy_m: 10, ts: Date.now() })
+  // a partner campaign is live from the same bar, and simulated fans queue there
+  const cid = (await p.submit('partner-1', {
+    type: 'sample', partner_name: 'Girl Code', stand_id: entityId('girl-code'), interests: [], language: 'any', reward: 'sample', cap: 50,
+    copy: { en: { title: 'Free sample', body: 'Come by.', disclaimer: '' }, ro: { title: 'Mostră', body: 'Vino.', disclaimer: '' } },
+  })).campaign_id
+  await p.opsDecide(cid, 'approve')
+  game.update((d) => {
+    d.quests.push({
+      quest_id: crypto.randomUUID(), from_entity: REMIX, to_entity: entityId('girl-code'), campaign_id: cid, title: 'Free sample', body: 'Come by.',
+      copy: {}, window_min: 5, cap: 1_000_000, accepts: 0, completed: 0, declined: 0, status: 'approved', risk_tier: 'low',
+      partner: { demo: true, alcohol: false, name: 'Girl Code', reward: 'sample', promo_until: Date.now() + 600_000, disclaimer: { en: '', ro: '' } },
+      expires_at: Date.now() + 600_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    })
+    for (let i = 0; i < 30; i++) d.audience.push({ band_id: `q-${i}`, entity_id: REMIX, ts: Date.now() - 2000 * i })
+  })
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: REMIX, to_entity: AryoGaming, title: 'Shorter queue', body: 'Go', copy: {},
+      window_min: 8, cap: 15, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
+  // the phone's next poll shows the crowd card (no tap needed)
+  const pop = await p.popup('presenter')
+  assert.equal(pop?.quest.quest_id, q.quest_id, 'the crowd card, not the partner campaign')
+  // DEMO Tap wristband at the bar hands over the same card
+  const r = tapAt('presenter', REMIX)
+  assert.equal(r.result, 'quest', JSON.stringify(r))
+  assert.equal(r.offer_id, pop.offer_id)
+  assert.equal(rules.questAccept(r.offer_id, 'presenter').result, 'accepted')
+  // Start quest, walk, tap at Aryo Gaming
+  const done = tapAt('presenter', AryoGaming)
+  assert.equal(done.result, 'quest_complete', JSON.stringify(done))
+  assert.equal(done.quest_id, q.quest_id)
+})
+
 test('mock: a card that ends early carries the real reason', async () => {
   await person('f')
   const q = crowdQuest(AryoGaming)
