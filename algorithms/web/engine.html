@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f1efe8">
-<title>QUESTLINE · The crowd-ops engine</title>
-<meta name="description" content="How the QUESTLINE planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
+<title>SideQuest · The crowd-ops engine</title>
+<meta name="description" content="How the SideQuest planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
 <style>
 :root{--land:#f1efe8;--panel:#fff;--ink:#1c1824;--soft:#6c6677;--hair:rgba(28,24,36,.10);--accent:#ff2fa8;--accent-text:#c2187f;--busy:#f59e0b;--free:#38bdf8;--bad:#dc2626;--shadow:0 1px 2px rgba(20,10,30,.06),0 10px 30px rgba(20,10,30,.10);--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -75,19 +75,223 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 </head>
 <body>
 <header><div class="wrap">
-<p class="kick">QUESTLINE · crowd-ops engine</p>
+<p class="kick">SideQuest · crowd-ops engine</p>
 <h1>The engine behind <span>the quests</span></h1>
 <p class="lede">When a headliner ends, thousands of people head for the nearest bar at once. The engine watches the queues, predicts where they will jam, and sends a small, timed quest to just enough people to keep the lines short. Here is what it decides, what it reads, and how we tested it.</p>
 </div></header>
 
 <section><div class="wrap">
 <h2>The result, on nights it never saw</h2>
-<p class="claim">More queue relief than the current rule (12.0% vs 8.0% less queueing), at 19% higher reward cost, with 6 instead of 28 flag flips per night.</p>
-<p class="sub">Queue time saved is measured against sending no quests at all. Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50, compared with the rule-based engine the app uses today, over 12 simulated nights the tuning never saw (seeds 500–511). All figures are model output.</p>
+<p class="claim">The planner saves 12.9% of queueing time against 9.8% for the simple rule, and is the better of the two on 81 of 100 nights. It costs 14% more in partner items and flips its flag 5 times less.</p>
+<p class="sub">Queue time saved is measured against sending no quests at all. Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50, compared with the simple rule the app used before. 100 simulated nights per scenario that the tuning never saw (seeds 500–599). Every figure is a mean over those nights, with the range that covers the middle 80% of them (10th to 90th percentile). All figures are model output.</p>
 <div class="cards">
- <div class="card"><div class="big"><em>12.0%</em> <small>vs 8.0%</small></div><p>less time queueing than with no quests: planner against current rule. 4.0 points more relief.</p></div>
- <div class="card"><div class="big"><em>19%</em> <small>more</small></div><p>reward cost for that relief: 2975 against 2501 lei a night.</p><div class="vs">Lei is the modelled value of the free items that partners give away as quest rewards, paid by partners or the organiser. Fans earn no money, and the fan app shows no lei.</div></div>
- <div class="card"><div class="big"><em>6</em> <small>vs 28 flips</small></div><p>busy/quiet flag changes per night, so the signal stays steady. No density breach in any of the 144 simulated nights.</p><div class="vs">A breach means a quest pushed a bar area past its safe density. Current rule: breaches in 1 of 12 scenarios.</div></div>
+ <div class="card"><div class="big"><em>12.9%</em> <small>vs 9.8%</small></div><p>less time queueing, planner against the simple rule. Middle 80% of nights: 8.9–17.1% against 5.7–14.7%.</p><div class="vs">The planner is the better of the two on 81 of 100 nights. Gap +3.1 ± 0.8 points.</div></div>
+ <div class="card"><div class="big"><em>+14%</em> <small>more reward cost</small></div><p>3,210 against 2,806 lei a night, and 17 quests against 13. The gain comes with rewards.</p><div class="vs">Lei is the modelled value of the free items that partners give away as quest rewards, paid by partners or the organiser. Fans earn no money, and the fan app shows no lei.</div></div>
+ <div class="card"><div class="big"><em>5.5</em> <small>vs 29.1 flips</small></div><p>busy/quiet flag changes per night, so the signal stays steady. No density breach in any of 2,400 planner nights.</p><div class="vs">A breach means a quest sent people to an area that was already over 80% of its capacity. The simple rule breached on 0 of 2,400 nights.</div></div>
+</div>
+<h4>Queue time saved, every scenario (mean and middle 80%)</h4>
+<div class="chart"><svg viewBox="0 0 720 340" role="img" aria-label="Beach, Please!, sets end on time: queue time saved, mean and middle 80% of nights, planner and simple rule">
+<text x="128" y="16" class="tick" style="font-weight:700">Beach, Please!, sets end on time</text>
+<line x1="128.0" x2="128.0" y1="24" y2="310" class="grid"/>
+<text x="128.0" y="330" text-anchor="middle" class="tick">0%</text>
+<line x1="242.8" x2="242.8" y1="24" y2="310" class="grid"/>
+<text x="242.8" y="330" text-anchor="middle" class="tick">5%</text>
+<line x1="357.6" x2="357.6" y1="24" y2="310" class="grid"/>
+<text x="357.6" y="330" text-anchor="middle" class="tick">10%</text>
+<line x1="472.4" x2="472.4" y1="24" y2="310" class="grid"/>
+<text x="472.4" y="330" text-anchor="middle" class="tick">15%</text>
+<line x1="587.2" x2="587.2" y1="24" y2="310" class="grid"/>
+<text x="587.2" y="330" text-anchor="middle" class="tick">20%</text>
+<line x1="702.0" x2="702.0" y1="24" y2="310" class="grid"/>
+<text x="702.0" y="330" text-anchor="middle" class="tick">25%</text>
+<text x="118" y="54" text-anchor="end" class="tick">Nominal</text>
+<line x1="259.7" x2="464.4" y1="42" y2="42" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="352.7" cy="42" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="332.2" x2="519.9" y1="56" y2="56" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="424.0" cy="56" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="100" text-anchor="end" class="tick">Crowd 1.3×</text>
+<line x1="215.9" x2="385.1" y1="88" y2="88" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="298.4" cy="88" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="296.6" x2="511.1" y1="102" y2="102" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="389.3" cy="102" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="146" text-anchor="end" class="tick">Crowd 1.5×</text>
+<line x1="203.3" x2="370.3" y1="134" y2="134" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="277.1" cy="134" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="279.5" x2="468.1" y1="148" y2="148" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="358.0" cy="148" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="192" text-anchor="end" class="tick">Fewer accept</text>
+<line x1="180.7" x2="277.2" y1="180" y2="180" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="226.6" cy="180" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="220.8" x2="332.2" y1="194" y2="194" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="278.4" cy="194" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="238" text-anchor="end" class="tick">Noisy sensors</text>
+<line x1="310.5" x2="521.7" y1="226" y2="226" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="407.6" cy="226" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="272.4" x2="413.9" y1="240" y2="240" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="343.9" cy="240" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="284" text-anchor="end" class="tick">Fewer tap</text>
+<line x1="193.5" x2="314.1" y1="272" y2="272" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="249.6" cy="272" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="246.5" x2="376.4" y1="286" y2="286" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="309.2" cy="286" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+</svg></div>
+<div class="chart" style="margin-top:12px"><svg viewBox="0 0 720 340" role="img" aria-label="NIBIRU, sets end on time: queue time saved, mean and middle 80% of nights, planner and simple rule">
+<text x="128" y="16" class="tick" style="font-weight:700">NIBIRU, sets end on time</text>
+<line x1="128.0" x2="128.0" y1="24" y2="310" class="grid"/>
+<text x="128.0" y="330" text-anchor="middle" class="tick">0%</text>
+<line x1="242.8" x2="242.8" y1="24" y2="310" class="grid"/>
+<text x="242.8" y="330" text-anchor="middle" class="tick">5%</text>
+<line x1="357.6" x2="357.6" y1="24" y2="310" class="grid"/>
+<text x="357.6" y="330" text-anchor="middle" class="tick">10%</text>
+<line x1="472.4" x2="472.4" y1="24" y2="310" class="grid"/>
+<text x="472.4" y="330" text-anchor="middle" class="tick">15%</text>
+<line x1="587.2" x2="587.2" y1="24" y2="310" class="grid"/>
+<text x="587.2" y="330" text-anchor="middle" class="tick">20%</text>
+<line x1="702.0" x2="702.0" y1="24" y2="310" class="grid"/>
+<text x="702.0" y="330" text-anchor="middle" class="tick">25%</text>
+<text x="118" y="54" text-anchor="end" class="tick">Nominal</text>
+<line x1="272.4" x2="518.1" y1="42" y2="42" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="400.4" cy="42" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="355.6" x2="571.8" y1="56" y2="56" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="449.4" cy="56" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="100" text-anchor="end" class="tick">Crowd 1.3×</text>
+<line x1="241.5" x2="460.2" y1="88" y2="88" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="345.4" cy="88" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="319.5" x2="511.0" y1="102" y2="102" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="415.5" cy="102" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="146" text-anchor="end" class="tick">Crowd 1.5×</text>
+<line x1="217.6" x2="430.3" y1="134" y2="134" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="319.2" cy="134" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="308.5" x2="477.0" y1="148" y2="148" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="389.7" cy="148" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="192" text-anchor="end" class="tick">Fewer accept</text>
+<line x1="189.4" x2="291.4" y1="180" y2="180" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="240.1" cy="180" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="237.9" x2="346.5" y1="194" y2="194" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="287.8" cy="194" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="238" text-anchor="end" class="tick">Noisy sensors</text>
+<line x1="354.5" x2="636.6" y1="226" y2="226" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="487.7" cy="226" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="285.1" x2="480.4" y1="240" y2="240" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="378.5" cy="240" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="284" text-anchor="end" class="tick">Fewer tap</text>
+<line x1="205.6" x2="332.4" y1="272" y2="272" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="267.9" cy="272" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="260.8" x2="398.7" y1="286" y2="286" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="321.4" cy="286" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+</svg></div>
+<div class="legend"><span><i style="background:#f59e0b"></i>Simple rule</span><span><i style="background:#ff2fa8"></i>Planner</span><span><b>Bar = middle 80% of nights, dot = mean</b></span></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">The planner wins five of the six scenarios. It loses on noisy sensors: the simple rule reacts to the queue it sees, so it copes better when the planner's forecast is fed noisy readings.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>If sets do not end on time</h2>
+<p class="sub">The planner starts from the published set time. Real sets overrun and finish early, so in this second run every night's set ends up to 5 minutes off the published time, and the planner is told only the published one.</p>
+<div class="cards">
+ <div class="card"><div class="big"><em>11.0%</em> <small>vs 9.7%</small></div><p>Beach, Please! nominal night: gap +1.3 points, planner better on 66 of 100 nights.</p></div>
+ <div class="card"><div class="big"><em>0.0</em> <small>points, NIBIRU</small></div><p>NIBIRU nominal night: 11.5% against 11.5%. On NIBIRU the edge over the simple rule is gone when the set time is wrong.</p></div>
+ <div class="card"><div class="big"><em>0</em> <small>breach nights</small></div><p>of 1,200 planner nights. Safety does not depend on the timetable being right.</p></div>
+</div>
+<div class="chart" style="margin-top:14px"><svg viewBox="0 0 720 340" role="img" aria-label="Beach, Please!, sets end up to 5 min off: queue time saved, mean and middle 80% of nights, planner and simple rule">
+<text x="128" y="16" class="tick" style="font-weight:700">Beach, Please!, sets end up to 5 min off</text>
+<line x1="128.0" x2="128.0" y1="24" y2="310" class="grid"/>
+<text x="128.0" y="330" text-anchor="middle" class="tick">0%</text>
+<line x1="242.8" x2="242.8" y1="24" y2="310" class="grid"/>
+<text x="242.8" y="330" text-anchor="middle" class="tick">5%</text>
+<line x1="357.6" x2="357.6" y1="24" y2="310" class="grid"/>
+<text x="357.6" y="330" text-anchor="middle" class="tick">10%</text>
+<line x1="472.4" x2="472.4" y1="24" y2="310" class="grid"/>
+<text x="472.4" y="330" text-anchor="middle" class="tick">15%</text>
+<line x1="587.2" x2="587.2" y1="24" y2="310" class="grid"/>
+<text x="587.2" y="330" text-anchor="middle" class="tick">20%</text>
+<line x1="702.0" x2="702.0" y1="24" y2="310" class="grid"/>
+<text x="702.0" y="330" text-anchor="middle" class="tick">25%</text>
+<text x="118" y="54" text-anchor="end" class="tick">Nominal</text>
+<line x1="252.8" x2="466.8" y1="42" y2="42" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="350.1" cy="42" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="293.1" x2="466.6" y1="56" y2="56" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="380.0" cy="56" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="100" text-anchor="end" class="tick">Crowd 1.3×</text>
+<line x1="211.7" x2="392.2" y1="88" y2="88" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="295.3" cy="88" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="263.9" x2="439.6" y1="102" y2="102" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="343.9" cy="102" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="146" text-anchor="end" class="tick">Crowd 1.5×</text>
+<line x1="202.9" x2="366.9" y1="134" y2="134" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="277.3" cy="134" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="249.3" x2="417.6" y1="148" y2="148" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="322.1" cy="148" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="192" text-anchor="end" class="tick">Fewer accept</text>
+<line x1="181.9" x2="278.6" y1="180" y2="180" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="224.6" cy="180" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="211.4" x2="306.2" y1="194" y2="194" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="254.8" cy="194" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="238" text-anchor="end" class="tick">Noisy sensors</text>
+<line x1="299.4" x2="555.3" y1="226" y2="226" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="408.2" cy="226" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="223.5" x2="392.9" y1="240" y2="240" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="302.6" cy="240" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="284" text-anchor="end" class="tick">Fewer tap</text>
+<line x1="193.5" x2="311.7" y1="272" y2="272" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="247.0" cy="272" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="230.2" x2="338.9" y1="286" y2="286" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="281.5" cy="286" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+</svg></div>
+<div class="chart" style="margin-top:12px"><svg viewBox="0 0 720 340" role="img" aria-label="NIBIRU, sets end up to 5 min off: queue time saved, mean and middle 80% of nights, planner and simple rule">
+<text x="128" y="16" class="tick" style="font-weight:700">NIBIRU, sets end up to 5 min off</text>
+<line x1="128.0" x2="128.0" y1="24" y2="310" class="grid"/>
+<text x="128.0" y="330" text-anchor="middle" class="tick">0%</text>
+<line x1="242.8" x2="242.8" y1="24" y2="310" class="grid"/>
+<text x="242.8" y="330" text-anchor="middle" class="tick">5%</text>
+<line x1="357.6" x2="357.6" y1="24" y2="310" class="grid"/>
+<text x="357.6" y="330" text-anchor="middle" class="tick">10%</text>
+<line x1="472.4" x2="472.4" y1="24" y2="310" class="grid"/>
+<text x="472.4" y="330" text-anchor="middle" class="tick">15%</text>
+<line x1="587.2" x2="587.2" y1="24" y2="310" class="grid"/>
+<text x="587.2" y="330" text-anchor="middle" class="tick">20%</text>
+<line x1="702.0" x2="702.0" y1="24" y2="310" class="grid"/>
+<text x="702.0" y="330" text-anchor="middle" class="tick">25%</text>
+<text x="118" y="54" text-anchor="end" class="tick">Nominal</text>
+<line x1="268.8" x2="521.6" y1="42" y2="42" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="393.0" cy="42" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="306.4" x2="495.2" y1="56" y2="56" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="392.3" cy="56" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="100" text-anchor="end" class="tick">Crowd 1.3×</text>
+<line x1="231.7" x2="438.1" y1="88" y2="88" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="341.1" cy="88" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="282.8" x2="465.0" y1="102" y2="102" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="364.8" cy="102" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="146" text-anchor="end" class="tick">Crowd 1.5×</text>
+<line x1="224.8" x2="411.6" y1="134" y2="134" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="314.8" cy="134" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="264.3" x2="427.2" y1="148" y2="148" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="338.9" cy="148" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="192" text-anchor="end" class="tick">Fewer accept</text>
+<line x1="188.0" x2="290.8" y1="180" y2="180" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="240.9" cy="180" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="210.6" x2="310.9" y1="194" y2="194" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="260.9" cy="194" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="238" text-anchor="end" class="tick">Noisy sensors</text>
+<line x1="361.4" x2="637.3" y1="226" y2="226" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="478.9" cy="226" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="213.8" x2="431.3" y1="240" y2="240" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="320.8" cy="240" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+<text x="118" y="284" text-anchor="end" class="tick">Fewer tap</text>
+<line x1="202.8" x2="333.2" y1="272" y2="272" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="267.4" cy="272" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+<line x1="229.7" x2="345.6" y1="286" y2="286" stroke="#ff2fa8" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+<circle cx="286.0" cy="286" r="5.5" fill="#ff2fa8" stroke="#fff" stroke-width="1.5"/>
+</svg></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">So the schedule-driven edge is real but modest: the planner keeps a lead of about one point on Beach, Please! and loses it on a NIBIRU night when the set time is wrong.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>What the gain depends on</h2>
+<p class="sub">The planner's relief comes from the partner items. Without a reward, a notification alone persuades only about one person in twenty.</p>
+<div class="cards">
+ <div class="card"><div class="big"><em>1.6%</em> <small>information only</small></div><p>Beach, Please! nominal: the same planner allowed to send information and no reward saves 1.6% of queue time, against 12.9% with partner items.</p></div>
+ <div class="card"><div class="big"><em>2.1%</em> <small>NIBIRU</small></div><p>NIBIRU nominal: 2.1% with information only, 14.0% with partner items.</p></div>
+ <div class="card"><div class="big"><em>0.49</em> <small>lei per queue-minute</small></div><p>Partner items given per queue-minute saved, Beach, Please! nominal (6,604 queue-minutes saved a night, 231 people moved).</p></div>
 </div>
 </div></section>
 
@@ -95,8 +299,9 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <h2>What the planner decides</h2>
 <p class="sub">Every minute, for every bar, it answers four questions. Nobody scripts the answers: they come from the numbers below.</p>
 <div class="grid2">
- <div class="item"><h3>Which quest</h3><p>Go to a quieter bar now (<b>substitute</b>), or do an activation first and come back after the surge (<b>time-shift</b>). After a set ends, time-shift turns out to be the stronger lever.</p></div>
- <div class="item"><h3>To whom</h3><p>Only people who are about to join a long queue, and only as many as it takes to even the lines out. It counts quests already in flight so it never sends the same crowd twice.</p></div>
+ <div class="item"><h3>Which quest</h3><p>Do an activation first and come back after the surge (<b>time-shift</b>). The planner waits until people sent now would return to a short queue, so it acts on the falling side of the peak. Sending people to a quieter bar (<b>substitute</b>) is switched off: on more nights than we would accept it filled the quieter bar.</p></div>
+ <div class="item"><h3>To whom</h3><p>The planner decides how many people, from which queue, to where, and for what. The next eligible fans who tap that queue's reader get the offer, once per quest. It counts quests already in flight so it never sends the same crowd twice.</p></div>
+
  <div class="item"><h3>Which reward</h3><p>Information only, or a free item from a partner, sized to how much waiting the move saves for everyone behind. The tuned sizes, in lei of item value: 0, 5, 10, 15.</p></div>
  <div class="item"><h3>When</h3><p>It forecasts each queue from the stage schedule, starting when the forecast wait passes 12.4 min and stopping well below that, so quests do not flicker on and off.</p></div>
 </div>
@@ -118,10 +323,10 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <p class="sub">There is no tap history from this festival yet, so the engine was built and judged in a simulator that runs on the real site geometry.</p>
 <ol class="steps">
  <li><b>A simulated night.</b> Crowds leave the stage, choose bars by walking time and the queues they can see, and accept or ignore quests like real people.</li>
- <li><b>The simulator does not trust the engine.</b> Each night it draws its own crowd size (±20%), drink share (±30%) and how strongly people prefer short walks, so the engine's assumptions are always a little wrong.</li>
+ <li><b>The crowd is drawn at random each night.</b> Each night it draws its own crowd size (±20%), drink share (±30%), how strongly people prefer short walks and how willing they are to accept a quest, so the engine's assumptions are always a little wrong. The simulator and the planner do share some structure: the shape of the exit curve, and the choice and acceptance formulas (only their numbers are drawn). The set time is known to the planner; the second run above takes that away.</li>
  <li><b>Six stress scenarios:</b> nominal, a crowd 1.3 and 1.5 times the expected size, fewer people accepting quests, noisy sensors, fewer people tapping.</li>
- <li><b>Tuning with a safety rule.</b> The settings were searched over 80 candidates. Any density breach in any scenario disqualifies a candidate, including at 1.5 times the expected crowd. The first tuned setting that only just avoided breaches at 1.3 times breached on held-out nights, so we added the margin and re-tuned.</li>
- <li><b>Held-out nights.</b> The numbers on this page come from 12 nights per scenario that were never used for tuning.</li>
+ <li><b>Tuning with a safety rule.</b> The settings were searched over 120 candidates on 8 nights each, with the set time up to 5 minutes off. A candidate is only kept if it has no density breach on 100 held-out nights in every scenario. An earlier tuned setting passed on 12 nights and then breached on 15 of 1,200 when we checked more. All of those were quests that sent people to a quieter bar, so that kind of quest is switched off: the planner now only sends people to an activation and asks them to come back after the queue has gone.</li>
+ <li><b>Held-out nights.</b> The numbers on this page come from 100 nights per scenario that were never used for tuning, 2,400 planner nights in all (12 scenarios, two timetable settings).</li>
 </ol>
 </div></section>
 
@@ -151,23 +356,22 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <text x="706.0" y="378" text-anchor="middle" class="tick">+60</text>
 <text x="56" y="394" class="tick">minutes from the end of the set</text>
 <polyline points="56.0,326.0 60.1,328.0 64.1,330.1 68.2,332.1 72.3,334.0 76.3,336.1 80.4,338.1 84.4,340.2 88.5,342.2 92.6,344.3 96.6,346.3 100.7,348.4 104.8,350.5 108.8,352.5 112.9,354.0 116.9,354.0 121.0,354.0 125.1,354.0 129.1,354.0 133.2,354.0 137.3,354.0 141.3,354.0 145.4,354.0 149.4,354.0 153.5,354.0 157.6,354.0 161.6,354.0 165.7,354.0 169.8,354.0 173.8,354.0 177.9,354.0 181.9,354.0 186.0,354.0 190.1,354.0 194.1,354.0 198.2,354.0 202.3,354.0 206.3,354.0 210.4,354.0 214.4,354.0 218.5,354.0 222.6,353.2 226.6,345.9 230.7,331.7 234.8,311.4 238.8,287.8 242.9,266.2 246.9,246.2 251.0,227.7 255.1,210.5 259.1,194.3 263.2,179.0 267.3,164.4 271.3,150.3 275.4,136.8 279.4,123.9 283.5,111.5 287.6,99.8 291.6,89.7 295.7,81.0 299.8,73.7 303.8,67.7 307.9,63.0 311.9,59.4 316.0,57.0 320.1,55.9 324.1,56.0 328.2,57.3 332.3,59.8 336.3,63.4 340.4,68.3 344.5,74.4 348.5,81.2 352.6,88.6 356.6,95.2 360.7,101.5 364.8,107.6 368.8,113.4 372.9,119.1 377.0,124.7 381.0,130.0 385.1,135.0 389.1,139.8 393.2,144.3 397.3,148.7 401.3,152.8 405.4,156.7 409.5,160.5 413.5,164.1 417.6,167.6 421.6,170.9 425.7,174.1 429.8,177.2 433.8,180.2 437.9,183.0 442.0,185.8 446.0,188.5 450.1,191.1 454.1,193.6 458.2,196.1 462.3,198.6 466.3,200.9 470.4,203.2 474.5,205.5 478.5,207.7 482.6,209.9 486.6,212.0 490.7,214.2 494.8,216.3 498.8,218.3 502.9,220.4 507.0,222.5 511.0,224.5 515.1,226.6 519.1,228.7 523.2,230.7 527.3,232.8 531.3,234.8 535.4,236.9 539.5,238.9 543.5,241.0 547.6,243.0 551.6,245.1 555.7,247.1 559.8,249.2 563.8,251.3 567.9,253.3 572.0,255.4 576.0,257.4 580.1,259.5 584.2,261.5 588.2,263.6 592.3,265.6 596.3,267.7 600.4,269.8 604.5,271.8 608.5,273.9 612.6,275.9 616.7,278.0 620.7,280.0 624.8,282.1 628.8,284.1 632.9,286.2 637.0,288.2 641.0,290.3 645.1,292.4 649.2,294.4 653.2,296.5 657.3,298.5 661.3,300.6 665.4,302.6 669.5,304.7 673.5,306.7 677.6,308.8 681.7,310.8 685.7,312.9 689.8,315.0 693.8,317.0 697.9,319.1 702.0,321.1" fill="none" stroke="#9a96a8" stroke-width="2" stroke-linejoin="round"/>
-<polyline points="56.0,326.0 60.1,328.0 64.1,330.1 68.2,332.1 72.3,334.0 76.3,336.1 80.4,338.1 84.4,340.2 88.5,342.2 92.6,344.3 96.6,346.3 100.7,348.4 104.8,350.5 108.8,352.5 112.9,354.0 116.9,354.0 121.0,354.0 125.1,354.0 129.1,354.0 133.2,354.0 137.3,354.0 141.3,354.0 145.4,354.0 149.4,354.0 153.5,354.0 157.6,354.0 161.6,354.0 165.7,354.0 169.8,354.0 173.8,354.0 177.9,354.0 181.9,354.0 186.0,354.0 190.1,354.0 194.1,354.0 198.2,354.0 202.3,354.0 206.3,354.0 210.4,354.0 214.4,354.0 218.5,354.0 222.6,353.2 226.6,345.9 230.7,331.7 234.8,311.4 238.8,287.8 242.9,266.2 246.9,246.2 251.0,227.9 255.1,211.2 259.1,195.5 263.2,180.7 267.3,166.5 271.3,152.9 275.4,139.8 279.4,127.2 283.5,115.2 287.6,103.9 291.6,94.2 295.7,85.9 299.8,79.1 303.8,73.5 307.9,69.1 311.9,66.0 316.0,64.0 320.1,63.3 324.1,63.7 328.2,65.4 332.3,68.2 336.3,72.2 340.4,77.0 344.5,82.6 348.5,89.4 352.6,97.1 356.6,104.1 360.7,110.7 364.8,116.9 368.8,122.7 372.9,128.4 377.0,133.9 381.0,139.2 385.1,144.4 389.1,149.3 393.2,154.0 397.3,158.5 401.3,162.6 405.4,166.7 409.5,170.7 413.5,174.6 417.6,178.4 421.6,182.0 425.7,185.4 429.8,188.6 433.8,191.7 437.9,194.6 442.0,197.3 446.0,199.8 450.1,202.3 454.1,204.6 458.2,206.9 462.3,209.0 466.3,211.1 470.4,213.1 474.5,215.3 478.5,217.4 482.6,219.6 486.6,221.8 490.7,223.9 494.8,226.0 498.8,228.1 502.9,230.2 507.0,232.2 511.0,234.3 515.1,236.3 519.1,238.2 523.2,240.2 527.3,242.1 531.3,244.1 535.4,246.0 539.5,248.0 543.5,249.8 547.6,251.6 551.6,253.2 555.7,254.8 559.8,256.5 563.8,258.1 567.9,259.7 572.0,261.3 576.0,262.9 580.1,264.5 584.2,266.2 588.2,267.8 592.3,269.4 596.3,271.0 600.4,272.5 604.5,274.2 608.5,275.7 612.6,277.3 616.7,278.8 620.7,280.5 624.8,282.1 628.8,283.8 632.9,285.7 637.0,287.5 641.0,289.3 645.1,291.1 649.2,292.9 653.2,294.7 657.3,296.5 661.3,298.3 665.4,300.2 669.5,302.0 673.5,303.9 677.6,305.7 681.7,307.6 685.7,309.5 689.8,311.3 693.8,313.2 697.9,315.1 702.0,317.0" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
-<polyline points="56.0,326.0 60.1,328.0 64.1,330.1 68.2,332.1 72.3,334.0 76.3,336.1 80.4,338.1 84.4,340.2 88.5,342.2 92.6,344.3 96.6,346.3 100.7,348.4 104.8,350.5 108.8,352.5 112.9,354.0 116.9,354.0 121.0,354.0 125.1,354.0 129.1,354.0 133.2,354.0 137.3,354.0 141.3,354.0 145.4,354.0 149.4,354.0 153.5,354.0 157.6,354.0 161.6,354.0 165.7,354.0 169.8,354.0 173.8,354.0 177.9,354.0 181.9,354.0 186.0,354.0 190.1,354.0 194.1,354.0 198.2,354.0 202.3,354.0 206.3,354.0 210.4,354.0 214.4,354.0 218.5,354.0 222.6,353.2 226.6,346.1 230.7,331.9 234.8,311.7 238.8,288.2 242.9,266.7 246.9,246.8 251.0,228.5 255.1,211.4 259.1,195.5 263.2,180.3 267.3,165.8 271.3,151.8 275.4,138.4 279.4,125.5 283.5,113.1 287.6,101.5 291.6,91.4 295.7,82.8 299.8,75.5 303.8,69.5 307.9,64.7 311.9,61.0 316.0,58.6 320.1,57.3 324.1,57.3 328.2,58.6 332.3,61.0 336.3,64.6 340.4,69.3 344.5,75.4 348.5,82.2 352.6,89.4 356.6,96.0 360.7,102.2 364.8,108.1 368.8,113.9 372.9,119.5 377.0,125.0 381.0,130.5 385.1,135.7 389.1,140.5 393.2,145.0 397.3,149.5 401.3,154.0 405.4,158.2 409.5,162.4 413.5,166.5 417.6,170.5 421.6,174.2 425.7,177.7 429.8,181.3 433.8,184.9 437.9,188.3 442.0,191.6 446.0,194.8 450.1,198.0 454.1,201.2 458.2,204.4 462.3,207.7 466.3,210.9 470.4,214.0 474.5,217.0 478.5,220.0 482.6,223.0 486.6,226.1 490.7,229.2 494.8,232.2 498.8,235.5 502.9,238.7 507.0,241.9 511.0,245.1 515.1,248.1 519.1,251.1 523.2,254.0 527.3,256.9 531.3,259.8 535.4,262.4 539.5,264.9 543.5,267.1 547.6,269.4 551.6,271.5 555.7,273.7 559.8,275.7 563.8,277.7 567.9,279.6 572.0,281.5 576.0,283.5 580.1,285.6 584.2,287.8 588.2,289.9 592.3,292.1 596.3,294.2 600.4,296.3 604.5,298.3 608.5,300.3 612.6,302.4 616.7,304.4 620.7,306.5 624.8,308.5 628.8,310.5 632.9,312.6 637.0,314.6 641.0,316.7 645.1,318.7 649.2,320.4 653.2,322.1 657.3,324.1 661.3,325.9 665.4,327.5 669.5,329.1 673.5,330.7 677.6,332.4 681.7,334.0 685.7,335.4 689.8,336.8 693.8,338.1 697.9,339.5 702.0,340.9" fill="none" stroke="#ff2fa8" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="56.0,326.0 60.1,328.0 64.1,330.1 68.2,332.1 72.3,334.0 76.3,336.1 80.4,338.1 84.4,340.2 88.5,342.2 92.6,344.3 96.6,346.3 100.7,348.4 104.8,350.5 108.8,352.5 112.9,354.0 116.9,354.0 121.0,354.0 125.1,354.0 129.1,354.0 133.2,354.0 137.3,354.0 141.3,354.0 145.4,354.0 149.4,354.0 153.5,354.0 157.6,354.0 161.6,354.0 165.7,354.0 169.8,354.0 173.8,354.0 177.9,354.0 181.9,354.0 186.0,354.0 190.1,354.0 194.1,354.0 198.2,354.0 202.3,354.0 206.3,354.0 210.4,354.0 214.4,354.0 218.5,354.0 222.6,353.2 226.6,345.9 230.7,331.7 234.8,311.4 238.8,287.8 242.9,266.2 246.9,246.2 251.0,228.0 255.1,211.3 259.1,195.7 263.2,181.0 267.3,166.9 271.3,153.4 275.4,140.4 279.4,127.8 283.5,115.9 287.6,104.6 291.6,94.9 295.7,86.7 299.8,79.8 303.8,74.2 307.9,70.0 311.9,66.8 316.0,64.9 320.1,64.2 324.1,64.8 328.2,66.4 332.3,69.3 336.3,73.3 340.4,78.1 344.5,83.6 348.5,90.4 352.6,97.9 356.6,104.9 360.7,111.5 364.8,117.6 368.8,123.5 372.9,129.2 377.0,134.8 381.0,140.1 385.1,145.2 389.1,149.9 393.2,154.4 397.3,158.7 401.3,162.9 405.4,167.0 409.5,171.0 413.5,174.7 417.6,178.3 421.6,181.7 425.7,185.0 429.8,188.3 433.8,191.5 437.9,194.5 442.0,197.2 446.0,200.0 450.1,202.5 454.1,205.2 458.2,207.8 462.3,210.3 466.3,212.5 470.4,214.7 474.5,216.7 478.5,218.6 482.6,220.5 486.6,222.5 490.7,224.3 494.8,226.1 498.8,227.9 502.9,229.7 507.0,231.4 511.0,233.3 515.1,235.1 519.1,236.9 523.2,238.7 527.3,240.5 531.3,242.2 535.4,243.8 539.5,245.5 543.5,247.1 547.6,248.6 551.6,250.1 555.7,251.7 559.8,253.4 563.8,255.0 567.9,256.7 572.0,258.3 576.0,259.9 580.1,261.6 584.2,263.2 588.2,264.7 592.3,266.4 596.3,268.1 600.4,269.8 604.5,271.5 608.5,273.2 612.6,274.9 616.7,276.7 620.7,278.6 624.8,280.4 628.8,282.3 632.9,284.2 637.0,286.1 641.0,287.9 645.1,289.6 649.2,291.4 653.2,293.1 657.3,294.9 661.3,296.7 665.4,298.4 669.5,300.2 673.5,302.0 677.6,303.9 681.7,305.7 685.7,307.5 689.8,309.3 693.8,311.1 697.9,312.8 702.0,314.5" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="56.0,326.0 60.1,328.0 64.1,330.1 68.2,332.1 72.3,334.0 76.3,336.1 80.4,338.1 84.4,340.2 88.5,342.2 92.6,344.3 96.6,346.3 100.7,348.4 104.8,350.5 108.8,352.5 112.9,354.0 116.9,354.0 121.0,354.0 125.1,354.0 129.1,354.0 133.2,354.0 137.3,354.0 141.3,354.0 145.4,354.0 149.4,354.0 153.5,354.0 157.6,354.0 161.6,354.0 165.7,354.0 169.8,354.0 173.8,354.0 177.9,354.0 181.9,354.0 186.0,354.0 190.1,354.0 194.1,354.0 198.2,354.0 202.3,354.0 206.3,354.0 210.4,354.0 214.4,354.0 218.5,354.0 222.6,353.2 226.6,345.9 230.7,331.7 234.8,311.4 238.8,287.8 242.9,266.2 246.9,246.2 251.0,227.7 255.1,210.5 259.1,194.3 263.2,179.0 267.3,164.4 271.3,150.3 275.4,136.8 279.4,123.9 283.5,111.5 287.6,99.8 291.6,89.7 295.7,81.1 299.8,73.8 303.8,67.9 307.9,63.1 311.9,59.6 316.0,57.3 320.1,56.1 324.1,56.3 328.2,57.6 332.3,60.1 336.3,63.8 340.4,68.7 344.5,74.8 348.5,81.7 352.6,89.0 356.6,95.6 360.7,101.8 364.8,107.8 368.8,113.8 372.9,119.5 377.0,125.2 381.0,130.5 385.1,135.5 389.1,140.3 393.2,144.8 397.3,149.3 401.3,153.7 405.4,157.8 409.5,161.8 413.5,165.8 417.6,169.4 421.6,173.1 425.7,176.6 429.8,179.8 433.8,183.0 437.9,186.1 442.0,189.2 446.0,192.4 450.1,195.7 454.1,199.0 458.2,202.4 462.3,205.7 466.3,209.1 470.4,212.4 474.5,215.6 478.5,218.9 482.6,222.0 486.6,225.1 490.7,228.4 494.8,231.8 498.8,235.0 502.9,238.2 507.0,241.3 511.0,244.5 515.1,247.7 519.1,250.7 523.2,253.5 527.3,256.4 531.3,259.0 535.4,261.8 539.5,264.5 543.5,267.2 547.6,269.7 551.6,272.1 555.7,274.6 559.8,276.9 563.8,279.2 567.9,281.4 572.0,283.5 576.0,285.6 580.1,287.7 584.2,289.7 588.2,291.8 592.3,293.8 596.3,295.9 600.4,298.0 604.5,300.0 608.5,302.1 612.6,304.1 616.7,306.2 620.7,308.2 624.8,310.3 628.8,312.3 632.9,314.3 637.0,316.3 641.0,318.2 645.1,320.0 649.2,321.8 653.2,323.6 657.3,325.4 661.3,327.3 665.4,329.1 669.5,330.8 673.5,332.3 677.6,333.8 681.7,335.3 685.7,336.6 689.8,337.8 693.8,338.8 697.9,339.6 702.0,340.5" fill="none" stroke="#ff2fa8" stroke-width="3" stroke-linejoin="round"/>
 </svg></div>
-<div class="legend"><span><i style="background:#9a96a8"></i>No quests <b>(peak 16 min)</b></span><span><i style="background:#f59e0b"></i>Current rule <b>(peak 16 min)</b></span><span><i style="background:#ff2fa8"></i>QUESTLINE planner <b>(peak 16 min)</b></span></div>
+<div class="legend"><span><i style="background:#9a96a8"></i>No quests <b>(peak 16 min)</b></span><span><i style="background:#f59e0b"></i>Current rule <b>(peak 16 min)</b></span><span><i style="background:#ff2fa8"></i>SideQuest planner <b>(peak 16 min)</b></span></div>
 <figcaption>The peak barely moves: the surge arrives within about ten minutes, and a quest can only reach people as they join a queue. The gain is in the tail, which comes down faster.</figcaption>
 </figure>
 
-<h4>Every scenario, Beach, Please!</h4>
-<div class="tablewrap"><table>
-<thead><tr><th></th><th colspan="2" style="text-align:center">Queue time saved</th><th colspan="2" style="text-align:center">Reward cost (lei)</th><th colspan="2" style="text-align:center">Breach (min)</th></tr>
-<tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
-<tbody><tr><th>nominal</th><td>8.0%</td><td class="hl">12.0%</td><td>2501</td><td class="hl">2975</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>big crowd</th><td>6.0%</td><td class="hl">10.4%</td><td>3105</td><td class="hl">3129</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>huge crowd</th><td>5.3%</td><td class="hl">9.6%</td><td>3429</td><td class="hl">3160</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>low acceptance</th><td>3.4%</td><td class="hl">6.0%</td><td>1079</td><td class="hl">1609</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>noisy sensors</th><td>10.6%</td><td class="hl">7.6%</td><td>3220</td><td class="hl">2567</td><td>0.9</td><td class="hl">0.0</td></tr><tr><th>low reach</th><td>4.2%</td><td class="hl">7.3%</td><td>1325</td><td class="hl">1885</td><td>0.0</td><td class="hl">0.0</td></tr></tbody></table></div>
+<h4>Every scenario, Beach, Please!, sets end on time</h4>
+<div class="tablewrap"><table><thead><tr><th></th><th>Policy</th><th>Queue time saved</th><th>Gap vs rule (pts)</th><th>Better on</th><th>Reward cost (lei)</th><th>Quests</th><th>Flag flips</th><th>Breach nights</th></tr></thead><tbody><tr><th rowspan="2">Nominal</th><td style="text-align:left">Simple rule</td><td>9.8% [5.7–14.7]</td><td></td><td></td><td>2806 [1643–4233]</td><td>13</td><td>29.1</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">12.9% [8.9–17.1]</td><td>+3.1 ± 0.8</td><td>81/100</td><td>3210 [1859–4137]</td><td>17</td><td>5.5</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.3×</th><td style="text-align:left">Simple rule</td><td>7.4% [3.8–11.2]</td><td></td><td></td><td>3561 [2281–5275]</td><td>16</td><td>32.8</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">11.4% [7.3–16.7]</td><td>+4.0 ± 0.5</td><td>89/100</td><td>3603 [2862–4274]</td><td>19</td><td>6.0</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.5×</th><td style="text-align:left">Simple rule</td><td>6.5% [3.3–10.6]</td><td></td><td></td><td>4011 [2620–5742]</td><td>17</td><td>34.0</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">10.0% [6.6–14.8]</td><td>+3.5 ± 0.6</td><td>84/100</td><td>3630 [2976–4425]</td><td>19</td><td>6.0</td><td>0/100</td></tr><tr><th rowspan="2">Fewer accept</th><td style="text-align:left">Simple rule</td><td>4.3% [2.3–6.5]</td><td></td><td></td><td>1258 [715–1881]</td><td>14</td><td>31.8</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">6.6% [4.0–8.9]</td><td>+2.3 ± 0.4</td><td>85/100</td><td>1774 [866–2490]</td><td>21</td><td>5.5</td><td>0/100</td></tr><tr><th rowspan="2">Noisy sensors</th><td style="text-align:left">Simple rule</td><td>12.2% [7.9–17.1]</td><td></td><td></td><td>3357 [2059–4809]</td><td>22</td><td>50.0</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">9.4% [6.3–12.5]</td><td>-2.8 ± 0.7</td><td>20/100</td><td>2666 [1347–3931]</td><td>22</td><td>7.7</td><td>0/100</td></tr><tr><th rowspan="2">Fewer tap</th><td style="text-align:left">Simple rule</td><td>5.3% [2.9–8.1]</td><td></td><td></td><td>1544 [889–2333]</td><td>14</td><td>31.3</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">7.9% [5.2–10.8]</td><td>+2.6 ± 0.5</td><td>84/100</td><td>2096 [1089–2865]</td><td>20</td><td>5.5</td><td>0/100</td></tr></tbody></table></div>
 <h4>The same, NIBIRU</h4>
-<div class="tablewrap"><table>
-<thead><tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
-<tbody><tr><th>nominal</th><td>9.2%</td><td class="hl">12.1%</td><td>722</td><td class="hl">733</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>big crowd</th><td>7.5%</td><td class="hl">12.1%</td><td>912</td><td class="hl">869</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>huge crowd</th><td>6.6%</td><td class="hl">10.8%</td><td>994</td><td class="hl">890</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>low acceptance</th><td>4.1%</td><td class="hl">5.9%</td><td>315</td><td class="hl">368</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>noisy sensors</th><td>12.5%</td><td class="hl">8.7%</td><td>863</td><td class="hl">700</td><td>0.0</td><td class="hl">0.0</td></tr><tr><th>low reach</th><td>5.0%</td><td class="hl">7.3%</td><td>386</td><td class="hl">454</td><td>0.0</td><td class="hl">0.0</td></tr></tbody></table></div>
-<p class="sub" style="margin-top:12px;font-size:13.5px">Saved is measured against sending no quests at all. On the noisy-sensors night the current rule can save more, but only by firing many more quests and flipping flags constantly; it is not a better policy.</p>
+<div class="tablewrap"><table><thead><tr><th></th><th>Policy</th><th>Queue time saved</th><th>Gap vs rule (pts)</th><th>Better on</th><th>Reward cost (lei)</th><th>Quests</th><th>Flag flips</th><th>Breach nights</th></tr></thead><tbody><tr><th rowspan="2">Nominal</th><td style="text-align:left">Simple rule</td><td>11.9% [6.3–17.0]</td><td></td><td></td><td>822 [459–1224]</td><td>8</td><td>15.2</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">14.0% [9.9–19.3]</td><td>+2.1 ± 0.8</td><td>67/100</td><td>763 [430–1144]</td><td>11</td><td>3.2</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.3×</th><td style="text-align:left">Simple rule</td><td>9.5% [4.9–14.5]</td><td></td><td></td><td>1029 [674–1573]</td><td>9</td><td>18.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">12.5% [8.3–16.7]</td><td>+3.1 ± 0.6</td><td>82/100</td><td>898 [623–1162]</td><td>13</td><td>3.8</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.5×</th><td style="text-align:left">Simple rule</td><td>8.3% [3.9–13.2]</td><td></td><td></td><td>1145 [741–1684]</td><td>10</td><td>19.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">11.4% [7.9–15.2]</td><td>+3.1 ± 0.5</td><td>84/100</td><td>940 [727–1208]</td><td>14</td><td>3.9</td><td>0/100</td></tr><tr><th rowspan="2">Fewer accept</th><td style="text-align:left">Simple rule</td><td>4.9% [2.7–7.1]</td><td></td><td></td><td>349 [190–522]</td><td>8</td><td>16.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">7.0% [4.8–9.5]</td><td>+2.1 ± 0.4</td><td>90/100</td><td>398 [213–614]</td><td>13</td><td>3.2</td><td>0/100</td></tr><tr><th rowspan="2">Noisy sensors</th><td style="text-align:left">Simple rule</td><td>15.7% [9.9–22.2]</td><td></td><td></td><td>1000 [613–1458]</td><td>11</td><td>26.3</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">10.9% [6.8–15.3]</td><td>-4.8 ± 0.8</td><td>8/100</td><td>668 [398–997]</td><td>14</td><td>4.4</td><td>0/100</td></tr><tr><th rowspan="2">Fewer tap</th><td style="text-align:left">Simple rule</td><td>6.1% [3.4–8.9]</td><td></td><td></td><td>432 [236–650]</td><td>8</td><td>16.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">8.4% [5.8–11.8]</td><td>+2.3 ± 0.4</td><td>89/100</td><td>478 [264–745]</td><td>13</td><td>3.2</td><td>0/100</td></tr></tbody></table></div>
+<h4>Sets end up to 5 minutes off: Beach, Please!</h4>
+<div class="tablewrap"><table><thead><tr><th></th><th>Policy</th><th>Queue time saved</th><th>Gap vs rule (pts)</th><th>Better on</th><th>Reward cost (lei)</th><th>Quests</th><th>Flag flips</th><th>Breach nights</th></tr></thead><tbody><tr><th rowspan="2">Nominal</th><td style="text-align:left">Simple rule</td><td>9.7% [5.4–14.8]</td><td></td><td></td><td>2811 [1682–4106]</td><td>13</td><td>28.5</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">11.0% [7.2–14.7]</td><td>+1.3 ± 0.7</td><td>66/100</td><td>2843 [1838–3944]</td><td>16</td><td>5.7</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.3×</th><td style="text-align:left">Simple rule</td><td>7.3% [3.6–11.5]</td><td></td><td></td><td>3520 [2288–5162]</td><td>15</td><td>31.8</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">9.4% [5.9–13.6]</td><td>+2.1 ± 0.6</td><td>78/100</td><td>3117 [2268–4041]</td><td>17</td><td>6.0</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.5×</th><td style="text-align:left">Simple rule</td><td>6.5% [3.3–10.4]</td><td></td><td></td><td>3984 [2561–5587]</td><td>17</td><td>32.8</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">8.5% [5.3–12.6]</td><td>+1.9 ± 0.6</td><td>72/100</td><td>3199 [2455–3993]</td><td>18</td><td>6.0</td><td>0/100</td></tr><tr><th rowspan="2">Fewer accept</th><td style="text-align:left">Simple rule</td><td>4.2% [2.3–6.6]</td><td></td><td></td><td>1239 [744–1815]</td><td>14</td><td>30.7</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">5.5% [3.6–7.8]</td><td>+1.3 ± 0.4</td><td>79/100</td><td>1537 [875–2174]</td><td>19</td><td>5.7</td><td>0/100</td></tr><tr><th rowspan="2">Noisy sensors</th><td style="text-align:left">Simple rule</td><td>12.2% [7.5–18.6]</td><td></td><td></td><td>3399 [2130–4858]</td><td>23</td><td>49.5</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">7.6% [4.2–11.5]</td><td>-4.6 ± 0.8</td><td>12/100</td><td>2151 [1054–3417]</td><td>17</td><td>7.7</td><td>0/100</td></tr><tr><th rowspan="2">Fewer tap</th><td style="text-align:left">Simple rule</td><td>5.2% [2.9–8.0]</td><td></td><td></td><td>1520 [928–2208]</td><td>14</td><td>30.3</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">6.7% [4.5–9.2]</td><td>+1.5 ± 0.4</td><td>77/100</td><td>1834 [1093–2663]</td><td>18</td><td>5.7</td><td>0/100</td></tr></tbody></table></div>
+<h4>The same, NIBIRU</h4>
+<div class="tablewrap"><table><thead><tr><th></th><th>Policy</th><th>Queue time saved</th><th>Gap vs rule (pts)</th><th>Better on</th><th>Reward cost (lei)</th><th>Quests</th><th>Flag flips</th><th>Breach nights</th></tr></thead><tbody><tr><th rowspan="2">Nominal</th><td style="text-align:left">Simple rule</td><td>11.5% [6.1–17.1]</td><td></td><td></td><td>798 [477–1215]</td><td>7</td><td>15.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">11.5% [7.8–16.0]</td><td>-0.0 ± 0.9</td><td>59/100</td><td>661 [394–1084]</td><td>10</td><td>3.6</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.3×</th><td style="text-align:left">Simple rule</td><td>9.3% [4.5–13.5]</td><td></td><td></td><td>1017 [619–1488]</td><td>9</td><td>18.2</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">10.3% [6.7–14.7]</td><td>+1.0 ± 0.7</td><td>61/100</td><td>785 [500–1050]</td><td>12</td><td>3.9</td><td>0/100</td></tr><tr><th rowspan="2">Crowd 1.5×</th><td style="text-align:left">Simple rule</td><td>8.1% [4.2–12.4]</td><td></td><td></td><td>1120 [738–1586]</td><td>10</td><td>19.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">9.2% [5.9–13.0]</td><td>+1.1 ± 0.6</td><td>65/100</td><td>803 [541–1135]</td><td>12</td><td>4.0</td><td>0/100</td></tr><tr><th rowspan="2">Fewer accept</th><td style="text-align:left">Simple rule</td><td>4.9% [2.6–7.1]</td><td></td><td></td><td>349 [216–527]</td><td>8</td><td>16.7</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">5.8% [3.6–8.0]</td><td>+0.9 ± 0.4</td><td>73/100</td><td>347 [199–549]</td><td>12</td><td>3.7</td><td>0/100</td></tr><tr><th rowspan="2">Noisy sensors</th><td style="text-align:left">Simple rule</td><td>15.3% [10.2–22.2]</td><td></td><td></td><td>970 [619–1391]</td><td>11</td><td>26.4</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">8.4% [3.7–13.2]</td><td>-6.9 ± 1.0</td><td>7/100</td><td>520 [216–853]</td><td>11</td><td>4.8</td><td>0/100</td></tr><tr><th rowspan="2">Fewer tap</th><td style="text-align:left">Simple rule</td><td>6.1% [3.3–8.9]</td><td></td><td></td><td>430 [247–648]</td><td>8</td><td>16.5</td><td>0/100</td></tr><tr><td style="text-align:left">Planner</td><td class="hl">6.9% [4.4–9.5]</td><td>+0.8 ± 0.5</td><td>72/100</td><td>406 [242–639]</td><td>12</td><td>3.7</td><td>0/100</td></tr></tbody></table></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">Saved is measured against sending no quests at all, as mean (10th to 90th percentile) over 100 nights. Gap is the planner minus the simple rule on the same night, with its 95% margin. Breach nights count nights on which any quest sent people into an area over 80% of its capacity.</p>
 </div></section>
 
 <section><div class="wrap">

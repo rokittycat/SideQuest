@@ -1,7 +1,7 @@
 {
  "generated_by": "algorithms/prototypes/walkgraph.py",
  "edition": "nibiru",
- "key": "65ccca7a26562113",
+ "key": "af186ea9b6133eee",
  "gridCheck": {
   "cell": 2.0,
   "w": 901,
@@ -38,7 +38,7 @@
    "in_enclosure": true,
    "point": [
     -75.0,
-    -127.0
+    -125.0
    ]
   },
   {

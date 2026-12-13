@@ -46,6 +46,32 @@ def breach_total(J, pol):
     return sum(cell(J, p, s, pol)["breach_nights"] for p in (BP, NB) for s in SCEN)
 
 
+# ---------------------------------------------------------------- chart (inline SVG, responsive)
+def wait_chart(series):
+    W, Hh, L, Rr, T, B = 720, 400, 56, 16, 20, 46
+    n = len(next(iter(series.values())))
+    ymax = max(5.0, max(max(v) for v in series.values()) * 1.12)
+    x = lambda i: L + (W - L - Rr) * i / (n - 1)  # noqa: E731
+    y = lambda v: T + (Hh - T - B) * (1 - v / ymax)  # noqa: E731
+    col = {"No quests": "#9a96a8", "Current rule": "#f59e0b", "SideQuest planner": "#ff2fa8"}
+    o = [f'<svg viewBox="0 0 {W} {Hh}" role="img" aria-label="Worst bar wait over the night for three policies">']
+    for v in range(0, int(ymax) + 1, 5):
+        o.append(f'<line x1="{L}" x2="{W - Rr}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>')
+        o.append(f'<text x="{L - 8}" y="{y(v) + 4:.1f}" text-anchor="end" class="tick">{v}</text>')
+    s = round(T_SET / DT)
+    o.append(f'<line x1="{x(s):.1f}" x2="{x(s):.1f}" y1="{T}" y2="{Hh - B}" class="set"/>')
+    o.append(f'<text x="{x(s) + 6:.1f}" y="{T + 12}" class="tick">set ends</text>')
+    for m in range(0, int(n * DT) + 1, 10):
+        o.append(f'<text x="{x(round(m / DT)):.1f}" y="{Hh - B + 24}" text-anchor="middle" class="tick">{m - int(T_SET):+d}</text>')
+    o.append(f'<text x="{L}" y="{Hh - 6}" class="tick">minutes from the end of the set</text>')
+    for name, vals in series.items():
+        pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(vals) if i % 2 == 0)
+        o.append(f'<polyline points="{pts}" fill="none" stroke="{col[name]}" stroke-width="{3 if name.startswith("SideQ") else 2}" stroke-linejoin="round"/>')
+    o.append("</svg>")
+    legend = "".join(f'<span><i style="background:{col[k]}"></i>{k} <b>(peak {max(v):.0f} min)</b></span>' for k, v in series.items())
+    return "\n".join(o), legend
+
+
 # ---------------------------------------------------------------- range plot (inline SVG, responsive)
 def range_plot(J, prof, title):
     W, row, L, Rr, T = 720, 46, 128, 18, 30
@@ -126,7 +152,7 @@ def main():
         "BREACH_CUR": f"{bn_cur0 + bn_cur5} of {nights:,}",
         "J_SAVED_V2": pct(bj["saved_pct"]["mean"]), "J_SAVED_CUR": pct(rj["saved_pct"]["mean"]),
         "J_GAP": f"{bj['vs_rule']['gap_pts']['mean']:+.1f}", "J_BETTER": str(bj["vs_rule"]["nights_better"]),
-        "J_NB_GAP": f"{nj['vs_rule']['gap_pts']['mean']:+.1f}", "J_NB_V2": pct(nj["saved_pct"]["mean"]), "J_NB_CUR": pct(nr["saved_pct"]["mean"]),
+        "J_NB_GAP": f"{nj['vs_rule']['gap_pts']['mean'] + 0.0:+.1f}".replace("-0.0", "0.0").replace("+0.0", "0.0"), "J_NB_V2": pct(nj["saved_pct"]["mean"]), "J_NB_CUR": pct(nr["saved_pct"]["mean"]),
         "J_BREACH": str(breach_total(J5, V2)), "J_NIGHTS": f"{12 * N:,}",
         "INFO_SAVED": pct(ib["saved_pct"]["mean"]), "INFO_NB_SAVED": pct(inb["saved_pct"]["mean"]), "NB_SAVED_V2": pct(cell(J0, NB, "nominal", V2)["saved_pct"]["mean"]),
         "LEI_PER_MIN": f"{b['lei']['mean'] / qmin:.2f}", "QMIN_SAVED": f"{qmin:,.0f}", "MOVED": f"{b['moved']['mean']:.0f}",
@@ -185,7 +211,7 @@ Machine-readable copy: `data/ranges.json`.
 
 ## If a set ends up to 5 minutes off the published time (the planner sees only the published time)
 - Beach, Please!: planner {f(j['saved_planner'])}% vs rule {f(j['saved_rule'])}%, gap {j['gap_pts']:+.1f} ± {j['gap_ci95']:.1f}, better on {j['nights_better']} of {N}.
-- NIBIRU: planner {f(nj['saved_planner'])}% vs rule {f(nj['saved_rule'])}%, gap {nj['gap_pts']:+.1f} ± {nj['gap_ci95']:.1f}, better on {nj['nights_better']} of {N}. The edge is gone.
+- NIBIRU: planner {f(nj['saved_planner'])}% vs rule {f(nj['saved_rule'])}%, gap {nj['gap_pts']:+.1f} ± {nj['gap_ci95']:.1f}, better on {nj['nights_better']} of {N}.
 
 ## Safety
 - Planner: {out['breach_nights_planner_total']} nights with a density breach out of {out['nights_planner_total']:,} (both events, six scenarios including 1.3x and 1.5x crowds, with and without timetable error).

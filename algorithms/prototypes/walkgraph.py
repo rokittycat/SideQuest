@@ -43,7 +43,7 @@ WALK_SPEED_MS = 1.0  # festival crowd, not free-flow 1.34 m/s; see 03-routing.md
 
 ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # NIBIRU
 # Beach, Please!: the map no longer has NIBIRU tenants there (87a05b8); its rides and activities are these
-BP_ACTIVATIONS = ["hype-play", "ferris-wheel", "pista-cu-masinute", "space-theater", "poster-tiroliana-lidl", "basketball-court"]
+BP_ACTIVATIONS = ["hype-play", "pista-cu-masinute", "space-theater"]
 NIBIRU_ENTITIES = {"stage": ["center-stage", "nibiru-arena", "the-fool"],
                 "bar": ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"],
                 "activation": ACTIVATIONS}

@@ -7,8 +7,8 @@ const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-
 // Beach, Please! poster bars: 4 nearest the Main Stage crowd + 2 nearest the Arena (walkgraph.py bp_bars)
 const BP_BARS = ['bp-bar-669x725', 'bp-bar-678x700', 'bp-bar-896x683', 'bp-bar-889x820', 'bp-bar-859x940', 'bp-bar-889x881']
 const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // NIBIRU
-// Beach, Please! (map 87a05b8 removed the NIBIRU tenants there): Funfair = pista-cu-masinute, Space Theatre, Zipline
-const BP_ACTIVATIONS = ['hype-play', 'ferris-wheel', 'pista-cu-masinute', 'space-theater', 'poster-tiroliana-lidl', 'basketball-court']
+// Beach, Please! (map 87a05b8 removed the NIBIRU tenants there): Funfair = pista-cu-masinute, Space Theatre. The Ferris wheel (400), Zipline and courts are too small to be a destination: places of 150-400 people filled past 80% in the sim, up to 63 min of breach on a night
+const BP_ACTIVATIONS = ['hype-play', 'pista-cu-masinute', 'space-theater']
 
 export interface EventProfile extends PlannerProfile {
   label: string
@@ -42,7 +42,7 @@ export const BEACH_PLEASE: EventProfile = {
   stages: [{ entity: 'bp-main-stage', crowd: 81_500, leave_share: 0.35 }],
   drink_share: 0.15,
   modelled_bar_share: 0.56, // logit on walk over all 19 poster bars (beta 0.3)
-  activation_capacity: { 'hype-play': 2500, 'ferris-wheel': 400, 'pista-cu-masinute': 1500, 'space-theater': 1200, 'poster-tiroliana-lidl': 150, 'basketball-court': 300 }, // [EST]
+  activation_capacity: { 'hype-play': 2500, 'pista-cu-masinute': 1500, 'space-theater': 1200 }, // [EST]
   bar_capacity: Object.fromEntries(BP_BARS.map((b) => [b, 600])),
   service_rate: Object.fromEntries(BP_BARS.map((b) => [b, 14 * 1.45])), // 14 POS x 1.45/min
 }
