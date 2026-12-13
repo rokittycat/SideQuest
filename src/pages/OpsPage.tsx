@@ -26,6 +26,7 @@ import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName, walkMinutes } from '../lib/entities'
 import { questReward, questWalk } from '../lib/ledQuests'
 import { fillText, isOverCapacity } from '../lib/capacity'
+import { impactSources } from '../lib/impact'
 
 const useDemoRole = demo ? demo.useRole : () => null
 
@@ -406,9 +407,12 @@ function ImpactCard({ state }: { state: LiveState }) {
   const moved = state.quests.reduce((n, q) => n + q.completed, 0)
   const withApp = Math.min(moved, state.impact.people_moved)
   const last = state.history[state.history.length - 1]
+  const sources = impactSources(state.quests)
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">Impact · {entityName(SCENARIO.hot_bar_entity)} queue</h2>
+      <h2 className="font-semibold">
+        {sources.length ? `Impact · quests from ${sources.map(entityName).join(', ')}` : `Impact · ${entityName(SCENARIO.hot_bar_entity)} queue`}
+      </h2>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <Stat label="People moved" value={moved.toLocaleString()} />
         <Stat label="With the app" value={withApp.toLocaleString()} />
