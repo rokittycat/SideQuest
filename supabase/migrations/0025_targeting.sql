@@ -1,7 +1,7 @@
 -- Per-person targeting (docs/targeting.md). The engine, or a campaign's stock, decides how many fans a quest
 -- may reach; these functions decide which. Same rules as src/lib/targeting.ts and src/mock/targeting.ts.
 --   Near the source: a tap at its reader in the last 5 minutes, or a consented phone within 40 m (last 2 minutes).
---   Hard rules: once per quest, the 3 minute cooldown, 18+ and opted in for partner items, alcohol never to
+--   Hard rules: once per destination per night, the 3 minute cooldown, 18+ and opted in for partner items, alcohol never to
 --   under-18s or unknown ages, the campaign's language and audience (a fan with no interests is into anything).
 --   Soft score: interest fit, just joined the queue, a short walk, fewest offers tonight; each point has a reason.
 --   Holdout: about 10% of eligible fans per quest, at random (seeded), logged at decision time; a real fan's
@@ -157,8 +157,11 @@ language sql stable set search_path = public as $$
            coalesce(p.partner_offers, false) as partner_offers, coalesce(p.personalised_quests, false) as personalised,
            (select count(*) from quest_offers o where o.band_id = c.band_id)::int as offers_tonight,
            bb.last_interrupt_at,
-           exists (select 1 from quest_offers o where o.quest_id = p_quest and o.band_id = c.band_id)
-             or exists (select 1 from target_decisions d where d.quest_id = p_quest and d.band_id = c.band_id) as decided,
+           -- one decision per destination per night (one arrival never counts for two quests)
+           exists (select 1 from quest_offers o join quests x using (quest_id)
+                    where o.band_id = c.band_id and x.to_entity = (select to_entity from q))
+             or exists (select 1 from target_decisions d join quests x using (quest_id)
+                         where d.band_id = c.band_id and x.to_entity = (select to_entity from q)) as decided,
            not exists (select 1 from demo_fans d where d.band_id = c.band_id)
              and not exists (select 1 from target_decisions d where d.band_id = c.band_id)
              and not exists (select 1 from quest_offers o where o.band_id = c.band_id) as welcome

@@ -17,7 +17,7 @@ Nobody else is considered.
 
 | Rule | Why |
 | --- | --- |
-| Already offered, or held out, for this quest | One offer per quest |
+| Already offered, or held out, for this quest or another quest to the same place tonight | Never sent to the same place twice, and one arrival never counts for two quests (the holdout holds for the place) |
 | Had an offer in the last 3 minutes | Cooldown, so nobody is spammed |
 | Partner item (a campaign, or a crowd quest with a partner reward): 18+ and partner offers switched on | Consent; the profile already blocks partner offers under 18 |
 | Destination or item is alcohol (Ursus bars, Beer Garden, Altos Bar): 18+ with a known age | Never alcohol to under-18s. Someone without a profile has no known age, so they don't get it either |
@@ -86,7 +86,7 @@ Plainly: **nothing in targeting is learned yet.** It is a set of explicit rules 
 
 | Part | Status |
 | --- | --- |
-| Hard rules (age, alcohol, consent, cooldown, once per quest, language, audience) | Set by hand, on purpose: these are policy, not something to learn |
+| Hard rules (age, alcohol, consent, cooldown, once per place, language, audience) | Set by hand, on purpose: these are policy, not something to learn |
 | Score weights (+2 per interest, up to +3 for just joined, walk, −1 per offer) | Set by hand. Not tuned on data |
 | "Near" (5 minutes at the reader, 40 m by phone, 2-minute freshness) | Set by hand |
 | Holdout share (10%) | Set by hand. It decides how fast lift becomes measurable |
