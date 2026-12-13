@@ -65,7 +65,8 @@ function step(d: LiveState) {
   const { proposals, alerts, close } = decide(d, now)
   for (const c of close) {
     const q = d.quests.find((x) => x.quest_id === c.quest_id)
-    if (q) closeQuest(d, q, 'closed_by_ops', c.reason)
+    // a planner closure is not an ops action (the Supabase host path still records closed_by_ops: no migration tonight)
+    if (q) closeQuest(d, q, c.status ?? 'closed_by_ops', c.reason)
   }
   for (const text of alerts) {
     if (!d.alerts.some((a) => a.text === text && now - a.ts < 60_000)) pushAlert(d, 'warn', text)

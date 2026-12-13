@@ -16,7 +16,6 @@ export interface V2State {
   setEndClock: number // when the headliner's set ends (sim clock, minutes)
   lastQueue: Record<string, { clock: number; L: number }>
   planned: Record<string, number> // "from->to" -> planned life in sim minutes
-  liveSince: Record<string, number> // quest_id -> sim clock when first seen approved
   shownSince: Record<string, number> // quest_id -> sim clock when first seen as a proposal or quest (a shown card stays put for MIN_LIFE_MIN)
   holdSent: Record<string, number> // bar -> return wait in the last 'holding' alert (alerts once per hold, again on a material change)
   bars: Record<string, { forecast_wait_10: number; flag: 'bottleneck' | 'none'; confidence: number; hold: string | null }>
@@ -42,7 +41,7 @@ const ACTIVATION_ITEM: Record<string, Item> = {
 }
 
 export function createV2State(): V2State {
-  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, shownSince: {}, holdSent: {}, bars: {} }
+  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, shownSince: {}, holdSent: {}, bars: {} }
 }
 
 /** Join rate from consecutive queue lengths (fluid queue: lambda = mu + dL/dt). With real
@@ -93,24 +92,20 @@ function copy(q: NewQuest, waitNow: number, item: Item | undefined) {
   }
 }
 
-export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; alerts: string[]; close: { quest_id: string; reason: string }[] } {
+export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; alerts: string[]; close: { quest_id: string; reason: string; status?: 'closed_expired' }[] } {
   // The planner and its walk matrix use public_id; the live state uses UUIDs.
   const publicId = (id: string) => ENTITY_BY_ID[id]?.public_id ?? id
   const proposals: Proposal[] = []
   const alerts: string[] = []
-  const close: { quest_id: string; reason: string }[] = []
+  const close: { quest_id: string; reason: string; status?: 'closed_expired' }[] = []
   const clock = d.sim.clock
   const p = st.profile
 
   // the clock went back: the night was reset
   if (st.lastPlanClock !== null && clock < st.lastPlanClock) Object.assign(st, createV2State())
 
-  // quests past their planned life (counted from approval): close them
-  for (const q of d.quests) {
-    if (q.campaign_id || q.status !== 'approved' || !p.bars.includes(publicId(q.from_entity))) continue
-    const since = (st.liveSince[q.quest_id] ??= clock)
-    if (clock - since >= Math.max(MIN_LIFE_MIN, st.planned[`${q.from_entity}->${q.to_entity}`] ?? 5)) close.push({ quest_id: q.quest_id, reason: 'planned window done' })
-  }
+  // An approved quest is never closed here because of its age: its window is the countdown ops and the LED show, and the
+  // simulation ends it at that time, when it is full, or when ops closes it. The planner only withdraws it if its source cleared.
   // the simulation rewrites every entity each tick, so put the last forecast back
   for (const [id, v] of Object.entries(st.bars)) Object.assign(d.entities[id], v)
   if (d.emergency) return { proposals, alerts, close }
@@ -136,12 +131,14 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
   for (const q of open) st.shownSince[q.id] ??= clock
   const res = plan(obs, open, p, st.mem, st.params)
 
-  // A card the presenter can see keeps its target, reward and countdown for its minimum life. The planner may only
-  // take it back sooner if it became invalid: the source is no longer congested (source_cleared) or the target is full.
+  // An approved quest is never swapped for a better destination. A card still waiting for approval keeps its target, reward
+  // and countdown for MIN_LIFE_MIN. Either way the planner only takes it back sooner if it became invalid: the source is no
+  // longer congested (source_cleared), or, for a card not yet approved, the target is full.
   const sticky = new Set<string>()
   const proposedIds = new Set(d.quests.filter((q) => q.status === 'proposed').map((q) => q.quest_id)) // a pending card whose source cleared is invalid: withdraw it at once
   for (const q of d.quests) {
     if (q.campaign_id || !isOpenQuest(q)) continue
+    if (q.status === 'approved') { sticky.add(q.quest_id); continue }
     const age = clock - (st.shownSince[q.quest_id] ?? clock)
     const targetFull = (d.entities[q.to_entity]?.fill ?? 0) >= 0.95
     if (age < MIN_LIFE_MIN && !targetFull) sticky.add(q.quest_id)
@@ -173,7 +170,11 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
     }
     Object.assign(d.entities[id], st.bars[id])
   }
-  for (const c of res.close) if ((c.reason === 'source_cleared' && proposedIds.has(c.id)) || clock - (st.shownSince[c.id] ?? -Infinity) >= MIN_LIFE_MIN) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
+  for (const c of res.close) {
+    const src = c.reason === 'source_cleared'
+    // a pending card may be taken back after its minimum life; an approved quest only when its source cleared
+    if (src || clock - (st.shownSince[c.id] ?? -Infinity) >= MIN_LIFE_MIN) close.push({ quest_id: c.id, reason: src ? 'queue back to normal' : 'better destination found', status: 'closed_expired' })
+  }
 
   for (const q of res.create) {
     const ids = { ...q, from_entity: entityId(q.from_entity), to_entity: entityId(q.to_entity) }
