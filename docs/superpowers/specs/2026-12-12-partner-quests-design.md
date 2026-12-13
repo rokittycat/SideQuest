@@ -1,5 +1,7 @@
 # QUESTLINE: Partner quests design
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 **Last updated:** 2026-12-12
 
 Replaces the partner offer cards of [2026-12-12-profile-partner-design.md](2026-12-12-profile-partner-design.md). Profiles and consent stay as they are.

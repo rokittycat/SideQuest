@@ -1,5 +1,7 @@
 # Fan app: checkpoint build (NIBIRU) Implementation Plan
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** By 20:00 today, the NIBIRU fan app installed on David's iPhone runs the checkpoint walkthrough: the map with statuses, a place sheet with a better option, the river, a full quest loop, and offline taps that sync.

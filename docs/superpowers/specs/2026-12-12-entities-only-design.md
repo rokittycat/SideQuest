@@ -1,5 +1,7 @@
 # QUESTLINE: Entities only (removing zones)
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 **Last updated:** 2026-12-12 · **Status:** built on `feat/entities-only`, not yet released
 
 ## 1. Intent

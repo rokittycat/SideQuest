@@ -1,5 +1,7 @@
 # QUESTLINE: Profile and partner pages design
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 **Last updated:** 2026-12-12
 
 Demo slice of [campaign-flow.md](../../campaign-flow.md), section 8.

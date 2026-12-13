@@ -1,5 +1,7 @@
 # QUESTLINE fan app: design
 
+> Design as of 12 Dec; see the [README](../../README.md) for what shipped.
+
 2026-12-12 · David Petrea (owner of `app/`) · status: **approved 2026-12-12 16:10** with two decisions: web app (§4.1), and the checkpoint first, the audience show last (§7). Revision 3.
 
 Evidence and sources behind this design: [findings.md](findings.md).

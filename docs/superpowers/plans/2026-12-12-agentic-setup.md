@@ -1,5 +1,7 @@
 # Agentic Setup Implementation Plan
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make the repo ready for agent work: instructions, one check command, database tests without Postgres.

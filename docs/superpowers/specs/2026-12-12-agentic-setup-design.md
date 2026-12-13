@@ -1,5 +1,7 @@
 # QUESTLINE: Agentic setup design
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 **Last updated:** 2026-12-12
 
 ## 1. Intent

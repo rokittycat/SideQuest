@@ -1,5 +1,7 @@
 # Partner Quests Implementation Plan
 
+> Design as of 12 Dec; see the [README](../../../README.md) for what shipped.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** A partner's activation is a quest that launches when conditions are right, shown on LED screens and as an app pop-up.
