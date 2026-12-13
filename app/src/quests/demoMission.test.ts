@@ -23,6 +23,9 @@ describe('startDemoMission', () => {
     expect(r).toBe('tapped')
     const at = (tapAt.mock.calls[0] as unknown as [string])[0]
     expect(at).toBe(firstQuestSource(ed, true)?.place)
+    // the longest source queue of its kind: a queue worth leaving whenever one is live
+    const waits = getState().quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => getState().entities[q.from_entity]?.wait_min ?? 0)
+    expect(firstQuestSource(ed, true)?.wait).toBe(Math.max(...waits))
     expect(setSpeed).not.toHaveBeenCalled()
     expect(getState().sim.speed).toBe(1)
   }, 30_000)

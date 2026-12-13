@@ -74,6 +74,7 @@ async function tab() {
     backend: (await load('/src/backend/mock.ts')).mockBackend,
     partner: (await load('/src/mock/partner.ts')).mockPartner,
     sim: await load('/src/mock/simulation.ts'),
+    night: await load('/src/mock/night.ts'),
     store: await load('/src/mock/store.ts'),
     entities: await load('/src/lib/entities.ts'),
     engine: await load('/src/engine/engine.ts'),
@@ -177,4 +178,25 @@ test('a restarted night keeps profiles and earned rewards, and nothing else', as
   assert.equal(d.history.length, 0)
   assert.deepEqual(d.impact, { people_moved: 0, queue_min_saved: 0 })
   assert.equal(d.tap_log.length, 1, 'the tap log stays, so an old replay is still recognised')
+})
+
+test('storage cleared while the demo runs, or a reset: a clean night that runs, with no stale feed', async () => {
+  store.delete('questline:state:v6')
+  store.delete('questline:partner:v4')
+  assert.equal(B.night.startIfNoState(), true)
+  let d = read()
+  assert.equal(d.sim.running, true)
+  assert.equal(d.sim.clock, B.store.START_CLOCK)
+  assert.deepEqual(d.feed?.taps ?? {}, {})
+  assert.equal(d.feed?.tab_id ?? 'director', 'director', 'the feed belongs to the director, so it moves the night on')
+  assert.equal(B.night.startIfNoState(), false, 'with saved state it does nothing')
+  B.sim.feedTick('director', 4)
+  assert.ok(read().sim.clock > B.store.START_CLOCK, 'and the night moves')
+  // the same through the command a static page sends
+  await B.backend.setRunning(false)
+  await B.backend.demo.reset()
+  d = read()
+  assert.equal(d.sim.running, true)
+  assert.equal(d.sim.clock, B.store.START_CLOCK)
+  assert.equal(d.quests.length, 0)
 })

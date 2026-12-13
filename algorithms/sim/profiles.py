@@ -9,7 +9,9 @@ POS_RATE = 1.45  # customers/min per cashless POS (RES-F: 2000trees 40 s; Handel
 
 # Entities are place ids in map/data/built/<edition>.json; walk times per edition come from
 # algorithms/data/entity-walk.json (algorithms/prototypes/walkgraph.py).
-ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # in both editions
+ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # NIBIRU
+# Beach, Please! (map 87a05b8 removed the NIBIRU tenants there): Funfair = pista-cu-masinute, Space Theatre. The Ferris wheel (400), Zipline and courts are too small to be a destination: places of 150-400 people filled past 80% in the sim, up to 63 min of breach on a night
+BP_ACTIVATIONS = ["hype-play", "pista-cu-masinute", "space-theater"]
 NIBIRU_BARS = ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"]  # the app's 4 bar entities
 # Beach, Please! poster bars: the 4 nearest the Main Stage crowd + the 2 nearest the Arena, by walk
 # time (walkgraph.py bp_bars). Order = walkgraph's roles["bar"].
@@ -36,7 +38,7 @@ BEACH_PLEASE = {
     "name": "beach-please",
     "label": "Beach, Please! Sat 11 Jul 2026 (155k, record day): Main Stage changeover Future -> Che at 02:50",
     "bars": BP_BARS,
-    "activations": ACTIVATIONS,
+    "activations": BP_ACTIVATIONS,
     # map ops schedule: only start times are published; a set ends when the next one on that stage
     # starts. Arena changes over at 03:00 and Essence at 04:00: not simultaneous, not modelled here.
     "stages": {
@@ -52,8 +54,8 @@ BEACH_PLEASE = {
     "modelled_bar_share": 0.56,
     "pos_per_bar": 14,            # big festival bar entity [EST] -> ~20/min
     "bar_capacity": {b: 600 for b in BP_BARS},  # entity around a big bar; density guard uses it [EST]
-    "activation_capacity": {"aryo-gaming": 1_500, "hype-play": 2_500, "energy-games-roller-rink": 800, "ferris-wheel": 400},
-    "activation_base_fill": {"aryo-gaming": 0.35, "hype-play": 0.55, "energy-games-roller-rink": 0.5, "ferris-wheel": 0.6},
+    "activation_capacity": {"hype-play": 2_500, "pista-cu-masinute": 1_500, "space-theater": 1_200},  # [EST] sizes of the places
+    "activation_base_fill": {"hype-play": 0.55, "pista-cu-masinute": 0.5, "space-theater": 0.4},
     "base_utilisation": 0.78,
     "reach": 0.5,
 }

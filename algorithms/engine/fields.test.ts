@@ -12,6 +12,12 @@ const zw = JSON.parse(readFileSync(here('../data/entity-walk.json'), 'utf8')).ed
 let fails = 0
 const check = (ok: boolean, msg: string) => { if (!ok) { fails++; console.log('FAIL', msg) } }
 const ms = (t0: number) => performance.now() - t0
+// Timing budgets use the fastest of several runs: a loaded CI machine must not fail a correctness suite.
+const fastest = <T,>(n: number, f: () => T): [T, number] => {
+  let best = Infinity, out!: T
+  for (let i = 0; i < n; i++) { const t0 = performance.now(); out = f(); best = Math.min(best, performance.now() - t0) }
+  return [out, best]
+}
 
 for (const ed of ['nibiru', 'beach-please']) {
   const meta = JSON.parse(readFileSync(here(`../data/fields/${ed}.json`), 'utf8')) as FieldMeta
@@ -27,13 +33,11 @@ for (const ed of ['nibiru', 'beach-please']) {
     if (!(f.id in Z.metres)) continue
     for (const [z, info] of Object.entries(Z.entities) as [string, { point: [number, number] }][]) {
       const want = Z.metres[f.id][z] as number
-      t = performance.now()
-      const got = distanceTo(fs, f.id, ...info.point)
-      worstLookup = Math.max(worstLookup, ms(t))
+      const [got, tLook] = fastest(5, () => distanceTo(fs, f.id, ...info.point))
+      worstLookup = Math.max(worstLookup, tLook)
       check(got !== null && Math.abs(got - want) <= 0.6, `${ed} ${f.id} <- ${z}: field ${got} vs matrix ${want}`)
-      t = performance.now()
-      const p = pathDownhill(fs, f.id, ...info.point)
-      worstPath = Math.max(worstPath, ms(t))
+      const [p, tPath] = fastest(5, () => pathDownhill(fs, f.id, ...info.point))
+      worstPath = Math.max(worstPath, tPath)
       check(!!p, `${ed} ${f.id} <- ${z}: no downhill path`)
       if (p) {
         const end = p[p.length - 1]
@@ -46,7 +50,7 @@ for (const ed of ['nibiru', 'beach-please']) {
   }
   console.log(`${ed}: ${n} field lookups checked; gunzip ${tGunzip.toFixed(0)} ms, decode ${tDecode.toFixed(0)} ms, ` +
     `worst lookup ${worstLookup.toFixed(3)} ms, worst downhill path ${worstPath.toFixed(1)} ms`)
-  check(worstPath < 60, `${ed}: downhill path ${worstPath.toFixed(1)} ms > 60 ms`)
+  check(worstPath < 40, `${ed}: downhill path ${worstPath.toFixed(1)} ms > 40 ms`)
   check(worstLookup < 5, `${ed}: lookup ${worstLookup.toFixed(2)} ms > 5 ms`)
   check(tDecode < 200, `${ed}: decode ${tDecode.toFixed(0)} ms > 200 ms`)
 }
@@ -64,14 +68,12 @@ try {
   let worst = 0
   for (const [a, b] of [['bp-main-stage', 'nib-camping'], ['bp-main-stage', 'gate-general-access-faleza'], ['bp-essence-stage', 'bp-bar-669x725'], ['costinesti-station', 'bp-arena-stage']]) {
     as.astar(g, pt(a), pt(b)) // warm-up
-    t = performance.now()
-    const p = as.astar(g, pt(a), pt(b))
-    const dt = ms(t)
+    const [p, dt] = fastest(3, () => as.astar(g, pt(a), pt(b)))
     worst = Math.max(worst, dt)
     console.log(`astar ${a} -> ${b}: ${p ? as.pathLength(p).toFixed(0) + ' m' : 'none'} in ${dt.toFixed(1)} ms`)
   }
   console.log(`walk grid build (JS) ${tGrid.toFixed(0)} ms; worst A* ${worst.toFixed(1)} ms (desktop Node; phones ~3-5x slower)`)
-  check(worst < 150, `A* ${worst.toFixed(1)} ms > 150 ms on desktop`)
+  check(worst < 100, `A* ${worst.toFixed(1)} ms > 100 ms on desktop`)
 } catch (e) {
   console.log('astar timing skipped:', (e as Error).message)
 }
