@@ -61,6 +61,31 @@ export interface Proposal {
 
 export interface CarryRef {
   v: number
+  /** Fractions of a fan per quest (joining, and arriving under the key `<quest_id>:in`), carried between ticks. */
+  q?: Record<string, number>
+}
+
+/**
+ * Simulated fans join an approved crowd quest at most at its cap over this many festival minutes, so a small quest
+ * (the v2 planner's caps are about 17) stays on the board while people set off and walk over: 10 festival minutes are
+ * 40 s at the presenter's 0.5 pace. A big quest (v1, cap 600) keeps the full AGENTS_PER_SIM_MIN.
+ */
+export const FILL_SPREAD_MIN = 10
+/** Share of the simulated fans who set off and arrive. */
+const ARRIVE_SHARE = 0.85
+
+/** One approved crowd quest's simulated fans over dtSimMin: joins at the spread rate, then arrivals (carried, so a slow trickle still arrives). */
+function followQuest(q: Quest, dtSimMin: number, carries: Record<string, number>) {
+  const rate = Math.min(AGENTS_PER_SIM_MIN, q.cap / FILL_SPREAD_MIN)
+  const c = (carries[q.quest_id] ?? 0) + rate * dtSimMin
+  const whole = Math.floor(c)
+  carries[q.quest_id] = c - whole
+  const joined = Math.min(q.cap, q.accepts + whole) - q.accepts
+  q.accepts += joined
+  const a = (carries[`${q.quest_id}:in`] ?? 0) + joined * ARRIVE_SHARE
+  const arrived = Math.floor(a)
+  carries[`${q.quest_id}:in`] = a - arrived
+  q.completed = Math.min(q.accepts, q.completed + arrived)
 }
 
 const RISE_MIN = 6
@@ -106,11 +131,7 @@ function movedFromHotBar(d: LiveState) {
 export function followOtherQuests(d: LiveState, dtSimMin: number, carries: Record<string, number>) {
   for (const q of d.quests) {
     if (q.campaign_id || q.status !== 'approved' || q.from_entity === HOT_BAR) continue
-    const c = (carries[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dtSimMin
-    const whole = Math.floor(c)
-    carries[q.quest_id] = c - whole
-    q.accepts = Math.min(q.cap, q.accepts + whole)
-    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+    followQuest(q, dtSimMin, carries)
   }
 }
 
@@ -122,11 +143,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   // Simulated agents follow an active quest away from the bottleneck
   for (const q of d.quests) {
     if (q.campaign_id || q.status !== 'approved' || q.from_entity !== HOT_BAR) continue
-    carry.v += AGENTS_PER_SIM_MIN * dtSimMin
-    const whole = Math.floor(carry.v)
-    carry.v -= whole
-    q.accepts = Math.min(q.cap, q.accepts + whole)
-    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+    followQuest(q, dtSimMin, (carry.q ??= {}))
   }
 
   const moved = movedFromHotBar(d)
@@ -134,7 +151,9 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   const hotWait = Math.max(HOT_WAIT_FLOOR, base.wait - moved * WAIT_CUT_PER_PERSON)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
-  const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
+  // the quiet place fills as people arrive there on any crowd quest (no faster than before: arrivals <= accepts)
+  const arrivedQuiet = d.quests.filter((q) => !q.campaign_id && q.to_entity === QUIET).reduce((n, q) => n + q.completed, 0)
+  const quietFill = clamp(0.22 + arrivedQuiet / 900 + wobble(t, 4, 0.01), 0, 1)
 
   ENTITIES.forEach((z, i) => {
     const s = d.entities[z.id]

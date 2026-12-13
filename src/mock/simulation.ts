@@ -195,6 +195,7 @@ export function claimNight(tab_id: string) {
 /** Forgets what this tab carried between ticks (the engine's rounding and the crowd trend). */
 export function resetSimMemory() {
   carry.v = 0
+  carry.q = {}
   for (const k of Object.keys(otherCarry)) delete otherCarry[k]
   for (const k of Object.keys(trend)) delete trend[k]
   for (const k of Object.keys(credited)) delete credited[k]

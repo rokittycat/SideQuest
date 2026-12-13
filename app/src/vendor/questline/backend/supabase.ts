@@ -168,6 +168,7 @@ async function feedTick(tab_id: string, realSeconds: number) {
     if (!local || (state.sim.epoch ?? 0) !== local.epoch) {
       local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock }
       carry.v = 0
+      carry.q = {}
       for (const k of Object.keys(otherCarry)) delete otherCarry[k]
     }
     const payload: Record<string, unknown> = {}

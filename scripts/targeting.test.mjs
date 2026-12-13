@@ -407,7 +407,8 @@ test('mock: on Approve, a linked fan with location on near Ursus gets the quest 
   assert.ok(game.getState().offers.filter((o) => o.quest_id === q.quest_id).every((o) => o.expires_at === ends), 'every card of it too')
   // the engine's simulated crowd fills the cap on its own, but not the slot the real phone holds
   game.update((d) => void (d.sim.running = true))
-  for (let i = 0; i < 10; i++) sim.feedTick('feed', 2)
+  // a small quest fills over FILL_SPREAD_MIN festival minutes (src/engine/engine.ts): give it 80 real seconds
+  for (let i = 0; i < 40; i++) sim.feedTick('feed', 2)
   const now = game.getState().quests.find((x) => x.quest_id === q.quest_id)
   assert.equal(now.accepts, 8, 'simulated agents filled every other slot')
   assert.equal(now.status, 'approved')
