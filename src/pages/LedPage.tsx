@@ -100,8 +100,8 @@ export default function LedPage() {
 
       <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
         <section className="order-2 flex flex-col items-center justify-center rounded-[2rem] bg-panel p-5 text-center lg:order-1 lg:rounded-[2.5rem] lg:p-10">
-          <p className="font-display text-3xl uppercase lg:text-5xl">Join the game</p>
-          <p className="mt-2 text-lg text-white/70 lg:text-2xl">Scan, link your wristband, take quests</p>
+          <p className="font-display text-3xl uppercase lg:text-5xl">Open the festival app</p>
+          <p className="mt-2 text-lg text-white/70 lg:text-2xl">Queues, quests and your rewards</p>
           {qr ? (
             <img src={qr} alt={`QR code for ${url}`} className="mt-5 w-full min-w-[240px] max-w-[18rem] rounded-3xl lg:mt-8 lg:max-w-md" />
           ) : (
@@ -137,7 +137,7 @@ export default function LedPage() {
       <footer className="flex flex-wrap gap-2 lg:gap-4">
         {room.map(({ z, s }) => (
           <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-4 py-2 lg:px-6 lg:py-3">
-            <span className="text-base font-semibold lg:text-2xl">{z.name}</span>
+            <span className="text-base font-semibold lg:text-2xl">{entityName(z.id)}</span>
             <span className={`font-mono text-lg font-bold tabular-nums lg:text-3xl ${s.fill < 0.5 ? 'text-ok' : s.fill < 0.8 ? 'text-warn' : 'text-bad'}`}>
               {Math.round(s.fill * 100)}%
             </span>
