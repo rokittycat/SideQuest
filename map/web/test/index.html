@@ -216,6 +216,13 @@ for (const edName of ['nibiru', 'beach-please']) {
     assert(!ids.has('gate-general-access-parcare') && !ids.has('gate-general-access-faleza'), 'OSM gate duplicates shown')
     map.destroy(); host.remove()
   })
+  await test(`${edName}: placeholder names (category + number) get no text label`, async () => {
+    const { genericName } = await import('../ui/overlay.js')
+    for (const [n, c] of [['BAR 11', 'bar'], ['Bar 09', 'bar'], ['Food 3', 'food'], ['Toilets 2', 'toilet'], ['Top-up 10', 'topup'], ['BAR 06', 'activity'], ['Bar', 'bar']])
+      assert(genericName(n, c), `${n} should get no label`)
+    for (const [n, c] of [['Scena 01', 'stage'], ['Entrance 2', 'gate'], ['LIDL Tower #2', 'shop'], ['Padel Court 1', 'activity'], ['Beer Garden', 'bar'], ['Cocktail bar + Kiss FM', 'bar']])
+      assert(!genericName(n, c), `${n} should keep its label`)
+  })
   await test(`${edName}: fan text drops CMS notes`, async () => {
     const { fanText } = await import('../editions/themes.js')
     const ed = await loadEdition(edName)
