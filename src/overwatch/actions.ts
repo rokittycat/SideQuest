@@ -8,7 +8,8 @@ import { AGENTS_PER_SIM_MIN, FLAG_FORECAST_MIN, RUN_MIN, WAIT_CUT_PER_PERSON } f
 import { ENTITY_BY_ID, SCENARIO, walkMinutes } from '../lib/entities'
 import { REWARD_LABEL, TYPE_LABEL } from '../lib/partnerLabels'
 import type { LiveState, Quest } from '../lib/types'
-import { RULES, questRefs, type Level, type Risk } from './snapshot'
+import { ENGINE } from '../engine/pick'
+import { AHEAD, RULES, questRefs, type Level, type Risk } from './snapshot'
 
 export type ActionKind = 'approve_quest' | 'end_quest' | 'approve_campaign' | 'staff_task'
 
@@ -102,8 +103,8 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         key: `quest:${q.quest_id}`, kind: 'approve_quest', level: 'warn', quest_id: q.quest_id, expect: e,
         title: `Approve quest ${refs.get(q.quest_id)}: ${e.from} → ${e.to}`,
         reason:
-          `${e.from}: ${e.wait_now_min} min wait, trend says ${e.forecast_min} min in 10 min` +
-          (s.flag === 'bottleneck' ? ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)` : '') +
+          `${e.from}: ${e.wait_now_min} min wait, ${AHEAD.says(e.forecast_min)}` +
+          (s.flag !== 'bottleneck' ? '' : ENGINE === 'v2' ? ' (flagged by the planner)' : ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)`) +
           `. ${e.to} is ${pct(dest.fill)}% full, ${walkMinutes(q.from_entity, q.to_entity)} min walk.`,
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
@@ -136,7 +137,8 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         effect: `The safety officer decides what to do there. ${leading.length ? `${leading.length} quest(s) still lead there: consider ending them.` : 'No quest or offer sends people there now.'}`,
         cost: 'A person decides. Overwatch only raises the flag.',
       })
-    } else if (r.rule === 'queue_bottleneck' && !state.emergency && open(id).every((q) => q.from_entity !== id)) {
+    } else if (r.rule === 'queue_bottleneck' && ENGINE === 'v1' && !state.emergency && open(id).every((q) => q.from_entity !== id)) {
+      // (under the v2 planner a flagged bar with no quest is a deliberate hold, explained in the briefing)
       const s = state.entities[id]
       out.push({
         key: `staff:${r.key}`, kind: 'staff_task', level: 'warn',

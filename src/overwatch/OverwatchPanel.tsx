@@ -51,7 +51,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     latest.current = { snapshot, actions }
   })
   const asked = useRef({ at: 0, sig: '' })
-  const sig = actions.map((a) => a.key).join('|')
+  const sig = [...actions.map((a) => a.key), ...snapshot.engine.holding.map((h) => `hold:${h.place}`)].join("|")
 
   const [rejected, setRejected] = useState<(NonNullable<Briefing['rejected']> & { clock: string }) | null>(null)
   const refresh = async (planted = false) => {
@@ -158,6 +158,16 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
           <p className="text-white/50">Reading the situation…</p>
         )}
       </div>
+
+      {snapshot.engine.holding.map((h) => (
+        <div key={h.place} className="mt-2 rounded-lg border border-sea/40 bg-sea/5 p-2 text-xs">
+          <p className="font-semibold text-sea">Holding · {h.place}</p>
+          <p className="mt-0.5 text-white/70">
+            {h.wait_min} min now, planner forecasts a {h.ahead_min} min peak. {h.reason ?? 'The planner has flagged it but sends nobody yet: it proposes a quest once sending people pays off (for a come-back-later quest, when they would return to a short queue).'}{' '}
+            The quest appears here for approval when the planner proposes it.
+          </p>
+        </div>
+      ))}
 
       {rejected && (
         <div role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/5 p-2 text-xs">

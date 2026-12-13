@@ -44,12 +44,14 @@ A pure function of the LiveState and the ops view of partner campaigns. It holds
 ids, no profiles, no quest or offer ids (a test checks this). Partner counts under 50 stay hidden, as on the
 rest of `/ops`. The panel shows the exact object sent to the model under "What Overwatch sees".
 
-- **Queues:** wait now, the 10 minute trend and people waiting, per bar (wait × service rate, Little's Law). The trend is the wait now plus the last minute's rise, carried 10 minutes on (`crowd.ts`): a trend line, not a probabilistic forecast, and it is called that everywhere.
+- **Queues:** wait now, the wait ahead and people waiting, per bar (wait × service rate, Little's Law). Under the v1 rule the wait ahead is a trend line (the wait now plus the last minute's rise, carried 10 minutes on, `crowd.ts`) and is called "trend". Under the v2 planner it is the planner's forecast peak (a queue model with the join rate estimated from the taps) and is called "forecast".
 - **Density:** people against the place's set capacity (a headcount, not people per m²).
 - **Sets:** tonight's sets from the NIBIRU event list (`demo-data/events.json`), with minutes to start or end.
 - **Crowd quests:** sent, accepted, walked (tapped in at the destination), declined, cap.
 - **Partner campaigns:** status, offered, accepted, visits, stock and stock left.
 - **Impact:** people moved. The impact card's "queue min saved" is left out: it ignores walking time (audit-4 P1-7). Overwatch's own measured result replaces it.
+- **Phones:** how many phones share their location (a count from `opsLocations`; Overwatch never sees a position).
+- **Engine:** which picker runs (rule v1 or planner v2) and, under v2, the bars it is **holding** (flagged, no quest yet), with the planner's own reason when its alert gives one.
 - **Definitions:** each snapshot carries one-line definitions of these figures, and the data source (the scripted demo night), so the model names them correctly.
 
 ### Risk rules
@@ -81,8 +83,12 @@ Overwatch turns each pending decision into an action with a reason, an expected 
 - **End quest** when its destination passes 70% (the quest closes by itself at 80%). Calls `opsCloseQuest`.
 - **Approve partner campaign** (pending). Expected visits: the audience estimate × the share of offers that led to
   a visit on the earlier evenings (all demo campaigns). Cost: the partner's own stock. Calls `opsDecide`.
-- **Staff tasks**: stewards for a safety flag, another till for a bottleneck with no quest drawing people away.
-  The button says "Assign to staff" and only writes the log. Software never does these.
+- **Flag for the safety officer** for a safety rule, and (v1 only) **another till** for a bottleneck with no quest
+  drawing people away. The buttons only write the log: a person decides, software never acts on these.
+
+Under the v2 planner a flagged bar with no quest is a deliberate hold (for example a come-back-later quest waits
+until people would return to a short queue). Overwatch shows it as "Holding · <bar>" and leads the briefing with
+it, quoting the planner's reason when its alert gives one.
 
 During an emergency broadcast Overwatch proposes no quests.
 
@@ -101,6 +107,10 @@ numbers, recommend only the actions given (by ref, `A1`, `A2` ...), treat safety
 3. every number in its text appears in the facts (rounding allowed; counts up to 3 and a few rule constants
    such as 10 minutes and 80% are allowed).
 
+A reply that fails a check is shown on the panel with the reasons, and **Test the checks (demo)** sends a planted
+bad reply (an action that does not exist, a number in no fact) through the same checks, labelled as planted, so the
+rejection can be seen on stage. **Grounded in these numbers** opens the exact JSON sent with every request.
+
 If the call takes more than 6 s, fails, is rate-limited or fails a check, the panel shows the deterministic
 template briefing with a small "Offline briefing" label (hover for the reason). The template follows every
 tick; a Gemini briefing carries "as of hh:mm". The briefing is asked for when the set of actions changes (at most
@@ -113,7 +123,8 @@ quest the log holds the expectation stated at approval (people, wait cut, the fo
 reports the measured result: people who arrived at the destination against the expected number, and the
 queue's wait against the trend at approval (which was for 10 festival minutes later; before then the panel shows
 it without a difference). It is final when the quest closes or the run ends, and the
-final line is kept. "Ask Overwatch" sees the log, so "how did the 22:20 quest do?" has an answer.
+final line is kept, prefixed "Simulated night" because tonight's crowd is simulated. The quest is credited only when
+people arrived; with no arrivals the line says the quest did not cause any change. "Ask Overwatch" sees the log, so "how did the 22:20 quest do?" has an answer.
 
 ## 5. The partner side
 
@@ -126,6 +137,9 @@ On `/partner`, for the logged-in brand's stand:
   stock only when someone arrives. Stock: enough for two good hours, 50 to 1,000.
 - **Offer draft:** English and Romanian, inside the 40/140 character limits. "Write with Overwatch" asks Gemini
   to improve it; the result must pass `validateBrief` and the number check, or the template draft stays.
+- **Results, tonight against earlier evenings:** offered, arrivals and the visit rate tonight, next to the usual
+  evening from the demo history. Counts under 50, and rates built on fewer than 50 offers, stay hidden. No lift is
+  claimed: there is no holdout yet.
 - **Approve and send to ops:** `partner.submit`, the same call as the form; ops then approves it on `/ops`, where
   Overwatch shows it as an action.
 
