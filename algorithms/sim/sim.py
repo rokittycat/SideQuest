@@ -73,6 +73,9 @@ class World:
         self.W = WALK_ALL[profile["name"]]
         self.rng = random.Random(seed)
         self.truth = Truth(self.rng, stress or {})
+        # the set really ends t_set; the engine only ever sees the published time T_SET (jitter = max minutes off)
+        jit = (stress or {}).get("set_jitter", 0.0)
+        self.t_set = T_SET + (self.rng.uniform(-jit, jit) if jit else 0.0)
         self.noise = (stress or {}).get("noise", 0.15)
         self.reach = (stress or {}).get("reach", profile["reach"])  # share of joiners who tap the queue reader
         self.mu = {b: profile["pos_per_bar"] * POS_RATE for b in self.BARS}
@@ -99,7 +102,7 @@ class World:
         for stage, s in self.p["stages"].items():
             n = (s["crowd"] * self.truth.crowd_mult * s["leave_share"] * self.p["drink_share"]
                  * self.truth.drink_mult * self.p["modelled_bar_share"])
-            rate = n * surge_shape(t - T_SET) / SHAPE_AREA
+            rate = n * surge_shape(t - self.t_set) / SHAPE_AREA
             if rate <= 0:
                 continue
             # logit choice over bars on walk + partially known wait

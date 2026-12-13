@@ -24,6 +24,7 @@ import { MeDot, WalkCapsule } from '../map/MeDot'
 import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
 import { Recenter } from '../map/Recenter'
+import { FindBar } from '../map/FindBar'
 import { position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
@@ -101,6 +102,7 @@ function Shell({ data }: { data: EditionData }) {
   const now = Date.now()
   const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
   const navHere = nav && place && nav.placeId === place.id ? nav : null
+  const walking = usePositionValue((s) => s.walking)
 
   return (
     <>
@@ -119,6 +121,11 @@ function Shell({ data }: { data: EditionData }) {
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       {tab === 'map' && <ViewSwitch />}
+      {/* Gives way to the place sheet, a route, the walk and the active-quest panel (same spot); quest cards sit above it. */}
+      {tab === 'map' && !place && !nav && !walking && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && quest.flow.s !== 'accepting' && (
+        <FindBar places={data.ed.places} statuses={crowd.statuses} theme={data.theme} onPick={(p) => goTo(p.id)}
+          routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
+      )}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
@@ -154,7 +161,7 @@ function Shell({ data }: { data: EditionData }) {
           <PlaceBody
             place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
-            mission={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
+            questHere={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />
         )}
@@ -218,7 +225,7 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
       const W = window.innerWidth, H = window.innerHeight
       map.setPadding(route
         ? { top: 200, bottom: Math.round(H * 0.5) + 90, rects: [[W - 130, 0, W, 200]] }
-        : { top: 110, bottom: 100, rects: [[W - 100, 0, W, 160]] })
+        : { top: 110, bottom: 190, rects: [[W - 100, 0, W, 160]] }) // above the search bar and chips
       const end = route?.path[route.path.length - 1]
       if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
       return

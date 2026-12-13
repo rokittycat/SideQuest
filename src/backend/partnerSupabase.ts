@@ -27,6 +27,9 @@ export const supabasePartner: PartnerBackend = {
   patterns: (p_stand_id, p_campaign_id) => rpc('partner_patterns', { p_stand_id, p_campaign_id }),
   setEnabled: (p_stand_id, p_campaign_id, p_enabled) => rpc('partner_set_enabled', { p_stand_id, p_campaign_id, p_enabled }),
   opsCampaigns: () => rpc('ops_campaigns', passcode()),
+  opsLocations: () => rpc('ops_locations', passcode()),
+  phoneCounts: () => rpc('ops_phone_counts', passcode()),
+  opsTargeting: () => rpc('ops_targeting', passcode()),
   opsDecide: (p_campaign_id, p_action) => rpc('ops_campaign_decide', { ...passcode(), p_campaign_id, p_action }),
   async tick(p_tab_id) {
     await rpc('partner_tick', { ...passcode(), p_tab_id })

@@ -19,6 +19,7 @@ const LAUNCH_MS = 24 * 3_600_000
 const PROMO_MS = 10 * 60_000
 const promoting = (q: Quest) => q.status === 'approved' && (q.partner?.promo_until ?? 0) > Date.now()
 const HISTORY_MIN = 30
+const LOCATION_FRESH_MS = 2 * 60_000 // ops_locations shows the last 2 minutes
 
 interface PartnerState {
   profiles: Record<string, Profile>
@@ -315,6 +316,13 @@ export const mockPartner: PartnerBackend = {
       if (!all[band_id] || ts >= all[band_id].ts) all[band_id] = { lat, lon, accuracy_m, ts }
       return { result: 'ok' } as const
     })
+  },
+  async opsLocations() {
+    const since = Date.now() - LOCATION_FRESH_MS
+    return Object.values(load().locations)
+      .filter((l) => l.ts > since)
+      .sort((a, b) => b.ts - a.ts)
+      .map(({ lat, lon, accuracy_m, ts }) => ({ lat, lon, accuracy_m, ts }))
   },
   async deleteProfile(band_id) {
     update((d) => {

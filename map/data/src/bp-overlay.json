@@ -386,5 +386,58 @@
    "surf-070"
   ],
   "src": "NIBIRU lawn surf-125 in front of the Main Stage, clipped at the stage front. The 2026 poster shows light beams over part of it; the 2025 render and photos show the crowd filling the whole lawn. surf-069 and surf-070 (across the loop path) are listed as overflow, not included. No 2026 source gives the crowd area or capacity."
- }
+ },
+ "keep_places": {
+  "src": "Permanent NIBIRU attractions the Beach, Please! 2026 poster still draws (map/docs/research/beach-please-2026.md §3e): the funfair with the Ferris wheel, the basketball and padel courts, the Space Theatre dome, Hype Play and the J zipline. Everything else NIBIRU rents out (food, shops, cafés, sponsor stands, help desk) is NIBIRU 2026 and is not shown for BP.",
+  "ids": [
+   "ferris-wheel",
+   "pista-cu-masinute",
+   "basketball-court",
+   "padel-court",
+   "padel-court-2",
+   "space-theater",
+   "hype-play",
+   "poster-tiroliana-lidl"
+  ],
+  "names": {
+   "ferris-wheel": {
+    "name": "Ferris wheel"
+   },
+   "pista-cu-masinute": {
+    "name": "Funfair"
+   },
+   "poster-tiroliana-lidl": {
+    "name": "Zipline"
+   },
+   "space-theater": {
+    "name": "Space Theatre"
+   },
+   "basketball-court": {
+    "name": "Basketball court"
+   }
+  }
+ },
+ "poster_places": [
+  {
+   "id": "bp-bus-station",
+   "name": "Bus station",
+   "cat": "transport",
+   "px": [
+    580,
+    275
+   ],
+   "src": "BP 2026 poster: bus station with parked buses next to the railway, NW of the site (research §3e). The official BP bus page gives 43.943937, 28.601967, 2-3 km SW, so that may be a different terminal."
+  },
+  {
+   "id": "bp-checkin",
+   "name": "Check-in",
+   "cat": "checkin",
+   "px": [
+    630,
+    255
+   ],
+   "count": 6,
+   "src": "BP 2026 poster: a row of about 6 check-in (tick) icons at the bus station, (620-640, 238-272) px"
+  }
+ ]
 }

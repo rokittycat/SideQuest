@@ -4,15 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Festival map</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
 <link rel="stylesheet" href="./ui/map.css">
 <link rel="stylesheet" href="./app.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
 } }
 </script>
 </head>
@@ -51,8 +49,8 @@
 
 <section class="layers glass" id="layers" hidden aria-label="Layers">
   <h3>Layers</h3>
-  <label class="toggle"><input type="checkbox" id="lyr-heat"><span>Crowd heat</span><em>demo</em></label>
-  <label class="toggle"><input type="checkbox" id="lyr-route"><span>Walking route</span><em>demo</em></label>
+  <label class="toggle"><input type="checkbox" id="lyr-heat"><span>Crowd heat</span><em>simulated</em></label>
+  <label class="toggle"><input type="checkbox" id="lyr-route"><span>Route from the main entrance</span></label>
   <label class="toggle"><input type="checkbox" id="lyr-acc"><span>Position accuracy</span></label>
   <h3>Show</h3>
   <div class="chips" id="cat-chips"></div>

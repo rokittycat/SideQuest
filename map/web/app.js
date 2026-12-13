@@ -1,12 +1,12 @@
 // Map page: edition + view from the URL (?edition=nibiru|beach-please&view=2d|3d), shared UI around a renderer.
 import { loadEdition, EDITIONS } from './core/data.js'
-import { THEMES, CATEGORIES, applyTheme, pinColor, pinInk, fanText, accuracyLine } from './editions/themes.js'
+import { THEMES, CATEGORIES, applyTheme, darkChrome, isFanPlace, pinColor, pinInk, fanText, accuracyLine } from './editions/themes.js'
 import { iconSvg } from './ui/icons.js'
 import { escapeHtml, shortName } from './ui/overlay.js'
 import { buildWalkGrid } from './core/walkgrid.js'
 import { pathLength } from './core/astar.js'
 import { findRoute } from './core/route.js'
-import { createField, demoHeat, RAMP } from './core/heat.js'
+import { createField, demoHeat, heatMask, RAMP } from './core/heat.js'
 
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
@@ -34,11 +34,19 @@ async function boot() {
   await mountRenderer()
   // Deep link: ?place=<id>[&z=<metres per pixel>] opens a stand (used by the fan app and for share links).
   const deep = params.get('place') && ed.placeById.get(params.get('place'))
-  if (deep && !booted) {
+  if (deep && !isFanPlace(deep)) params.delete('place')   // staff and production places have no public link
+  if (deep && isFanPlace(deep) && !booted) {
     const z = Number(params.get('z')) || 0.22
     setTimeout(() => { map.flyTo(deep.x, deep.y, z); select(deep.id) }, 50)
   } else if (params.get('z') && !booted) setTimeout(() => map.flyTo(...centerOf(ed), Number(params.get('z'))), 50)
   booted = true
+  warmHeat()
+}
+// The walk grid and the heat mask take about half a second on a slow phone: build them while the page
+// is idle after it opens, so turning on the crowd heat later does not freeze the map.
+function warmHeat() {
+  const e = ed, idle = window.requestIdleCallback || ((f) => setTimeout(f, 1))
+  setTimeout(() => idle(() => { if (e !== ed) return; field ||= createField(walk(), 4); idle(() => { if (e === ed) heatMask(field) }, { timeout: 4000 }) }, { timeout: 4000 }), 2500)
 }
 let booted = false
 const centerOf = (e) => [(e.focus[0] + e.focus[2]) / 2, (e.focus[1] + e.focus[3]) / 2]
@@ -64,6 +72,8 @@ async function mountRenderer() {
   if (params.get('perf') === '1') Object.assign(window, { __map: map, __ed: ed })   // performance probes
   map.on('select', (p) => select(p?.id || null))
   map.on('view', onView)
+  // A night 3D scene gets dark panels, so the scale, attribution and cards stay legible on it.
+  applyTheme(map.mode === 'dark' ? darkChrome(theme) : theme)
   map.setLayers({ accuracy: state.accuracy, hiddenCats: state.hiddenCats })
   if (state.heat) startHeat()
   if (state.route) drawRoute()
@@ -73,13 +83,21 @@ async function mountRenderer() {
   void keep
 }
 
-// The page's own panels, so the map keeps its pins, labels and the mission chip out from under them.
+// The page's own panels, so the map keeps its pins, labels and the mission chip out from under them, and
+// fit() frames the site between the top bar and the right-hand rail. Every panel is position: fixed, so
+// visibility is read from the layout (getClientRects), not offsetParent (always null for fixed elements).
+const shown = (el) => el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
 function syncChrome() {
   if (!map?.setPadding) return
-  const rects = [], R = (el) => { if (!el || el.hidden || !el.offsetParent) return; const r = el.getBoundingClientRect(); if (r.width && r.height) rects.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]) }
-  for (const el of document.querySelectorAll('.bar.top > *, #rail, #compass, #legend, #card, #layers, #nav-follow')) R(el)
-  const top = Math.max(0, ...[...document.querySelectorAll('.bar.top > *')].map((el) => el.getBoundingClientRect().bottom))
-  map.setPadding({ rects, top })   // the place card only masks pins; it does not move the scene
+  const rects = []
+  for (const el of document.querySelectorAll('.bar.top > *, #rail, #compass, #legend, #card, #layers, #nav-follow, #toast')) {
+    if (!shown(el)) continue
+    const r = el.getBoundingClientRect()
+    if (r.width && r.height) rects.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4])
+  }
+  const top = Math.max(0, ...[...document.querySelectorAll('.bar.top > *')].filter(shown).map((el) => el.getBoundingClientRect().bottom))
+  const rail = $('rail').getBoundingClientRect()
+  map.setPadding({ rects, top, right: Math.max(0, innerWidth - rail.left) })   // the place card only masks pins; it does not move the scene
 }
 addEventListener('resize', () => requestAnimationFrame(syncChrome))
 
@@ -131,6 +149,7 @@ function onView(v) {
 
 // ---------------------------------------------------------------- selection + card
 function select(id) {
+  if (id && !isFanPlace(ed.placeById.get(id))) id = null   // a click on a staff building selects nothing
   state.selected = id
   map.select(id)
   const card = $('card')
@@ -170,7 +189,7 @@ function drawRoute() {
   const target = to.crowdX != null ? [to.crowdX, to.crowdY] : to.entry || [to.x, to.y]
   const path = findRoute(walk(), ed, from.entry || [from.x, from.y], target)
   map.setRoute(path)
-  if (path) toast(`Demo route: ${shortName(from)} → ${shortName(to)} · ${Math.round(pathLength(path))} m · about ${Math.max(1, Math.round(pathLength(path) / 70))} min`)
+  if (path) toast(`${shortName(from)} → ${shortName(to)} · ${Math.round(pathLength(path))} m · about ${Math.max(1, Math.round(pathLength(path) / 70))} min walk`)
 }
 function startHeat() {
   field ||= createField(walk(), 4)
@@ -190,7 +209,7 @@ function setRoute(on) {
 function groupsPresent() {
   const groups = new Map()
   for (const p of ed.places) {
-    const m = CATEGORIES[p.cat]; if (!m) continue
+    const m = CATEGORIES[p.cat]; if (!m || !isFanPlace(p)) continue
     if (!groups.has(m.group)) groups.set(m.group, new Set())
     groups.get(m.group).add(p.cat)
   }
@@ -215,7 +234,7 @@ function buildChips() {
 // Legend: what the pin colours mean, in the groups a fan looks for. Only groups present in the edition.
 const LEGEND = [['Stages', 'stage'], ['Entrances', 'gate'], ['First aid', 'medical'], ['Toilets', 'toilet'], ['Food', 'food'], ['Drinks', 'bar'], ['Top-up', 'topup'], ['Shops', 'shop'], ['Fun', 'ride']]
 function buildLegend() {
-  const present = new Set(ed.places.map((p) => (CATEGORIES[p.cat] || {}).group))
+  const present = new Set(ed.places.filter(isFanPlace).map((p) => (CATEGORIES[p.cat] || {}).group))
   const items = LEGEND.filter(([g]) => present.has(g) || (g === 'Top-up' && present.has('Money')))
   const grad = `linear-gradient(90deg, ${RAMP.slice(1).map(([, c]) => `rgba(${c[0]},${c[1]},${c[2]},1)`).join(',')})`
   $('legend').innerHTML = items.map(([n, cat]) => `<div class="li"><span class="sw" style="--pin:${pinColor(theme, cat)};--pin-ink:${pinInk(theme, cat)}">${iconSvg(CATEGORIES[cat].icon, 11)}</span>${n}</div>`).join('') +
@@ -227,7 +246,7 @@ function search(q) {
   const box = $('results')
   q = norm(q.trim())
   if (!q) { box.hidden = true; return }
-  const hits = ed.places.map((p) => {
+  const hits = ed.places.filter(isFanPlace).map((p) => {
     const n = norm(p.name), c = norm((CATEGORIES[p.cat] || {}).label || ''), aka = (p.aka || []).map(norm)
     const s = n.startsWith(q) ? 3 : n.includes(q) ? 2 : aka.some((a) => a.includes(q)) ? 1.5 : c.includes(q) ? 1 : 0
     return [s, p]
@@ -242,7 +261,14 @@ function search(q) {
 }
 
 let toastTimer
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3800) }
+// Toasts sit at the bottom, above the place card when it is open, never over the search bar.
+function toast(msg) {
+  const t = $('toast'), card = $('card')
+  t.textContent = msg
+  t.style.bottom = shown(card) ? `${innerHeight - card.getBoundingClientRect().top + 10}px` : ''
+  t.hidden = false; syncChrome()
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; syncChrome() }, 3800)
+}
 
 function syncUrl() {
   const u = new URLSearchParams({ edition: state.edition, view: state.view })
@@ -259,7 +285,7 @@ $('zoom-in').onclick = () => map.zoomBy(0.6)
 $('zoom-out').onclick = () => map.zoomBy(1 / 0.6)
 $('recenter').onclick = () => map.fit()
 $('compass').onclick = () => map.resetBearing?.()
-$('layers-btn').onclick = () => { const l = $('layers'); l.hidden = !l.hidden; $('layers-btn').setAttribute('aria-pressed', !l.hidden) }
+$('layers-btn').onclick = () => { const l = $('layers'); l.hidden = !l.hidden; $('layers-btn').setAttribute('aria-pressed', !l.hidden); syncChrome() }
 $('lyr-heat').onchange = (e) => { setHeat(e.target.checked); syncUrl() }
 $('lyr-route').onchange = (e) => setRoute(e.target.checked)
 $('lyr-acc').onchange = (e) => { state.accuracy = e.target.checked; map.setLayers({ accuracy: state.accuracy }); syncUrl() }

@@ -1,0 +1,114 @@
+// Overwatch, step 4: what ops decided, and what happened after. Kept in this browser
+// (localStorage). A quest that ops approved through Overwatch is measured against the
+// expectation stated at approval: people who arrived at the destination versus the
+// expected number, and the queue's wait versus the forecast made then. That is the closed loop.
+import { RUN_MIN } from '../engine/engine'
+import { SCENARIO, formatClock } from '../lib/entities'
+import type { LiveState } from '../lib/types'
+import type { Action, Expect } from './actions'
+import { AHEAD } from './snapshot'
+
+const KEY = 'overwatch:log:v1'
+const MAX = 40
+
+export type Decision = 'approved' | 'dismissed' | 'flagged for the safety officer' | 'assigned to staff' | 'refused' | 'auto-approved (low risk)'
+
+export interface LogEntry {
+  id: string
+  key: string
+  title: string
+  kind: Action['kind']
+  suggested: string // festival clock when Overwatch first showed it
+  decided: string
+  decided_min: number
+  decision: Decision
+  by: 'Ops' | 'the engine'
+  note?: string
+  quest_id?: string
+  expect?: Expect
+  /** Frozen once the quest is over. */
+  result?: string
+}
+
+export function readLog(): LogEntry[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+function writeLog(entries: LogEntry[]) {
+  localStorage.setItem(KEY, JSON.stringify(entries.slice(0, MAX)))
+}
+
+export function addEntry(entry: Omit<LogEntry, 'id' | 'by'> & { by?: LogEntry['by'] }): LogEntry[] {
+  const now = readLog()
+  // another /ops tab may have logged the same quest decision already
+  if (entry.quest_id && entry.decision !== 'dismissed' && now.some((x) => x.quest_id === entry.quest_id && x.decision === entry.decision)) return now
+  const next = [{ by: 'Ops' as const, ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }, ...now]
+  writeLog(next)
+  return next
+}
+
+export function clearLog() {
+  localStorage.removeItem(KEY)
+}
+
+export interface Measured {
+  final: boolean
+  text: string
+}
+
+/** The measured result of an approved quest: now, or final once it closed or the run ended. */
+export function measure(entry: LogEntry, state: LiveState): Measured | null {
+  if (!entry.quest_id || !entry.expect) return null
+  const q = state.quests.find((x) => x.quest_id === entry.quest_id)
+  if (!q) return null
+  const e = entry.expect
+  const runOver = state.sim.clock >= SCENARIO.start_clock + RUN_MIN - 0.01
+  const final = q.status !== 'approved' || runOver
+  const wait = Math.round(state.entities[q.from_entity]?.wait_min ?? 0)
+  // the forecast at approval was for 10 festival minutes later: compare with it only from then on, or at the end
+  const due = state.sim.clock >= entry.decided_min + 10 - 0.01 || final
+  const by = formatClock(entry.decided_min + 10)
+  const text =
+    `Simulated night: ${q.completed} of ${e.people} expected arrived at ${e.to} (${q.accepts} accepted). ` +
+    `${e.from} wait ${wait} min at ${formatClock(state.sim.clock)} (${e.wait_now_min} min at approval). ` +
+    `${AHEAD.atApproval} ${e.forecast_min} min by ${by}` +
+    // the trend is a rough baseline, not a counterfactual: only credit the quest when people actually moved
+    (!due ? '.' : q.completed === 0 ? '. Nobody arrived, so the quest did not cause any change.' : e.forecast_min - wait > 0 ? `: ${e.forecast_min - wait} min below it.` : '.')
+  return { final, text }
+}
+
+/** Freezes results of quests that are over, and drops the log after a reset (time went back). */
+export function settle(entries: LogEntry[], state: LiveState): LogEntry[] | null {
+  if (entries.some((x) => x.decided_min > state.sim.clock + 0.01)) {
+    clearLog()
+    return []
+  }
+  let changed = false
+  const next = entries.map((x) => {
+    if (x.result || !x.quest_id) return x
+    const m = measure(x, state)
+    if (!m?.final) return x
+    changed = true
+    return { ...x, result: m.text }
+  })
+  if (!changed) return null
+  writeLog(next)
+  return next
+}
+
+/** The log as facts for the model: no ids. */
+export function logFacts(entries: LogEntry[], state: LiveState) {
+  return entries.slice(0, 12).map((x) => ({
+    action: x.title,
+    suggested: x.suggested,
+    decided: x.decided,
+    decision: x.decision,
+    expected: x.expect ? { people: x.expect.people, wait_cut_min: x.expect.wait_cut_min, forecast_min: x.expect.forecast_min } : undefined,
+    result: x.result ?? measure(x, state)?.text,
+  }))
+}

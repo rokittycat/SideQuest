@@ -60,7 +60,8 @@ const launched = async () => {
 beforeEach(() => {
   store.clear()
   resetPartner()
-  store.set('questline:partner:v4', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
+  // without the demo set; the holdout is tested on its own (targeting.test.mjs)
+  store.set('questline:partner:v4', JSON.stringify({ campaigns: [], profiles: {}, holdout: 0 }))
   game.resetState()
   game.update((d) => void (d.entities[stand.id].fill = 0.3)) // room at the stand
 })
@@ -170,14 +171,17 @@ test('a stage cannot be a partner stand', async () => {
   assert.equal((await p.submit('x', brief({ partner_name: 'The Fool', stand_id: entityId('the-fool') }))).result, 'rejected')
 })
 
-test('the pop-up is near the crowded bar, never in a no-quest entity', async () => {
+test('the pop-up reaches fans at the crowded bar\'s reader, not those at the next bar', async () => {
+  await fan('there')
   await fan('beside')
   await fan('front')
-  tapAt('beside', entityId('ursus-remix'))
+  tapAt('there', HOT)
+  tapAt('beside', entityId('ursus-remix')) // about 55 m away: near is the reader itself, or a phone within 40 m
   tapAt('front', entityId('the-fool'))
   await launched()
   assert.equal(await p.popup('front'), null)
-  assert.ok(await p.popup('beside'))
+  assert.equal(await p.popup('beside'), null)
+  assert.ok(await p.popup('there'))
 })
 
 test('no completion once the fan is no longer eligible', async () => {
@@ -356,4 +360,17 @@ test('a shared location is kept until the location switch goes off', async () =>
   assert.equal((await p.shareLocation('nobody', at)).result, 'rejected')
   await fan('a') // location switch off
   assert.equal(saved(), undefined)
+})
+
+test('ops sees the phones that shared a location in the last 2 minutes, without band ids', async () => {
+  const on = { personalised_quests: true, location: true, partner_offers: true }
+  for (const band of ['a', 'b']) await p.saveProfile(band, { age_band: '18+', interests: ['gaming'], language: 'en', switches: on })
+  await p.shareLocation('a', { lat: 43.9647, lon: 28.644, accuracy_m: 5, ts: Date.now() })
+  await p.shareLocation('b', { lat: 43.965, lon: 28.645, accuracy_m: 5, ts: Date.now() })
+  assert.equal((await p.opsLocations()).length, 2)
+  assert.ok((await p.opsLocations()).every((x) => !('band_id' in x) && Number.isFinite(x.lat) && Number.isFinite(x.lon)))
+  const d = JSON.parse(store.get('questline:partner:v4'))
+  d.locations.b.ts = Date.now() - 3 * 60_000 // stale
+  store.set('questline:partner:v4', JSON.stringify(d))
+  assert.equal((await p.opsLocations()).length, 1)
 })

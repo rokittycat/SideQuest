@@ -1,7 +1,7 @@
 # NIBIRU & Beach, Please! map
 
 The festival-site map for SideQuest: NIBIRU (Costinești, season 2026) and Beach, Please! 2026 on the same ground. It provides:
-- a 2D map and a tilted semi-3D map in the browser;
+- a 2D map, a tilted semi-3D map and a detailed 3D map in the browser;
 - built data files for routing, heatmaps and crowd simulation (`algorithms/`) and the fan app (`app/`).
 
 Accuracy comes first. Every position carries its source and, where it isn't exact, an error radius. See [`docs/sources-and-accuracy.md`](docs/sources-and-accuracy.md).
@@ -21,6 +21,21 @@ Then open:
 - `&place=<id>` to open on a place
 
 The tests are at http://127.0.0.1:8770/map/web/test/index.html.
+
+## What a fan sees
+
+- **Light by default.** Both editions open in a light palette in 2D, Tilt and 3D. Beach, Please! follows its light-green site poster, with lime as the accent. The night look is an option of the 3D views (`&time=night`). On a night scene the page's panels switch to dark glass, so the scale and attribution stay readable.
+- **No staff places.** Staff and production places (`cat: "staff"`, tier 0) and the OSM fence gates that duplicate an entrance (`same_as`) never appear as pins, in search, in the layer chips or the legend, or through `?place=` links. Clicking their buildings in 3D selects nothing. Every fan surface goes through one helper, `isFanPlace(p)` in `editions/themes.js`.
+- **Pins and labels** (`ui/overlay.js`):
+  - Every stage is always on the map, with its name.
+  - Entrances are named from 2 m/px.
+  - Tier-1 dots (stages, entrances, first aid) are placed before any label, and may overlap each other a little, so a label never hides them.
+  - At area zoom (0.2–0.42 m/px), a named stand shows only when its name fits. At street zoom every icon shows.
+  - Nothing goes under the page's panels. Each panel's rectangle is read from its layout (`getClientRects`, since every panel is `position: fixed`), and `fit()` frames the site between the top bar and the right-hand rail.
+- **Renderer API** (2D and 3D alike):
+  - `fit(box?, pad?)` frames a box (by default the venue) inside the area left free by `setPadding({ top, right, bottom, left, rects })`.
+  - `flyTo(x, y, mpp?, ms?)` accepts `ms = 0`.
+  - `mode` is `'light'` or `'dark'`, the scene's light.
 
 ## Navigation view (3D)
 

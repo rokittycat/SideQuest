@@ -1,4 +1,4 @@
-// The place sheet: status, wait (game places only), a better option, and the actions.
+// The place sheet: status, wait (game places only), a better option, one primary action, and a small demo row.
 import { useMemo } from 'react'
 import type { Edition, Place } from '@map/core/data.js'
 import type { Field } from '@map/core/heat.js'
@@ -10,6 +10,7 @@ import type { Route, Router } from '../map/routing'
 import { position } from '../map/usePosition'
 import { isGameZone } from '../app/edition'
 import { HoldToTap } from '../quests/HoldToTap'
+import './places.css'
 import { ESTIMATED_WAIT, betterOption, roughWalkMin } from './better'
 
 export function StatusBadge({ status }: { status: Status | undefined }) {
@@ -29,11 +30,11 @@ export function PlaceHeader({ place, status }: { place: Place; status: Status | 
   )
 }
 
-export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router, field, nav, mission, onDirections, onWalk, onSelect, onTap }: {
+export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router, field, nav, questHere, onDirections, onWalk, onSelect, onTap }: {
   place: Place; ed: Edition; statuses: Record<string, Status>; entities: Record<string, EntityState>; crowdAt: number; now: number
   router: Router; field: Field | null; nav: { route: Route | null } | null
-  /** This place is where your active mission goes: one clear action (walk), and the check-in is automatic. */
-  mission?: boolean
+  /** This place is where your active quest goes: the check-in is automatic, so no tap button. */
+  questHere?: boolean
   onDirections: (p: Place) => void; onWalk: () => void; onSelect: (p: Place) => void; onTap: (placeId: string) => void
 }) {
   const game = isGameZone(place)
@@ -73,19 +74,18 @@ export function PlaceBody({ place, ed, statuses, entities, crowdAt, now, router,
 
       {nav && !nav.route && <p className="note">No walking route from your position.</p>}
       {nav?.route && <p className="route-summary"><strong>{Math.max(1, Math.round(nav.route.minutes))} min walk</strong> · {Math.round(nav.route.metres)} m</p>}
-      {mission && nav?.route ? (
-        <>
-          <p className="note">Your quest ends here. Walk there and your wristband checks in when you arrive.</p>
-          <button className="btn primary block" onClick={onWalk}>Walk me there</button>
-        </>
-      ) : (
-        <div className="row">
-          <button className="btn" onClick={() => onDirections(place)}>Directions</button>
-          {nav?.route && <button className="btn primary" onClick={onWalk}>Walk me there</button>}
-        </div>
-      )}
-      {game && !mission && <HoldToTap label="Tap wristband here" onTap={() => onTap(place.id)} />}
-      <button className="btn ghost" onClick={() => position.setPos(destinationOf(place))}>Move me here <span className="muted">(simulated)</span></button>
+      {questHere && nav?.route && <p className="note">Your quest ends here. Your wristband checks in when you arrive.</p>}
+      {/* One primary action: the route first, then walking it. */}
+      {nav?.route
+        ? <button className="btn primary block" onClick={onWalk}>Walk me there</button>
+        : <button className="btn primary block" onClick={() => onDirections(place)}>Directions</button>}
+
+      {/* Stand-ins for what a real phone and wristband would do, kept apart from what a fan does. */}
+      <div className="demo-row" role="group" aria-label="Demo controls">
+        <span className="demo-label">Demo</span>
+        {game && !questHere && <HoldToTap label="Tap wristband" onTap={() => onTap(place.id)} />}
+        <button className="demo-btn" onClick={() => position.setPos(destinationOf(place))}>Move me here</button>
+      </div>
       {place.desc && <p className="desc">{place.desc}</p>}
     </div>
   )
