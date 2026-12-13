@@ -6,6 +6,11 @@
 // Live is untouched: the festival's sim host runs there, and an early close shows as "This offer ended".
 import { getState } from '@vendor/mock/store'
 import { backend, mode } from '../live/mode'
+import type { Flow } from './questFlow'
+
+/** Local demo: hold from the card through the quest and its completion screen; Done (back to idle) releases. */
+export const keepsHold = (flow: Flow, cardOpen: boolean) =>
+  cardOpen || flow.s === 'accepting' || flow.s === 'active' || flow.s === 'pending' || flow.s === 'complete'
 
 /** Returns update(open): call it with whether an offer card is open. Releases only a Hold it set itself. */
 export function offerHold() {

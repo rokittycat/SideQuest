@@ -11,7 +11,7 @@ import { entityIdOf } from '../live/entityIds'
 
 vi.mock('../live/mode', async () => ({ mode: 'local', backend: (await import('@vendor/backend/mock')).mockBackend }))
 import { startDemoMission } from './demoMission'
-import { offerHold } from './offerHold'
+import { offerHold, keepsHold } from './offerHold'
 
 const ed = loadEditionFromDisk('nibiru')
 const BAND = 'band-hold-test'
@@ -55,5 +55,15 @@ describe('offerHold (Local demo)', () => {
     await mockBackend.demo!.setHold(true) // the presenter's Hold
     await hold(true); await hold(false)
     expect(getState().sim.held).toBe(true)
+  })
+
+  it('keeps the hold from the card through the quest and its completion screen; Done releases it', () => {
+    const card = {} as never
+    expect(keepsHold({ s: 'offer', card, offer_id: 'o' }, true)).toBe(true)
+    expect(keepsHold({ s: 'offer', card, offer_id: 'o' }, false)).toBe(false) // card hidden behind the map
+    expect(keepsHold({ s: 'active', card, offer_id: 'o', deadline_at: 0 }, false)).toBe(true)
+    expect(keepsHold({ s: 'complete', reward: null }, false)).toBe(true)
+    expect(keepsHold({ s: 'idle' }, false)).toBe(false) // after Done
+    expect(keepsHold({ s: 'closed', reason: 'ended' }, false)).toBe(false)
   })
 })
