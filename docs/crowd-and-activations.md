@@ -1,4 +1,4 @@
-# QUESTLINE: Crowd control and partner activations
+# SideQuest: Crowd control and partner activations
 
 **Last updated:** 2026-12-12
 
@@ -25,7 +25,7 @@ Two kinds of quest carry this idea today.
 
 ## 3. Crowd quests
 
-These steps are the v2 planner (`src/engine/v2`), which decides once per simulated minute. It runs when the control room is opened with `?engine=v2`; without it the older rule picker (v1, `src/engine/engine.ts`) runs.
+These steps are the v2 planner (`src/engine/v2`), which decides once per simulated minute. It is the default engine in SideQuest Ops; opening `/ops` with `?engine=v1` runs the older rule picker (v1, `src/engine/engine.ts`) instead, for comparison.
 
 1. **Trigger.** A bar's forecast wait in the next 10 minutes reaches about 9.5 minutes. It clears below about 4.5.
 2. **Destination.** Another bar that is not flagged, or an activation so fans come back when the queue is shorter. It picks the one that saves the most waiting.

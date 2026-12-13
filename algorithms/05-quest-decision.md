@@ -1,6 +1,6 @@
 # 05 · Deciding the quest (P3): where to, and how many people
 
-This is the heart of QUESTLINE and the part of the current build that is weakest. Today: pick the emptiest activation with fill < 50% and move up to 600 people. That has three failure modes:
+This is the heart of SideQuest and the part of the current build that is weakest. Today: pick the emptiest activation with fill < 50% and move up to 600 people. That has three failure modes:
 
 1. **Overshoot and herding.** 600 is not derived from anything. Moving too many people just moves the bottleneck (the demo even scripts it: the Gaming Zone fills to 80% and the quest has to close).
 2. **No substitution logic.** Bar queuers get sent to a gaming activation (see 01, red flag 3).

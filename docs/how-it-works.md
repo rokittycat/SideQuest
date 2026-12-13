@@ -71,7 +71,7 @@ The parts:
 - **All rules in SQL, mirrored in the mock.** In Supabase mode the browser never writes tables: every write is a database function, and row-level security denies the rest. The mock holds the same rules, and tests cover both. See [database.md](database.md) and [tap-contract.md](tap-contract.md).
 - **The engine and the planner.** The night host rebuilds the crowd from taps (`engine/crowd.ts`), forecasts queues, and decides quests. The default is the tuned planner (`engine/v2/`, model-predictive control, re-planning every minute). The simple rule is still there for comparison (`?engine=v1`). The research, simulator and tuning are in [algorithms/](../algorithms/README.md).
 - **One tab runs the night.** In the demo, one browser tab hosts the night and the others send it commands. If that tab closes, another takes over in about 2 s. See [demo-director.md](demo-director.md).
-- **Offline sync.** Wristband readers keep their taps and forward them when they have a connection. The fan app saves each action to an outbox in IndexedDB first and replays it in order. The server dedupes on the event id and accepts taps up to 10 minutes late, judged by when the tap was made.
+- **Offline sync.** Wristband readers keep their taps and forward them when they have a connection. The fan app saves each action to an outbox in IndexedDB first and replays it in order. The server dedupes on the event id and accepts a tap kept offline up to 12 hours late. A late tap can still complete a quest the fan accepted in time, but it never starts a new quest or counts as being near a queue now.
 - **Targeting.** Per-person offers with hard rules (consent, 18+, never alcohol to minors, cooldown) and a ranking. See [targeting.md](targeting.md).
 - **Overwatch.** Gemini writes a short briefing from the engine's numbers. The call goes through a server proxy at `/api/overwatch`, so the key never reaches the browser. The proxy is rate-limited. If the call fails or the reply cites a number the engine didn't compute, a deterministic template is shown instead. See [overwatch.md](overwatch.md) and [app/deploy/overwatch-nginx.md](../app/deploy/overwatch-nginx.md).
 
@@ -80,7 +80,7 @@ The parts:
 | Real (built and running) | Simulated |
 | --- | --- |
 | The fan app, its consent switches, quests, routes and offline outbox | The crowd. Every person on the ops map is simulated, and so are their taps. |
-| The ops room, LED page, tap point and partner panel, on one shared state | The demo night. It follows a script so every run is the same; the engine still decides from the taps. |
+| SideQuest Ops, the LED wall, the tap point and the partner panel, on one shared state (within one browser) | The demo night. It follows a script so every run is the same; the engine still decides from the taps. |
 | The planner and its capacity cap | The planner's results. They come from simulated nights on the real site map, not from a festival. |
 | Per-person targeting and the holdout | No NFC reader is involved. The tap in the demo is a button. |
 | Overwatch with Gemini, its checks and its template fallback | On a laptop the browser's real location is off the festival site; the demo uses "Move me here". |
@@ -92,7 +92,7 @@ The parts:
 
 ## Results, in one line
 
-On 100 simulated nights the planner never saw, it cut bar queueing by 12.9% against 9.8% for a simple rule, and did better on 81 of them, for 14% more partner reward cost (3,210 lei a night). With information alone and no rewards it saves 1.6% (2.1% at NIBIRU). It sent people into a full area on 0 of 2,400 nights. Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
+On 100 simulated nights the planner never saw, it cut bar queueing by 12.9% against 9.8% for a simple rule, and did better on 81 of them, for 14% more partner reward cost (3,210 lei a night). With information alone and no rewards it saves 1.6% (2.1% at NIBIRU). It sent people into a full area on 0 of 2,400 nights. With noisy sensors the simple rule does better; the planner wins the other five scenarios. Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
 
 ## Further reading
 

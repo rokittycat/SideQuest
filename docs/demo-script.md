@@ -42,17 +42,19 @@ Run the 5-minute script to 4:00 (the end of Proof), then add these before "Hones
 
 ## Likely questions, with honest answers
 
-| Question | Answer |
-| --- | --- |
-| Is it AI? | It is a forecasting and optimisation engine that re-plans every minute (model-predictive control), tuned in a simulator on the real site map. It acts before a queue exists because it reads the line-up. Gemini only writes Overwatch's words, from the engine's numbers. Nothing has been learned from festival data yet. See [algorithms/WHAT-IS-AI.md](../algorithms/WHAT-IS-AI.md). |
-| What's real? | The apps, the planner, targeting, Overwatch and the maps are built and running. The crowd, its taps and the results are simulated. |
-| Where do the numbers come from? | 100 simulated nights per scenario that the planner never saw during tuning, on the real site map. Each figure has a 10th–90th percentile range in [algorithms/RANGES.md](../algorithms/RANGES.md). |
-| Privacy? | Separate opt-ins for partner perks and for location. Only the latest position is kept, and it is deleted when the switch goes off. Partners see counts only, and groups under 50 are hidden. |
-| What stops everyone going to the quest place? | Each quest is capped at a number of people, sized so the destination stays under 80% of its capacity, and the bar screens show the spots left. It sent people into a full area on 0 of 2,400 simulated nights. |
-| Who pays? | Partners fund the rewards and get verified arrivals. The festival gets shorter queues. The planner costs about 14% more in rewards than the simple rule (3,210 lei a night). |
-| Does it work without rewards? | Barely. With information alone it saves 1.6% (2.1% at NIBIRU). The partner rewards are what make people move. |
-| Does it cut the peak wait? | No. Peak waits stay about the same. The gain is a shorter tail. |
-| What if set times slip? | The lead shrinks. With up to 5 minutes of error it is 1.3 points at Beach, Please! and none at NIBIRU. |
-| What if the network is down? | Readers and phones store taps and sync later; the server accepts them up to 10 minutes late. Overwatch falls back to a plain template briefing with the same numbers. |
-| Safety? | Quests are nudges. Stewards and the safety officer stay in charge, and the ops emergency message overrides every screen and phone. Over-capacity places are flagged for the safety officer. |
-| What do you need from the festival? | A pilot on one NIBIRU night: EPS band-to-ticket links with consent flags, an export of the cashless taps, two bar screens and one seat in the ops room. |
+The six hardest questions an independent judge review expects, with the answers we give.
+
+1. **"You beat a simple rule by 3 points, in a simulator you built that shares structure with your planner. Why believe it?"**
+   We don't ask you to. The results are held-out simulated nights, with their limits published at `/engine/` and in [algorithms/RANGES.md](../algorithms/RANGES.md). The pilot's holdout is how we prove it on a real night. What's real today is the loop you just saw run.
+2. **"Where's the AI? Isn't this rules plus a Gemini wrapper?"**
+   The decisions come from a forecasting and optimisation engine that re-plans every minute. Gemini only explains it, and any reply with a number the engine didn't compute is thrown out (we can show the check). It learns nothing from festival data yet; the pilot is what gives it real nights to learn from. See [algorithms/WHAT-IS-AI.md](../algorithms/WHAT-IS-AI.md).
+3. **"You don't control EPS or the cashless system, and iPhones can't read the band. Where does the data come from?"**
+   Fans link through their ticket account, not by reading the band, and the taps come from readers the festival already runs: EPS at the gates, BT cashless at the bars. Our pilot ask is an export of those taps, not new hardware.
+4. **"When the network really dies, how long can taps wait?"**
+   Taps kept on a phone or reader are accepted up to 12 hours late, and a late tap still completes a quest the fan accepted in time. A replayed old tap can never trigger a new quest.
+5. **"Who pays, and why would a brand pay instead of just sampling at its stand?"** *(To confirm: the team hasn't settled this business model yet.)*
+   Brands fund the reward and pay per verified arrival, a wristband tap at their stand, which no footfall estimate gives them today. The festival gets shorter queues. Pricing isn't validated; the pilot gives the first cost-per-arrival numbers.
+6. **"You're sending people away from my bar, and that's my revenue and my beer sponsor."**
+   It's a time-shift: fans come back when the queue is short, so the bar sells the same drinks with less waiting. It never sends people from a sponsor's place to a competitor in the same category (sponsor categories are built in `src/lib/sponsors.ts`).
+
+**Spare, if time allows: "What stops everyone going to the quest place?"** Every quest is capped so the destination stays under 80% full, the bar screen shows the spots left, and the emergency message overrides every screen.

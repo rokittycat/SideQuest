@@ -1,8 +1,8 @@
-# QUESTLINE: Simulation
+# SideQuest: Simulation
 
 **Last updated:** 2026-12-12
 
-The simulation stands in for the live crowd. It sends taps, the control room works from what it reads in the database, and the engine decides what to promote. The places, names and headliner are real NIBIRU data ([database.md](database.md)); the crowd is scripted. There is no LLM.
+The simulation stands in for the live crowd. It sends taps, SideQuest Ops works from what it reads in the database, and the engine decides what to promote. The places, names and headliner are real NIBIRU data ([database.md](database.md)); the crowd is scripted. There is no LLM.
 
 ## 1. Who does what
 
@@ -51,7 +51,7 @@ A run uses three seed campaigns, one at a time, and switches the other demo camp
 On every `/ops` tick:
 
 1. **Crowd.** Latest batch → fill, wait and queue. Forecast = wait now plus the last minute's rise over 10 minutes (`src/engine/crowd.ts`).
-2. **Crowd quests.** v1 by default, the planner with `/ops?engine=v2` ([crowd-and-activations.md](crowd-and-activations.md)). A v1 quest waits for an ops click; a small v2 quest starts by itself.
+2. **Crowd quests.** The planner by default, the old v1 rule with `/ops?engine=v1` ([crowd-and-activations.md](crowd-and-activations.md)). A v1 quest waits for an ops click; a small v2 quest starts by itself.
 3. **Campaign promotions.** Ops approves a campaign once. After that the engine **promotes it by itself** (no second click) when a nearby place is crowded and the stand has room: 10 real minutes on the LED wall and a one-time pop-up.
 
 ## 5. What `/ops` shows
