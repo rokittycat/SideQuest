@@ -44,3 +44,14 @@ In 3D the route is the 3D map's route ribbon (`setRoute` with this router's path
 - **Chips: Toilets · Food · Bars · First aid** (`nearestFor`). A chip picks the quickest free or busy place, ranked by walk + 1.1 × the same wait estimate as "Better option". If every one is packed, it picks the nearest. First aid always picks the nearest. The place opens with its route. The map data has no drinking-water points, so there is no Water chip.
 - **Places a fan can't enter** (`map/access.ts`, `fanCanEnter`): category `vip` or `staff`, or "VIP", "backstage", "staff", "crew" or "artist" in the name or id. They are never searched, chipped or suggested as a "Better option" (BAR 16 · VIP was suggested before).
 - **Place sheet.** It has one primary action: Directions, then "Walk me there" once the route shows. The stand-ins for a real phone and wristband ("Tap wristband", "Move me here") sit in a small row labelled Demo. The description is the map data's English line (the Romanian copy was replaced in the map data).
+
+## Arriving
+
+`map/arrival.ts`: you have arrived when the dot comes to rest within 15 m (`ARRIVE_M`) of the place's
+destination point. That happens when a walk ends, on Skip, on "Move me here", or on Directions from where you already stand.
+The route line, the place sheet and the walk state clear, and an "Arrived · X" pill shows for 3 s.
+Only changes of position count, so opening the sheet of the place you're standing at doesn't close it.
+At an active quest's destination the quest's own check-in (`quests/missions.ts`, 25 m) speaks instead of the pill.
+
+Search ranks a match on a place's own name (the part before " · ") or on the start of a word in it first,
+so "central" lists the stage before "Cup return · NIBIRU Central Stage".
