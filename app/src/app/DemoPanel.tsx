@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { LiveState } from '@vendor/lib/types'
 import type { DemoMissionResult } from '../quests/demoMission'
 import { backend, mode, setMode, useDemoOffline } from '../live/mode'
-import { startNightIfNew } from '../live/localTick'
+import { startNightIfNew } from '../live/startNight'
 import { supabaseConfigured } from '@vendor/lib/supabase'
 import { ICON } from '../design/icons'
 
