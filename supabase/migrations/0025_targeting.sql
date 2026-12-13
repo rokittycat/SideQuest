@@ -270,7 +270,8 @@ language sql stable set search_path = public as $$
      and not sponsor_competes(q.from_entity, q.to_entity)
      and (q.campaign_id is null or c.status = 'live')
      and (q.campaign_id is not null or not p_partner_only)
-   order by q.campaign_id is null,
+   -- the crowd quests ops approved first (they move this reader's queue), then partner activations
+   order by q.campaign_id is not null,
             (select coalesce(sum(completed), 0) from quests x where x.campaign_id = q.campaign_id), c.seq, q.created_at
 $$;
 
@@ -278,7 +279,7 @@ $$;
 -- otherwise each quest from here ranks everyone near it, and the fan gets it only inside the slots and not held out.
 create function target_at(p_band uuid, p_entity text, p_partner_only boolean default false) returns jsonb
 language plpgsql set search_path = public as $$
-declare cfg game_config; q quests; o quest_offers;
+declare cfg game_config; q quests; o quest_offers; c2 quest_offers; v_waiting boolean;
 begin
   if (select emergency from sim_state where id = 1) is not null then return null; end if;
   select * into cfg from game_config where id = 1;
@@ -290,8 +291,19 @@ begin
      and q2.from_entity = p_entity and (q2.campaign_id is not null or not p_partner_only)
      and (q2.campaign_id is null or (c.status = 'live' and exists (
            select 1 from profiles p where p.band_id = p_band and partner_eligible(p, c.interests, c.language))))
-   order by o2.shown_at desc limit 1;
-  if found then
+   order by q2.campaign_id is not null, o2.shown_at desc limit 1;
+  v_waiting := found;
+  -- a partner card waiting here gives way to an approved crowd quest from this reader that this fan gets now
+  if v_waiting and (select campaign_id from quests where quest_id = o.quest_id) is not null then
+    for q in select x.* from target_quests_from(p_entity, p_partner_only) x where x.campaign_id is null loop
+      if (select quest_allowed from entities where id = q.to_entity) and entity_fill(q.to_entity) < cfg.density_cap
+         and q.accepts + q.sim_accepts < q.cap then
+        select * into c2 from target_decide(q.quest_id, p_band, false, 1000000) limit 1;
+        if c2.offer_id is not null then return jsonb_build_object('offer_id', c2.offer_id, 'quest', quest_card_json(q, c2.expires_at)); end if;
+      end if;
+    end loop;
+  end if;
+  if v_waiting then
     select * into q from quests where quest_id = o.quest_id;
     return jsonb_build_object('offer_id', o.offer_id, 'quest', quest_card_json(q, o.expires_at));
   end if;
@@ -321,7 +333,7 @@ begin
   for q in select x.* from quests x where x.status = 'approved' and x.expires_at > now()
               and not sponsor_competes(x.from_entity, x.to_entity)
               and (x.campaign_id is null or exists (select 1 from campaigns c where c.campaign_id = x.campaign_id and c.status = 'live'))
-            order by x.campaign_id is null, x.created_at loop
+            order by x.campaign_id is not null, x.created_at loop  -- crowd quests first, as at a tap
     exit when n >= p_budget;
     if q.campaign_id is null and (entity_fill(q.to_entity) >= (select density_cap from game_config where id = 1)
                                   or q.accepts + q.sim_accepts >= q.cap) then continue; end if;
@@ -388,6 +400,33 @@ begin
   return jsonb_build_object('result', 'approved', 'quest_id', q.quest_id);
 end $function$
 ;
+
+-- Why a card ended before its own timer, for the fan app's words (endedReason in src/lib/targeting.ts).
+alter table quest_offers add column ended text;
+
+create function target_ended(q quests) returns text
+language sql stable set search_path = public as $$
+  select case
+    when q.status = 'closed_expired' then case when q.campaign_id is not null and q.closed_reason = 'paused' then 'partner' else 'window' end
+    when q.status = 'closed_full' then case when q.closed_reason = 'cap reached' then 'filled' else 'dest_full' end
+    when q.status = 'closed_by_ops' then case q.closed_reason
+      when 'queue back to normal' then 'cleared' when 'better destination found' then 'replaced' when 'planned window done' then 'window'
+      else case when q.campaign_id is not null and coalesce(q.closed_reason, '') not like '%ops%' then 'partner' else 'ops' end end
+    -- the quest is still open: the accept was refused
+    else case when q.campaign_id is null and q.accepts + q.sim_accepts >= q.cap then 'filled' else 'profile' end
+  end
+$$;
+
+create function target_offer_ended() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.state = 'expired' and old.state = 'shown' and new.ended is null and old.expires_at > now() then
+    new.ended := (select target_ended(q) from quests q where q.quest_id = new.quest_id);
+  end if;
+  return new;
+end $$;
+create trigger target_offer_ended before update of state on quest_offers
+  for each row execute function target_offer_ended();
 
 -- ---------------------------------------------------------------- arrivals, for the lift
 
@@ -468,7 +507,7 @@ begin
    where o.band_id = v_band and o.state = 'shown' and o.expires_at > now() and q.status = 'approved'
      and (q.campaign_id is null or (c.status = 'live' and exists (
            select 1 from profiles p where p.band_id = v_band and partner_eligible(p, c.interests, c.language))))
-   order by o.shown_at desc limit 1;
+   order by q.campaign_id is not null, o.shown_at desc limit 1;  -- a crowd quest's card first
   if v_open is not null then return v_open; end if;
   if not exists (select 1 from profiles where band_id = v_band) then return null; end if;
   -- near: its reader tapped in the last 5 minutes, or a consented phone within 40 m; never a no-quest entity
@@ -870,7 +909,7 @@ end $function$
 ;
 
 -- New functions are executable by everyone by default: revoke, then grant only what the browser calls.
-revoke execute on function partner_lift(jsonb, text), target_promised(uuid), target_keep_promised() from public, anon, authenticated;
+revoke execute on function target_ended(quests), target_offer_ended(), partner_lift(jsonb, text), target_promised(uuid), target_keep_promised() from public, anon, authenticated;
 revoke execute on function sponsor_of(text), sponsor_competes(text, text), sponsor_alcohol(text), target_unit(text), target_slots(uuid),
   target_rank(uuid, boolean, int), target_decide(uuid, uuid, boolean, int), target_quests_from(text, boolean),
   target_at(uuid, text, boolean), target_round(boolean, int), target_note_arrival(), target_lift(uuid[]), phone_counts(),
