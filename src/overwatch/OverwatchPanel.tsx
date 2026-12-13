@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
-import { buildActions, type Action } from './actions'
+import { buildActions, expectQuest, type Action, type Expect } from './actions'
 import { ask, getBriefing, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, readLog, settle, type Decision, type LogEntry } from './log'
-import { buildSnapshot, type Level, type Risk } from './snapshot'
+import { buildSnapshot, questRefs, type Level, type Risk } from './snapshot'
 
 /** The model is asked again at most this often by itself; Refresh asks at once. */
 const AUTO_GAP_MS = 30_000
@@ -42,6 +42,36 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
       if (!next.length) firstSeen.current.clear()
     }
   }, [log, state])
+
+  // Quests approved outside Overwatch (the Needs approval card) or by the engine itself (v2, low risk) are
+  // logged too, so every quest gets a measured result. The expectation is the one from while it waited.
+  const waiting = useRef(new Map<string, { expect: Expect; seen: string }>())
+  const mine = useRef(new Set<string>())
+  useEffect(() => {
+    for (const q of state.quests) {
+      if (q.campaign_id) continue
+      if (q.status === 'proposed') {
+        // the latest expectation before approval, and when it was first suggested
+        waiting.current.set(q.quest_id, { expect: expectQuest(state, q), seen: waiting.current.get(q.quest_id)?.seen ?? snapshot.clock })
+        continue
+      }
+      if (q.status !== 'approved' || log.some((x) => x.quest_id === q.quest_id)) continue
+      const before = waiting.current.get(q.quest_id)
+      const auto = !before && Date.now() - q.created_at < 10_000
+      if (!before && !auto) continue
+      if (mine.current.has(q.quest_id)) continue // approved through Overwatch: decide() logs it
+      const e = before?.expect ?? expectQuest(state, q)
+      const title = `Approve quest ${questRefs(state).get(q.quest_id) ?? ''}: ${e.from} → ${e.to}`
+      setLog(
+        addEntry({
+          key: `quest:${q.quest_id}`, title, kind: 'approve_quest', suggested: before?.seen ?? snapshot.clock, decided: snapshot.clock,
+          decided_min: state.sim.clock, quest_id: q.quest_id, expect: e,
+          decision: auto ? 'auto-approved (low risk)' : 'approved', by: auto ? 'the engine' : 'Ops',
+          note: auto ? undefined : 'on the Needs approval card',
+        }),
+      )
+    }
+  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- briefing ----
   const [briefing, setBriefing] = useState<Briefing | null>(null)
@@ -96,6 +126,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         setHidden((h) => new Set(h).add(a.key))
       } else if (a.kind === 'approve_quest' && a.quest_id) {
         if (approve) {
+          mine.current.add(a.quest_id)
           const r = await opsApprove(a.quest_id)
           record(a, r.result === 'approved' ? 'approved' : 'refused', r.result === 'refused' ? `refused: ${r.reason}` : undefined)
         } else {
@@ -314,7 +345,7 @@ function LogRow({ entry: x, state }: { entry: LogEntry; state: LiveState }) {
     <li className="border-l-2 border-edge pl-2">
       <p className="text-white/80">
         <span className="font-mono text-white/50">{x.suggested}</span> Overwatch suggested “{x.title}” ·{' '}
-        <span className={x.decision === 'approved' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
+        <span className={x.decision === 'approved' || x.decision === 'auto-approved (low risk)' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
           {x.decision} by {x.by}
         </span>{' '}
         <span className="font-mono text-white/50">{x.decided}</span>

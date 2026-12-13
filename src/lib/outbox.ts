@@ -1,7 +1,8 @@
 // Offline outbox for /tap (spec section 9). Every tap is written to IndexedDB with its event_id
 // BEFORE any network call, and removed only after the server replies. Replays go in order, one at
 // a time, with exponential backoff (1 s doubling to 30 s) and random jitter. Resending is safe:
-// the server counts an event_id once.
+// the server counts an event_id once. Each attempt carries sent_at (this device's clock when it went
+// out), so a tap kept offline for a long time is accepted late instead of as a wrong clock.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TapEvent, TapReply } from './types'
 
@@ -9,6 +10,8 @@ export interface OutboxItem {
   event: TapEvent
   attempts: number
   next_at: number
+  /** Saved while the device was offline (only these show the demo's simulated failed replays). */
+  offline?: boolean
 }
 
 const DB = 'questline-v2' // v1 queued taps with the old zone field, which the server no longer accepts
@@ -41,7 +44,8 @@ export function backoffMs(attempts: number): number {
   return Math.min(30_000, 1000 * 2 ** Math.max(0, attempts - 1)) + Math.random() * 400
 }
 
-// The demo's offline switch shows the backoff: the first replays after reconnecting often "fail".
+// The demo's offline switch shows the backoff: the first replays of taps queued offline often "fail".
+// Taps made online are never failed on purpose.
 const FLAKY_ATTEMPTS = 2
 const FLAKY_FAILURE_RATE = 0.5
 
@@ -70,23 +74,29 @@ export function useOutbox(
   // (offline, a network error, or earlier taps still waiting: those go first, in order).
   const submit = useCallback(
     async (event: TapEvent): Promise<TapReply | null> => {
-      await save({ event, attempts: 0, next_at: 0 })
-      await reload()
-      const head = sortByTs(await readAll())[0]
-      if (!online || busy.current || head.event.event_id !== event.event_id) return null
-      busy.current = true
+      // Claim the sender before the tap is written, so the replay loop cannot pick the new tap up first
+      // (it used to, and an online tap then showed "Syncing" for a few seconds).
+      const mine = online && !busy.current
+      if (mine) busy.current = true
       try {
-        const reply = await handlers.current.send(event)
-        await remove(event.event_id)
-        setSynced((n) => n + 1)
+        await save({ event, attempts: 0, next_at: 0, offline: !online })
         await reload()
-        return reply
-      } catch {
-        await save({ event, attempts: 1, next_at: Date.now() + backoffMs(1) })
-        await reload()
-        return null
+        if (!mine) return null
+        const head = sortByTs(await readAll())[0]
+        if (head.event.event_id !== event.event_id) return null
+        try {
+          const reply = await handlers.current.send({ ...event, sent_at: Date.now() })
+          await remove(event.event_id)
+          setSynced((n) => n + 1)
+          await reload()
+          return reply
+        } catch {
+          await save({ event, attempts: 1, next_at: Date.now() + backoffMs(1) })
+          await reload()
+          return null
+        }
       } finally {
-        busy.current = false
+        if (mine) busy.current = false
       }
     },
     [online, reload],
@@ -101,9 +111,9 @@ export function useOutbox(
         const item = sortByTs(await readAll())[0] // strictly in order: only the oldest tap may go
         if (!item || item.next_at > Date.now()) return
         let reply: TapReply | null = null
-        if (!(item.attempts < FLAKY_ATTEMPTS && Math.random() < FLAKY_FAILURE_RATE)) {
+        if (!(item.offline && item.attempts < FLAKY_ATTEMPTS && Math.random() < FLAKY_FAILURE_RATE)) {
           try {
-            reply = await handlers.current.send(item.event)
+            reply = await handlers.current.send({ ...item.event, sent_at: Date.now() })
           } catch {
             reply = null
           }
