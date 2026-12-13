@@ -494,6 +494,25 @@ test('mock: the /demo/ step 5 path end to end: Approve at Ursus Remix, the phone
   assert.equal(done.quest_id, q.quest_id)
 })
 
+test('mock: a partner card the fan did not take does not hold back the approved crowd quest (cooldown)', async () => {
+  await person('perks-fan', '18+')
+  await p.shareLocation('perks-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  const partnerQ = await launchGirlCode()
+  const card1 = await p.popup('perks-fan') // a partner card pops up first
+  assert.equal(card1?.quest.quest_id, partnerQ.quest_id)
+  rules.questDecline(card1.offer_id, 'perks-fan')
+  const crowd = proposeAndApprove(AryoGaming) // seconds later
+  const pop = await p.popup('perks-fan')
+  assert.equal(pop?.quest.quest_id, crowd.quest_id, 'the crowd quest is offered despite the cooldown')
+  // an accepted card still holds the cooldown
+  await person('busy', '18+')
+  await p.shareLocation('busy', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  game.update((d) => void d.offers.push({ offer_id: 'b1', quest_id: partnerQ.quest_id, band_id: 'busy', state: 'accepted', shown_at: Date.now() - 1000, accepted_at: Date.now(), completed_at: null, deadline_at: Date.now() + 60_000, expires_at: Date.now() + 60_000 }))
+  game.update((d) => void (d.bands.busy = { band_id: 'busy', hype_level: 0, last_interrupt_at: Date.now() - 1000 }))
+  const crowd2 = proposeAndApprove(entityId('hype-play'))
+  assert.ok(!game.getState().offers.some((o) => o.band_id === 'busy' && o.quest_id === crowd2.quest_id))
+})
+
 test('mock: a card that ends early carries the real reason', async () => {
   await person('f')
   const q = crowdQuest(AryoGaming)

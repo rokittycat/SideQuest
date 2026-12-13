@@ -238,6 +238,15 @@ begin
   assert (select ended from quest_offers where offer_id = (r ->> 'offer_id')::uuid) = 'filled', 'ended: filled';
   perform close_quest(pq, 'closed_by_ops', 'ended by ops');
   assert (select ended from quest_offers where quest_id = pq and band_id = fan::uuid) = 'ops', 'ended: ops';
+  -- a partner card the fan declined doesn't hold back a crowd quest (cooldown)
+  delete from quest_offers where band_id = fan::uuid and quest_id = q;
+  delete from target_decisions where band_id = fan::uuid and quest_id = q;
+  update quest_offers set state = 'declined', shown_at = now() where band_id = fan::uuid and quest_id = pq;
+  insert into bands (band_id) values (fan::uuid) on conflict do nothing;
+  update bands set last_interrupt_at = now() where band_id = fan::uuid;
+  assert (select verdict from target_rank(q, false, 8) where band_id = fan::uuid) = 'offer', 'no cooldown from a declined partner card';
+  update quest_offers set accepted_at = now() where band_id = fan::uuid and quest_id = pq;
+  assert (select verdict from target_rank(q, false, 8) where band_id = fan::uuid) = 'x:cooldown', 'an accepted card still holds it';
 end $$;
 
 -- ---- the browser may call only the ops readers
