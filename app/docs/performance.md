@@ -16,9 +16,9 @@ The heat looks the same before and after, at the opening view, on the Main Stage
 
 Code: `src/map/usePosition.ts` (`watch`, `usePositionValue`), `MeDot.tsx`, `heatField.ts`, `useCrowd.ts`. `routing.ts` reads the crowd at the field's own origin.
 
-## Fixed in the renderer (MapRework, d52bc62)
+## Fixed in the renderer (d52bc62)
 
-Before d52bc62, panning ran at about 3 fps under 4× throttle (median frame 340 ms). The pin overlay called `project()` once per pin, `project()` read `clientWidth` and `clientHeight` each time, and pins were written between those reads, so every pin forced a layout on every pointer move. MapRework now caches the size and batches input to one update per frame. `project` no longer appears in the profile.
+Before d52bc62, panning ran at about 3 fps under 4× throttle (median frame 340 ms). The pin overlay called `project()` once per pin, `project()` read `clientWidth` and `clientHeight` each time, and pins were written between those reads, so every pin forced a layout on every pointer move. The renderer now caches the size and batches input to one update per frame. `project` no longer appears in the profile.
 
 ## Local demo host (Application, re-vendored at Alexa's 4415803)
 
@@ -39,5 +39,5 @@ it's Alexa's call (keep closed quests in memory only, or persist every few secon
 
 ## Still open
 
-- **Local demo host**: see above; the remaining growth is in the vendored mock. (Earlier note:) Alexa's vendored mock, run every 1000 ms by `src/live/LocalHost.tsx`, was the largest cost in Local mode, which is the public default. Every tick it parses and stringifies the whole demo state through `localStorage` and runs the campaign logic (`launchOrPause`, `arrivals`). Its cost grows as the demo runs: about 1.5 minutes in, it took 4 s of CPU during a 3 s gesture. The vendored code stays unchanged. A fix would go in `LocalHost.tsx`, for example a slower tick or pausing when the tab is hidden, and that's the Application chat's call.
-- **The renderer's per-frame `draw`** (map2d) reads `container.clientWidth` every frame, which forces a layout when the DOM is dirty. A `ResizeObserver` could cache the size. That's MapRework's call.
+- **Local demo host**: see above; the remaining growth is in the vendored mock. (Earlier note:) Alexa's vendored mock, run every 1000 ms by `src/live/LocalHost.tsx`, was the largest cost in Local mode, which is the public default. Every tick it parses and stringifies the whole demo state through `localStorage` and runs the campaign logic (`launchOrPause`, `arrivals`). Its cost grows as the demo runs: about 1.5 minutes in, it took 4 s of CPU during a 3 s gesture. The vendored code stays unchanged. A fix would go in `LocalHost.tsx`, for example a slower tick or pausing when the tab is hidden (not done yet).
+- **The renderer's per-frame `draw`** (map2d) reads `container.clientWidth` every frame, which forces a layout when the DOM is dirty. A `ResizeObserver` could cache the size. (not done yet).
