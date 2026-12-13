@@ -103,6 +103,15 @@ class NibiruBuildTest(unittest.TestCase):
         self.assertNotIn("water", {p["cat"] for p in self.ed["places"]})  # no source places one
         self.assertTrue(any("water" in u for u in self.ed["ops"]["unknown"]))
 
+    def test_area_suffix_spells_the_landmark_as_its_pin(self):
+        # Orchestrator, 13 Dec: "First aid · Nibiru Central Stage" sat next to the pin "NIBIRU Central Stage".
+        names = {p["name"] for p in self.ed["places"]}
+        self.assertIn("NIBIRU Central Stage", names)
+        for n in names:
+            self.assertNotIn("Nibiru ", n)
+            if " · " in n and n.split(" · ", 1)[1].startswith("NIBIRU"):
+                self.assertIn(n.split(" · ", 1)[1].split(",")[0], names, n)
+
     def test_arena_is_one_stage_pin(self):
         # The Arena and its stage (Scena 02) were two overlapping stage pins (MapRework, 13 Dec).
         P = {p["id"]: p for p in self.ed["places"]}
