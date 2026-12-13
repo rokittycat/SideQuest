@@ -3,7 +3,7 @@
 // the facts) and anything slow, failing or unchecked is replaced by the deterministic template below.
 import type { Action } from './actions'
 import { FAILURE_TEXT, ModelError, callModel, type ModelFailure } from './gemini'
-import { factNumbers, type Snapshot } from './snapshot'
+import { AHEAD, factNumbers, type Snapshot } from './snapshot'
 
 export interface Briefing {
   summary: string
@@ -12,6 +12,8 @@ export interface Briefing {
   source: 'model' | 'template'
   /** Why the template is shown, when it is. */
   note?: string
+  /** The model's reply that failed the checks, and why. Shown on the panel. */
+  rejected?: { reply: string; problems: string[]; planted?: boolean }
   clock: string
   at: number
 }
@@ -29,8 +31,9 @@ const RULES_TEXT = [
   'Quote numbers exactly as they appear in the facts (you may round to whole minutes or percent).',
   'Recommend only actions from ACTIONS, by their ref (A1, A2 ...). Never suggest anything else.',
   'Safety actions are staff tasks: say staff must do them.',
-  'Name each figure for what it is (see FACTS.definitions): a trend is not a forecast, fill is against set capacity, the crowd is simulated tonight.',
+  'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity, the crowd is simulated tonight.',
   'Do not say Overwatch or the AI picks individual people.',
+  'If FACTS.engine.holding is not empty, start with it: say the planner is holding on purpose, quote its reason if given, and that the quest will be shown for approval when it is proposed.',
   'If the question cannot be answered from the facts, answer exactly: "I don\'t have that data."',
   'Write plain, concrete English for a busy operator: short sentences, no hype, no emojis, no markdown.',
 ].join('\n')
@@ -141,9 +144,16 @@ export function checkAnswer(raw: unknown, snapshot: Snapshot, actions: Action[],
 
 export function templateBriefing(snapshot: Snapshot, actions: Action[]): Omit<Briefing, 'source' | 'clock' | 'at' | 'note'> {
   const parts: string[] = []
-  const hot = [...snapshot.queues].sort((a, b) => b.trend_10_min - a.trend_10_min)[0]
+  for (const h of snapshot.engine.holding) {
+    parts.push(
+      `Rush forecast at ${h.place}: ${h.wait_min} min now, peak ${h.ahead_min} min. Holding: ` +
+        (h.reason ?? 'the planner has flagged it but sends nobody yet: it proposes a quest once sending people pays off (for a come-back-later quest, when they would return to a short queue).') +
+        ' The quest will appear here when the planner proposes it.',
+    )
+  }
+  const hot = [...snapshot.queues].sort((a, b) => b.ahead_min - a.ahead_min)[0]
   if (snapshot.emergency) parts.push(`Emergency broadcast is live: ${snapshot.emergency}`)
-  if (hot) parts.push(`Longest queue: ${hot.place}, ${Math.round(hot.wait_min)} min now, ${Math.round(hot.trend_10_min)} min on the 10 minute trend (${hot.trend}).`)
+  if (hot) parts.push(`Longest queue: ${hot.place}, ${Math.round(hot.wait_min)} min now, ${AHEAD.short(Math.round(hot.ahead_min))} (${hot.trend}).`)
   const full = snapshot.zones.filter((z) => z.fill_pct >= 80)
   if (full.length) parts.push(`Full: ${full.slice(0, 3).map((z) => `${z.place} ${z.fill_pct}%`).join(', ')}.`)
   const live = snapshot.quests.filter((q) => q.status === 'live')
@@ -174,7 +184,7 @@ export function templateAnswer(question: string, snapshot: Snapshot, actions: Ac
     const queue = snapshot.queues.find((x) => x.place === z.place)
     lines.push(
       `${z.place}: ${z.fill_pct}% full (${z.people} of ${z.capacity})` +
-        (queue ? `, ${Math.round(queue.wait_min)} min wait, ${Math.round(queue.trend_10_min)} min on the 10 minute trend` : '') + '.',
+        (queue ? `, ${Math.round(queue.wait_min)} min wait, ${AHEAD.short(Math.round(queue.ahead_min))}` : '') + '.',
     )
     for (const a of actions) if (a.title.includes(z.place) && !keys.includes(a.key)) keys.push(a.key)
   }
@@ -188,7 +198,7 @@ export function templateAnswer(question: string, snapshot: Snapshot, actions: Ac
 
 // ---------- the calls ----------
 
-type Opts = { fetchImpl?: typeof fetch; timeoutMs?: number }
+type Opts = { fetchImpl?: typeof fetch; timeoutMs?: number; planted?: boolean }
 
 const failure = (e: unknown): ModelFailure => (e instanceof ModelError ? e.reason : 'error')
 
@@ -206,10 +216,33 @@ export async function getBriefing(snapshot: Snapshot, actions: Action[], opts: O
     const checked = checkBriefing(raw, snapshot, actions)
     if (checked.ok) return { ...checked.value, source: 'model', ...stamp }
     console.warn('[overwatch] briefing rejected:', checked.problems.join('; '))
-    return { ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT.invalid, ...stamp }
+    const r = raw as { summary?: unknown; watch?: unknown; recommend?: { ref?: unknown; why?: unknown }[] }
+    const reply = [r?.summary, ...(Array.isArray(r?.recommend) ? r.recommend.map((x) => `${String(x?.ref)}: ${String(x?.why)}`) : []), r?.watch]
+      .filter((x) => typeof x === 'string' && x)
+      .join(' · ')
+    return {
+      ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT.invalid, ...stamp,
+      rejected: { reply: reply || JSON.stringify(raw).slice(0, 300), problems: checked.problems, planted: opts.planted },
+    }
   } catch (e) {
     return { ...templateBriefing(snapshot, actions), source: 'template', note: FAILURE_TEXT[failure(e)], ...stamp }
   }
+}
+
+/**
+ * For the demo button "Test the checks": a reply such as a careless model could write, with an action that
+ * does not exist and a number that is in no fact. It goes through the same checks as a real reply.
+ */
+export function plantedReply(snapshot: Snapshot, actions: Action[]) {
+  const known = knownNumbers(snapshot, actions)
+  let n = 47
+  while (unsupportedNumbers(String(n), known).length === 0) n++
+  const place = [...snapshot.queues].sort((a, b) => b.ahead_min - a.ahead_min)[0]?.place ?? 'The main bar'
+  const ref = `A${actions.length + 7}`
+  const body = { summary: `${place} will reach a ${n} minute wait.`, recommend: [{ ref, why: 'Open the side gate now.' }], watch: '' }
+  const fetchImpl: typeof fetch = async () =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] }), { status: 200 })
+  return { fetchImpl, planted: true }
 }
 
 export async function ask(question: string, snapshot: Snapshot, actions: Action[], log: object[], opts: Opts = {}): Promise<Answer> {

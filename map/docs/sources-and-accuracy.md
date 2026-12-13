@@ -18,7 +18,7 @@ The full research reports are in [`research/`](research/):
 | Places from OMNIS pins only (no building) | OMNIS lat/lng | About 15 m (we stored `err_m: 15`) |
 | NIBIRU facilities shown only on the official poster (ATMs, lockers, check-in, extra first-aid) | Poster legend, local fit to the nearest stands | 6 m inside the park (leave-one-out p90). Outside the park it is rough (`err_m: 40`). |
 | Surroundings (roads, rail, coast, town, parking, camping) | OpenStreetMap, snapshot 2026-12-12 | OSM quality, a few metres |
-| Beach, Please! 2026 structures (Main Stage, catwalk, gates, poster facilities) | The official BP 2026 poster, georeferenced onto NIBIRU geometry | **About 10 m** (leave-one-out RMS 9.5 m). Every point carries its own `err_m`. |
+| Beach, Please! 2026 structures (Main Stage, catwalk, gates, poster facilities) | The BP 2026 site poster (its provenance is untraced; we treat it as official on the organiser's word), georeferenced onto NIBIRU geometry | **About 10 m** (leave-one-out RMS 9.5 m). Every point carries its own `err_m`. |
 | BP VIP platform | NIBIRU geometry `surf-126`, confirmed by the poster | The traced poster outline lands **2.4 m** from it |
 | Site fence and the two outer gates | OpenStreetMap way 1366545872, mapped on site 2026-07-28 and edited 2026-08-21 | OSM survey quality, a few metres |
 | Arena and Beer Garden walls | The official map's `perimeter` models | Same as the NIBIRU geometry |
@@ -29,7 +29,7 @@ Every place in `map/data/built/*.json` has a `src`:
 - `nibiru-entity`: an OMNIS pin.
 - `poster-fit`: read off a poster. These always carry `err_m`.
 - `osm`: an OpenStreetMap footprint (the festival car parks).
-- `nibiru-sketch`: only NIBIRU's hand-drawn position is known (the Bus Stop, `err_m: 150`).
+- `nibiru-sketch`: only NIBIRU's hand-drawn position is known (the NIBIRU Bus Stop, `err_m: 150`; Beach, Please! uses its own poster's bus station instead).
 - `inferred`: rebuilt from an older source onto 2026 geometry (the BP Golden Circle, from 2025). Always flagged `inferred: true`, with `err_m`.
 
 The map's **Accuracy** layer draws that error as a ring around each place.
@@ -111,6 +111,16 @@ What is still unknown or missing:
 - The "I" and "W" letters on the NIBIRU poster have no legend entry.
 - The live NIBIRU site now shows the 2027 season. There is no newer geometry than ours (checked: same bundle and the same `harta-oficiala-2026-v2.webp`).
 
+## Fan-facing names and text (2026-12-13)
+
+- **One place per cluster.** The posters draw some facilities as several icons: NIBIRU's check-in row (6), lockers in banks of 3 and 2, the Ursus Beer Garden bar as 5 counters, 2 ticket booths 6 m apart. Each is now one place with a `count`. The ids they replace are listed in `merged` and in `place-id-changes-2026-12-13.json`.
+- **The Arena is one stage pin.** The official map labels the Arena (`nib-155`, "Nibiru Arena") and its stage (`nib-189`, "Scena 02") separately, which gave two overlapping stage pins. `scena` is merged into `nibiru-arena`, which takes the stage's crowd point; "Scena 02" stays in `aka`. Beach, Please! keeps its own `bp-arena-stage` ("NIBIRU Arena"): S2 names it as one of BP's three 2026 stages.
+- **No two places share a name.** Repeats get the nearest landmark, a side, or a number for side-by-side courts (`data-format.md`, "Fan names").
+- **Police (MAI).** The official-label pass had set NIBIRU's two police points back to "MAI". The display name now wins, and "MAI" stays in `aka`.
+- **English descriptions.** NIBIRU's CMS text is Romanian without diacritics. It is translated into plain English (`map/data/src/desc-en.json`), with diacritics on Romanian names. While translating we found five OMNIS texts that describe a different place: "Altos" carries Nuba's text, "Daiana Dines" a miniatures exhibition, "Florăria Dahlia" a boutique, "Stay Fit" Hama gadgets, and "Signature by G" repeats Secret Fashion Society. Those five now show no description. 66 places have no description in the source.
+- **Not fan destinations.** The poster's "Promotors" point (the promoters' station) is dropped. Staff buildings (Tehnic, Backstage, Depozitare, Birou) are in `staffPlaces`, not `places`.
+- **Unplaced vendors.** Ten real OMNIS vendors sit on a placeholder grid with no building (Burgers Mafia, Little New York, Pizza Bonita, Treevi Pizza, Amid Kebap, Bossman, Krantz, Churros by Pokka, Texas Bar B Q, Troll Escape Rooms; Shaormeria Băneasă, named in the 13 Dec audit, is placed). They are not drawn, and are listed in `unplaced` so search can say "location not published".
+
 ## Beach, Please! 2026: what is sourced and what is inferred
 
 The press confirms (citations in [`research/beach-please-2026.md`](research/beach-please-2026.md)):
@@ -123,6 +133,10 @@ The poster shows:
 - **Two entrances**, both with Fast Lane: the main one by the railway crossing, and the south-east one by Str. Henri Coandă.
 - **About 19 bars, 4 WC blocks and 3 medical points.**
 - **The Museum of Planets spheres and the Berăria complex** are drawn as lawn, so the BP edition hides them.
+- **The bus station** with parked buses by the railway, north-west of the site, and **a row of about 6 check-in points** next to it. The map places one `bp-bus-station` and one `bp-checkin` (`count: 6`) there, from the poster (about 13 m). The official BP bus page gives a festival bus station at 43.943937, 28.601967, 2–3 km south-west; that may be a different terminal, so it is not used.
+- **NIBIRU's permanent attractions:** the funfair with the Ferris wheel, the basketball and padel courts, the Space Theatre dome, Hype Play and the zipline. The BP edition keeps these (`keep_places` in `bp-overlay.json`), without NIBIRU's descriptions.
+
+**NIBIRU's tenants are not shown in Beach, Please!** NIBIRU's food stands, shops, cafés, sponsor stands and help desk are its 2026 tenants, and NIBIRU opened after Beach, Please! (S2; NIBIRU's season starts 16 July, BP ran 8–12 July). No source lists BP's vendors or where they stood, so the BP edition leaves out all 138 of them rather than guess. The stand buildings stay drawn, because the poster draws them. The research table's "48 food vendors / 27 fashion shops / 8 cafés" are NIBIRU legend counts, not BP 2026 figures.
 
 Inferred (flagged `inferred: true`):
 - **The Essence Stage** at the NIBIRU Center Stage structure. Three stages, three stage structures on the poster, but no source says so outright.
@@ -148,7 +162,11 @@ Inferred (flagged `inferred: true`):
 
 **Fixed:** NIBIRU's bundle-only Museum of Planets box (`nib-planet`) stood on the Main Stage lawn, inside the crowd. The BP poster draws lawn there, so the BP edition now hides it, along with the planet spheres.
 
-Not published, so **not drawn**:
+Not published, so **not drawn** (also listed in `ops.unknown`):
+- Water points. The press says free water from taps and hydration stations; neither poster draws one.
+- Lockers. The BP poster draws no locker icon.
+- Toilet capacity. The poster draws 4 WC icons for up to 155,000 people a day; real block counts are not published.
+- Food and shop vendors (above).
 - Golden Circle capacity and ticket count.
 - Delay towers, the FOH (front-of-house) position, and stage capacities.
 - The eMAG Genius gate's location.

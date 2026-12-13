@@ -26,6 +26,25 @@ export interface Backend {
   /** Called by the /admin tab: advances the simulation and sends its taps. False if another tab is sending. */
   feedTick(tab_id: string, realSeconds: number): Promise<boolean>
   takeOverHost(tab_id: string): Promise<void>
+  /** Mock only: one tab (the demo director) runs the night and every other tab sends it commands. */
+  demo?: DemoControls
   TICK_MS: number
   HOST_STALE_MS: number
+}
+
+/** The in-browser demo night (src/mock/director.ts, src/mock/night.ts). */
+export interface DemoControls {
+  /** Joins the election once per tab. The tab that leads runs the night: feed, host, partner tick and loop. */
+  join(): void
+  /** React hook: 'leader' runs the night here; 'follower' sends commands to the tab that does. */
+  useRole(): 'solo' | 'pending' | 'leader' | 'follower'
+  /** Presenter pace: a share of 1x, above 0 and at most 1 (0.5 by default). */
+  setPace(pace: number): Promise<void>
+  /** Freezes the festival clock and the scripted crowd; taps, approvals and offers keep working. */
+  setHold(held: boolean): Promise<void>
+  /** Skips ahead: `minutes` festival minutes, or (none) to the engine's next crowd quest. */
+  skip(minutes?: number): Promise<void>
+  /** Back to the start of the night, keeping profiles, consent and earned rewards. */
+  restartNight(): Promise<void>
+  status(): Promise<{ clock: number; start_clock: number; end_clock: number; running: boolean; held: boolean; pace: number; speed: 1 | 10; night: number; director: string; skipping: boolean }>
 }
