@@ -239,7 +239,8 @@ export function noteArrival(game: LiveState, band_id: string, entity_id: string,
   for (const r of game.targeting?.rows ?? []) {
     if (r.band_id !== band_id || r.arrived_at !== null) continue
     const q = game.quests.find((x) => x.quest_id === r.quest_id)
-    if (q?.to_entity === entity_id && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
+    // as in SQL: from a minute before the decision (a tap's capture time can be a little early) to the window plus grace
+    if (q?.to_entity === entity_id && now >= r.at - 60_000 && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
   }
 }
 
