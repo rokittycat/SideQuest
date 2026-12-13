@@ -236,8 +236,10 @@ begin
   -- an offer that ends early carries the real reason, not "the queue cleared"
   perform close_quest(q, 'closed_full', 'cap reached');
   assert (select ended from quest_offers where offer_id = (r ->> 'offer_id')::uuid) = 'filled', 'ended: filled';
+  -- the partner card that was waiting was withdrawn when the crowd card went to the fan
+  assert (select ended from quest_offers where quest_id = pq and band_id = fan::uuid) = 'replaced', 'ended: replaced';
   perform close_quest(pq, 'closed_by_ops', 'ended by ops');
-  assert (select ended from quest_offers where quest_id = pq and band_id = fan::uuid) = 'ops', 'ended: ops';
+  assert (select ended from quest_offers where quest_id = pq and band_id = fan::uuid) = 'replaced', 'ended stays replaced';
   -- a partner card the fan declined doesn't hold back a crowd quest (cooldown)
   delete from quest_offers where band_id = fan::uuid and quest_id = q;
   delete from target_decisions where band_id = fan::uuid and quest_id = q;
