@@ -26,7 +26,7 @@ The key choices behind SideQuest, one short entry each: the decision, why, what 
 ## 4. A 10% holdout, on partner campaigns only
 
 - **Decision.** About 10% of eligible fans are held back at random from each partner campaign, logged at decision time. Crowd quests that ops approves go to everyone picked.
-- **Why.** Partners pay for arrivals, so they need lift against a control group, not raw counts. A crowd quest is a safety and comfort action: holding fans back from it would make a queue worse on purpose.
+- **Why.** Partners fund the rewards and want to know what their quest caused, so they need lift against a control group, not raw counts. A crowd quest is a safety and comfort action: holding fans back from it would make a queue worse on purpose.
 - **Rejected.** No holdout (counts only); a holdout on crowd quests too.
 - **Trade-off.** Crowd quests are measured against the engine's forecast, which is an estimate, not a controlled comparison. Partners see counts only, and nothing for groups under 50.
 

@@ -54,8 +54,8 @@ The six hardest questions an independent judge review expects, with the answers 
    Fans link through their ticket account, not by reading the band, and the taps come from readers the festival already runs: EPS at the gates, BT cashless at the bars. Our pilot ask is an export of those taps, not new hardware.
 4. **"When the network really dies, how long can taps wait?"**
    Taps kept on a phone or reader are accepted up to 12 hours late, and a late tap still completes a quest the fan accepted in time. A replayed old tap can never trigger a new quest.
-5. **"Who pays, and why would a brand pay instead of just sampling at its stand?"** *(To confirm: the team hasn't settled this business model yet.)*
-   Brands fund the reward and pay per verified arrival, a wristband tap at their stand, which no footfall estimate gives them today. The festival gets shorter queues. Pricing isn't validated; the pilot gives the first cost-per-arrival numbers.
+5. **"Who pays, and why would a brand pay instead of just sampling at its stand?"**
+   Partners fund the reward on their own quests, as you saw on screen. How SideQuest itself is priced is something we'd set with the festival after a pilot gives real numbers; we're not claiming a model today.
 6. **"You're sending people away from my bar, and that's my revenue and my beer sponsor."**
    It's a time-shift: fans come back when the queue is short, so the bar sells the same drinks with less waiting. It never sends people from a sponsor's place to a competitor in the same category (sponsor categories are built in `src/lib/sponsors.ts`).
 
