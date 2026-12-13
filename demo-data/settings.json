@@ -12,7 +12,7 @@
    "short": "Central Stage",
    "kind": "stage",
    "capacity": 3000,
-   "label": "right",
+   "label": "left",
    "quest_allowed": false
   },
   {
