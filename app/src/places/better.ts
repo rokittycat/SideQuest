@@ -1,6 +1,7 @@
-// "A better option": somewhere of the same kind that is quicker overall, walk included.
+// "A better option": somewhere of the same kind that is quicker overall, walk included, and open to every fan.
 import type { Place } from '@map/core/data.js'
 import type { Status } from '../map/status'
+import { fanCanEnter } from '../map/access'
 
 export const WAIT_WEIGHT = 1.1
 export const MIN_GAIN = 2 // minutes
@@ -18,7 +19,7 @@ export function betterOption(
   const own = walkMin(target) + WAIT_WEIGHT * waitOf(target.id)
   let best: { place: Place; score: number } | null = null
   for (const p of places) {
-    if (p.id === target.id || p.cat !== target.cat || p.cat === 'stage') continue
+    if (p.id === target.id || p.cat !== target.cat || p.cat === 'stage' || !fanCanEnter(p)) continue
     const s = status[p.id]
     if (s !== 'free' && s !== 'busy') continue
     const score = walkMin(p) + WAIT_WEIGHT * waitOf(p.id)
