@@ -25,7 +25,7 @@ These cannot be rebuilt from a description. Copy them into the empty folder firs
 
 | Path | What it is |
 | --- | --- |
-| `nibiru-data/` | Venue data scraped from nibiru.net. Belongs to NIBIRU / OMNIS: demo use only |
+| `nibiru-data/` | Venue data extracted from the public site, nibiru.net. Belongs to NIBIRU / OMNIS: demo use only |
 | `docs/product-plan.md`, `docs/personas.md` | Product scope and users |
 | `docs/design.md` | Look, voice and accessibility rules for the screens |
 | `docs/campaign-flow.md` | Profiles, consent and partner campaign rules |

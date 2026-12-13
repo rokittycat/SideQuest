@@ -25,7 +25,7 @@ The current `map/` (Gemini/Antigravity) looks vibe-coded, and its docs mix real 
 ## Approaches considered
 
 **Data**
-- **A (chosen):** use NIBIRU's own map geometry as the base (749 features, WGS84, scraped from nibiru.net), checked against OpenStreetMap and satellite imagery. Beach, Please! overlays are lined up from the official 2026 poster with a least-squares fit on landmarks both maps share, and their error is reported per point.
+- **A (chosen):** use NIBIRU's own map geometry as the base (749 features, WGS84, extracted from the public site, nibiru.net), checked against OpenStreetMap and satellite imagery. Beach, Please! overlays are lined up from the official 2026 poster with a least-squares fit on landmarks both maps share, and their error is reported per point.
 - B: trace everything fresh from OSM and satellite imagery. Rejected: less detail, and the imagery and OSM may predate the 2026 build.
 - C: patch the Gemini map. Rejected: an unreliable foundation and about 17k lines of code we can't trust.
 

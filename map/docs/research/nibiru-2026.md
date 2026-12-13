@@ -3,11 +3,11 @@
 Compiled 2026-12-12. Machine-readable companion: `nibiru-legend-map.json` (same folder). Raw downloads, scripts and crops: `nibiru/` (`dl/`, `scripts/`, `img/`). Web research notes with every source: `nibiru/web-facts.md`.
 Confidence tags: **VERIFIED** (checked directly against a primary file or page), **PRESS** (reputable press or organiser claim, cited), **UNVERIFIED**.
 
-## 1. Is the live site newer than our scrape? No.
+## 1. Is the live site newer than our extraction? No.
 - `https://nibiru.net/en/map` and `/harta` (also `/ro/harta`, `/map`, `/en/harta`) were fetched with a generic browser user agent. The map widget is the lazily loaded Turbopack chunk `https://nibiru.net/_next/static/chunks/3s4c_zpthftu9.js`, 2,301,749 bytes. **VERIFIED**
 - After decoding, its text is **character-for-character identical** to `nibiru-data/raw/map-bundle.js`: 2,299,293 characters, zero diff. The 292-byte size difference comes from encoding or line endings only. So the live geometry is still 749 features (221 buildings, 159 surfaces, 369 props) with the same ids. **VERIFIED**
 - The page's only poster is `/harta/harta-oficiala-2026-v2.webp`. It is byte-identical to `map/assets/nibiru-harta-oficiala-2026.webp`, so our poster IS v2. The paths `harta-oficiala-2026.webp`, `-v1` and `-v3` all return 404. **VERIFIED**
-- OMNIS spot checks (`/omni/api/entities/{id}`): `hype-play` came back identical to the scraped copy. `kamalion`, `muzeul-planetelor`, `eclipse-music` and `the-bus` exist. Guessed ids for unmapped legend items (`miniso`, `coca-cola`, `expo-reptile`, `le-jambon`, `flash-art`, `waves`, `kent`, `piateta-nibiru`, `tiroliana-lidl`) all return 404. **VERIFIED**
+- OMNIS spot checks (`/omni/api/entities/{id}`): `hype-play` came back identical to the extracted copy. `kamalion`, `muzeul-planetelor`, `eclipse-music` and `the-bus` exist. Guessed ids for unmapped legend items (`miniso`, `coca-cola`, `expo-reptile`, `le-jambon`, `flash-art`, `waves`, `kent`, `piateta-nibiru`, `tiroliana-lidl`) all return 404. **VERIFIED**
 - I did not call the keyed widget list endpoint, so no full check of the entity list was possible. The map bundle is unchanged, though.
 
 ## 2. Poster facts and how matching was done
