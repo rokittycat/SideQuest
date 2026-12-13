@@ -1,3 +1,4 @@
+import { layoutLabels, type Side } from './labelLayout'
 import { useEffect, useState } from 'react'
 import { frameAround, pickEntity, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Entity } from '../lib/types'
@@ -114,6 +115,21 @@ export default function SiteMap({
     ? frameAround(entities, FRAME_PAD)
     : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
 
+  // labels stay inside the frame and off each other (./labelLayout.ts); flagged and fuller places win
+  const metricOf = (z: Entity) => {
+    const s = state.entities[z.id]
+    return z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+  }
+  const layout = layoutLabels(
+    entities
+      .filter((z) => z.kind !== 'stand' || highlightEntities.includes(z.id))
+      .map((z) => ({
+        id: z.id, x: z.x, y: z.y, r: R, side: (z.label ?? 'below') as Side, title: z.short, metric: metricOf(z),
+        priority: (state.entities[z.id]?.flag === 'bottleneck' ? 2 : 0) + (highlightEntities.includes(z.id) ? 1 : 0) + (state.entities[z.id]?.fill ?? 0),
+      })),
+    view,
+  )
+
   return (
     <svg
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
@@ -179,9 +195,8 @@ export default function SiteMap({
         // brands are small unlabelled dots until a quest points at them, so 26 places fit on a phone
         const minor = z.kind === 'stand' && !highlighted
         const radius = minor ? 5 : R
-        const lp = labelProps(z)
-        const metric =
-          z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+        const lp = layout[z.id] ?? { ...labelProps(z), showMetric: true }
+        const metric = metricOf(z)
         return (
           <g
             key={z.id}
@@ -229,7 +244,7 @@ export default function SiteMap({
                 >
                   {z.short}
                 </text>
-                <text
+                {lp.showMetric && <text
                   x={lp.x}
                   y={lp.y + 10}
                   textAnchor={lp.anchor}
@@ -241,7 +256,7 @@ export default function SiteMap({
                   style={{ stroke: 'var(--halo)' }}
                 >
                   {metric}
-                </text>
+                </text>}
               </>
             )}
           </g>
