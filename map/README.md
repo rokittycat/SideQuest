@@ -66,6 +66,20 @@ Measured in headless Chrome at 390 × 844 with a device pixel ratio of 3, on an 
 
 On a cold cache NIBIRU's first map frame takes 2.6–3.2 s here. That covers fetching the modules and about 390 KB of uncompressed JSON from a local Python server, all under the 4x throttle.
 
+**Re-measured 13 Dec 2026, about 02:30–03:10 (audit P2-11).** The machine was at 100% CPU from other jobs all the while (`Win32_Processor LoadPercentage` 100), so the 4x figures above could not be reproduced. Same script, 390 × 844, DPR 3, GPU on:
+- **1x CPU:** no long tasks in pan, pinch or fly-to, in either edition. The p95 frame was 8–20 ms.
+- **4x CPU:** results vary from run to run.
+  - NIBIRU pan: 4–11 long tasks (longest 101–318 ms).
+  - NIBIRU fly-to: 30–66 long tasks (longest 130–571 ms).
+  - Beach, Please! pan: 1–6 long tasks.
+- **The renderer before tonight's changes (988e06b),** run alternately with the new one under the same load:
+  - NIBIRU fly-to: 54–69 long tasks.
+  - Beach, Please! pan: 6–17 long tasks.
+
+  So tonight's changes did not make 2D slower; the load did. Beach, Please! is lighter now: 55 pins and 179 SVG nodes, against 184 and 426, because the NIBIRU tenants were removed from it.
+
+Treat the 4x table as numbers from a quiet machine, and re-measure before quoting them.
+
 What's left in 2D: a fly-to still re-rasterizes the SVG about every 150 ms (roughly 100 ms each under the 4x throttle). The fix would be to split the large merged context paths into tiles, so the browser can skip the parts off screen.
 
 **3D** (`render3d`, detailed view, navigation demo in heading-up follow), in frames per second.

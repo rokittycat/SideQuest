@@ -6,6 +6,7 @@ import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { K, WALK_MAX, nearEntities, syntheticAudience, validateBrief, type CampaignBrief, type CampaignType, type Reward } from '../lib/partnerRules'
 import type { Stand } from '../lib/partners'
 import type { LiveState } from '../lib/types'
+import type { Lift } from '../lib/targeting'
 import { FAILURE_TEXT, ModelError, callModel } from './gemini'
 import { unsupportedNumbers } from './briefing'
 import { factNumbers } from './snapshot'
@@ -227,6 +228,8 @@ export interface RoiRow {
   earlier: { evenings: number; offered_per_evening: number; visits_per_evening: number; accept_pct: number | null; visit_pct: number | null } | null
   stock_left: number
   offers_per_visit: number | null
+  /** Arrivals among the offered against the held-out fans (Targeting); rates only once both groups have 50 fans. */
+  holdout: { ready: boolean; offered_pct: number | null; held_out_pct: number | null; lift_pts: number | null }
 }
 
 const rate = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null)
@@ -236,7 +239,7 @@ const rate = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null)
  * Counts under 50 stay hidden, and so do rates built on fewer than 50 offers.
  */
 export function campaignRoi(
-  campaigns: { campaign_id: string; partner_name: string; type: CampaignType; status: string; cap: number; demo?: boolean }[],
+  campaigns: { campaign_id: string; partner_name: string; type: CampaignType; status: string; cap: number; demo?: boolean; lift?: Lift }[],
   state: LiveState,
 ): RoiRow[] {
   return campaigns
@@ -277,8 +280,19 @@ export function campaignRoi(
         // stock goes down with arrivals, as inStock() counts them
         stock_left: Math.max(0, c.cap - state.quests.filter((q) => q.campaign_id === c.campaign_id).reduce((n, q) => n + q.completed, 0)),
         offers_per_visit: allVisits ? Math.round((allOffered / allVisits) * 10) / 10 : null,
+        holdout: holdoutView(c.lift),
       }
     })
+}
+
+function holdoutView(l: Lift | undefined): RoiRow['holdout'] {
+  const ready = !!l && l.offered.fans >= K && l.holdout.fans >= K
+  return {
+    ready,
+    offered_pct: ready ? rate(l!.offered.arrived, l!.offered.fans) : null,
+    held_out_pct: ready ? rate(l!.holdout.arrived, l!.holdout.fans) : null,
+    lift_pts: ready ? l!.lift_pts : null,
+  }
 }
 
 const TYPE_TEXT: Record<CampaignType, string> = { sample: 'Free sample', merch: 'Merch giveaway', challenge: 'Challenge' }

@@ -78,7 +78,8 @@ WRONG_DESC = {"nuba-2", "miniaturi", "dahlia", "hama", "secret-fashion-society-2
 STAGE_OF_VENUE = {"scena": "nibiru-arena"}  # Scena 02 is the Arena's stage (NIBIRU edition)
 GENERIC_NAMES = {"Scena"}  # use the building's own name ("Scena 01", "Scena 02") instead
 DISPLAY_NAME = [(r"^Poarta Acces (\d+)$", r"Entrance \1"), (r"^Cort Medical$", "Medical tent"), (r"^WC( \d+)?$", "Toilets"),
-                (r"^MAI$", "Police (MAI)"), (r"^Receptie$", "Reception")]
+                (r"^MAI$", "Police (MAI)"), (r"^Receptie$", "Reception"),
+                (r"^Nibiru ", "NIBIRU ")]  # the brand as its own pins and the official map write it
 # Official labels compiled into the nibiru.net/harta bundle (map/tools/bundle_extract.py). They are newer than
 # the OMNIS entity names and are what the official map shows, so they win; the OMNIS name is kept as "aka".
 BUNDLE_CAT = {"food": "food", "coffee": "coffee", "shopping": "shop", "beauty": "shop", "nightlife": "bar",

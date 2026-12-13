@@ -109,7 +109,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
           `On the LED wall, and offered to the next eligible fans who tap ${e.from}'s reader.`,
-        cost: `No partner cost. Closes by itself if ${e.to} reaches ${pct(RULES.FULL_FILL)}% full.`,
+        cost: `${questCost(q)} Closes by itself if ${e.to} reaches ${pct(RULES.FULL_FILL)}% full.`,
       })
     }
 
@@ -168,4 +168,12 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
   return out
     .sort((a, b) => LEVEL[a.level] - LEVEL[b.level] || ORDER[a.kind] - ORDER[b.kind])
     .map((a, i) => ({ ...a, ref: `A${i + 1}` }))
+}
+
+/** Who pays for a quest's reward: none, or the destination partner's own item, one per arrival (demo data). */
+export function questCost(q: LiveState['quests'][number]): string {
+  if (!q.partner || q.partner.reward === 'none') return 'No partner cost: information only.'
+  const value = (q as { reward_lei?: number }).reward_lei // the planner's proposal carries it; not every backend keeps it
+  const lei = value ? ` The planner values it at ${value} lei.` : ''
+  return `One partner item per arrival, funded by ${q.partner.name}${q.partner.demo ? ' (demo data)' : ''}.${lei}`
 }

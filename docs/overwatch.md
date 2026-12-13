@@ -51,6 +51,7 @@ rest of `/ops`. The panel shows the exact object sent to the model under "What O
 - **Partner campaigns:** status, offered, accepted, visits, stock and stock left.
 - **Impact:** people moved. The impact card's "queue min saved" is left out: it ignores walking time (audit-4 P1-7). Overwatch's own measured result replaces it.
 - **Phones:** how many phones share their location (a count from `opsLocations`; Overwatch never sees a position).
+- **Targeting:** per crowd quest, from `opsTargeting`: offered, held out, eligible, ranked out, why other fans near the source were excluded (counted, in words) and why the offered were picked (`reasonText` words, counted), and arrivals in each group with the lift in percentage points. Fixed rules pick who gets an offer, not the model; about 1 in 10 qualifying fans is held out as the comparison group.
 - **Engine:** which picker runs (rule v1 or planner v2) and, under v2, the bars it is **holding** (flagged, no quest yet), with the planner's own reason when its alert gives one.
 - **Definitions:** each snapshot carries one-line definitions of these figures, and the data source (the scripted demo night), so the model names them correctly.
 
@@ -124,7 +125,14 @@ reports the measured result: people who arrived at the destination against the e
 queue's wait against the trend at approval (which was for 10 festival minutes later; before then the panel shows
 it without a difference). It is final when the quest closes or the run ends, and the
 final line is kept, prefixed "Simulated night" because tonight's crowd is simulated. The quest is credited only when
-people arrived; with no arrivals the line says the quest did not cause any change. "Ask Overwatch" sees the log, so "how did the 22:20 quest do?" has an answer.
+people arrived; with no arrivals the line says the quest did not cause any change. Under it, a **Targeting** line
+gives the holdout comparison for that quest: offered and held out, arrivals in each group, the lift in points
+(marked "small group" under 30 held out) and the top reasons the offered were picked.
+
+The demo night loops by itself (`docs/demo-director.md`). Each entry carries the run it belongs to (`sim.night`):
+the previous run's entries stay, greyed and labelled "Previous run", with their frozen results; older runs go.
+A reset (`demo.reset` or `/admin` Reset) clears the log. Approving from a tab that is not the director goes over
+RPC, so for a moment the quest still reads "proposed": the result waits for the new status. "Ask Overwatch" sees the log, so "how did the 22:20 quest do?" has an answer.
 
 ## 5. The partner side
 
@@ -138,8 +146,9 @@ On `/partner`, for the logged-in brand's stand:
 - **Offer draft:** English and Romanian, inside the 40/140 character limits. "Write with Overwatch" asks Gemini
   to improve it; the result must pass `validateBrief` and the number check, or the template draft stays.
 - **Results, tonight against earlier evenings:** offered, arrivals and the visit rate tonight, next to the usual
-  evening from the demo history. Counts under 50, and rates built on fewer than 50 offers, stay hidden. No lift is
-  claimed: there is no holdout yet.
+  evening from the demo history. Counts under 50, and rates built on fewer than 50 offers, stay hidden.
+  **Against fans held back:** the visit rate of offered fans next to that of the held-out fans, and the difference
+  in points, once both groups have 50 fans; until then the card says so.
 - **Approve and send to ops:** `partner.submit`, the same call as the form; ops then approves it on `/ops`, where
   Overwatch shows it as an action.
 
@@ -152,9 +161,10 @@ From the algorithms audit (audit-4, P1-7, P1-9, P2-13):
 - The engine's "confidence" decimal is how far a trend is over the threshold, not a probability. Overwatch never
   shows it; it says "X min over the 17 min bottleneck line".
 - The 10 minute figure is a trend line. Overwatch calls it "trend", never "forecast".
-- Offers are not personally targeted by an AI. The engine decides how many people, from which queue, to where; the
-  next eligible fans who tap that queue's reader get the offer (opted in, 18+ for partner items, never twice in
-  3 minutes). The model is told not to say otherwise.
+- Offers are not personally targeted by an AI. The engine decides how many people, from which queue, to where;
+  Targeting's fixed rules pick which eligible fans near the source get it (at the reader or phone nearby,
+  interests, walking minutes; opted in, 18+ for partner items, never twice in 3 minutes) and hold about 1 in 10
+  back for comparison. The model only reads the counts and is told not to say otherwise.
 - Expected effects in the demo come from the scripted night's model, and the card names it. The measured result is
   what the log is for.
 - The recommended actions read whatever quests the engine proposes, so they work the same with the rule (v1) or
@@ -164,5 +174,5 @@ From the algorithms audit (audit-4, P1-7, P1-9, P2-13):
 
 `node --test scripts/overwatch.test.mjs`: the snapshot holds no ids, the risk rules, the actions and their
 numbers, the reply checks (unknown refs, invented numbers, wrong shape), the fallback for 503, 429, timeout and
-invalid replies, the offline answers, the measured result and the reset, and the partner drafts against
-`validateBrief` for every partner.
+invalid replies, the offline answers, the measured result, the looping night and the reset, the targeting rows,
+and the partner drafts against `validateBrief` for every partner.
