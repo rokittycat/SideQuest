@@ -299,6 +299,9 @@ test('the demo set is there after a reset, with history', async () => {
 
 test('simulated fans are offered quests, and only some arrive', async () => {
   demo()
+  // the demo set, with a fixed seed and no holdout: otherwise a random secret and random quest ids redraw who is held
+  // out on every run, and with about 20 offers some draws leave no accepted fan who fails to arrive (flaky under load)
+  store.set('questline:partner:v4', JSON.stringify({ secret: 'partner-mock-test-seed', holdout: 0 }))
   flag('bottleneck')
   game.update((d) => {
     for (const z of ENTITIES) {
