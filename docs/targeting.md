@@ -67,8 +67,10 @@ Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like h
 - **Lift** = arrival rate among the offered − arrival rate among comparable held-out fans (those who would have been offered), in percentage points. It's shown per quest and per campaign, and stays empty until both groups have fans.
 - A real fan's **first quest since linking** (`welcome`) is never held out, so the fan app's "Try your first quest" can't end in nothing. Because it could not have been held out, it's **left out of the lift**. The simulated demo fans never get a welcome quest.
 - The share is a setting (`game_config.holdout_share`, `holdout` in the mock's partner state), 0.1 by default.
+- Each night of the demo loop starts a new log (`restartNight`), so a night's comparison isn't mixed with the last one's.
+- A held-out fan whose ranking had no slots at all (0 slots) "would not have been offered", and is left out of the lift (mock and SQL alike).
 
-API: `partner.opsTargeting()` returns the per-quest summary and the overall lift. `CampaignView.lift` gives one campaign's lift. Both are counts only.
+API: `partner.opsTargeting()` returns the per-quest summary and the overall lift, with exact counts: ops only. `CampaignView.lift` gives one campaign's lift to its partner, **k-anonymised like every partner count**: absent until both groups have 50 fans, then group sizes rounded to tens with noise, arrivals at the true rate of those sizes, and the lift in whole points (`partnerLift()`, SQL `partner_lift`). Neither carries names or band ids.
 
 ## 5. Sponsor categories
 
@@ -96,7 +98,7 @@ Plainly: **nothing in targeting is learned yet.** It is a set of explicit rules 
 | Holdout share (10%) | Set by hand. It decides how fast lift becomes measurable |
 | Sponsor brands, categories, alcohol | Set by hand from the NIBIRU brand descriptions. The map data names the Beer Garden "Ursus Beer Garden Bar", so it counts as Ursus (same brand, not a competitor) |
 | How many (slots) | From the engine's cap (a forecast and planner tuned in simulation) or the campaign's stock |
-| Demo arrivals and the demo lift | **Simulated**: demo fans accept 6 in 10 offers, 7 in 10 of those walk over, and 1 in 10 held-out fans walks over anyway. The lift on screen in the demo comes from these numbers, not from real people |
+| Demo arrivals and the demo lift | **Simulated**: demo fans accept 6 in 10 offers, 7 in 10 of those walk over, and 1 in 10 held-out fans walks over anyway, also in the director's night with a feed, where the other demo fans tap for real. The rolls use an evenly spread hash, so these are the rates the demo gets. The lift on screen in the demo comes from these numbers, not from real people |
 
 What would make it learned, next: the holdout logs real arrivals per reason code. After a few real nights, the score weights can be fitted to which reasons predict an arrival (a simple logistic model per quest kind), and checked against the holdout before use.
 
@@ -106,3 +108,4 @@ What would make it learned, next: the holdout logs real arrivals per reason code
 - A tap at a reader proves presence at that moment, not that the fan is still in the queue five minutes later.
 - With few fans per quest, lift is noise. Show counts, and say "too few to say" below about 50 per group.
 - Real-first ranking is a demo rule. It means a real phone near a source always beats the simulated fans, even one with a worse score. That is right for showing the presenter the offer, and wrong as evidence of how well the ranking works: don't read the demo's ranking as a test of the score.
+- Mock and SQL differ in one way that affects who is near: the mock keeps reader taps for 90 seconds (`audience` is trimmed on every host step, for the crowd estimate), so "a tap at the reader in the last 5 minutes" is really the last 90 seconds in the mock. SQL keeps the full 5 minutes. The rules, the holdout, the arrival window (from a minute before the decision to the window plus 5 minutes) and the lift are the same in both.

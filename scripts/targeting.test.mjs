@@ -7,6 +7,7 @@ import {
   HOLDOUT_SHARE, NEAR_PHONE_M, decide, exclusion, inHoldout, lift, phoneCounts, reasonCounts, reasonText, score,
 } from '../src/lib/targeting.ts'
 import { SPONSORS, alcoholAt, competes, isAlcoholQuest } from '../src/lib/sponsors.ts'
+import { partnerLift } from '../src/lib/partnerRules.ts'
 
 const target = (over = {}) => ({
   quest_id: 'q1', partner: true, campaign: true, alcohol: false, interests: [], language: 'any', source_wait_min: 15, walk_min: 3,
@@ -295,7 +296,41 @@ test('mock: held-out fans get nothing, are logged, and their arrivals count for 
   assert.deepEqual(mine.lift.holdout, { fans: 1, arrived: 1 })
   assert.equal(mine.offered, 0)
   const [c] = await p.partnerCampaigns(entityId('girl-code'))
-  assert.deepEqual(c.lift.holdout, { fans: 1, arrived: 1 }, 'the partner sees it as counts')
+  assert.equal(c.lift, undefined, 'a partner sees no lift below 50 fans a group (ops see the exact counts)')
+})
+
+test('mock: in a night with a feed, held-out simulated fans still arrive at the base rate, and a new night starts a new log', async () => {
+  const mocks = (await load('/src/data/mocks.json')).default
+  const sim = await load('/src/mock/simulation.ts')
+  setHoldout(1)
+  const q = await launchGirlCode()
+  const fans = mocks.fans.filter((f) => f.partner_offers && f.age_band === '18+').slice(0, 80)
+  for (const f of fans) await person(f.band_id)
+  game.update((d) => {
+    d.feed = { tab_id: 'feed', at: Date.now(), taps: {} } // the director's night: /admin's fans tap for real
+    for (const f of fans) d.audience.push({ band_id: f.band_id, entity_id: HOT, ts: Date.now() - 30_000 })
+  })
+  await p.tick('t')
+  const held = () => game.getState().targeting.rows.filter((r) => r.quest_id === q.quest_id && r.group === 'holdout')
+  assert.ok(held().length >= 60, `held out: ${held().length}`)
+  // the fans had time to walk over
+  game.update((d) => { for (const r of d.targeting.rows) r.at -= 3 * 60_000 })
+  await p.tick('t')
+  const arrived = held().filter((r) => r.arrived_at !== null).length
+  assert.ok(arrived > 0 && arrived < held().length / 4, `about one in ten arrive anyway: ${arrived} of ${held().length}`)
+  const summary = await p.opsTargeting()
+  assert.equal(summary.quests.find((x) => x.quest_id === q.quest_id).lift.holdout.arrived, arrived)
+  sim.restartNight()
+  assert.equal(game.getState().targeting.rows.length, 0, 'the next night compares its own fans')
+})
+
+test('a partner sees the lift only from 50 fans a group, rounded; arrivals keep their rate', () => {
+  assert.equal(partnerLift({ offered: { fans: 200, arrived: 100 }, holdout: { fans: 49, arrived: 5 }, lift_pts: 39.8 }, 's'), null)
+  const l = partnerLift({ offered: { fans: 200, arrived: 100 }, holdout: { fans: 60, arrived: 6 }, lift_pts: 40.04 }, 's')
+  assert.equal(l.offered.fans % 10, 0)
+  assert.ok(l.holdout.fans >= 50)
+  assert.equal(l.offered.arrived, Math.round(l.offered.fans / 2))
+  assert.equal(l.lift_pts, 40)
 })
 
 test('mock: /demo/ path: an ops-approved Ursus time-shift quest reaches the demo fan near Ursus, never held out or ranked out', async () => {

@@ -214,7 +214,8 @@ language sql stable set search_path = public as $$
          case when r.excluded is not null then 'x:' || r.excluded when r.held then 'holdout'
               when r.rank <= p_slots then 'offer' else 'out' end,
          r.score, r.reasons,
-         case when r.held then (bar.n < p_slots or r.score >= bar.low) end
+         -- with no slots nobody would have been offered (false, as in the mock, so the fan is left out of the lift)
+         case when r.held then coalesce(bar.n < p_slots or r.score >= bar.low, false) end
     from ranked r, bar
 $$;
 
@@ -423,6 +424,20 @@ language sql stable set search_path = public as $$
     from g
 $$;
 
+-- The lift as a partner may see it (k-anonymity, as every partner count): null until both groups have 50 fans,
+-- then sizes rounded with noise (partner_count), arrivals at the true rate of those sizes, and whole points.
+-- Ops see the exact counts (ops_targeting). Same as partnerLift() in src/lib/partnerRules.ts.
+create function partner_lift(l jsonb, p_seed text) returns jsonb
+language sql immutable as $$
+  with n as (select partner_count((l #>> '{offered,fans}')::int, p_seed || 'o') as o,
+                    partner_count((l #>> '{holdout,fans}')::int, p_seed || 'h') as h)
+  select case when n.o is not null and n.h is not null then jsonb_build_object(
+    'offered', jsonb_build_object('fans', n.o, 'arrived', round((l #>> '{offered,arrived}')::numeric / (l #>> '{offered,fans}')::numeric * n.o)),
+    'holdout', jsonb_build_object('fans', n.h, 'arrived', round((l #>> '{holdout,arrived}')::numeric / (l #>> '{holdout,fans}')::numeric * n.h)),
+    'lift_pts', round((l ->> 'lift_pts')::numeric)) end
+    from n
+$$;
+
 -- ---------------------------------------------------------------- the callers
 
 -- partner quests offered at a tap or a pop-up now go through the ranking (tap() step 7 calls this)
@@ -589,7 +604,8 @@ language sql stable set search_path = public as $$
     'launched', exists (select 1 from quests where campaign_id = c.campaign_id and status = 'approved'),
     'promoted', exists (select 1 from quests where campaign_id = c.campaign_id and status = 'approved'
                           and (partner ->> 'promo_until')::bigint > ms(now())),
-    'lift', target_lift(array(select quest_id from quests where campaign_id = c.campaign_id)),
+    'lift', partner_lift(target_lift(array(select quest_id from quests where campaign_id = c.campaign_id)),
+                         (select s from seed) || 'lift'),
     'results', (select jsonb_build_object(
       'offered', partner_count(offered, s || 'offered'), 'accepted', partner_count(accepted, s || 'accepted'),
       'declined', partner_count(declined, s || 'declined'), 'completed', partner_count(completed, s || 'completed'))
@@ -854,7 +870,7 @@ end $function$
 ;
 
 -- New functions are executable by everyone by default: revoke, then grant only what the browser calls.
-revoke execute on function target_promised(uuid), target_keep_promised() from public, anon, authenticated;
+revoke execute on function partner_lift(jsonb, text), target_promised(uuid), target_keep_promised() from public, anon, authenticated;
 revoke execute on function sponsor_of(text), sponsor_competes(text, text), sponsor_alcohol(text), target_unit(text), target_slots(uuid),
   target_rank(uuid, boolean, int), target_decide(uuid, uuid, boolean, int), target_quests_from(text, boolean),
   target_at(uuid, text, boolean), target_round(boolean, int), target_note_arrival(), target_lift(uuid[]), phone_counts(),

@@ -148,6 +148,7 @@ These go past the spec's list of anonymous calls and are kept as small as possib
 - Extra columns, each marked `(extra)` in `0001_schema.sql`: `quests.sim_accepts` (simulated agents), `quests.closed_reason`, `taps.result` (the stored reply), `entity_state.confidence`, `entities.sort_order`.
 - `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
 - Late taps (0024): with `p_sent_at` (the sender's clock when that attempt went out) the clock check is on `p_sent_at`. A tap kept offline (a phone without signal, a wristband reader without Wi-Fi) is accepted up to 12 hours late (`game_config.max_late_s`). It is logged with its capture time on the server clock (`taps.ts_client`), it can complete a quest accepted in time, but it never starts a quest or counts as presence. Without `p_sent_at` the old 10-minute rule on `ts` stays.
+- Replays and late completions (0026): a tap with `p_sent_at` counts towards the rate limit by its capture time, so a replayed offline backlog is not cut. A late tap completes an offer only if it was made between the accept and the deadline, and its capture time is never later than its receipt. The capture time still comes from the sender: in production only a reader's `ts` should be trusted (see 5.0).
 - Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
 
 ## 6. Resetting live data
