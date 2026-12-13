@@ -21,10 +21,10 @@ Keep `/admin` open and visible: without it no taps arrive. On the database the h
 ## 2. A run
 
 - Stopped until **START** is pressed on `/admin`; opening `/admin` stops it.
-- From **22:00** to 22:30 festival time: **1 real minute at 1×**, 6 seconds at 10×. Then it stops.
+- From **21:58 to 22:58** festival time: a 60-minute night (`RUN_MIN` and `SIM_MIN_PER_SEC` in `src/engine/engine.ts`). At 1×, 1 real minute is 30 festival minutes, so the night takes 2 real minutes; the presenter pace (0.5×) stretches it to 4. The headliner's set ends at 22:00, the Ursus queue builds from 22:02, peaks around 22:10 and drains by about 22:42. A night the presenter drives stops on "Night over". How one tab runs the night is in [demo-director.md](demo-director.md).
 - **Reset** wipes what the run and the phones created, keeps the seed data, and leaves the run stopped.
 
-Each entity category takes a turn to get crowded, and `/admin` switches on one seed campaign for it:
+The table below is from the earlier 30-minute night (22:00 to 22:30) and is kept for the seed campaigns it names; the hour-long night follows the curve above. Each entity category takes a turn to get crowded, and `/admin` switches on one seed campaign for it:
 
 | Festival time | Crowded | Campaign |
 | --- | --- | --- |
