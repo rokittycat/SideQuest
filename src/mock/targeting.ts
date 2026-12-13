@@ -143,9 +143,12 @@ export function makeOffer(game: LiveState, q: Quest, band_id: string, reasons: s
       }
     }
   }
+  // one countdown per quest: a crowd quest's card lasts as long as the quest (what /led and /ops count down);
+  // a partner card lasts its own window
+  const expires_at = q.campaign_id ? Math.min(now + q.window_min * 60_000, q.expires_at) : q.expires_at
   const offer: QuestOffer = {
     offer_id: uid(), quest_id: q.quest_id, band_id, state: 'shown', shown_at: now,
-    accepted_at: null, completed_at: null, deadline_at: null, expires_at: Math.min(now + q.window_min * 60_000, q.expires_at), reasons,
+    accepted_at: null, completed_at: null, deadline_at: null, expires_at, reasons,
   }
   game.offers.push(offer)
   game.bands[band_id] ??= { band_id, hype_level: 0, last_interrupt_at: null }

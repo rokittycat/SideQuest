@@ -1,6 +1,6 @@
 // The sim host: works the crowd out from the taps and decides quests, through the SQL functions.
 // Runs on the server (worker/host.ts) or, as a fallback, in an /ops tab. No browser APIs here.
-import { distill, type Move } from '../engine/distill'
+import { distill, type Credited, type Move } from '../engine/distill'
 import { fromTaps, type FanCounts, type TapCounts, type Trend } from '../engine/crowd'
 import type { Decide } from '../engine/pick'
 import type { LiveState } from '../lib/types'
@@ -10,6 +10,7 @@ export type Rpc = <T = any>(fn: string, args: Record<string, unknown>) => Promis
 
 export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: string; decide: Decide }) {
   const trend: Trend = {}
+  const credited: Credited = {} // arrivals per quest already in queue minutes saved
   let isHost = false
   let lastTick: number | null = null
   const auth = () => ({ p_passcode: o.passcode() })
@@ -35,7 +36,7 @@ export function createHost(o: { rpc: Rpc; passcode: () => string | null; tabId: 
       // a real event has no /admin moving the clock: it runs in real time
       if (fans.source === 'fans') payload.clock = draft.sim.clock = state.sim.clock + passed
       fromTaps(draft, taps, trend, fans)
-      const point = distill(draft, await o.rpc<Move[]>('sim_moves', auth()))
+      const point = distill(draft, await o.rpc<Move[]>('sim_moves', auth()), credited)
       const { proposals, alerts, close } = o.decide(draft, Date.now())
       // closed first, so the server accepts a replacement quest
       for (const c of close) await o.rpc('ops_close_quest', { ...auth(), p_quest_id: c.quest_id, p_reason: c.reason })
