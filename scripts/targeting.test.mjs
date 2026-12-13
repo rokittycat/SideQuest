@@ -410,6 +410,63 @@ test('mock: on Approve, a linked fan with location on near Ursus gets the quest 
   assert.equal(game.getState().quests.find((x) => x.quest_id === q.quest_id).accepts, 9)
 })
 
+const proposeAndApprove = (to) => {
+  const q = game.update((d) => {
+    const quest = {
+      quest_id: crypto.randomUUID(), from_entity: HOT, to_entity: to, title: 'Shorter queue', body: 'Go', copy: {},
+      window_min: 8, cap: 8, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+    }
+    d.quests.push(quest)
+    return quest
+  })
+  assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
+  return q
+}
+
+test('mock: an 18+ fan with perks on taps the source after Approve and gets the crowd quest, not the partner campaign there', async () => {
+  await person('perks-fan', '18+')
+  const partnerQ = await launchGirlCode() // a live partner campaign from the same bar
+  const crowd = proposeAndApprove(entityId('hype-play'))
+  const r = tapAt('perks-fan', HOT)
+  assert.equal(r.result, 'quest', JSON.stringify(r))
+  assert.equal(r.quest.quest_id, crowd.quest_id, 'the crowd quest wins at its source')
+  assert.notEqual(r.quest.quest_id, partnerQ.quest_id)
+})
+
+test('mock: a partner card already waiting at the source gives way to the approved crowd quest', async () => {
+  await person('perks-fan', '18+')
+  await p.shareLocation('perks-fan', { ...(await lonLat(HOT, 3)), accuracy_m: 10, ts: Date.now() })
+  const partnerQ = await launchGirlCode()
+  await p.tick('t') // the host's round picks the fan for the partner card (phone near the bar)
+  assert.ok(game.getState().offers.some((o) => o.band_id === 'perks-fan' && o.quest_id === partnerQ.quest_id && o.state === 'shown'))
+  await p.shareLocation('perks-fan', null).catch(() => {})
+  await p.saveProfile('perks-fan', { age_band: '18+', interests: [], language: 'en', switches: { personalised_quests: true, location: false, partner_offers: true } })
+  game.update((d) => void (d.bands['perks-fan'].last_interrupt_at = null))
+  const crowd = proposeAndApprove(entityId('hype-play')) // the fan is not near at approval: decided at the tap
+  const r = tapAt('perks-fan', HOT)
+  assert.equal(r.quest?.quest_id, crowd.quest_id, JSON.stringify(r))
+  const pop = await p.popup('perks-fan')
+  assert.equal(pop?.quest.quest_id, crowd.quest_id, 'the phone shows the crowd quest too')
+})
+
+test('mock: a card that ends early carries the real reason', async () => {
+  await person('f')
+  const q = crowdQuest(AryoGaming)
+  const r = tapAt('f', HOT)
+  assert.equal(r.result, 'quest')
+  game.update((d) => rules.closeQuest(d, d.quests.find((x) => x.quest_id === q.quest_id), 'closed_by_ops', 'queue back to normal'))
+  assert.equal(game.getState().offers.find((o) => o.offer_id === r.offer_id).ended, 'cleared')
+  const { endedReason } = await load('/src/lib/targeting.ts')
+  const base = { campaign_id: null, accepts: 0, cap: 8 }
+  assert.equal(endedReason({ ...base, status: 'closed_full', closed_reason: 'cap reached' }), 'filled')
+  assert.equal(endedReason({ ...base, status: 'closed_full', closed_reason: 'Hype Play is full now' }), 'dest_full')
+  assert.equal(endedReason({ ...base, status: 'closed_by_ops', closed_reason: 'ended by ops' }), 'ops')
+  assert.equal(endedReason({ ...base, status: 'closed_by_ops', closed_reason: 'better destination found' }), 'replaced')
+  assert.equal(endedReason({ ...base, campaign_id: 'c', status: 'closed_by_ops', closed_reason: 'switched off by the partner' }), 'partner')
+  assert.equal(endedReason({ ...base, campaign_id: 'c', status: 'approved', closed_reason: null }), 'profile')
+})
+
 test('mock: no partner campaign launches from a competitor in the same category', async () => {
   resetPartner() // the demo set: food stands next to each other
   const { SPONSORS: S, competes: c } = await load('/src/lib/sponsors.ts')

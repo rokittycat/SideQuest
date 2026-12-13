@@ -130,7 +130,16 @@ export interface QuestOffer {
   deadline_at: number | null // accepted_at + window_min
   expires_at: number // how long the card can be answered
   reasons?: string[] // why this fan was picked (src/lib/targeting.ts), e.g. near_tap, likes:hip-hop, walk:2
+  ended?: EndedReason // why a card ended before its own timer (endedReason in src/lib/targeting.ts)
 }
+
+/**
+ * Why a card ended early, for the fan app's words: filled (others took every place), dest_full (the destination
+ * filled up), ops (ended by ops), partner (the partner paused or ran out), profile (the fan's profile no longer
+ * fits), window (the quest's time ran out), cleared (the queue went back to normal), replaced (the engine found a
+ * better destination).
+ */
+export type EndedReason = 'filled' | 'dest_full' | 'ops' | 'partner' | 'profile' | 'window' | 'cleared' | 'replaced'
 
 /** One targeting decision, logged when it is made (src/lib/targeting.ts). Never shown with the band id. */
 export interface TargetingRow {
