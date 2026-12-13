@@ -128,7 +128,7 @@ export function loadFlow(raw: string | null = localStorage.getItem(KEY)): Flow {
  * The server ended an open offer early: why, from Targeting's code on the offer (offer.ended, worded in copy.ts),
  * else the quest's closed_reason. `ended` is typed here until the vendored types carry it.
  */
-export function goneEvent(offer: QuestOffer & { ended?: EndedCode | null }, quest?: Pick<Quest, 'status' | 'closed_reason'>): FlowEvent {
+export function goneEvent(offer: QuestOffer, quest?: Pick<Quest, 'status' | 'closed_reason'>): FlowEvent {
   const reason = quest?.status === 'closed_by_ops' ? 'ops' : quest?.status === 'closed_full' ? 'full' : 'ended'
   const why = ((offer.ended && ENDED[offer.ended]) || quest?.closed_reason || '').trim()
   return { t: 'offerGone', reason, ...(why ? { why } : {}) }
