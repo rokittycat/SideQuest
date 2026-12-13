@@ -53,10 +53,10 @@ The key choices behind SideQuest, one short entry each: the decision, why, what 
 
 ## 8. The tuned planner by default, the simple rule kept for comparison
 
-- **Decision.** `/ops` runs the tuned planner (model-predictive control that re-plans every minute and reads the line-up). The simple rule ("send people away when a bar is full") stays available with `?engine=v1`. Quests are "come back later" time-shifts with a partner reward.
-- **Why.** On 100 held-out simulated nights the planner saves 12.9% of queueing against 9.8% for the rule, and does better on 81 of them. It also flips busy/quiet flags far less (5.5 against 29.1 a night), so the signal fans see is steadier.
+- **Decision.** `/ops` runs the tuned planner (model-predictive control that re-plans every minute and reads the line-up). The simple rule our app used first (when a bar's 10-minute forecast passes 17 minutes, send people to the emptiest activation) stays available with `?engine=v1`. Quests are "come back later" time-shifts with a partner reward.
+- **Why.** On 100 held-out simulated nights the planner saves 12.9% of queueing against 9.8% for the rule, and does better on 81 of them. It also flips busy/quiet flags far less (5.5 against 29.1 a night; a flip is a bar switching between busy and quiet), so the alerts are steadier.
 - **Rejected.** Shipping the simple rule only; a learned model, since there is no real festival data to learn from yet.
-- **Trade-off.** It costs 14% more in partner rewards (3,210 lei a night against 2,806). Its lead depends on set times: if sets end up to 5 minutes off the published time, the lead shrinks to 1.3 points at Beach, Please! and to none at NIBIRU. It needs partner rewards: with information alone it saves 1.6% (2.1% at NIBIRU). Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
+- **Trade-off.** It costs 14% more in partner rewards (3,210 lei a night against 2,806). Its lead depends on set times: if sets end up to 5 minutes off the published time, the lead shrinks to 1.3 points at Beach, Please! and to none at NIBIRU. It needs partner rewards: with information alone it saves 1.6% (2.1% at NIBIRU). With noisy sensors (±35%) the simple rule does better (12.2% vs 9.4% at Beach, Please!), because it reacts to the queue it sees; the planner wins the other five scenarios. Source: [algorithms/RANGES.md](../algorithms/RANGES.md).
 
 ## 9. Privacy: consent per purpose
 
