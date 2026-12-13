@@ -46,3 +46,14 @@ describe('betterOption', () => {
     expect(near).toBeNull()
   })
 })
+
+describe('placeholder names', () => {
+  it('never suggests a place called like "BAR 11"; real names still count', async () => {
+    const { hasRealName } = await import('./better')
+    for (const n of ['BAR 11', 'Bar 09', 'bar-15', 'Food 3', 'Toilets 2', '']) expect(hasRealName({ name: n })).toBe(false)
+    for (const n of ['Ursus Beer Station', 'Top-up 08', 'Bar Roșu', 'BT']) expect(hasRealName({ name: n })).toBe(true)
+    const generic = { ...P('c', 'bar'), name: 'BAR 11' }
+    expect(run([target, generic], { t: 'packed', c: 'free' })).toBeNull()
+    expect(run([target, generic, P('a', 'bar')], { t: 'packed', c: 'free', a: 'free' })?.place.id).toBe('a')
+  })
+})

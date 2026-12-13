@@ -8,6 +8,12 @@ export const MIN_GAIN = 2 // minutes
 /** Ranking-only wait estimate for places without engine numbers. Never shown. */
 export const ESTIMATED_WAIT: Record<Status, number> = { free: 1, busy: 5, packed: 12, unknown: 5 }
 
+/**
+ * A name a fan can find: not a placeholder like "BAR 11" or "Food 3" (a kind and a number). Never suggest those.
+ */
+export const hasRealName = (p: Pick<Place, 'name'>) =>
+  !!p.name?.trim() && !/^(bar|food|stand|kiosk|shop|booth|toilets?|wc|place|zone)[\s#-]*\d+$/i.test(p.name.trim())
+
 export function betterOption(
   target: Place,
   places: Place[],
@@ -19,7 +25,7 @@ export function betterOption(
   const own = walkMin(target) + WAIT_WEIGHT * waitOf(target.id)
   let best: { place: Place; score: number } | null = null
   for (const p of places) {
-    if (p.id === target.id || p.cat !== target.cat || p.cat === 'stage' || !fanCanEnter(p)) continue
+    if (p.id === target.id || p.cat !== target.cat || p.cat === 'stage' || !fanCanEnter(p) || !hasRealName(p)) continue
     const s = status[p.id]
     if (s !== 'free' && s !== 'busy') continue
     const score = walkMin(p) + WAIT_WEIGHT * waitOf(p.id)

@@ -205,10 +205,10 @@ function ConnectionChip({ clock, loaded, online, waiting, onClick }: {
   clock: ClockView; loaded: boolean; online: boolean; waiting: number; onClick: () => void
 }) {
   if (!online || waiting > 0) {
-    const text = online ? `Syncing ${waiting}` : waiting ? `Offline · ${waiting} waiting to sync` : 'Offline'
+    const text = online ? `Syncing ${waiting}` : waiting ? `Offline · ${waiting} to sync` : 'Offline'
     return (
       <button className="chip glass warn" onClick={onClick} role="status" aria-label={`${text}. Demo controls`}>
-        <span className="dot" />{text}
+        <span className="dot" /><span className="chip-text">{text}</span>
       </button>
     )
   }

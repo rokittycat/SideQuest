@@ -40,7 +40,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
             <p className="mission-title">{offerText.title}</p>
             {offerText.reward ? <div className="quest-reward">{offerText.reward}</div> : <div className="quest-reward quiet">Crowd quest</div>}
             <p className="muted">
-              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · ends in {countdown(offering.card.expires_at - now)}
+              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · offer ends in {countdown(offering.card.expires_at - now)}
             </p>
             <div className="row">
               <button className="btn" onClick={quest.notNow} disabled={flow.s === 'accepting'}>Not now</button>
@@ -75,7 +75,9 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
         )}
       </section>
 
-      <p className="muted small">Quests move people from packed places to quiet ones. Partners pay for them with something real: a free sample, merch, a ride pass or the fast lane. "Not now" hides a partner for 20 minutes.</p>
+      <section className="card glass">
+        <p className="muted small">Quests move people from packed places to quiet ones. Partners pay for them with something real: a free sample, merch, a ride pass or the fast lane. "Not now" hides a partner for 20 minutes.</p>
+      </section>
     </div>
   )
 }
