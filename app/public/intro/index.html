@@ -182,7 +182,7 @@
       <dl>
         <div class="r"><dt>Context</dt><dd>The Main Stage set ended 22 min ago. Bar · Zipline: 10.0 min wait now.<div class="gauge"><span style="width:73%;--c:var(--st-busy)"></span><em style="left:62%"></em></div><small>Flagged at 02:56, while the wait was still 2 min. Forecast: 15 min.</small></dd></div>
         <div class="r"><dt>Question</dt><dd>Who can step away now and come back to a short queue?<small>Funfair: 5.3 min walk, 51% full</small></dd></div>
-        <div class="r act"><dt>Action</dt><dd>Offer up to 33 people a partner item at the Funfair<small>Worth about 15 lei. Tap there within 10 min, then come back.</small></dd></div>
+        <div class="r act"><dt>Action</dt><dd>Offer up to 33 people a partner item at the Funfair<small>Worth about 15 lei (RON). Tap there within 10 min, then come back.</small></dd></div>
         <div class="r"><dt>Measure</dt><dd>Taps at the Funfair within 10 min<small>Counts only, no names</small></dd></div>
       </dl>
     </figure>
@@ -208,7 +208,7 @@
     <p class="intro">In the demo the crowd follows a script, so every run is the same. The engine decides from the taps, and nothing tells it what to pick. Quests are nudges: stewards and the safety officer stay in charge, and the emergency message from ops overrides every screen.</p>
     <div class="loopwrap"><ol class="loop">
       <li style="--c:var(--st-busy)"><h3>See it coming</h3><p>The line-up, wristband taps at bars and gates, and phone positions shared with consent. Readers and phones store taps and forward them when they have a connection.</p><span class="st">Crowd and taps simulated</span></li>
-      <li style="--c:var(--st-ok)"><h3>Plan</h3><p>The planner forecasts each queue. It picks how many people to move, where to and for which partner reward, and never sends anyone into a full area.</p><span class="st">Built · tuned in simulation</span></li>
+      <li style="--c:var(--st-ok)"><h3>Plan</h3><p>The planner forecasts each queue. It picks how many people to move, where to and for which partner reward, with an 80% guard: 0 of 2,400 simulated nights in a full area.</p><span class="st">Built · tuned in simulation</span></li>
       <li style="--c:var(--st-ok)"><h3>Approve</h3><p>Overwatch, a copilot, explains the plan in plain words using only the engine's numbers. A person in the ops room approves or dismisses it.</p><span class="st">Built</span></li>
       <li style="--c:var(--st-ok)"><h3>Reach the right fans</h3><p>Only fans near the queue who opted in, fit the partner and haven't had an offer lately. For brand campaigns, one fan in ten gets nothing, so the lift can be measured. The bar screens show a quest capped at a set number of spots.</p><span class="st">Built</span></li>
     </ol>
@@ -222,7 +222,7 @@
     <h2>Measured on simulated nights the planner never saw.</h2>
     <!-- Every figure in this section: algorithms/RANGES.md and algorithms/data/ranges.json (100 held-out nights per scenario, seeds 500-599),
          except the peak wait, from algorithms/web/engine.html ("Peak waits do not drop. About 16 min"). -->
-    <p class="intro">Beach, Please!, the Main Stage changeover, a normal crowd, 100 nights. Compared with a simple rule that sends people away when a bar is full. Each figure is the mean, with the middle 80% of nights in brackets.</p>
+    <p class="intro">Beach, Please!, the Main Stage changeover, a normal crowd, 100 nights. Compared with the rule our app used first: when a bar's 10-minute forecast passes 17 min, send people to the emptiest activation. Each figure is the mean, with the middle 80% of nights in brackets.</p>
     <div class="nums">
       <!-- ranges.json headline_beach_please_nominal.saved_planner / saved_rule -->
       <div class="num"><b>12.9% <small>vs 9.8%</small></b><p>less time queueing at bars than with no quests (8.9–17.1% against 5.7–14.7%)</p></div>
@@ -291,7 +291,7 @@
         <ul>
           <li><b>Fan app</b> with wristband linking, consent switches, quests, routes and the offline outbox</li>
           <li><b>Ops</b>, <b>LED wall</b> and <b>tap point</b> on one shared state</li>
-          <li><b>Planner</b> that never sends anyone into a full area</li>
+          <li><b>Planner</b> with an 80% guard: 0 of 2,400 simulated nights in a full area</li>
           <li><b>Per-person targeting</b>, with a random holdout on partner campaigns</li>
           <li><b>Overwatch</b> copilot, with a plain briefing when offline</li>
           <li><b>Partner panel</b> with campaigns and verified arrivals</li>
@@ -312,7 +312,7 @@
         <h3>Next</h3>
         <ul>
           <li><b>Live holdout test</b> on a real night</li>
-          <li><b>Real taps</b> from the festival's cashless wristbands, through EPS and the BT cashless system</li>
+          <li><b>Real taps</b> from the festival's cashless wristbands, through EPS, the ticketing platform, and Banca Transilvania's (BT) cashless system</li>
           <li><b>Wristband credit</b> as a reward, redeemed by a tap at the stand</li>
           <li><b>Secret sets</b> for fans who finish quests</li>
           <li><b>Learning</b> the acceptance model from real nights</li>
