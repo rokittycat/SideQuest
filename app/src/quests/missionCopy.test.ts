@@ -19,6 +19,7 @@ describe('mission wording', () => {
     expect(t.lead).toBe("You're in the Ursus Beer Station queue: 11 min.")
     expect(t.why).toBe('A pass to skip the queue here later.')
     expect(t.reward).toBe('Fast Lane')
+    expect(missionText(partner, ursus, enterprise, { waitFrom: 1, waitTo: 0, walk: 6 }).lead).toBeNull() // no reason in a 1 min queue
     expect(missionText({ ...partner, partner: { ...partner.partner!, reward: 'sample' } }, ursus, enterprise, {}).why).toBe('')
     // No beer queue against a ride: only the place you go to, and the walk.
     expect(t.numbers).toEqual([{ label: 'Queue there', value: '0 min' }, { label: 'Walk', value: '6 min' }])

@@ -75,6 +75,6 @@ export const defaultLanguage = (): Language => (navigator.language?.toLowerCase(
 
 /** What the location switch says, at link time and in the Wristband tab. */
 export const LOCATION_HELP =
-  'Your approximate position, only while the app is open, so the festival can spot queues early and offer you quests nearby. ' +
-  'Ops sees a dot on the map, not who you are. Only the latest position is kept, and turning this off deletes it.'
+  'Your approximate position while the app is open, to spot queues early and offer quests nearby. ' +
+  'Ops sees an anonymous dot. Only the latest position is kept; turning this off deletes it.'
 export const LOCATION_MINOR = 'Not available under 16.'

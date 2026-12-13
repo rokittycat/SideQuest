@@ -4,7 +4,7 @@
 .onb-sheet {
   position: relative; width: 100%; max-width: 520px; margin: 0 var(--gap) calc(var(--bottom) + 2px);
   border-radius: var(--r-sheet); padding: 22px 20px 16px; box-shadow: var(--shadow);
-  max-height: calc(100dvh - var(--top) - var(--bottom) - 8px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .onb-step { display: flex; flex-direction: column; gap: 12px; }
 .onb-step h2 { margin: 0; font: 700 26px/1.12 var(--display); letter-spacing: -.01em; }
@@ -134,3 +134,4 @@
 .wb-undo { display: flex; align-items: center; gap: 14px; z-index: 86; white-space: nowrap; }
 .wb-undo-btn { border: 0; background: none; padding: 4px 2px; font-weight: 700; color: var(--accent); cursor: pointer; }
 .wb-pass-time { font-variant-numeric: tabular-nums; }
+.onb-choices { gap: 10px; }
