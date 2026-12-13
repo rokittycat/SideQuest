@@ -151,13 +151,16 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     if (!opts.popup) return
     const id = setInterval(async () => {
       const f = flowRef.current
-      if (!online || f.s === 'offer' || f.s === 'accepting' || f.s === 'active') return
+      const partnerCardShowing = f.s === 'offer' && !!f.card.campaign_id
+      if (!online || f.s === 'accepting' || f.s === 'active' || (f.s === 'offer' && !partnerCardShowing)) return
       let p: Popup | null = null
       try { p = (await optsRef.current.popup?.()) ?? null } catch { return }
       if (!p || seen.current.has(p.offer_id)) return
       seen.current.add(p.offer_id)
       const after = dispatch({ t: 'pushed', card: p.quest, offer_id: p.offer_id })
-      if (after.s === 'offer' && after.offer_id === p.offer_id) onNewOffer(p.quest, p.offer_id)
+      if (after.s !== 'offer' || after.offer_id !== p.offer_id) return
+      if (f.s === 'offer') setCardFor(p.offer_id) // replaced a partner card: same slot on screen, no gap
+      else onNewOffer(p.quest, p.offer_id)
     }, POPUP_MS)
     return () => clearInterval(id)
   }, [online, !!opts.popup]) // eslint-disable-line react-hooks/exhaustive-deps
