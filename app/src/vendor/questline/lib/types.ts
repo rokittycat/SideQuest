@@ -188,6 +188,8 @@ export interface TapLogEntry {
   event_id: string
   band_id: string
   at: number
+  /** capture time on the server clock, for taps sent with sent_at (the rate limit counts by it) */
+  cap?: number
   reply: TapReply
 }
 
