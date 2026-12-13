@@ -9,7 +9,7 @@ import { ledQuests, spotsLeft, questReward, questWalk } from '../lib/ledQuests'
 import { alcoholAt } from '../lib/sponsors'
 import type { Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { ENTITIES, formatClock, entityName, walkMinutes } from '../lib/entities'
+import { ENTITIES, displayName, formatClock, entityName, walkMinutes } from '../lib/entities'
 
 const RECENTLY_CLOSED_MS = 20_000
 
@@ -19,9 +19,8 @@ function joinUrl(): string {
   return override ?? `${window.location.origin}/tap`
 }
 
-/** English names for places whose own name is Romanian, used in the wall's English lines. */
-const ENGLISH: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
-const englishName = (id: string) => ENGLISH[ENTITIES.find((e) => e.id === id)?.public_id ?? ''] ?? entityName(id)
+/** English lines use the English name (Roata Panoramică is "Ferris wheel"); Romanian lines keep its own name. */
+const englishName = displayName
 
 /** A place on the public wall: an alcohol brand is named only as "the bar". */
 const wallName = (id: string, ro = false) =>
