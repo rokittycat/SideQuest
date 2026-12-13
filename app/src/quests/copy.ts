@@ -20,17 +20,17 @@ export const CROWD_THANKS = 'Thanks for walking. The queue you left just got sho
 
 export const REJECTED: Record<RejectReason, string> = {
   rate_limited: 'Too many taps. Wait a few seconds.',
-  clock_skew: "Your phone's clock is off.",
+  clock_skew: "Your phone's clock is off.", // since the late-tap fix this means a really wrong clock
   too_old: 'This tap waited more than 12 hours offline, so it no longer counts.',
   unknown_entity: "There's no reader here.",
   bad_request: "That tap didn't go through. Try again.",
 }
 
-export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to finish the mission.`
+export const pendingText = (place: string, left: string) => `${place} is full right now. Tap your wristband again when there's room, within ${left}, to finish the quest.`
 export const CLOSED = {
-  full: 'This mission is full. Thanks for trying.',
-  expired: 'This mission has expired.',
-  ops: 'The festival closed this mission.',
+  full: 'This quest is full. Thanks for trying.',
+  expired: 'This quest has expired.',
+  ops: 'The festival closed this quest.',
   ended: 'This offer ended: the queue cleared.',
 } as const
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."

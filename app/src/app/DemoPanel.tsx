@@ -8,11 +8,11 @@ import { supabaseConfigured } from '@vendor/lib/supabase'
 import { ICON } from '../design/icons'
 
 const TRY_LABEL: Record<DemoMissionResult | 'idle' | 'running', string> = {
-  idle: 'Try a mission', running: 'Running the festival until a place is packed…', tapped: 'Try another mission',
-  no_mission: 'No partner mission yet. Try again', not_local: 'Local mode only',
+  idle: 'Try a quest', running: 'Waiting for a live quest…', tapped: 'Try another quest',
+  no_mission: 'No quest live yet. Try again in a moment', not_local: 'Local mode only', stopped: 'Try a quest',
 }
 
-// Try a mission: a partner mission needs a linked wristband with partner offers on (the Onboarding sheet).
+// Try a quest: a partner quest needs a linked wristband with partner offers on (the Onboarding sheet).
 export function DemoPanel({ state, onClose, onTryMission }: {
   state: LiveState; onClose: () => void; onTryMission: () => Promise<DemoMissionResult>
 }) {
