@@ -8,6 +8,7 @@ import OverwatchPanel from '../overwatch/OverwatchPanel'
 import {
   HOST_STALE_MS,
   TICK_MS,
+  demo,
   hostTick,
   hostsInBrowser,
   needsPasscode,
@@ -22,6 +23,8 @@ import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName } from '../lib/entities'
+
+const useDemoRole = demo ? demo.useRole : () => null
 
 const DEFAULT_EMERGENCY = 'Please move calmly away from the Main Stage and follow steward instructions.'
 
@@ -65,7 +68,7 @@ export function PasscodeGate({ onUnlock }: { onUnlock: () => void }) {
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <p className="font-display text-2xl">QUESTLINE · Ops</p>
+      <p className="font-display text-2xl">SideQuest Ops</p>
       <p className="text-sm text-white/60">Enter the ops passcode.</p>
       <form onSubmit={submit} className="space-y-3">
         <input
@@ -98,13 +101,17 @@ function OpsConsole() {
 
   // on the server the heartbeat is only seen as often as this screen re-reads
   const serverLive = !!state.host && now - state.host.heartbeat < 10_000
-  const badge = hostsInBrowser
-    ? isHost ? 'SIM HOST' : 'READ-ONLY'
-    : serverLive ? 'HOST LIVE' : state.sim.running ? 'HOST DOWN' : 'HOST IDLE'
-  const badgeOk = hostsInBrowser ? isHost : serverLive
+  // in-browser demo: one tab (the demo director) runs the night; this badge says whether it is this one
+  const role = useDemoRole()
+  const badge = role
+    ? role === 'leader' || role === 'solo' ? 'NIGHT RUNS HERE' : 'NIGHT RUNS IN ANOTHER TAB'
+    : hostsInBrowser
+      ? isHost ? 'SIM HOST' : 'READ-ONLY'
+      : serverLive ? 'HOST LIVE' : state.sim.running ? 'HOST DOWN' : 'HOST IDLE'
+  const badgeOk = role ? true : hostsInBrowser ? isHost : serverLive
 
   useEffect(() => {
-    if (!hostsInBrowser) return
+    if (!hostsInBrowser || demo) return
     const id = setInterval(() => {
       if (otherHostLive) return
       hostTick(tabId)
@@ -120,17 +127,17 @@ function OpsConsole() {
     <main className="sea-dark min-h-screen p-4 lg:p-6">
       <header className="flex flex-wrap items-center gap-3 border-b border-edge pb-4">
         <div className="mr-auto">
-          <p className="font-display text-xl leading-none">QUESTLINE · Ops</p>
+          <p className="font-display text-xl leading-none">SideQuest Ops</p>
           <p className="text-xs text-white/50">
             Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
             {SCENARIO.headliner_event.end.slice(11, 16)})
           </p>
-          <Timelapse clock={state.sim.clock} speed={state.sim.speed} />
+          <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
         </div>
         <div className="rounded-xl bg-panel px-4 py-2 text-center">
           <p className="font-mono text-2xl font-bold tabular-nums">{formatClock(state.sim.clock)}</p>
           <p className="text-[10px] uppercase tracking-wider text-white/50">
-            {state.sim.agents.toLocaleString()} agents · {audienceBands} live phones
+            {state.sim.running ? 'Simulated night' : 'Night stopped'} · {audienceBands} bands tapped in the last 90 s
           </p>
         </div>
         <Link to="/admin" className="rounded-xl border border-edge px-3 py-2 text-sm">
@@ -152,7 +159,7 @@ function OpsConsole() {
         >
           {badge}
         </span>
-        {hostsInBrowser && otherHostLive && (
+        {hostsInBrowser && !demo && otherHostLive && (
           <button onClick={() => takeOverHost(tabId)} className="text-xs text-sea underline">
             Take over
           </button>

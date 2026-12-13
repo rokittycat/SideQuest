@@ -24,7 +24,8 @@ import { MeDot, WalkCapsule } from '../map/MeDot'
 import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
 import { Recenter } from '../map/Recenter'
-import { position, usePositionValue } from '../map/usePosition'
+import { FindBar } from '../map/FindBar'
+import { pointAlong, position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
 import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
@@ -60,7 +61,13 @@ function Shell({ data }: { data: EditionData }) {
   const crowd = useCrowd(data.ed, entities, live.clock.clock, live.loaded)
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
-  useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
+  // Start the demo dot on the walkway 30 m from the Central Stage towards The Fool: on the stage's own
+  // crowd point it would sit on the stage pin.
+  useEffect(() => {
+    const at = destinationOf(data.ed.placeById.get('center-stage')!), fool = data.ed.placeById.get('the-fool')
+    const r = fool && router.routeTo(at, destinationOf(fool))
+    position.init(r ? pointAlong(r.path, Math.min(30, r.metres / 2)) : at)
+  }, [data.ed, router])
   // Phone location telemetry for /ops, tied to the wristband profile (kept only while its location switch is on)
   useEffect(() => startLocationShare({ band: live.band, share: profiles.shareLocation }), [live.band])
   const select = (p: Place | null) => {
@@ -101,6 +108,7 @@ function Shell({ data }: { data: EditionData }) {
   const now = Date.now()
   const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
   const navHere = nav && place && nav.placeId === place.id ? nav : null
+  const walking = usePositionValue((s) => s.walking)
 
   return (
     <>
@@ -114,11 +122,16 @@ function Shell({ data }: { data: EditionData }) {
       <TopBar
         brand={data.theme.name}
         clock={live.loaded ? formatClock(live.clock.clock) : '--:--'}
-        clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
+        clockNote={mode === 'local' ? undefined /* this phone is the host: Paused/Stalled would only be demo states */ : live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
         chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       {tab === 'map' && <ViewSwitch />}
+      {/* Gives way to the place sheet, a route, the walk and the active-quest panel (same spot); quest cards sit above it. */}
+      {tab === 'map' && !place && !nav && !walking && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && quest.flow.s !== 'accepting' && (
+        <FindBar places={data.ed.places} statuses={crowd.statuses} theme={data.theme} onPick={(p) => goTo(p.id)}
+          routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
+      )}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
@@ -129,10 +142,13 @@ function Shell({ data }: { data: EditionData }) {
       )}
       <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
-        onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
+        onTryMission={async () => { const r = await startDemoMission(quest, data.ed, { timeoutMs: 30_000 }); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
       <Onboarding band={live.band} onStartMission={mode === 'local'
-        ? async () => { setDemo(false); setTab('map'); setPlace(null); return startDemoMission(quest, data.ed) } : undefined} />
+        ? async ({ partnerFirst, signal }) => {
+          setDemo(false); setTab('map'); setPlace(null)
+          return startDemoMission(quest, data.ed, { partnerFirst, signal })
+        } : undefined} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}
@@ -151,7 +167,7 @@ function Shell({ data }: { data: EditionData }) {
           <PlaceBody
             place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
-            mission={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
+            questHere={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />
         )}
@@ -215,7 +231,7 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
       const W = window.innerWidth, H = window.innerHeight
       map.setPadding(route
         ? { top: 200, bottom: Math.round(H * 0.5) + 90, rects: [[W - 130, 0, W, 200]] }
-        : { top: 110, bottom: 100, rects: [[W - 100, 0, W, 160]] })
+        : { top: 110, bottom: 190, rects: [[W - 100, 0, W, 160]] }) // above the search bar and chips
       const end = route?.path[route.path.length - 1]
       if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
       return

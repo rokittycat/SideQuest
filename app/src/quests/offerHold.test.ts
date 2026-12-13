@@ -20,6 +20,7 @@ const tick = async () => { await mockBackend.feedTick('test', 0.5); await mockBa
 async function offered(): Promise<Extract<TapReply, { result: 'quest' }>> {
   await mockBackend.resetState()
   await mockBackend.takeOverHost('test')
+  await mockBackend.setRunning(true)
   await mockPartner.saveProfile(BAND, { age_band: '18+', interests: [], language: 'en', switches: { personalised_quests: true, location: true, partner_offers: true } })
   let reply: TapReply | null = null
   const tapAt = async (place: string) => {
@@ -31,22 +32,28 @@ async function offered(): Promise<Extract<TapReply, { result: 'quest' }>> {
 }
 
 describe('offerHold (Local demo)', () => {
-  it('keeps the offer open through 30 s on the card, then the mission starts', async () => {
+  it('holds the night (crowd frozen, still running) through 30 s on the card, then the quest starts', async () => {
     const r = await offered()
     const hold = offerHold()
     await hold(true)
-    for (let i = 0; i < 60; i++) await tick() // 30 s of the app's host ticks while the card is open
+    expect(getState().sim).toMatchObject({ running: true, held: true })
+    for (let i = 0; i < 60; i++) await tick() // 30 s of host ticks while the card is open
     expect(await mockBackend.questAccept(r.offer_id, BAND)).toMatchObject({ result: 'accepted' })
     await hold(false)
-    expect(getState().sim.running).toBe(true) // the festival goes on once the card is answered
+    expect(getState().sim).toMatchObject({ running: true, held: false }) // the festival goes on
   }, 40_000)
 
-  it('leaves a clock the presenter paused alone', async () => {
+  it('leaves a night the presenter stopped or held alone', async () => {
     await mockBackend.resetState()
     await mockBackend.setRunning(false)
     const hold = offerHold()
-    await hold(true)
-    await hold(false)
+    await hold(true); await hold(false)
     expect(getState().sim.running).toBe(false)
+    expect(getState().sim.held).toBeFalsy()
+
+    await mockBackend.setRunning(true)
+    await mockBackend.demo!.setHold(true) // the presenter's Hold
+    await hold(true); await hold(false)
+    expect(getState().sim.held).toBe(true)
   })
 })

@@ -33,6 +33,13 @@ describe('betterOption', () => {
     expect(r?.score).toBeCloseTo(2 + 1.1 * 6, 5)
   })
 
+  it('never offers a place a general-admission fan cannot enter (VIP bar, backstage)', () => {
+    const vip = { ...P('c', 'bar'), id: 'nib-bar-16-vip', name: 'BAR 16 · VIP' }
+    const back = { ...P('b', 'bar'), id: 'nib-backstage-01', name: 'Backstage 01' }
+    const w = (p: Place) => (p.id === 't' ? 0 : 1)
+    expect(betterOption(target, [target, vip, back], { t: 'packed', [vip.id]: 'free', [back.id]: 'free' }, (id) => (id === 't' ? 14 : 0), w)).toBeNull()
+  })
+
   it('must beat the target by at least 2 minutes', () => {
     // target: 0 walk + 1.1 x 3 = 3.3; option: 1 walk + 1.1 x 1 = 2.1 → only 1.2 better
     const near = betterOption(target, [target, P('c', 'bar')], { t: 'busy', c: 'free' }, (id) => (id === 't' ? 3 : 1), (p) => walk[p.id])

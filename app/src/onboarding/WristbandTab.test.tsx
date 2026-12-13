@@ -44,7 +44,7 @@ it('offers linking when the wristband is not linked, and says when taps wait off
 })
 
 it('shows the saved profile and turns partner perks off from the tab', async () => {
-  await linkProfile(mockPartner, ME, { age_band: '18+', interests: ['rock'], language: 'en', partner_offers: true })
+  await linkProfile(mockPartner, ME, { age_band: '18+', interests: ['rock'], language: 'en', partner_offers: true, location: false })
   tab()
   const sw = await screen.findByRole('switch', { name: 'Partner perks' })
   expect(sw).toHaveProperty('checked', true)

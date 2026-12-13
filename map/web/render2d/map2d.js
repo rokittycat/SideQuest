@@ -101,7 +101,7 @@ export function createMap2D(container, ed, theme) {
 
   // Frame a box in the part of the screen the page's panels leave free (setPadding edges), pad px inside it.
   const edges = { top: 0, right: 0, bottom: 0, left: 0 }
-  function fit(box = ed.focus, pad = 24) {
+  function fit(box = ed.focus, pad = 12) {
     const { W, H } = dim
     const fw = Math.max(40, W - edges.left - edges.right - 2 * pad), fh = Math.max(40, H - edges.top - edges.bottom - 2 * pad)
     view.mpp = clampMpp(Math.max((box[2] - box[0]) / fw, (box[3] - box[1]) / fh))
