@@ -2,7 +2,7 @@
 import { questDest } from './questFlow'
 import type { useQuestFlow } from './useQuestFlow'
 import { estimate, fullEst, textFor, type MissionCtx } from './QuestLayer'
-import { CLOSED, countdown } from './copy'
+import { closedText, countdown } from './copy'
 import { rewardItem } from './missionCopy'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -54,7 +54,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
             Nothing right now. When a place is packed and you tap your wristband there, a partner nearby may offer you something free for walking somewhere quieter.
           </p>
         )}
-        {flow.s === 'closed' && <p className="muted">{CLOSED[flow.reason]}</p>}
+        {flow.s === 'closed' && <p className="muted">{closedText(flow)}</p>}
       </section>
 
       <section className="card glass">

@@ -79,6 +79,7 @@ export interface QuestPartner {
   disclaimer: { en: string; ro: string } // the partner's own words
   promo_until?: number // end of the 10 minute promotion slot
   alcohol?: boolean // the item is alcohol: 18+ only, never on the LED (src/lib/sponsors.ts)
+  item?: { en: string; ro: string } // the reward as the quest names it ("a free play-zone token"); every screen shows this
 }
 
 export interface Quest {
@@ -91,6 +92,7 @@ export interface Quest {
   body: string
   copy: { en?: QuestCopy; ro?: QuestCopy }
   window_min: number
+  walk_min?: number // the walk the quest's copy states; every screen shows this, none recomputes it
   cap: number
   accepts: number // includes simulated agents
   completed: number
@@ -130,7 +132,16 @@ export interface QuestOffer {
   deadline_at: number | null // accepted_at + window_min
   expires_at: number // how long the card can be answered
   reasons?: string[] // why this fan was picked (src/lib/targeting.ts), e.g. near_tap, likes:hip-hop, walk:2
+  ended?: EndedReason // why a card ended before its own timer (endedReason in src/lib/targeting.ts)
 }
+
+/**
+ * Why a card ended early, for the fan app's words: filled (others took every place), dest_full (the destination
+ * filled up), ops (ended by ops), partner (the partner paused or ran out), profile (the fan's profile no longer
+ * fits), window (the quest's time ran out), cleared (the queue went back to normal), replaced (the engine found a
+ * better destination).
+ */
+export type EndedReason = 'filled' | 'dest_full' | 'ops' | 'partner' | 'profile' | 'window' | 'cleared' | 'replaced'
 
 /** One targeting decision, logged when it is made (src/lib/targeting.ts). Never shown with the band id. */
 export interface TargetingRow {
@@ -204,6 +215,7 @@ export interface LiveState {
     epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
     pace?: number // mock only: presenter pace, a share of 1x (0.5 = half speed)
     held?: boolean // mock only: Hold, the festival clock is frozen
+    driven?: boolean // a presenter drives this night: at its end it stops (Night over), no loop
     night?: number // mock only: which loop of the demo night this is, from 1
   }
   host: { tab_id: string; heartbeat: number } | null

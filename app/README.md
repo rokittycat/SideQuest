@@ -43,6 +43,11 @@ pause, reset, and approving the newest proposed quest.
 
 A first visit opens the **Link your wristband** sheet (`src/onboarding/`):
 
+After **/demo/ Reset** the store has no profile for a band this phone still calls linked. On load and
+every few seconds (`src/onboarding/bandCheck.ts`) the app checks; if the profile is gone it clears
+`questline:band`, `sq:onboarding` and `sq:flow:v2`, reloads with a fresh band, and the sheet opens
+with one line: "The demo was reset."
+
 1. **Tap wristband.** Simulated in the demo: a short tap animation, then the band's code (`NB-xxxx`,
    from the anonymous band id, which stays the same).
 2. **Make it yours.** Age (Under 16, 16–17, 18+), up to 5 interests, Partner perks on or off

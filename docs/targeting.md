@@ -54,6 +54,7 @@ Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like h
 
 **When the decision is made:**
 
+- **At a reader that is the source of an approved crowd quest, the crowd quest comes first**, before any partner campaign from there, even a partner card already waiting for that fan. Ops approved it to move that queue. Partner campaigns are offered when no crowd quest is open there or the fan doesn't get it.
 - **When ops approve a crowd quest**, it goes out per person straight away: everyone near the source is ranked and the best get it, up to the slots. Their phones show it on the next poll, and the reader hands it over on their next tap. Without this, a quest the simulated crowd filled in seconds never reached the real fan who tapped a moment later.
 - When a fan taps the source's reader, everyone near is ranked, and the fan gets the card only if they rank inside the slots and, for a partner campaign, aren't held out.
 - On every host tick, a round offers each open quest to its best-ranked fans who aren't decided yet. That reaches phones near a source, and the simulated demo fans. The source's reader hands the card over on that fan's next tap, and the app's pop-up shows it.
@@ -69,6 +70,8 @@ Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like h
 - The share is a setting (`game_config.holdout_share`, `holdout` in the mock's partner state), 0.1 by default.
 - Each night of the demo loop starts a new log (`restartNight`), so a night's comparison isn't mixed with the last one's.
 - A held-out fan whose ranking had no slots at all (0 slots) "would not have been offered", and is left out of the lift (mock and SQL alike).
+
+A card that ends before its own timer carries why (`QuestOffer.ended`, SQL `quest_offers.ended`): `filled`, `dest_full`, `ops`, `partner`, `profile`, `window`, `cleared` (the queue went back to normal) or `replaced` (the engine found a better destination). The fan app says that instead of "the queue cleared".
 
 API: `partner.opsTargeting()` returns the per-quest summary and the overall lift, with exact counts: ops only. `CampaignView.lift` gives one campaign's lift to its partner, **k-anonymised like every partner count**: absent until both groups have 50 fans, then group sizes rounded to tens with noise, arrivals at the true rate of those sizes, and the lift in whole points (`partnerLift()`, SQL `partner_lift`). Neither carries names or band ids.
 

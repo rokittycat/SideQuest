@@ -31,8 +31,16 @@ export const CLOSED = {
   full: 'This quest is full. Thanks for trying.',
   expired: 'This quest has expired.',
   ops: 'The festival closed this quest.',
-  ended: 'This offer ended: the queue cleared.',
+  ended: 'This offer has ended.',
 } as const
+
+/** The note for a closed quest: the real reason when Targeting gave one ("the night ended" → "This offer ended: the night ended."). */
+export function closedText(c: { reason: keyof typeof CLOSED; why?: string }): string {
+  const why = c.why?.trim().replace(/[.!]+$/, '')
+  return why ? `This offer ended: ${why[0].toLowerCase()}${why.slice(1)}.` : CLOSED[c.reason]
+}
+/** How long the closed note stays before it clears by itself. */
+export const CLOSED_SHOW_MS = 8000
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."
 export const SENDING = 'Sending your tap…'
 

@@ -150,13 +150,17 @@ function DemoNight() {
         </button>
       </div>
       <p role="status" className="text-sm text-white/70">
-        {held
-          ? 'Held: the festival clock is frozen. Taps, approvals and offers still work.'
-          : running
-            ? ended
-              ? 'The night is over. It starts again at 22:00 in a few seconds.'
-              : `Night ${night} is running. It starts again by itself after ${formatClock(SCENARIO.start_clock + RUN_MIN)}.`
-            : 'Stopped. Press START to run the night.'}
+        {ended && state.sim.driven
+          ? 'Night over. It stays on its last minute; press Restart night to run it again.'
+          : held
+            ? 'Held: the festival clock is frozen. Taps, approvals and offers still work.'
+            : running
+              ? ended
+                ? 'The night is over. It starts again at 22:00 in a few seconds.'
+                : state.sim.driven
+                  ? `Night ${night} is running. It stops at ${formatClock(SCENARIO.start_clock + RUN_MIN)} and waits for Restart night.`
+                  : `Night ${night} is running. It starts again by itself after ${formatClock(SCENARIO.start_clock + RUN_MIN)}, unless someone drives it.`
+              : 'Stopped. Press START to run the night.'}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={() => demo!.setPace(0.5)} aria-pressed={pace === 0.5} className={`${button} ${on(pace === 0.5)}`}>
