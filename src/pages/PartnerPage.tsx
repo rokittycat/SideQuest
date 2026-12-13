@@ -17,7 +17,7 @@ const CAPACITY = {
   amber: { text: 'Getting busy', className: 'text-warn' },
   red: { text: 'Full', className: 'text-bad' },
 }
-const INPUT = 'min-h-11 w-full rounded-lg border border-edge bg-night px-3 text-white'
+const INPUT = 'min-h-11 w-full rounded-xl border border-edge px-3'
 
 interface Session {
   partner_id: string
@@ -67,9 +67,9 @@ export default function PartnerPage() {
     setSession(next)
   }
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="font-display text-3xl">Partner portal</h1>
-      <p className="text-sm text-white/70">Demo login, no password. Not affiliated with the brands listed.</p>
+    <main className="night flex min-h-screen items-center justify-center p-6"><div className="card w-full max-w-md space-y-4 p-6">
+      <h1 className="text-3xl">Partner portal</h1>
+      <p className="soft text-sm">Demo login, no password. Not affiliated with the brands listed.</p>
       <form onSubmit={login} className="space-y-3">
         <select value={name} onChange={(e) => setName(e.target.value)} aria-label="Partner" className={INPUT}>
           <option value="" disabled>
@@ -90,11 +90,11 @@ export default function PartnerPage() {
             ))}
           </optgroup>
         </select>
-        <button disabled={!name} className="min-h-12 w-full rounded-lg bg-hot font-bold text-night disabled:opacity-50">
+        <button disabled={!name} className="btn btn-accent min-h-12 w-full">
           Continue
         </button>
       </form>
-    </main>
+    </div></main>
   )
 }
 
@@ -104,17 +104,17 @@ function FunderPortal({ name, entity_id, onSwitch }: { name: string; entity_id: 
   const state = useLiveState()
   const r = funderResults(entity_id, state?.quests ?? [], state?.offers ?? [])
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main className="night min-h-screen"><div className="mx-auto max-w-3xl space-y-4 p-4 lg:p-6">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl">Partner portal</h1>
-          <p className="text-sm text-white/70">{name} · demo login</p>
+          <h1 className="text-2xl">Partner portal</h1>
+          <p className="soft text-sm">{name} · demo login</p>
         </div>
-        <button onClick={onSwitch} className="min-h-11 rounded-lg border border-edge px-4 text-sm">
+        <button onClick={onSwitch} className="btn btn-line min-h-11 px-4 text-sm">
           Switch partner
         </button>
       </header>
-      <section className="space-y-3 rounded-2xl border border-sea/50 bg-panel p-4">
+      <section className="card space-y-3 p-4">
         <h2 className="font-semibold">Crowd quests to {displayName(entity_id)} tonight</h2>
         {!r.quests && (
           <p className="text-sm text-white/70">No crowd quest has sent people here tonight yet. When ops approve one, its results show here.</p>
@@ -127,7 +127,7 @@ function FunderPortal({ name, entity_id, onSwitch }: { name: string; entity_id: 
         </div>
         <ul className="space-y-2 text-sm">
           {r.rows.map((q) => (
-            <li key={q.quest_id} className="rounded-lg border border-edge p-3">
+            <li key={q.quest_id} className="well p-3">
               <p className="font-medium">
                 {displayName(q.from_entity)} → {displayName(entity_id)}{' '}
                 <span className="text-white/60">· {q.status === 'approved' ? 'live' : 'ended'}</span>
@@ -143,15 +143,15 @@ function FunderPortal({ name, entity_id, onSwitch }: { name: string; entity_id: 
           item is given on arrival; the cost is the planner's value of the item. Counts only, never who. Demo data, not a real offer.
         </p>
       </section>
-    </main>
+    </div></main>
   )
 }
 
 function FunderStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl bg-white/5 p-2">
-      <p className="font-mono text-2xl font-bold tabular-nums">{value.toLocaleString()}</p>
-      <p className="text-[10px] uppercase tracking-wider text-white/50">{label}</p>
+    <div className="well px-3 py-2.5 text-left">
+      <p className="h text-[28px] leading-none">{value.toLocaleString()}</p>
+      <p className="soft mt-1 text-[12px]">{label}</p>
     </div>
   )
 }
@@ -163,13 +163,13 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
     3000,
   )
   return (
-    <main className="mx-auto max-w-5xl space-y-4 p-4">
+    <main className="night min-h-screen"><div className="mx-auto max-w-5xl space-y-4 p-4 lg:p-6">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl">Partner portal</h1>
-          <p className="text-sm text-white/70">{session.name} · demo login</p>
+          <h1 className="text-2xl">Partner portal</h1>
+          <p className="soft text-sm">{session.name} · demo login</p>
         </div>
-        <button onClick={onSwitch} className="min-h-11 rounded-lg border border-edge px-4 text-sm">
+        <button onClick={onSwitch} className="btn btn-line min-h-11 px-4 text-sm">
           Switch partner
         </button>
       </header>
@@ -177,13 +177,13 @@ function Portal({ session, onSwitch }: { session: Session; onSwitch: () => void 
       <PartnerCopilot partnerName={session.name} partnerId={session.partner_id} stands={stands} campaigns={campaigns} onSubmitted={refresh} />
       <div className="grid gap-4 lg:grid-cols-2">
         <BriefForm session={session} onSubmitted={refresh} />
-        <section className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
+        <section className="card space-y-3 p-4">
           <h2 className="font-semibold">My quests</h2>
           {!campaigns?.length && <p className="text-sm text-white/60">Nothing submitted yet.</p>}
           {campaigns?.map((c) => <CampaignRow key={c.campaign_id} campaign={c} onChange={refresh} />)}
         </section>
       </div>
-    </main>
+    </div></main>
   )
 }
 
@@ -237,7 +237,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-edge bg-panel p-4">
+    <form onSubmit={submit} className="card space-y-3 p-4">
       <h2 className="font-semibold">New activation</h2>
       <p className="text-sm text-white/70">
         It runs as a quest: it launches by itself when a place nearby is crowded and your stand has room.
@@ -305,7 +305,7 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
       </p>
 
       {estimate && (
-        <div className="rounded-lg border border-sea/50 p-3 text-sm">
+        <div className="well p-3 text-sm">
           <p>Matching people near your stand now: <strong>{shownCount(estimate.near)}</strong></p>
           <p>Next 30 minutes: {shownCount(estimate.range[0])} to {shownCount(estimate.range[1])}</p>
           <p>
@@ -317,10 +317,10 @@ function BriefForm({ session, onSubmitted }: { session: Session; onSubmitted: ()
       {message && <p role="status" className={`text-sm ${message.bad ? 'text-bad' : 'text-ok'}`}>{message.text}</p>}
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={askEstimate} disabled={busy} className="min-h-11 rounded-lg border border-sea font-semibold text-sea disabled:opacity-50">
+        <button type="button" onClick={askEstimate} disabled={busy} className="btn btn-quiet min-h-11">
           Estimate audience
         </button>
-        <button disabled={busy} className="min-h-11 rounded-lg bg-hot font-bold text-night disabled:opacity-50">
+        <button disabled={busy} className="btn btn-accent min-h-11">
           Send to ops
         </button>
       </div>
@@ -340,7 +340,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
     }
   }
   return (
-    <div className="rounded-lg border border-edge p-3 text-sm">
+    <div className="well p-3 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-bold">{c.copy.en.title}</p>
@@ -348,7 +348,7 @@ function CampaignRow({ campaign: c, onChange }: { campaign: CampaignView; onChan
           {c.demo && <p className="text-xs text-warn">{DEMO_LABEL}</p>}
         </div>
         {(c.status === 'live' || c.status === 'paused') && (
-          <button onClick={toggle} disabled={busy} className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-50 ${c.status === 'live' ? 'border border-white/30' : 'bg-ok text-night'}`}>
+          <button onClick={toggle} disabled={busy} className={`btn min-h-11 px-4 ${c.status === 'live' ? 'btn-line' : 'btn-quiet'}`}>
             {c.status === 'live' ? 'Disable' : 'Enable'}
           </button>
         )}
@@ -371,7 +371,7 @@ const line = (fills: number[]) => fills.map((f, i) => `${(i / Math.max(1, fills.
 function Trend({ rows }: { rows: CampaignView['trend'] }) {
   const max = Math.max(1, ...rows.map((r) => r.offered))
   return (
-    <figure className="mt-2">
+    <figure className="keep-teal mt-2">
       <svg viewBox={`0 0 ${rows.length * 6} 30`} preserveAspectRatio="none" className="h-8 w-full" role="img" aria-label="Offered and completed per hour, earlier evenings">
         {rows.map((r, i) => (
           <g key={r.label}>
@@ -390,7 +390,7 @@ function Patterns({ standId, campaignId }: { standId: string; campaignId: string
   const [patterns] = usePolled(() => partner.patterns(standId, campaignId), 3000)
   if (!patterns?.length) return null
   return (
-    <div className="mt-2 border-t border-edge pt-2">
+    <div className="keep-teal mt-2 border-t border-edge pt-2">
       <p className="text-xs text-white/60">Crowd around your stand, last 30 minutes</p>
       {patterns.map((z) => (
         <div key={z.entity_id} className="mt-1 grid grid-cols-[1fr_6rem_auto] items-center gap-2 text-xs">
