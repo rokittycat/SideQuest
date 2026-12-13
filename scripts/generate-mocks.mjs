@@ -37,6 +37,15 @@ const TYPES = {
   activities: ['challenge', 'merch'], nightlife: ['sample', 'merch'], beauty: ['merch', 'challenge'],
   coffee: ['sample', 'merch', 'challenge'], health: ['sample', 'merch'], financial: ['merch', 'challenge'],
 }
+// The audiences of the three campaigns the scripted night promotes (src/engine/fans.ts RUN_CAMPAIGNS); every
+// other demo campaign is for anyone. KAF's coffee sample suits everyone; Enterprise is a ride with a challenge;
+// Burgr Factory's merch is street-culture merch. A fan who chose no interests fits all three.
+const AUDIENCE = {
+  'KAF sample': [],
+  'Enterprise challenge': ['gaming', 'rides', 'sports'],
+  'Burgr Factory merch': ['edm', 'hip-hop', 'trap'],
+}
+
 const COPY = {
   sample: {
     reward: 'sample',
@@ -83,7 +92,7 @@ export function buildMocks() {
         type,
         partner_name: e.name,
         stand_id: e.id,
-        interests: [],
+        interests: AUDIENCE[`${e.name} ${type}`] ?? [],
         language: 'any',
         reward: COPY[type].reward,
         cap: type === 'merch' ? 150 : 400,
