@@ -48,7 +48,9 @@ function step(d: LiveState) {
       credited,
     )
     // the dashed "without quests" line: the engine's baseline when the feed sends one
-    if (point && d.feed.baseline != null) point.forecast_no_quest = d.feed.baseline
+    // quests only take people out of the queue, so without them it is never shorter than the measured one (measured from
+    // tap counts, it can round a little above the model)
+    if (point && d.feed.baseline != null) point.forecast_no_quest = Math.max(d.feed.baseline, point.actual)
   }
 
   // Quest lifecycle (the database does this in Supabase mode)
