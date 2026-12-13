@@ -1,6 +1,6 @@
 # SideQuest: Product plan
 
-> **Historical: hour-0 plan.** This is the plan we wrote at the start of the hackathon. The product changed: no game levels or hype, no Lovable, not hosted on Vercel. What we built is in the [README](../README.md) and [how-it-works.md](how-it-works.md). Section 2.1 (platform assumptions) still holds.
+> **Historical: hour-0 plan.** This is the plan we wrote at the start of the hackathon. The product changed: no game levels or hype, and no Lovable. The submission link is served from our own server; [deploy.md](deploy.md) describes the Vercel setup. What we built is in the [README](../README.md) and [how-it-works.md](how-it-works.md). Section 2.1 (platform assumptions) still holds.
 
 **Last updated:** 2026-12-12
 
@@ -285,7 +285,7 @@ Real Banca Transilvania and Event Platform Systems integration, real LED network
 
 ### 11.4 Build architecture and stack
 
-The plan at hour 0: React screens, Supabase as the backend, and Vercel to host the web app. Everything is TypeScript and SQL. (What shipped: React screens built with AI coding agents, an in-browser mock and Supabase migrations, served as a static site behind nginx.)
+The plan at hour 0: React screens, Supabase as the backend, and Vercel to host the web app. Everything is TypeScript and SQL. (What shipped: React screens built with AI coding agents, an in-browser mock and Supabase migrations. The submission link is served from our own server; [deploy.md](deploy.md) describes the Vercel setup.)
 
 | Part | Runs on | Tech |
 | --- | --- | --- |
