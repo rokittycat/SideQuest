@@ -6,7 +6,7 @@ HACKSTAGE 2026 · Live & Festivals · table G180 · built for NIBIRU and Beach, 
 
 When a set ends, everyone wants the same bar, just as the phone network gives out.
 SideQuest sees the queue coming from the line-up and the wristband taps, plans a small response, and once a person approves, offers the right fans a partner-funded quest to go somewhere quieter.
-The next taps measure who moved and how much queue time it saved, against a holdout group that got nothing.
+The next taps measure who moved and how much queue time it saved. For partner campaigns, they're compared with a holdout group that got nothing.
 
 <p align="center"><img src="app/public/intro/img/fan-quest.png" alt="The fan app at phone size: a quest card with a walking route to a partner stand" width="300"></p>
 
@@ -15,8 +15,8 @@ The next taps measure who moved and how much queue time it saved, against a hold
 1. **It sees it coming.** It reads the line-up, the wristband taps at bars and gates, and the position of phones whose owners turned on location sharing. Wristband readers store taps and forward them when they have a connection. Phones do the same.
 2. **It plans a small, sized response.** A planner forecasts each queue a few minutes ahead. It picks how many people to move, where to and for which partner reward. It never sends anyone into a full area.
 3. **A person approves.** Overwatch, a copilot in the ops room, explains the plan in plain words and uses only the engine's numbers. The ops person presses Approve or Dismiss.
-4. **The right fans get it.** The engine picks who gets the offer, one person at a time: near that queue, interested in the partner, most to gain, and not offered anything recently. About 10% of eligible fans are held back at random, so the effect can be measured. The offer reaches their phones. A quest capped at a set number of people appears on the bar screens.
-5. **The taps measure it.** An arrival is a wristband tap at the destination. Ops sees people moved and queue minutes saved, and the partner sees verified arrivals. Both are compared with the holdout.
+4. **The right fans get it.** The engine picks who gets the offer, one person at a time: near that queue, interested in the partner, most to gain, and not offered anything recently. For partner campaigns, about 10% of eligible fans are held back at random, so the effect can be measured. Crowd quests that ops approves go to everyone picked. The offer reaches their phones. A quest capped at a set number of people appears on the bar screens.
+5. **The taps measure it.** An arrival is a wristband tap at the destination. Ops sees people moved and queue minutes saved. The partner sees verified arrivals, compared with the holdout.
 
 Quests are nudges. Stewards and the safety officer stay in charge, and the emergency message from ops overrides every screen and phone.
 
@@ -36,7 +36,7 @@ The planner's simulation results are at [`/engine/`](https://sidequest.davidpetr
 - The fan app: wristband linking, a separate switch for each purpose, quests, routes, and an offline outbox that syncs later.
 - The ops room, LED wall, tap point and partner panel, all on one shared state.
 - The planner, with a cap that never sends people into a full area.
-- Per-person targeting with a random holdout.
+- Per-person targeting, with a random holdout on partner campaigns.
 - Overwatch, the briefing copilot (Gemini). It only explains numbers the engine computed, and it falls back to a plain template when there is no network.
 - Phone location, off by default. The fan turns it on; only the latest position is kept, and it is deleted when the switch goes off.
 - The site maps for NIBIRU and Beach, Please!.
