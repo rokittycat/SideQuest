@@ -17,6 +17,7 @@ export interface V2State {
   lastQueue: Record<string, { clock: number; L: number }>
   planned: Record<string, number> // "from->to" -> planned life in sim minutes
   liveSince: Record<string, number> // quest_id -> sim clock when first seen approved
+  shownSince: Record<string, number> // quest_id -> sim clock when first seen as a proposal or quest (a shown card stays put for MIN_LIFE_MIN)
   holdSent: Record<string, number> // bar -> return wait in the last 'holding' alert (alerts once per hold, again on a material change)
   bars: Record<string, { forecast_wait_10: number; flag: 'bottleneck' | 'none'; confidence: number; hold: string | null }>
 }
@@ -41,7 +42,7 @@ const ACTIVATION_ITEM: Record<string, Item> = {
 }
 
 export function createV2State(): V2State {
-  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, holdSent: {}, bars: {} }
+  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, shownSince: {}, holdSent: {}, bars: {} }
 }
 
 /** Join rate from consecutive queue lengths (fluid queue: lambda = mu + dL/dt). With real
@@ -132,12 +133,32 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
     .map((q) => ({ id: q.quest_id, from_entity: publicId(q.from_entity), to_entity: publicId(q.to_entity), accepts: q.accepts,
       kind: (ENTITY_BY_ID[q.to_entity]?.kind === 'bar' ? 'bar' : 'activation') as 'bar' | 'activation' }))
 
+  for (const q of open) st.shownSince[q.id] ??= clock
   const res = plan(obs, open, p, st.mem, st.params)
+
+  // A card the presenter can see keeps its target, reward and countdown for its minimum life. The planner may only
+  // take it back sooner if it became invalid: the source is no longer congested (source_cleared) or the target is full.
+  const sticky = new Set<string>()
+  const proposedIds = new Set(d.quests.filter((q) => q.status === 'proposed').map((q) => q.quest_id)) // a pending card whose source cleared is invalid: withdraw it at once
+  for (const q of d.quests) {
+    if (q.campaign_id || !isOpenQuest(q)) continue
+    const age = clock - (st.shownSince[q.quest_id] ?? clock)
+    const targetFull = (d.entities[q.to_entity]?.fill ?? 0) >= 0.95
+    if (age < MIN_LIFE_MIN && !targetFull) sticky.add(q.quest_id)
+  }
+  const keepFrom = new Set<string>()
+  res.close = res.close.filter((c) => {
+    if (c.reason !== 'better_destination' || !sticky.has(c.id)) return true
+    keepFrom.add(open.find((o) => o.id === c.id)!.from_entity)
+    return false
+  })
+  res.create = res.create.filter((c) => !keepFrom.has(c.from_entity))
 
   for (const b of p.bars) {
     const id = entityId(b)
     st.bars[id] = {
-      forecast_wait_10: res.peak[b],
+      // the forecast shown never sits below the return queue named in a holding message (the return is later than the horizon)
+      forecast_wait_10: Math.max(res.peak[b], res.hold[b]?.return_wait ?? 0),
       flag: res.flags[b] ? 'bottleneck' : 'none',
       // how far over the threshold, not a probability
       confidence: res.flags[b] ? Math.min(0.95, 0.5 + (res.peak[b] - (st.params.T_on ?? 12)) / 20) : 0,
@@ -152,7 +173,7 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
     }
     Object.assign(d.entities[id], st.bars[id])
   }
-  for (const c of res.close) if (clock - (st.liveSince[c.id] ?? -Infinity) >= MIN_LIFE_MIN || !st.liveSince[c.id]) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
+  for (const c of res.close) if ((c.reason === 'source_cleared' && proposedIds.has(c.id)) || clock - (st.shownSince[c.id] ?? -Infinity) >= MIN_LIFE_MIN) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
 
   for (const q of res.create) {
     const ids = { ...q, from_entity: entityId(q.from_entity), to_entity: entityId(q.to_entity) }
