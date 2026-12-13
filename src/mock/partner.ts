@@ -1,5 +1,5 @@
 // In-browser stand-in for the partner tables and functions (supabase/migrations/0008_partner_quests.sql).
-import type { OpsCampaignView, PartnerBackend, Popup, Position } from '../backend/partnerTypes'
+import type { OpsCampaignView, PartnerBackend, Popup, Position, QuestTargeting } from '../backend/partnerTypes'
 import { SKEW_MS } from './tapRules'
 import mocks from '../data/mocks.json'
 import { uuid } from '../lib/band'
@@ -9,30 +9,33 @@ import {
   type Campaign, type CampaignBrief, type ConsentEntry, type Profile, type SwitchName,
 } from '../lib/partnerRules'
 import { PARTNERS, STAND_BY_ID } from '../lib/partners'
-import type { LiveState, Quest, QuestOffer } from '../lib/types'
+import type { LiveState, Quest } from '../lib/types'
 import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
+import { alcoholAt, competes } from '../lib/sponsors'
+import { HOLDOUT_SHARE, lift, reasonCounts } from '../lib/targeting'
 import { getState, update as updateGame } from './store'
 import { routed } from './director'
+import { noteArrival, offerAtTap, phoneCounts, targetRound } from './targeting'
 
 const KEY = 'questline:partner:v4'
-const COOLDOWN_MS = 3 * 60_000
 const LAUNCH_MS = 24 * 3_600_000
 const PROMO_MS = 10 * 60_000
 const promoting = (q: Quest) => q.status === 'approved' && (q.partner?.promo_until ?? 0) > Date.now()
 const HISTORY_MIN = 30
 const LOCATION_FRESH_MS = 2 * 60_000 // ops_locations shows the last 2 minutes
 
-interface PartnerState {
+export interface PartnerState {
   profiles: Record<string, Profile>
   log: Record<string, ConsentEntry[]>
   locations: Record<string, Position> // latest only, per band
   campaigns: Campaign[]
   estimated: Record<string, number> // partner_id -> last estimate
   history: { entity_id: string; clock: number; fill: number; wait_min: number }[]
-  secret: string // seeds the noise, so a partner cannot work it out
+  secret: string // seeds the noise, so a partner cannot work it out; also seeds the holdout draw
+  holdout: number // share of eligible fans held out of each quest (targeting.ts HOLDOUT_SHARE)
 }
 
-const empty = (): PartnerState => ({ profiles: {}, log: {}, locations: {}, campaigns: [], estimated: {}, history: [], secret: uuid() })
+const empty = (): PartnerState => ({ profiles: {}, log: {}, locations: {}, campaigns: [], estimated: {}, history: [], secret: uuid(), holdout: HOLDOUT_SHARE })
 
 const night = (h: number) => (h < 6 ? h + 24 : h) // hours after midnight belong to the same evening
 const PAST = new Map(mocks.campaigns.map((c) => [c.campaign_id, mocks.history.filter((h) => h.campaign_id === c.campaign_id)]))
@@ -59,7 +62,7 @@ function load(): PartnerState {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     for (const k of Object.keys(d) as (keyof PartnerState)[]) {
-      if (raw?.[k] && typeof raw[k] === typeof d[k] && Array.isArray(raw[k]) === Array.isArray(d[k])) Object.assign(d, { [k]: raw[k] })
+      if (raw?.[k] != null && typeof raw[k] === typeof d[k] && Array.isArray(raw[k]) === Array.isArray(d[k])) Object.assign(d, { [k]: raw[k] })
     }
   } catch {
     // corrupted: start fresh
@@ -122,34 +125,8 @@ export function inStock(game: LiveState, campaign_id: string): boolean {
   return c?.status === 'live' && c.cap > arrivals(game, campaign_id)
 }
 
-/** Offers a launched partner quest reachable from one of the entities: fewest accepts first, once per campaign. */
-export function partnerOffer(game: LiveState, band_id: string, entities: string[]): Popup | null {
-  return offerFrom(load(), game, band_id, entities)
-}
-
-function offerFrom(d: PartnerState, game: LiveState, band_id: string, entities: string[]): Popup | null {
-  const band = game.bands[band_id]
-  const now = Date.now()
-  if (game.emergency || !band || (band.last_interrupt_at !== null && now - band.last_interrupt_at < COOLDOWN_MS)) return null
-  const had = new Set(game.offers.filter((o) => o.band_id === band_id).map((o) => game.quests.find((q) => q.quest_id === o.quest_id)?.campaign_id))
-  const q = game.quests
-    .filter((x) => x.campaign_id && x.status === 'approved' && entities.includes(x.from_entity) && !had.has(x.campaign_id))
-    .filter((x) => d.campaigns.some((c) => c.campaign_id === x.campaign_id && c.status === 'live'))
-    .filter((x) => {
-      const c = d.campaigns.find((y) => y.campaign_id === x.campaign_id)
-      return !!c && eligible(d.profiles[band_id], c)
-    })
-    .sort((a, b) => arrivals(game, a.campaign_id!) - arrivals(game, b.campaign_id!))[0]
-  if (!q) return null
-  const expires_at = Math.min(now + q.window_min * 60_000, q.expires_at)
-  const offer: QuestOffer = {
-    offer_id: uuid(), quest_id: q.quest_id, band_id, state: 'shown', shown_at: now,
-    accepted_at: null, completed_at: null, deadline_at: null, expires_at,
-  }
-  game.offers.push(offer)
-  band.last_interrupt_at = now
-  return { offer_id: offer.offer_id, quest: card(q, expires_at) }
-}
+/** The partner state as stored, for the targeting rules (read-only). */
+export const readPartner = (): PartnerState => load()
 
 function closeLaunch(game: LiveState, q: Quest, status: 'closed_expired' | 'closed_by_ops', reason: string) {
   q.status = status
@@ -170,7 +147,8 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       continue
     }
     const wasOn = game.quests.some((q) => q.campaign_id === c.campaign_id && q.status === 'approved')
-    for (const source of ENTITIES.filter((z) => z.quest_allowed && z.id !== c.stand_id)) {
+    // never from a sponsor's place to its competitor in the same category (src/lib/sponsors.ts)
+    for (const source of ENTITIES.filter((z) => z.quest_allowed && z.id !== c.stand_id && !competes(z.id, c.stand_id))) {
       const walk = walkMinutes(source.id, c.stand_id)
       const q = game.quests.find((x) => x.campaign_id === c.campaign_id && x.from_entity === source.id && x.status === 'approved')
       const ok = canLaunch({
@@ -187,7 +165,10 @@ function launchOrPause(d: PartnerState, game: LiveState) {
       } else if (ok && !q) {
         game.quests.push({
           quest_id: uuid(), from_entity: source.id, to_entity: c.stand_id, campaign_id: c.campaign_id,
-          partner: { name: c.partner_name, demo: c.demo, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer } },
+          partner: {
+            name: c.partner_name, demo: c.demo, reward: c.reward, disclaimer: { en: c.copy.en.disclaimer, ro: c.copy.ro.disclaimer },
+            alcohol: alcoholAt(c.stand_id),
+          },
           title: c.copy.en.title, body: c.copy.en.body, copy: c.copy,
           window_min: Math.ceil(walk * 1.5) + 2, cap: 1_000_000, accepts: 0, completed: 0, declined: 0,
           status: 'approved', risk_tier: 'low', expires_at: now + LAUNCH_MS, created_at: now, closed_at: null, closed_reason: null,
@@ -213,43 +194,49 @@ function launchOrPause(d: PartnerState, game: LiveState) {
 // A number from 0 to 9 that is always the same for the same text.
 const roll = (s: string) => Math.abs([...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % 10
 
-// Simulated fans: a few are offered a quest each tick, six in ten accept, and seven in ten of those walk
-// to the stand (10 real seconds per walking minute). The others never arrive.
+// Simulated fans: those standing at a launched quest's source are ranked like everyone else (targeting.ts),
+// at most five offers a tick. Six in ten accept, and seven in ten of those walk to the stand (10 real seconds per
+// walking minute). One in ten held-out fans walks there anyway, so the lift on screen is against a baseline.
+// All of it is simulated and labelled so.
+const DEMO_FANS = new Map(mocks.fans.map((f) => [f.band_id, f]))
+const rolled = new Set<string>() // held-out simulated fans already given their one chance to walk over
 function demoFans(d: PartnerState, game: LiveState) {
   if (game.emergency || game.feed) return // with /admin in use, its fans tap for real
-  const sources = new Set(game.quests.filter((q) => q.campaign_id && q.status === 'approved').map((q) => q.from_entity))
-  let offered = 0
-  for (const f of mocks.fans) {
-    if (offered >= 5) break
-    if (!sources.has(f.entity_id) || !d.profiles[f.band_id]?.switches.partner_offers) continue
-    game.bands[f.band_id] ??= { band_id: f.band_id, hype_level: 0, last_interrupt_at: null }
-    const popup = offerFrom(d, game, f.band_id, [f.entity_id])
-    if (!popup) continue
-    offered++
-    const offer = game.offers.find((o) => o.offer_id === popup.offer_id)!
+  const now = Date.now()
+  const atSource = (q: Quest) => (q.campaign_id ? mocks.fans.filter((f) => f.entity_id === q.from_entity) : [])
+    .map((f) => ({ band_id: f.band_id, tap_ms: roll('tap' + f.band_id) * 30_000 })) // tapped there 0 to 4.5 minutes ago
+  for (const offer of targetRound(game, d, now, atSource, 5)) {
+    if (!DEMO_FANS.has(offer.band_id)) continue // a real fan answers on their own phone
     const q = game.quests.find((x) => x.quest_id === offer.quest_id)!
-    if (roll(f.band_id + q.campaign_id) < 6) {
+    if (roll(offer.band_id + q.campaign_id) < 6) {
       offer.state = 'accepted'
-      offer.accepted_at = Date.now()
-      offer.deadline_at = Date.now() + q.window_min * 60_000
+      offer.accepted_at = now
+      offer.deadline_at = now + q.window_min * 60_000
       q.accepts++
     } else {
       offer.state = 'declined'
       q.declined++
     }
   }
-  const fans = new Set(mocks.fans.map((f) => f.band_id))
   for (const o of game.offers) {
-    if (o.state !== 'accepted' || !fans.has(o.band_id)) continue
+    if (o.state !== 'accepted' || !DEMO_FANS.has(o.band_id)) continue
     const q = game.quests.find((x) => x.quest_id === o.quest_id)!
-    if (!q.campaign_id || Date.now() - (o.accepted_at ?? 0) < walkMinutes(q.from_entity, q.to_entity) * 10_000) continue
+    if (!q.campaign_id || now - (o.accepted_at ?? 0) < walkMinutes(q.from_entity, q.to_entity) * 10_000) continue
     if (roll('arrive' + o.band_id + q.campaign_id) >= 7) continue // never gets there
     const c = d.campaigns.find((x) => x.campaign_id === q.campaign_id)
     if (c?.status === 'live' && c.cap > arrivals(game, c.campaign_id)) {
       o.state = 'completed'
-      o.completed_at = Date.now()
+      o.completed_at = now
       q.completed++
+      noteArrival(game, o.band_id, q.to_entity, now)
     } else o.state = 'expired'
+  }
+  for (const r of game.targeting?.rows ?? []) {
+    if (r.group !== 'holdout' || r.arrived_at !== null || !DEMO_FANS.has(r.band_id) || rolled.has(r.quest_id + r.band_id)) continue
+    const q = game.quests.find((x) => x.quest_id === r.quest_id)
+    if (!q || now - r.at < walkMinutes(q.from_entity, q.to_entity) * 10_000) continue
+    rolled.add(r.quest_id + r.band_id)
+    if (roll('organic' + r.band_id + q.quest_id) === 0) noteArrival(game, r.band_id, q.to_entity, now)
   }
 }
 
@@ -262,6 +249,7 @@ function view(d: PartnerState, game: LiveState, c: Campaign) {
   return {
     ...c,
     launched: quests.some((q) => q.status === 'approved'),
+    lift: lift((game.targeting?.rows ?? []).filter((r) => quests.some((q) => q.quest_id === r.quest_id))),
     promoted: quests.some(promoting),
     trend: [...past]
       .sort((a, b) => a.day.localeCompare(b.day) || night(a.hour) - night(b.hour))
@@ -326,6 +314,29 @@ export const localPartner: PartnerBackend = {
       .sort((a, b) => b.ts - a.ts)
       .map(({ lat, lon, accuracy_m, ts }) => ({ lat, lon, accuracy_m, ts }))
   },
+  async phoneCounts() {
+    return phoneCounts(load(), Date.now())
+  },
+  async opsTargeting() {
+    const d = load()
+    const game = getState()
+    const rows = game.targeting?.rows ?? []
+    const quests = game.quests
+      .filter((q) => game.targeting?.last[q.quest_id])
+      .map((q): QuestTargeting => {
+        const mine = rows.filter((r) => r.quest_id === q.quest_id)
+        const last = game.targeting!.last[q.quest_id]
+        return {
+          quest_id: q.quest_id, from_entity: q.from_entity, to_entity: q.to_entity, campaign_id: q.campaign_id ?? null,
+          partner_name: q.partner?.name ?? null, status: q.status,
+          offered: mine.filter((r) => r.group === 'offered').length, holdout: mine.filter((r) => r.group === 'holdout').length,
+          eligible: last.eligible, ranked_out: last.ranked_out, excluded: last.excluded,
+          reasons: reasonCounts(mine.filter((r) => r.group === 'offered').map((r) => r.reasons)),
+          lift: lift(mine),
+        }
+      })
+    return { quests, lift: lift(rows), phones: phoneCounts(d, Date.now()) }
+  },
   async deleteProfile(band_id) {
     update((d) => {
       delete d.profiles[band_id]
@@ -341,19 +352,21 @@ export const localPartner: PartnerBackend = {
     for (const o of [...state.offers].reverse()) {
       if (o.band_id !== band_id || o.state !== 'shown' || o.expires_at <= Date.now()) continue
       const q = state.quests.find((x) => x.quest_id === o.quest_id)
-      if (q?.campaign_id && q.status === 'approved' && mayTake(band_id, q.campaign_id)) {
+      if (q?.status === 'approved' && (!q.campaign_id || mayTake(band_id, q.campaign_id))) {
         return { offer_id: o.offer_id, quest: card(q, o.expires_at) }
       }
     }
-    const entity = lastEntity(state, band_id)
-    if (!entity || !d.profiles[band_id]) return null
-    // near: at the crowded bar or within 150 m of it; never from a no-quest entity
-    const me = ENTITY_BY_ID[entity]
-    if (!me?.quest_allowed) return null
-    const entities = state.quests
-      .filter((q) => q.campaign_id && promoting(q) && nearEntities(me, [ENTITY_BY_ID[q.from_entity]]).length > 0)
-      .map((q) => q.from_entity)
-    return entities.length ? updateGame((game) => partnerOffer(game, band_id, entities)) : null
+    if (!d.profiles[band_id]) return null
+    // near an open quest's source: its reader tapped in the last 5 minutes, or a consented phone within 40 m
+    return updateGame((game) => {
+      const sources = new Set(game.quests.filter((q) => q.status === 'approved' && (!q.campaign_id || promoting(q))).map((q) => q.from_entity))
+      for (const from of sources) {
+        if (!ENTITY_BY_ID[from]?.quest_allowed) continue
+        const offered = offerAtTap(game, d, band_id, from, Date.now())
+        if (offered) return offered
+      }
+      return null
+    })
   },
   async estimate(partner_id, input) {
     return update((d) => {
@@ -437,7 +450,8 @@ export const localPartner: PartnerBackend = {
     update((d) =>
       updateGame((game) => {
         launchOrPause(d, game)
-        demoFans(d, game)
+        if (game.feed) targetRound(game, d, Date.now()) // /admin's fans tap for real; this reaches phones near a source
+        else demoFans(d, game)
       }),
     )
   },
