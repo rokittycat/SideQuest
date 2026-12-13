@@ -93,6 +93,7 @@ export interface Quest {
   copy: { en?: QuestCopy; ro?: QuestCopy }
   window_min: number
   walk_min?: number // the walk the quest's copy states; every screen shows this, none recomputes it
+  reward_lei?: number // v2 planner: what the partner's item on this crowd quest is worth (the partner's cost; fans never see it)
   cap: number
   accepts: number // includes simulated agents
   completed: number
