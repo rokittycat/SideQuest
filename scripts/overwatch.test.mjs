@@ -1,0 +1,248 @@
+// Run: node --test scripts/overwatch.test.mjs
+// Overwatch: the snapshot, the actions, the checks on the model's reply and the fallbacks.
+// Loaded through Vite, like the mock (app modules import without extensions).
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+
+const store = new Map()
+globalThis.localStorage = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+}
+globalThis.BroadcastChannel = undefined
+
+const vite = await createServer({ configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false } })
+after(() => vite.close())
+const load = (m) => vite.ssrLoadModule(m)
+const { initialState } = await load('/src/mock/store.ts')
+const { entityId, SCENARIO } = await load('/src/lib/entities.ts')
+const { buildSnapshot, RULES, findHolding } = await load('/src/overwatch/snapshot.ts')
+const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
+const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
+const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
+const { validateBrief } = await load('/src/lib/partnerRules.ts')
+const { PARTNERS } = await load('/src/lib/partners.ts')
+
+const HOT = SCENARIO.hot_bar_entity
+const QUIET = SCENARIO.quiet_entity
+const BAND = '4b4276a8-14dd-441f-8db4-835a32d7e37f'
+
+/** The demo night at 22:20 with Ursus forecast at 21 min and a quest from it waiting for approval. */
+function busyNight() {
+  const d = initialState()
+  d.sim.clock = SCENARIO.start_clock + 20
+  d.sim.running = true
+  Object.assign(d.entities[HOT], { wait_min: 7, forecast_wait_10: 21, flag: 'bottleneck', confidence: 0.7, queue_len: 56, fill: 0.32, occupancy: 80 })
+  d.bands[BAND] = { band_id: BAND, hype_level: 1, last_interrupt_at: null, last_tap: { entity_id: HOT, at: Date.now() } }
+  d.quests.push({
+    quest_id: 'q-1', from_entity: HOT, to_entity: QUIET, title: 't', body: 'b', copy: {}, window_min: 5, cap: 600,
+    accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+    expires_at: Date.now() + 120_000, created_at: Date.now(), closed_at: null, closed_reason: null,
+  })
+  d.offers.push({ offer_id: 'o-1', quest_id: 'q-1', band_id: BAND, state: 'shown', shown_at: 0, accepted_at: null, completed_at: null, deadline_at: null, expires_at: 0 })
+  return d
+}
+
+const pending = {
+  campaign_id: 'c-1', partner_id: 'p', partner_name: 'KAF', stand_id: entityId('kaf'), type: 'sample', reward: 'sample', cap: 200,
+  interests: [], language: 'any', status: 'pending', created_at: 0, approved_at: null, launched: false, promoted: false,
+  results: { offered: null, accepted: null, declined: null, completed: null }, trend: [],
+  estimate: { near: 120, range: [90, 150], to_send: 120, capacity: 'green' },
+  copy: { en: { title: 'x', body: 'y', disclaimer: '' }, ro: { title: 'x', body: 'y', disclaimer: '' } },
+}
+
+test('the snapshot holds counts only: no wristband or offer ids', () => {
+  const s = buildSnapshot(busyNight(), [pending])
+  const json = JSON.stringify(s)
+  assert.ok(!json.includes(BAND), 'no band id')
+  assert.ok(!json.includes('o-1') && !json.includes('q-1'), 'no offer or quest ids')
+  assert.equal(s.clock, '22:20')
+  const ursus = s.queues.find((q) => q.place === 'Ursus Beer Station')
+  assert.deepEqual([ursus.wait_min, ursus.ahead_min, ursus.trend], [7, 21, 'rising'])
+  assert.equal(s.quests[0].ref, 'Q1')
+  assert.equal(s.quests[0].sent, 1)
+  assert.equal(s.partner_campaigns[0].status, 'waiting for ops')
+})
+
+test('risk rules: safety only for big areas, full, bottleneck, quiet, sets', () => {
+  const d = busyNight()
+  d.entities[entityId('cartofisserie-2')].fill = 0.92 // a stand of 120: full, not a safety risk
+  const risks = buildSnapshot(d, []).risks
+  const stage = risks.find((r) => r.place === 'Nibiru Central Stage')
+  assert.equal(stage.level, 'safety') // 92% of 3,000
+  assert.equal(risks.find((r) => r.place === 'Cartofisserie').rule, 'density_full')
+  assert.ok(risks.some((r) => r.rule === 'queue_bottleneck' && r.place === 'Ursus Beer Station'))
+  assert.equal(risks[0].level, 'safety', 'safety first')
+  d.sim.clock = SCENARIO.headliner_end_clock - 6
+  const set = buildSnapshot(d, []).risks.find((r) => r.rule === 'set_ending')
+  assert.match(set.text, /Smiley ends in 6 min/)
+  assert.ok(RULES.SAFETY_MIN_CAPACITY > 120)
+})
+
+test('actions: the engine’s proposed quest, with effect and cost from the engine model', () => {
+  const d = busyNight()
+  const s = buildSnapshot(d, [pending])
+  const actions = buildActions(d, [pending], s.risks)
+  const quest = actions.find((a) => a.kind === 'approve_quest')
+  assert.equal(quest.quest_id, 'q-1')
+  // 10 festival minutes left in the run: 60 people a minute, 0.03 min off the wait each
+  assert.equal(quest.expect.people, 600)
+  assert.equal(quest.expect.wait_cut_min, 18)
+  assert.match(quest.effect, /Up to 600 people/)
+  assert.match(quest.cost, /No partner cost/)
+  const safety = actions.find((a) => a.level === 'safety')
+  assert.equal(safety.kind, 'staff_task')
+  assert.match(safety.cost, /only raises the flag/)
+  assert.match(safety.title, /^Flag for the safety officer/)
+  assert.ok(actions.indexOf(safety) < actions.indexOf(quest), 'safety comes first')
+  assert.ok(actions.some((a) => a.kind === 'approve_campaign' && a.campaign_id === 'c-1'))
+  assert.deepEqual(actions.map((a) => a.ref), actions.map((_, i) => `A${i + 1}`))
+  // a bottleneck with an open quest gets no extra till task; without one it does
+  assert.ok(!actions.some((a) => a.key.startsWith('staff:bottleneck')))
+  d.quests[0].status = 'closed_by_ops'
+  assert.ok(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.key.startsWith('staff:bottleneck')))
+})
+
+test('actions: no quest approvals during an emergency; suggests ending a quest into a filling place', () => {
+  const d = busyNight()
+  d.emergency = 'Move calmly'
+  assert.ok(!buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.kind === 'approve_quest'))
+  d.emergency = null
+  d.quests[0].status = 'approved'
+  d.entities[QUIET].fill = 0.74
+  const end = buildActions(d, [], buildSnapshot(d, []).risks).find((a) => a.kind === 'end_quest')
+  assert.match(end.title, /End quest Q1/)
+})
+
+test('the model reply check: refs must exist and numbers must be in the facts', () => {
+  const d = busyNight()
+  const s = buildSnapshot(d, [pending])
+  const actions = buildActions(d, [pending], s.risks)
+  const ref = actions.find((a) => a.kind === 'approve_quest').ref
+  const good = { summary: 'Ursus Beer Station is at 7 min, forecast 21 min in 10 min.', recommend: [{ ref, why: 'Forecast 21 min; Aryo Gaming has room.' }], watch: '' }
+  const ok = checkBriefing(good, s, actions)
+  assert.ok(ok.ok, JSON.stringify(ok.problems))
+  assert.equal(ok.value.recommend[0].key, 'quest:q-1')
+  assert.equal(checkBriefing({ ...good, recommend: [{ ref: 'A99', why: 'x' }] }, s, actions).ok, false)
+  const invented = checkBriefing({ ...good, summary: 'Ursus wait will hit 47 min.' }, s, actions)
+  assert.equal(invented.ok, false)
+  assert.match(invented.problems.join(), /47/)
+  assert.equal(checkBriefing({ nope: 1 }, s, actions).ok, false)
+  assert.deepEqual(unsupportedNumbers('22:20, 2,760 people, 92%', [22, 20, 2760, 92]), [])
+  // "I don't have that data" when the model says so
+  const none = checkAnswer({ answer: 'whatever', refs: [], has_data: false }, s, actions)
+  assert.equal(none.value.text, "I don't have that data.")
+  assert.equal(checkAnswer({ answer: `Do ${ref}.`, refs: ['A42'], has_data: true }, s, actions).ok, false)
+})
+
+const reply = (obj) => async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] }), { status: 200 })
+
+test('fallback: no key (503), rate limit, timeout, invalid reply → template briefing with a reason', async () => {
+  const d = busyNight()
+  const s = buildSnapshot(d, [])
+  const actions = buildActions(d, [], s.risks)
+  const cases = [
+    [async () => new Response('{}', { status: 503 }), 'not reachable'],
+    [async () => new Response('{}', { status: 429 }), 'rate-limited'],
+    [(_, init) => new Promise((_r, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted')))), 'longer than'],
+    [reply({ summary: 'Ursus at 99 min', recommend: [], watch: '' }), 'checks'],
+    [async () => new Response('not json', { status: 200 }), 'checks'],
+  ]
+  for (const [fetchImpl, note] of cases) {
+    const b = await getBriefing(s, actions, { fetchImpl, timeoutMs: 50 })
+    assert.equal(b.source, 'template')
+    assert.match(b.note, new RegExp(note))
+    assert.match(b.summary, /Ursus Beer Station, 7 min now, 21 min on the 10 minute trend/)
+  }
+  const good = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station: 7 min now, 21 min forecast.', recommend: [{ ref: actions[0].ref, why: '92% of capacity.' }], watch: '' }) })
+  assert.equal(good.source, 'model')
+  assert.equal(good.recommend[0].key, actions[0].key)
+  // the demo's planted reply goes through the same checks and is rejected, visibly
+  const planted = await getBriefing(s, actions, plantedReply(s, actions))
+  assert.equal(planted.source, 'template')
+  assert.equal(planted.rejected.planted, true)
+  assert.match(planted.rejected.problems.join(), /unknown action A\d+/)
+  assert.match(planted.rejected.problems.join(), /numbers not in the facts/)
+})
+
+test('Ask Overwatch offline answers from the snapshot for a named place', async () => {
+  const d = busyNight()
+  const s = buildSnapshot(d, [])
+  const actions = buildActions(d, [], s.risks)
+  const a = await ask('Why Ursus Beer Station?', s, actions, [], { fetchImpl: async () => new Response('', { status: 503 }) })
+  assert.equal(a.source, 'template')
+  assert.match(a.text, /Ursus Beer Station: 32% full .* 7 min wait, 21 min on the 10 minute trend/)
+  const none = await ask('What is the weather?', s, actions, [], { fetchImpl: async () => new Response('', { status: 503 }) })
+  assert.match(none.text, /I don't have that data/)
+  assert.ok(templateBriefing(s, actions).recommend.length > 0)
+})
+
+test('closed loop: an approved quest is measured against what was expected', () => {
+  store.clear()
+  const d = busyNight()
+  const action = buildActions(d, [], buildSnapshot(d, []).risks).find((a) => a.kind === 'approve_quest')
+  const entries = addEntry({
+    key: action.key, title: action.title, kind: action.kind, suggested: '22:20', decided: '22:20', decided_min: d.sim.clock,
+    decision: 'approved', quest_id: 'q-1', expect: action.expect,
+  })
+  Object.assign(d.quests[0], { status: 'approved', accepts: 420, completed: 360 })
+  d.entities[HOT].wait_min = 8
+  assert.equal(measure(entries[0], d).final, false)
+  assert.match(measure(entries[0], d).text, /360 of 600 expected arrived at Aryo Gaming \(420 accepted\)/)
+  d.sim.clock = SCENARIO.start_clock + 30 // the run is over
+  const m = measure(entries[0], d)
+  assert.equal(m.final, true)
+  assert.match(m.text, /The trend at approval said 21 min by 22:30: 13 min below it/)
+  const settled = settle(entries, d)
+  assert.equal(settled[0].result, m.text)
+  // a reset (time went back) clears the log
+  d.sim.clock = SCENARIO.start_clock
+  assert.deepEqual(settle(readLog(), d), [])
+})
+
+test('partner copilot: footprint from earlier evenings, plan inside the rules, drafts that pass validateBrief', async () => {
+  const d = initialState()
+  for (const p of PARTNERS) {
+    const stand = p.stands[0]
+    const f = footprint(p.name, stand, d)
+    const pl = plan(f, stand, d)
+    assert.ok(pl.stock >= 50 && pl.stock <= 1000)
+    for (const type of ['sample', 'merch', 'challenge']) {
+      const brief = briefFor(p.name, stand, type, pl.stock, draftCopy(p.name, type, pl.source, pl.walk_min))
+      assert.deepEqual(validateBrief(brief), [], `${p.name} ${type}`)
+    }
+  }
+  const kaf = PARTNERS.find((p) => p.name === 'KAF')
+  const f = footprint('KAF', kaf.stands[0], d)
+  assert.ok(f.past.visits > 0 && f.past.best_hours.length > 0)
+  assert.ok(!JSON.stringify(f).includes(BAND))
+  const pl = plan(f, kaf.stands[0], d)
+  const brief = briefFor('KAF', kaf.stands[0], 'sample', pl.stock, draftCopy('KAF', 'sample', pl.source, pl.walk_min))
+  // too long, or an invented number: rejected; fallback keeps the template draft
+  assert.equal(checkAdvice({ summary: 'ok', en: { title: 'x'.repeat(41), body: 'b' }, ro: { title: 't', body: 'b' } }, f, pl, brief).ok, false)
+  assert.equal(checkAdvice({ summary: 'You will get 9999 visits', en: { title: 't', body: 'b' }, ro: { title: 't', body: 'b' } }, f, pl, brief).ok, false)
+  const off = await advise(f, pl, brief, { fetchImpl: async () => new Response('', { status: 503 }) })
+  assert.equal(off.source, 'template')
+  assert.deepEqual(off.copy, brief.copy)
+})
+
+test('v2 hold: a flagged bar with no quest is explained, with the planner’s reason when it gives one', () => {
+  const d = busyNight()
+  assert.deepEqual(findHolding(d, 'v2'), [], 'a quest is waiting: not holding')
+  d.quests = []
+  assert.deepEqual(findHolding(d, 'v1'), [], 'v1 never holds')
+  const [h] = findHolding(d, 'v2')
+  assert.deepEqual([h.place, h.wait_min, h.ahead_min, h.reason], ['Ursus Beer Station', 7, 21, null])
+  d.alerts.unshift({ id: 'a', ts: Date.now(), sim_clock: d.sim.clock, level: 'info', text: 'Ursus Beer Station: holding, people sent now would return to a 12-min queue' })
+  assert.match(findHolding(d, 'v2')[0].reason, /return to a 12-min queue/)
+})
+
+test('expected effect never promises a wait below the engine floor', () => {
+  const d = busyNight()
+  d.entities[HOT].forecast_wait_10 = 6
+  const e = expectQuest(d, d.quests[0])
+  assert.equal(e.wait_cut_min, 3)
+})

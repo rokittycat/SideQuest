@@ -1,4 +1,4 @@
-# QUESTLINE fan app (NIBIRU)
+# SideQuest fan app (NIBIRU)
 
 The festival-goer's app: the map with live place statuses, a better option when a place is busy,
 walking routes around the crowd ("the river"), missions (a partner offers a free item
@@ -125,16 +125,24 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   tsc can't check (tap reply notes such as `reward_pending_entity_full`).
 - The map renderer is David's `map/web/`, imported through the `@map` alias.
 
-## Control panel and project intro
+## Control panel, project intro and presenter view
 
 - **`/`** is the control panel: [`index.html`](index.html), plain HTML with inline styles and system
-  fonts. A large **Project intro** tile at the top, then one card per demo screen: `/nibiru/`, `/tap`,
-  `/profile`, `/ops`, `/admin`, `/led`, `/partner`, `/map/web/app.html`, `/engine/`, and a short
-  "Try it" list. To change the steps, edit the `<section class="how">` list.
+  fonts. A large **Project intro** tile at the top, a **Presenter view** card, then one card per demo
+  screen: `/nibiru/`, `/profile`, `/ops`, `/admin`, `/tap`, `/led`, `/partner`, `/map/web/app.html`,
+  `/engine/`, and a short "Try it" list. To change the steps, edit the `<section class="how">` list.
 - **`/intro/`** is the project intro for reviewers: [`public/intro/index.html`](public/intro/index.html),
   one static file that Vite copies as is (no build step, no external fonts or scripts).
-  Light page: the idea, the problem, the closed loop, results from simulated nights with their limits,
-  the three sides with links, and what is built, simulated and next. Its numbers come from
-  `algorithms/web/engine.html`; when those change, change the intro too.
-- Locally (`npm run preview`) only `/`, `/intro/` and `/nibiru/` are served by this app. The other
-  links work on the deployed site, which also serves Alexa's app, the map and the engine page.
+  Light page: the idea, the problem, the four-step loop (see it coming, plan, approve, reach the right
+  fans), results from simulated nights with their limits, the three sides with links, what is built,
+  simulated and next, and the pilot ask. Its numbers come from `algorithms/`; each one has an HTML
+  comment naming its source file. When those change, change the intro too.
+- **`/demo/`** is the presenter view: [`public/demo/index.html`](public/demo/index.html). It shows the fan
+  app in a 390 x 844 phone frame, SideQuest Ops large and SideQuest LED small (click to swap), all in
+  same-origin iframes, with the five-minute script on the left (arrow keys step through it). Start night,
+  Pace, Hold and Reset send commands to the tab that runs the night over the `questline-rpc-v1`
+  BroadcastChannel (Questline's demo API); the Ops or LED frame becomes that tab. Built for 1440 x 900;
+  under 1100 px wide it shows a short note instead.
+- Locally (`npm run preview`) only `/`, `/intro/`, `/demo/` (without its frames) and `/nibiru/` are
+  served by this app. The other links work on the deployed site, which also serves Alexa's app, the
+  map and the engine page.
