@@ -107,7 +107,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         reason:
           `${e.from}: ${e.wait_now_min} min wait, ${AHEAD.says(e.forecast_min)}` +
           (s.flag !== 'bottleneck' ? '' : engine === 'v2' ? ' (flagged by the planner)' : ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)`) +
-          `. ${e.to} is ${pct(dest.fill)}% full, ${walkMinutes(q.from_entity, q.to_entity)} min walk.`,
+          `. ${e.to} is ${pct(dest.fill)}% full, ${Math.round(q.walk_min ?? walkMinutes(q.from_entity, q.to_entity))} min walk.`,
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
           `On the LED wall, and offered to the next eligible fans who tap ${e.from}'s reader.`,
