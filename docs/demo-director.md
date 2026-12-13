@@ -55,7 +55,7 @@ send('demo.setPace', 0.5)
 | `demo.hold` | `true` / `false` | Freezes the festival clock and the scripted crowd. Taps, approvals and offers keep working |
 | `demo.skip` | none, or minutes | Without minutes: runs fast to the engine's next crowd quest (proposed or approved), at most to the end of the night. With minutes: that many festival minutes. Releases Hold and starts the night if needed |
 | `demo.restart` | | Back to the first minute, running. Keeps profiles, consent and earned rewards |
-| `demo.reset` | | Wipes everything (as `/admin` Reset does) and stops at the first minute |
+| `demo.reset` | | Wipes everything (as `/admin` Reset does) and starts a clean night that runs. A first visit, or storage cleared while the demo runs, does the same by itself |
 | `demo.status` | | Replies with the status object |
 
 The status object (also broadcast as `{ kind: 'status', ... }`):

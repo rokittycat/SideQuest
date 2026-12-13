@@ -177,8 +177,8 @@ function DemoNight() {
         <button
           onClick={() =>
             confirm(
-              `Reset live data?\n\nThis deletes all taps, bands, profiles, quests and alerts and stops the night at ${formatClock(SCENARIO.start_clock)}.`,
-            ) && resetState()
+              `Reset live data?\n\nThis deletes all taps, bands, profiles, quests and alerts and starts a clean night at ${formatClock(SCENARIO.start_clock)}.`,
+            ) && demo!.reset()
           }
           className="min-h-11 rounded-xl border border-edge px-4"
         >

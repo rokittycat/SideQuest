@@ -239,7 +239,9 @@ export function createMap3D(container, ed, theme, opts = {}) {
         const W = size.W, H = size.H, lw = label._w || 120, lh = 28
         const px = Math.min(W - pad.right - lw / 2 - 10, Math.max(pad.left + lw / 2 + 10, p[0])), py = Math.min(H - pad.bottom - 10, Math.max(pad.top + lh + 24, p[1]))
         label.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%) translateY(-14px)`
-        const dist = me ? Math.hypot(target.x - shown.x, target.y - shown.y) : null
+        // On a route that ends at the target: the walk left along it; else the straight-line distance.
+        const along = me && ribbon && Math.hypot(ribbon.end[0] - target.x, ribbon.end[1] - target.y) < 15 ? ribbon.remaining(shown.x, shown.y) : null
+        const dist = me ? (along ?? Math.hypot(target.x - shown.x, target.y - shown.y)) : null
         const txt = (target.label || '') + (dist != null ? `<span>${dist < 1000 ? Math.round(dist / 5) * 5 + ' m' : (dist / 1000).toFixed(1) + ' km'}</span>` : '')
         if (txt !== label._t) { label.innerHTML = txt; label._t = txt; label.hidden = !txt; label._w = label.offsetWidth }
         if (!txt) label.hidden = true
@@ -311,15 +313,22 @@ export function createMap3D(container, ed, theme, opts = {}) {
     const fw = Math.max(40, size.W - pad.left - pad.right), fh = Math.max(40, size.H - pad.top - pad.bottom)
     const c = Math.cos(DEFAULT_BEARING), s = Math.sin(DEFAULT_BEARING)
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity
-    for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) {
+    // The venue: its own points (with the default bearing the site lines up with the screen, so its
+    // rotated extent is far smaller than its box's). Any other box: its corners.
+    const pts = box === ed.focus && ed.focusPts ? ed.focusPts : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    for (const [x, y] of pts) {
       const u = x * c - y * s, v = x * s + y * c
       u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v)
     }
-    const kw = padPx == null ? fw * 0.98 : fw - 2 * padPx, kh = padPx == null ? fh * 0.62 : (fh - 2 * padPx) * 0.7
-    const m = Math.max((u1 - u0) / Math.max(20, kw), ((v1 - v0) * Math.cos(DEFAULT_TILT)) / Math.max(20, kh))
-    // Centre the box in the free area across the screen too: move the target along the screen's right.
+    const m0 = 16   // margin, metres
+    // 0.86: under the tilt the near edge is wider on screen than the ground extent says.
+    const T = Math.min(DEFAULT_TILT, deg(46))   // the overview opens a little flatter than street level
+    const kw = padPx == null ? fw * 0.86 : fw - 2 * padPx, kh = padPx == null ? fh * 0.62 : (fh - 2 * padPx) * 0.7
+    const m = Math.max((u1 - u0 + 2 * m0) / Math.max(20, kw), ((v1 - v0 + 2 * m0) * Math.cos(T)) / Math.max(20, kh))
+    // Aim at the middle of the rotated extent (back to map axes), then centre it in the free area across.
+    const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, cx = cu * c + cv * s, cy = -cu * s + cv * c
     const dx = ((pad.right - pad.left) / 2) * m, rx = Math.cos(DEFAULT_BEARING), ry = Math.sin(DEFAULT_BEARING)
-    animateTo((x0 + x1) / 2 + rx * dx, (y0 + y1) / 2 + ry * dx, distForMpp(m), DEFAULT_TILT, DEFAULT_BEARING)
+    animateTo(cx + rx * dx, cy + ry * dx, distForMpp(m), T, DEFAULT_BEARING)
   }
 
   function animateTo(tx, ty, dist, tilt, bearing, ms = SHOT ? 0 : 650) {
