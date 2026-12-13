@@ -32,10 +32,11 @@ const SCRIPTED_SET_END = SCENARIO.start_clock + SET_END_MIN
 const MIN_LIFE_MIN = 6
 
 type Item = { name: string; reward: 'sample' | 'merch' | 'fast_lane' | 'ride_pass'; en: string; ro: string }
+// 'sample' = a free try of the activation; 'ride_pass' only for the ride
 const ACTIVATION_ITEM: Record<string, Item> = {
-  'aryo-gaming': { name: 'Aryo Gaming', reward: 'ride_pass', en: 'a free 15-minute gaming session', ro: 'o sesiune gratuită de gaming de 15 minute' },
-  'hype-play': { name: 'Hype Play', reward: 'ride_pass', en: 'a free play-zone token', ro: 'un jeton gratuit pentru zona de joacă' },
-  'energy-games-roller-rink': { name: 'Energy Games Roller Rink', reward: 'ride_pass', en: 'a free skate rental', ro: 'închiriere gratuită de patine' },
+  'aryo-gaming': { name: 'Aryo Gaming', reward: 'sample', en: 'a free 15-minute gaming session', ro: 'o sesiune gratuită de gaming de 15 minute' },
+  'hype-play': { name: 'Hype Play', reward: 'sample', en: 'a free play-zone token', ro: 'un jeton gratuit pentru zona de joacă' },
+  'energy-games-roller-rink': { name: 'Energy Games Roller Rink', reward: 'sample', en: 'a free skate rental', ro: 'închiriere gratuită de patine' },
   'ferris-wheel': { name: 'Ferris wheel', reward: 'ride_pass', en: 'a free ride', ro: 'o tură gratuită' },
 }
 
