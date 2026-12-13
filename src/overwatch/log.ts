@@ -6,7 +6,7 @@ import { RUN_MIN } from '../engine/engine'
 import { SCENARIO, formatClock } from '../lib/entities'
 import type { LiveState } from '../lib/types'
 import type { Action, Expect } from './actions'
-import { AHEAD } from './snapshot'
+import { AHEAD, questRefs } from './snapshot'
 
 const KEY = 'overwatch:log:v1'
 const MAX = 40
@@ -113,10 +113,12 @@ export function settle(entries: LogEntry[], state: LiveState): LogEntry[] | null
   return next
 }
 
-/** The log as facts for the model: no ids. */
+/** The log as facts for the model: no ids. Targeting's counts per quest are in the snapshot (targeting.quests). */
 export function logFacts(entries: LogEntry[], state: LiveState) {
   const night = state.sim.night ?? 1
+  const refs = questRefs(state)
   return entries.slice(0, 12).map((x) => ({
+    quest: x.quest_id && nightOf(x) === night ? refs.get(x.quest_id) : undefined,
     run: nightOf(x) === night ? 'this run of the night' : 'the previous run of the night',
     action: x.title,
     suggested: x.suggested,

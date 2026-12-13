@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import HypeStars from '../components/HypeStars'
 import QuestCard from '../components/QuestCard'
 import SiteMap from '../components/SiteMap'
 import { questAccept, tap, useLiveState } from '../lib/api'
@@ -51,7 +50,7 @@ function JoinScreen({ onJoin }: { onJoin: () => void }) {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
       <div>
         <p className="font-display text-sm uppercase tracking-[0.3em] text-hot">NIBIRU · Costinești</p>
-        <h1 className="mt-2 font-display text-5xl leading-none">QUESTLINE</h1>
+        <h1 className="mt-2 font-display text-5xl leading-none">SideQuest</h1>
         <p className="mt-3 text-lg text-white/80">
           The festival is the map. Your wristband is the controller.
         </p>
@@ -97,7 +96,6 @@ function TapGame() {
     }
   }, [])
 
-  const band = state.bands[band_id]
   const accepted = state.offers.find(
     (o) => o.band_id === band_id && o.state === 'accepted' && (o.deadline_at ?? 0) > now,
   )
@@ -121,7 +119,7 @@ function TapGame() {
           setCard({ quest: reply.quest, offer_id: reply.offer_id, connecting: false })
           break
         case 'quest_complete':
-          pushToast('reward', `${prefix}Quest complete · Hype ${reply.hype_level}★`)
+          pushToast('reward', `${prefix}Quest complete`)
           break
         case 'ok':
           if (reply.note === 'ran_out') {
@@ -220,14 +218,14 @@ function TapGame() {
     <main className="mx-auto flex h-dvh max-w-md flex-col overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className={`flex items-center justify-between gap-3 py-2 ${SAFE_X}`}>
         <Link to="/profile" className="flex min-h-11 flex-col justify-center">
-          <span className="font-display text-lg leading-none">QUESTLINE</span>
+          <span className="font-display text-lg leading-none">SideQuest</span>
           <span className="font-mono text-xs text-white/60">
             band {band_id.slice(0, 8)} · <span className="text-sea underline">profile</span>
           </span>
         </Link>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <span className={`h-2.5 w-2.5 rounded-full ${online ? 'bg-ok' : 'bg-warn'}`} />
-          <span className="text-white/70">Offline</span>
+          <span className="text-white/70">{online ? 'Online' : 'Offline'}</span>
           <input
             type="checkbox"
             checked={!online}
@@ -235,9 +233,6 @@ function TapGame() {
             className="h-6 w-11 cursor-pointer appearance-none rounded-full bg-white/20 transition checked:bg-warn"
           />
         </label>
-        <div className="text-right">
-          <HypeStars level={band?.hype_level ?? 0} className="text-lg" />
-        </div>
       </header>
 
       <section className="relative min-h-[26rem] flex-1">
@@ -254,9 +249,9 @@ function TapGame() {
         <p className={`pointer-events-none absolute inset-x-0 top-2 text-sm text-[#1c1824] ${SAFE_X}`}>
           {online ? (
             <>
-              Tap an entity like you'd
+              Tap a place on the map, as you
               <br />
-              tap your wristband.
+              would tap your wristband there.
             </>
           ) : (
             <span className="text-[#b45309]">
@@ -341,7 +336,7 @@ function TapGame() {
         <div className="fixed inset-0 z-20 flex items-end overflow-y-auto bg-night/80 p-4 backdrop-blur-sm sm:items-center">
           <div className="mx-auto max-h-full w-full max-w-md">
             <p className="mb-2 text-center text-sm text-white/70">
-              {card.quest.partner ? 'A partner quest near you' : `Tap at ${entityName(card.quest.from_entity)} interrupted`}
+              {card.quest.partner ? 'A partner quest near you' : `A quest from ${entityName(card.quest.from_entity)}`}
             </p>
             <QuestCard
               quest={card.quest}
