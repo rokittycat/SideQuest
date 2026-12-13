@@ -322,13 +322,13 @@ declare
 begin
   perform ops_reset(pass);
   select hot_bar_entity into hot from scenario where id = 1;
-  assert (select count(*) from campaigns where demo and status = 'live') = 34, 'demo campaigns are on';
+  assert (select count(*) from campaigns where demo and status = 'live') = 32, 'demo campaigns are on (14 brands; Scena, a stage, has none)';
   assert (select count(*) from profiles) = 200, 'demo fans';
   select campaign_id, stand_id into cid, stand from campaigns order by campaign_id limit 1;
   assert partner_set_enabled(stand, cid, false);
   perform ops_reset(pass);
   perform ops_reset(pass);
-  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 34
+  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 32
      and (select count(*) from profiles) = 200, 'reset restores, without duplicates';
 
   r := partner_campaigns(stand) -> 0;
