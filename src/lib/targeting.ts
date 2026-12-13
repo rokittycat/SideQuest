@@ -251,11 +251,14 @@ export function phoneCounts(phones: (Point & { age_ms: number })[], places: (Poi
 /** Why a card ended early, from its quest (SQL target_ended mirrors it). An open quest: the accept was refused. */
 export function endedReason(q: { status: string; closed_reason: string | null; campaign_id?: string | null; accepts: number; cap: number }): EndedReason {
   const why = q.closed_reason ?? ''
+  // the planner's own closes (src/engine/v2/adapter.ts) are closed_expired, older ones closed_by_ops: the reason says why
+  if (q.status === 'closed_expired' || q.status === 'closed_by_ops') {
+    if (why === 'queue back to normal') return 'cleared'
+    if (why === 'better destination found') return 'replaced'
+  }
   if (q.status === 'closed_expired') return q.campaign_id && why === 'paused' ? 'partner' : 'window'
   if (q.status === 'closed_full') return why === 'cap reached' ? 'filled' : 'dest_full'
   if (q.status === 'closed_by_ops') {
-    if (why === 'queue back to normal') return 'cleared' // the engine's own close (src/engine/v2/adapter.ts)
-    if (why === 'better destination found') return 'replaced'
     if (why === 'planned window done') return 'window'
     return q.campaign_id && !/ops/.test(why) ? 'partner' : 'ops'
   }
