@@ -22,6 +22,7 @@ const { buildSnapshot, RULES, findHolding } = await load('/src/overwatch/snapsho
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
 const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
+const { RUN_MIN } = await load('/src/engine/engine.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
 const { validateBrief } = await load('/src/lib/partnerRules.ts')
 const { PARTNERS } = await load('/src/lib/partners.ts')
@@ -192,14 +193,25 @@ test('closed loop: an approved quest is measured against what was expected', () 
   d.entities[HOT].wait_min = 8
   assert.equal(measure(entries[0], d).final, false)
   assert.match(measure(entries[0], d).text, /360 of 600 expected arrived at Aryo Gaming \(420 accepted\)/)
-  d.sim.clock = SCENARIO.start_clock + 30 // the run is over
+  d.sim.clock = SCENARIO.start_clock + RUN_MIN // the run is over
   const m = measure(entries[0], d)
   assert.equal(m.final, true)
   assert.match(m.text, /The trend at approval said 21 min by 22:30: 13 min below it/)
   const settled = settle(entries, d)
   assert.equal(settled[0].result, m.text)
-  // a reset (time went back) clears the log
-  d.sim.clock = SCENARIO.start_clock
+  // the demo loops: the next run keeps the last run's frozen result, even though its quests are gone
+  Object.assign(d.sim, { clock: SCENARIO.start_clock, night: 2 })
+  d.quests = []
+  assert.equal(settle(readLog(), d), null)
+  assert.equal(readLog()[0].result, m.text)
+  // two runs later it goes
+  d.sim.night = 3
+  assert.deepEqual(settle(readLog(), d), [])
+  // a reset (time went back in the same run, or the run count went back) clears the log
+  addEntry({ key: 'k', title: 't', kind: 'staff_task', suggested: '22:20', decided: '22:20', decided_min: SCENARIO.start_clock + 5, night: 3, decision: 'dismissed' })
+  assert.deepEqual(settle(readLog(), d), [])
+  addEntry({ key: 'k', title: 't', kind: 'staff_task', suggested: '22:20', decided: '22:20', decided_min: SCENARIO.start_clock, night: 3, decision: 'dismissed' })
+  d.sim.night = 1
   assert.deepEqual(settle(readLog(), d), [])
 })
 
