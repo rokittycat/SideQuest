@@ -25,6 +25,7 @@ import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
 import { Recenter } from '../map/Recenter'
 import { FindBar } from '../map/FindBar'
+import { ARRIVED_NOTE_MS, isHere, watchArrival } from '../map/arrival'
 import { pointAlong, position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
@@ -86,6 +87,7 @@ function Shell({ data }: { data: EditionData }) {
   }
   const directions = (p: Place) => {
     const from = position.get().pos
+    if (isHere(from, destinationOf(p))) { arrive(p); return } // already there: no route to draw
     setNav({ placeId: p.id, route: from && router.routeTo(from, destinationOf(p), crowd.field) })
   }
   // Deep link for rehearsal and screenshots: ?select=<place id>&directions=1
@@ -123,6 +125,28 @@ function Shell({ data }: { data: EditionData }) {
   // Accepting a quest shows the way there.
   const activeOffer = quest.flow.s === 'active' ? quest.flow.offer_id : null
   useEffect(() => { if (quest.flow.s === 'active') goTo(questDest(quest.flow.card)) }, [activeOffer]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Arriving (a walk ending, Skip, "Move me here", or Directions from where you stand) clears the route
+  // and the sheet, and says so for a few seconds. At a quest's destination the quest's own check-in
+  // and "passed" screen speak instead.
+  const [arrivedNote, setArrivedNote] = useState<{ name: string; at: number } | null>(null)
+  const arrive = (p: Place) => {
+    setNav(null); setPlace(null); position.clearWalk()
+    const questTo = quest.flow.s === 'active' || quest.flow.s === 'pending' ? questDest(quest.flow.card) : null
+    if (questTo !== p.id) setArrivedNote({ name: p.name, at: Date.now() })
+  }
+  const arriveRef = useRef(arrive)
+  arriveRef.current = arrive
+  const targetRef = useRef<Place | null>(null)
+  targetRef.current = (nav && data.ed.placeById.get(nav.placeId)) || place || null
+  useEffect(() => watchArrival(
+    () => (targetRef.current ? destinationOf(targetRef.current) : null),
+    () => { if (targetRef.current) arriveRef.current(targetRef.current) },
+  ), [])
+  useEffect(() => {
+    if (!arrivedNote) return
+    const t = setTimeout(() => setArrivedNote(null), ARRIVED_NOTE_MS)
+    return () => clearTimeout(t)
+  }, [arrivedNote])
   const now = Date.now()
   const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
   const navHere = nav && place && nav.placeId === place.id ? nav : null
@@ -133,7 +157,7 @@ function Shell({ data }: { data: EditionData }) {
       <MapView data={data} onSelect={select}>
         <Selection id={place?.id ?? null} />
         <CrowdLayer crowd={crowd} />
-        <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} onArrive={() => { setNav(null); setPlace(null) }} />
+        <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} />
         <MeDot route={nav?.route ?? null} />
         <Recenter active={!!nav?.route} />
       </MapView>
@@ -151,6 +175,7 @@ function Shell({ data }: { data: EditionData }) {
           routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
       )}
       <WalkCapsule />
+      {arrivedNote && <div key={arrivedNote.at} className="toast glass-thick good arrived-note" role="status">You've arrived at {arrivedNote.name}</div>}
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
           onShowRoute={() => quest.flow.s === 'active' && goTo(questDest(quest.flow.card))} />
@@ -235,9 +260,8 @@ function CrowdLayer({ crowd }: { crowd: Crowd }) {
   return null
 }
 
-function RiverLayer({ route, label, onArrive }: { route: Route | null; label: string | null; onArrive: () => void }) {
+function RiverLayer({ route, label }: { route: Route | null; label: string | null }) {
   const map = useMapHandle()
-  const arrived = usePositionValue((s) => s.arrived)
   useEffect(() => {
     if (!map) return
     showRiver(map, route)
@@ -263,6 +287,5 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
         { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }
   }, [map, route, label])
-  useEffect(() => { if (arrived && route) onArrive() }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

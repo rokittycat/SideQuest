@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type { Route } from './routing'
 
 const KEY = 'sq:pos'
-type XY = [number, number]
+export type XY = [number, number]
 interface PosState { pos: XY | null; walking: boolean; arrived: boolean; route: Route | null; done: number }
 
 let state: PosState = { pos: load(), walking: false, arrived: false, route: null, done: 0 }
