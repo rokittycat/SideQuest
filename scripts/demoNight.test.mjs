@@ -137,6 +137,25 @@ test('pace, hold and status are commands; hold freezes the clock', async () => {
   await assert.rejects(B.backend.demo.setPace(3))
 })
 
+test('a retry with the same id is answered from memory, not run twice (a slow director)', async () => {
+  let runs = 0
+  A.director.command('test.count', () => ++runs)
+  const ch = new BroadcastChannel(A.director.RPC_CHANNEL)
+  const replies = []
+  ch.addEventListener('message', (e) => e.data.kind === 'res' && replies.push(e.data))
+  const replied = async (n) => {
+    for (let i = 0; i < 200 && replies.length < n; i++) await settle()
+  }
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  await replied(2)
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  await replied(3)
+  ch.close()
+  assert.equal(runs, 1)
+  assert.deepEqual(replies.map((r) => [r.id, r.ok, r.value]), [['same-id', true, 1], ['same-id', true, 1], ['same-id', true, 1]])
+})
+
 test('when the director closes, the next tab takes over and runs commands itself', async () => {
   fakeLocks.crash('questline-director-v1')
   await settle()
@@ -199,4 +218,42 @@ test('storage cleared while the demo runs, or a reset: a clean night that runs, 
   assert.equal(d.sim.running, true)
   assert.equal(d.sim.clock, B.store.START_CLOCK)
   assert.equal(d.quests.length, 0)
+})
+
+test('a night a presenter drives stops on its last minute (Night over, held); Skip never crosses into the next night', async () => {
+  const s = B.store
+  await B.backend.demo.reset() // a presenter's Reset: this night is driven
+  B.sim.claimNight('director')
+  const end = s.getState().sim.clock + B.engine.RUN_MIN
+  s.update((d) => {
+    d.sim.clock = end
+  })
+  const night = s.getState().sim.night
+  await B.night.tickNow()
+  await B.night.tickNow()
+  const after = s.getState().sim
+  assert.equal(after.held, true, 'held at the end')
+  assert.equal(after.night, night, 'no new night by itself')
+  assert.ok(Math.abs(after.clock - end) < 1e-9, 'the clock stays on the last minute')
+  assert.equal(B.night.status().over, true)
+  await B.backend.demo.skip()
+  assert.equal(B.night.status().skipping, false, 'Skip at the end of the night does nothing')
+  assert.equal(s.getState().sim.night, night)
+  // Restart is explicit
+  await B.backend.demo.restartNight()
+  assert.equal(s.getState().sim.night, night + 1)
+  assert.equal(s.getState().sim.held, false)
+})
+
+test('an ops approval marks the night as driven; a night nobody drives is not', async () => {
+  const s = B.store
+  B.night.freshNight() // a first visit: nobody drives
+  assert.ok(!s.getState().sim.driven)
+  s.update((d) => {
+    d.quests.push({ quest_id: 'qd', from_entity: B.entities.entityId('ursus-beer-station'), to_entity: B.entities.entityId('aryo-gaming'),
+      title: '', body: '', copy: {}, window_min: 5, cap: 10, accepts: 0, completed: 0, declined: 0, status: 'proposed', risk_tier: 'medium',
+      created_at: Date.now(), expires_at: Date.now() + 60_000, closed_at: null, closed_reason: null })
+  })
+  await B.backend.opsApprove('qd')
+  assert.equal(s.getState().sim.driven, true)
 })

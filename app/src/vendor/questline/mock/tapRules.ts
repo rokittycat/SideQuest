@@ -2,6 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ENTITY_BY_ID, entityName } from '../lib/entities'
+import { endedReason } from '../lib/targeting'
 import { inStock, mayTake, readPartner, stillFits } from './partner'
 import { noteArrival, offerAtTap, offerOnApproval } from './targeting'
 import { uid, update } from './store'
@@ -13,6 +14,8 @@ export const QUEST_DURATION_MS = 10 * 60_000
 export const SKEW_MS = 10 * 60_000
 export const RATE_LIMIT = 5 // more than 5 taps from one band ...
 export const RATE_WINDOW_MS = 10_000 // ... in 10 seconds
+/** a completion may be captured this long before the accept: timestamp rounding and latency only */
+export const ACCEPT_SLACK_MS = 2000
 export const LATE_TAP_MS = 2 * 60_000 // a replayed old tap never triggers a quest
 export const MAX_LATE_MS = 12 * 3_600_000 // a tap kept offline is accepted up to 12 hours after it was made
 
@@ -58,7 +61,7 @@ export function closeQuest(
   quest.closed_reason = reason
   quest.closed_at = Date.now()
   for (const o of d.offers) {
-    if (o.quest_id === quest.quest_id && o.state === 'shown') o.state = 'expired'
+    if (o.quest_id === quest.quest_id && o.state === 'shown') Object.assign(o, { state: 'expired', ended: endedReason(quest) })
   }
   pushAlert(d, level, `Quest to ${entityName(quest.to_entity)} closed: ${reason}`, quest.quest_id)
 }
@@ -70,8 +73,9 @@ function ensureBand(d: LiveState, band_id: string): Band {
   return d.bands[band_id]
 }
 
-function finish(d: LiveState, event: TapEvent, reply: TapReply): TapReply {
-  d.tap_log = [...d.tap_log, { event_id: event.event_id, band_id: event.band_id, at: Date.now(), reply }].slice(-MAX_LOG)
+function finish(d: LiveState, event: TapEvent, reply: TapReply, cap?: number): TapReply {
+  const entry = { event_id: event.event_id, band_id: event.band_id, at: Date.now(), reply, ...(cap !== undefined ? { cap } : {}) }
+  d.tap_log = [...d.tap_log, entry].slice(-MAX_LOG)
   return reply
 }
 
@@ -96,13 +100,19 @@ export function tap(event: TapEvent): TapReply {
     // a late tap is logged and can complete a quest accepted in time, but never starts one or counts as presence
     const late = event.source !== 'sim' && now - at > LATE_TAP_MS
 
-    // 4. rate limit
+    // 4. rate limit. A tap sent with sent_at is counted by when it was made, so an outbox replaying
+    // taps queued offline (all arriving at once) loses none; without sent_at, by when it arrived.
+    const cap = event.sent_at != null ? at : undefined
     if (event.source !== 'sim') {
       const recent = d.tap_log.filter(
-        (t) => t.band_id === event.band_id && t.reply.result !== 'rejected' && now - t.at < RATE_WINDOW_MS,
+        (t) =>
+          t.band_id === event.band_id &&
+          t.reply.result !== 'rejected' &&
+          (cap !== undefined ? Math.abs((t.cap ?? t.at) - cap) < RATE_WINDOW_MS : now - t.at < RATE_WINDOW_MS),
       ).length
       if (recent >= RATE_LIMIT) return finish(d, event, reject('rate_limited'))
     }
+    const done = (reply: TapReply) => finish(d, event, reply, cap)
 
     // 5. record
     const tap_id = uid()
@@ -131,7 +141,7 @@ export function tap(event: TapEvent): TapReply {
         o.band_id === band.band_id &&
         (o.state === 'accepted' || o.state === 'expired') &&
         o.accepted_at !== null &&
-        at >= o.accepted_at - SKEW_MS &&
+        at >= o.accepted_at - ACCEPT_SLACK_MS &&
         at <= (o.deadline_at ?? 0) &&
         d.quests.find((q) => q.quest_id === o.quest_id)?.to_entity === event.entity_id,
     )
@@ -139,21 +149,21 @@ export function tap(event: TapEvent): TapReply {
       const quest = d.quests.find((q) => q.quest_id === accepted.quest_id)!
       if (quest.campaign_id && !stillFits(band.band_id, quest.campaign_id)) {
         accepted.state = 'expired'
-        return finish(d, event, ok())
+        return done(ok())
       }
       if (quest.campaign_id && !inStock(d, quest.campaign_id)) {
         accepted.state = 'expired'
-        return finish(d, event, ok('ran_out'))
+        return done(ok('ran_out'))
       }
       // the density rule is for sending people: a fan at a brand stand is already there
       if (!quest.campaign_id && zs.fill >= DENSITY_CAP) {
-        return finish(d, event, ok('reward_pending_entity_full'))
+        return done(ok('reward_pending_entity_full'))
       }
       accepted.state = 'completed'
       accepted.completed_at = now
       quest.completed += 1
       band.hype_level = Math.min(5, band.hype_level + 1)
-      return finish(d, event, {
+      return done({
         result: 'quest_complete',
         tap_id,
         hype_level: band.hype_level,
@@ -164,11 +174,11 @@ export function tap(event: TapEvent): TapReply {
     // 7. interrupt check: who gets which offer is decided per person (src/mock/targeting.ts, docs/targeting.md)
     if ((event.source === 'audience' || event.source === 'sim') && !d.emergency && entity.quest_allowed && !late) {
       const offered = offerAtTap(d, readPartner(), band.band_id, event.entity_id, now)
-      if (offered) return finish(d, event, { result: 'quest', tap_id, ...offered })
+      if (offered) return done({ result: 'quest', tap_id, ...offered })
     }
 
     // 8. plain tap
-    return finish(d, event, ok())
+    return done(ok())
   })
 }
 
@@ -202,11 +212,13 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
     if (quest.campaign_id) {
       if (!mayTake(band_id, quest.campaign_id)) {
         offer.state = 'expired'
+        offer.ended = 'profile'
         return { result: 'closed', reason: 'ops' }
       }
     }
     if (quest.accepts >= quest.cap) {
       offer.state = 'expired'
+      offer.ended = 'filled'
       closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
       return { result: 'closed', reason: 'full' }
     }

@@ -7,7 +7,7 @@ type Fans = typeof import('../engine/fans')
 let fans: Fans | null = null
 const resetFans = () => fans?.resetFans()
 import { broadcast, command, getRole, onLead } from './director'
-import { TICK_MS, claimNight, feedTick, hostTick, resetSimMemory, restartNight, setHold, setPace, setRunning, setSpeed } from './simulation'
+import { TICK_MS, claimNight, feedTick, hostTick, markDriven, resetSimMemory, restartNight, setHold, setPace, setRunning, setSpeed } from './simulation'
 import { START_CLOCK, STATE_KEY, getState, resetState } from './store'
 import { resetPartner } from './partner'
 
@@ -33,6 +33,8 @@ export function status() {
     start_clock: START_CLOCK,
     end_clock: END_CLOCK,
     running: sim.running,
+    over: sim.clock >= END_CLOCK - 0.001,
+    driven: !!sim.driven,
     held: !!sim.held,
     pace: sim.pace ?? 1,
     speed: sim.speed,
@@ -48,6 +50,7 @@ export function resetNightMemory() {
   resetFans()
   lastTurn = -1
   endedAt = null
+  skip = null
 }
 
 /**
@@ -97,10 +100,14 @@ async function tick() {
       sinceFans = 0
       fanTaps(getState())
     }
-    // the end of the night: show 22:30 for a moment, then start again
+    // the end of the night. A presenter is driving it: stop on its last state ("Night over", held),
+    // so the quest on screen stays; Restart is explicit. Nobody is: show it for a moment, then start again.
     if (s.sim.clock >= END_CLOCK - 0.001) {
       endedAt ??= now
-      if (now - endedAt >= END_HOLD_MS) {
+      if (s.sim.driven) {
+        skip = null
+        setHold(true)
+      } else if (now - endedAt >= END_HOLD_MS) {
         endedAt = null
         resetFans()
         restartNight()
@@ -117,6 +124,12 @@ async function tick() {
     sinceStatus = 0
     broadcast({ kind: 'status', ...status() })
   }
+}
+
+/** One tick of the night, now (tests): the director's loop runs the same function every TICK_MS. */
+export async function tickNow() {
+  fans ??= await import('../engine/fans')
+  await tick()
 }
 
 /** Ticks from a worker where possible: a hidden director tab keeps a steady beat (page timers are throttled). */
@@ -169,10 +182,14 @@ command('demo.hold', (held: boolean) => setHold(!!held))
 command('demo.restart', () => {
   resetFans()
   restartNight()
-  lastTurn = -1
+  resetNightMemory()
+  markDriven()
   setRunning(true)
 })
-command('demo.reset', () => freshNight())
+command('demo.reset', () => {
+  freshNight()
+  markDriven()
+})
 command('demo.status', () => status())
 command('demo.skip', (minutes?: number) => skipAhead(minutes))
 
@@ -184,7 +201,9 @@ command('demo.skip', (minutes?: number) => skipAhead(minutes))
 export function skipAhead(minutes?: number) {
   const { sim } = getState()
   const span = minutes && minutes > 0 ? Math.min(minutes, RUN_MIN) : RUN_MIN
+  if (sim.clock >= END_CLOCK - 0.001) return // the night is over: Restart, never into the next night
   skip = { until: sim.clock + span, decisions: minutes && minutes > 0 ? Infinity : crowdQuests() }
+  markDriven()
   if (sim.held) setHold(false)
   if (!sim.running) setRunning(true)
 }

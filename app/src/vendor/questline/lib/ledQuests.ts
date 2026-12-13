@@ -20,3 +20,16 @@ export function ledQuests(quests: Quest[], now: number): Quest[] {
 export function spotsLeft(q: Pick<Quest, 'cap' | 'accepts' | 'campaign_id'>): number | null {
   return q.campaign_id ? null : Math.max(0, q.cap - q.accepts)
 }
+
+const GENERIC_REWARD: Record<string, string> = { fast_lane: 'Fast Lane entry', sample: 'Free sample', merch: 'Merch', ride_pass: 'Ride pass' }
+
+/** The reward as the approved quest names it ("Free play-zone token"), the same on every screen; null without one. */
+export function questReward(q: Quest): string | null {
+  const p = q.partner
+  if (!p || p.reward === 'none') return null
+  const item = p.item?.en.replace(/^(a|an|the)\s+/i, '')
+  return item ? item[0].toUpperCase() + item.slice(1) : (GENERIC_REWARD[p.reward] ?? null)
+}
+
+/** The walk the approved quest states; screens never recompute it. `fallback` for quests made before walk_min existed. */
+export const questWalk = (q: Quest, fallback: number) => Math.max(1, Math.round(q.walk_min ?? fallback))

@@ -38,6 +38,7 @@ import { byPlace, entityIdOf } from '../live/entityIds'
 import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
 import { WristbandTab, WRISTBAND_ICON } from '../onboarding/WristbandTab'
 import { profiles } from '../onboarding/profiles'
+import { forgetIfReset } from '../onboarding/bandCheck'
 import { startLocationShare } from '../live/locationShare'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
@@ -70,6 +71,14 @@ function Shell({ data }: { data: EditionData }) {
   }, [data.ed, router])
   // Phone location telemetry for /ops, tied to the wristband profile (kept only while its location switch is on)
   useEffect(() => startLocationShare({ band: live.band, share: profiles.shareLocation }), [live.band])
+  // /demo/ Reset wipes the profiles: a band still marked linked here starts the first run again, with a fresh band.
+  // Once the link is cleared the page must reload, even if this effect was already cleaned up (StrictMode runs it twice).
+  useEffect(() => {
+    const check = () => { void forgetIfReset(profiles, live.band).then((gone) => { if (gone) location.reload() }) }
+    check()
+    const id = setInterval(check, mode === 'local' ? 2000 : 15_000)
+    return () => clearInterval(id)
+  }, [live.band])
   const select = (p: Place | null) => {
     setPlace(p)
     if (p) setDetent('half')
@@ -91,10 +100,15 @@ function Shell({ data }: { data: EditionData }) {
   offersRef.current = live.state.offers
   const navRef = useRef(nav)
   navRef.current = nav
+  const questsRef = useRef(live.state.quests)
+  questsRef.current = live.state.quests
   const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band), {
     // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
     busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
     gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+    popup: () => profiles.popup(live.band), // an offer sent at Approve, or near a partner quest, pops up without a tap
+    quests: () => questsRef.current,
+    night: live.state.sim.night ?? live.state.sim.epoch,
   })
   const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {
