@@ -96,6 +96,22 @@ function movedFromHotBar(d: LiveState) {
   return d.quests.filter((q) => !q.campaign_id && q.from_entity === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
+/**
+ * advance() moves the simulated crowd only for quests from the hot bar (its queue maths). The v2 planner also proposes
+ * quests from the other bars: their simulated fans follow an approved crowd quest at the same rate (accepts and
+ * arrivals only). `carries` holds the fractions of a fan per quest between calls. Used by the mock and the Supabase feed.
+ */
+export function followOtherQuests(d: LiveState, dtSimMin: number, carries: Record<string, number>) {
+  for (const q of d.quests) {
+    if (q.campaign_id || q.status !== 'approved' || q.from_entity === HOT_BAR) continue
+    const c = (carries[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dtSimMin
+    const whole = Math.floor(c)
+    carries[q.quest_id] = c - whole
+    q.accepts = Math.min(q.cap, q.accepts + whole)
+    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+  }
+}
+
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   d.sim.clock += dtSimMin
   const t = d.sim.clock - SCENARIO.start_clock

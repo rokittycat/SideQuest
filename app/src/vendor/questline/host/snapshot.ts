@@ -22,6 +22,7 @@ export function fromSnapshot(s: any, now = Date.now()): { state: LiveState; offs
     completed_at: shift(o.completed_at),
     deadline_at: shift(o.deadline_at),
     expires_at: shift(o.expires_at) as number,
+    ended: o.ended ?? undefined, // null from the database: the card has not ended early
   })
   const state: LiveState = {
     sim: s.sim,
