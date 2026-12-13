@@ -96,7 +96,10 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
   for (const o of game.offers) offers.set(o.band_id, (offers.get(o.band_id) ?? 0) + 1)
   return [...new Set([...tapMs.keys(), ...phones.keys()])].map((band_id): Candidate => {
     const phone = phones.get(band_id)
-    const last = game.bands[band_id]?.last_interrupt_at ?? null
+    let last = game.bands[band_id]?.last_interrupt_at ?? null
+    // a crowd quest isn't held back by a partner card the fan didn't take (the card that started the cooldown)
+    if (last !== null && !q.campaign_id && game.offers.some((o) => o.band_id === band_id && o.shown_at === last && !o.accepted_at &&
+      !!game.quests.find((x) => x.quest_id === o.quest_id)?.campaign_id)) last = null
     return {
       band_id,
       profile: p.profiles[band_id] ?? null,
