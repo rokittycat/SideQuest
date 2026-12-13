@@ -11,6 +11,8 @@ export const COOLDOWN_MS = 3 * 60_000
 export const DENSITY_CAP = 0.8
 export const APPROVAL_MS = 2 * 60_000
 export const QUEST_DURATION_MS = 10 * 60_000
+/** An approved crowd quest ends on a whole second, so every screen's countdown (they tick on whole seconds) shows the same number. */
+export const wholeSecond = (ms: number) => Math.ceil(ms / 1000) * 1000
 export const SKEW_MS = 10 * 60_000
 export const RATE_LIMIT = 5 // more than 5 taps from one band ...
 export const RATE_WINDOW_MS = 10_000 // ... in 10 seconds
@@ -255,7 +257,7 @@ export function opsApprove(quest_id: string): OpsApproveReply {
       return { result: 'refused', reason: 'density' }
     }
     q.status = 'approved'
-    q.expires_at = Date.now() + QUEST_DURATION_MS
+    q.expires_at = wholeSecond(Date.now() + QUEST_DURATION_MS)
     pushAlert(d, 'info', `Ops approved quest: ${displayName(q.from_entity)} → ${displayName(q.to_entity)}`, q.quest_id)
     offerOnApproval(d, readPartner(), q, Date.now()) // offered per person now, real phones first (docs/targeting.md)
     return { result: 'approved', quest_id }

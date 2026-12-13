@@ -52,7 +52,8 @@ export const textFor = (card: Card, ctx: MissionCtx, est: Partial<Est>) =>
 export const fullEst = (e: Partial<Est>): Est | undefined =>
   e.waitFrom != null && e.waitTo != null && e.walk != null ? (e as Est) : undefined
 
-export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: MissionCtx; onGo: (placeId: string) => void; now: number }) {
+/** onQuestsTab: the Quests tab is open; its Active card says what the walk capsule says, so the capsule steps aside. */
+export function QuestLayer({ quest, ctx, onGo, now, onQuestsTab = false }: { quest: Quest; ctx: MissionCtx; onGo: (placeId: string) => void; now: number; onQuestsTab?: boolean }) {
   const { flow } = quest
   const { nameOf } = ctx
   const offering = flow.s === 'offer' || flow.s === 'accepting' ? flow : null
@@ -86,7 +87,7 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
       </AnimatePresence>
       {(flow.s === 'active' || flow.s === 'pending') && (
         <>
-          <QuestCapsule toName={nameOf(questDest(flow.card))} deadline={flow.deadline_at} now={now} onClick={() => onGo(questDest(flow.card))} />
+          {!onQuestsTab && <QuestCapsule toName={nameOf(questDest(flow.card))} deadline={flow.deadline_at} now={now} onClick={() => onGo(questDest(flow.card))} />}
           {flow.s === 'pending' && (
             <div className="toast glass-thick warn pending-note" role="status">
               {pendingText(nameOf(questDest(flow.card)), countdown(flow.deadline_at - now))}

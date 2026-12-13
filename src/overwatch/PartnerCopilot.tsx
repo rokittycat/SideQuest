@@ -63,9 +63,9 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, campaig
     setCopy({ ...draft, [lang]: { ...draft[lang], [field]: value } })
 
   return (
-    <section aria-label="Overwatch campaign copilot" className="rounded-2xl border border-edge bg-panel p-4">
+    <section aria-label="Overwatch campaign copilot" className="card p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-semibold">Overwatch · campaign copilot</h2>
+        <h2 className="mr-auto font-semibold">Overwatch · campaign copilot <span className="faint text-[12px] font-normal">AI assistant</span></h2>
         {advice && (
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={advice.note}>
             {advice.source === 'model' ? 'Written by Gemini, checked' : 'Offline draft'}
@@ -74,12 +74,12 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, campaig
       </div>
 
       {stands.length > 1 && (
-        <select aria-label="Stand" value={standId} onChange={(e) => setStandId(e.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-edge bg-night px-3">
+        <select aria-label="Stand" value={standId} onChange={(e) => setStandId(e.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-edge px-3">
           {stands.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat label="At your stand now" value={`${f.now.fill_pct}%`} sub={`${f.now.people} people`} />
         <Stat label="Visits, earlier evenings" value={f.past.visits ? f.past.visits.toLocaleString('en-US') : '–'} sub={`${f.past.nights} evening${f.past.nights > 1 ? 's' : ''}`} />
         <Stat label="Offers that led to a visit" value={f.past.offered ? `${f.past.visit_rate_pct}%` : '–'} sub={`${f.past.offered.toLocaleString('en-US')} offers`} />
@@ -106,8 +106,8 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, campaig
 
       <Results rows={campaignRoi((campaigns ?? []).filter((c) => c.stand_id === stand.id && (c.status === 'live' || c.promoted || c.launched || !c.demo)), state)} />
 
-      <div className="mt-3 rounded-lg border border-sea/40 p-3 text-sm">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-sea">Suggestion</h3>
+      <div className="well mt-3 p-3 text-sm">
+        <h3 className="eyebrow">Suggestion</h3>
         {p.stand_full && <p className="mt-1 text-warn">{p.stand_full}</p>}
         <p className="mt-1 text-white/90">{advice?.summary ?? suggestion(p)}</p>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-white/70">
@@ -122,23 +122,23 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, campaig
       <div className="mt-3 space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="mr-auto text-xs font-semibold uppercase tracking-wider text-white/50">Offer draft</h3>
-          <select aria-label="Perk type" value={type} onChange={(e) => { setType(e.target.value as CampaignType); setCopy(null); setAdvice(null) }} className="min-h-11 rounded-lg border border-edge bg-night px-2">
+          <select aria-label="Perk type" value={type} onChange={(e) => { setType(e.target.value as CampaignType); setCopy(null); setAdvice(null) }} className="min-h-11 rounded-xl border border-edge px-2">
             {CAMPAIGN_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
           </select>
-          <button onClick={write} disabled={busy} className="min-h-11 rounded-lg border border-sea px-3 font-semibold text-sea disabled:opacity-50">
+          <button onClick={write} disabled={busy} className="btn btn-quiet min-h-11 px-4">
             {busy ? 'Writing…' : 'Write with Overwatch'}
           </button>
         </div>
         {(['en', 'ro'] as const).map((lang) => (
           <div key={lang} className="grid gap-1">
-            <input aria-label={`Title ${lang.toUpperCase()}`} maxLength={40} value={draft[lang].title} onChange={(e) => edit(lang, 'title', e.target.value)} className="min-h-11 rounded-lg border border-edge bg-night px-3 font-semibold" />
-            <textarea aria-label={`Message ${lang.toUpperCase()}`} maxLength={140} rows={3} value={draft[lang].body} onChange={(e) => edit(lang, 'body', e.target.value)} className="rounded-lg border border-edge bg-night px-3 py-2" />
+            <input aria-label={`Title ${lang.toUpperCase()}`} maxLength={40} value={draft[lang].title} onChange={(e) => edit(lang, 'title', e.target.value)} className="min-h-11 rounded-xl border border-edge px-3 font-semibold" />
+            <textarea aria-label={`Message ${lang.toUpperCase()}`} maxLength={140} rows={3} value={draft[lang].body} onChange={(e) => edit(lang, 'body', e.target.value)} className="rounded-xl border border-edge px-3 py-2" />
             <p className="text-right text-[11px] text-white/40">{lang.toUpperCase()} · {[...draft[lang].title].length}/40 · {[...draft[lang].body].length}/140</p>
           </div>
         ))}
         <p className="text-xs text-white/60">Goes to opted-in adults (18+) near {p.source ?? 'your stand'}. Ops approves before it runs.</p>
         {message && <p role="status" className={`text-sm ${message.bad ? 'text-bad' : 'text-ok'}`}>{message.text}</p>}
-        <button onClick={send} disabled={busy} className="min-h-12 w-full rounded-lg bg-hot font-bold text-night disabled:opacity-50">
+        <button onClick={send} disabled={busy} className="btn btn-accent min-h-12 w-full">
           Approve and send to ops
         </button>
       </div>
@@ -202,10 +202,10 @@ function suggestion(p: ReturnType<typeof plan>) {
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-xl bg-white/5 p-2">
-      <p className="font-mono text-xl font-bold tabular-nums">{value}</p>
-      <p className="text-[10px] uppercase tracking-wider text-white/50">{label}</p>
-      <p className="text-[11px] text-white/40">{sub}</p>
+    <div className="well px-3 py-2.5">
+      <p className="h text-[26px] leading-none">{value}</p>
+      <p className="soft mt-1 text-[12px]">{label}</p>
+      <p className="faint text-[11px]">{sub}</p>
     </div>
   )
 }

@@ -197,12 +197,21 @@ begin
   assert (r #>> '{quest,quest_id}')::uuid = q, format('offered at approval: %s', r);
   assert (select count(*) from quest_offers where quest_id = q) = 9, 'the other slots went to simulated fans';
   assert (select ranked_out from target_last where quest_id = q) = 42, 'the real fan outranked 42 simulated fans';
+  -- one countdown: a crowd quest's card lasts exactly as long as the quest (what /led and /ops show)
+  assert (select bool_and(o.expires_at = x.expires_at) from quest_offers o join quests x using (quest_id) where o.quest_id = q),
+    'every card of the crowd quest ends when the quest ends';
+  assert (select expires_at = date_trunc('second', expires_at) from quests where quest_id = q), 'the quest ends on a whole second';
   -- the simulated crowd fills the cap, but not the slot the real phone holds
   update quests set sim_accepts = sim_accepts + 20 where quest_id = q;
   assert (select sim_accepts from quests where quest_id = q) = 8, 'the simulated crowd took every other slot';
   perform run_quest_lifecycle();
   assert (select status from quests where quest_id = q) = 'approved', 'still open for the real fan';
   assert quest_accept((r ->> 'offer_id'), real_fan) ->> 'result' = 'accepted', 'the real fan can take it';
+  -- when the quest's time runs out, the cards nobody answered end with it: ended 'window'
+  update quests set expires_at = now() - interval '1 second' where quest_id = q;
+  update quest_offers o set expires_at = x.expires_at from quests x where x.quest_id = o.quest_id and o.quest_id = q;
+  perform close_quest(q, 'closed_expired', 'time window ended');
+  assert (select bool_and(ended = 'window') from quest_offers where quest_id = q and state = 'expired'), 'ended: window';
 end $$;
 
 -- ---- at the source of an approved crowd quest, the crowd quest wins over a partner campaign there,
@@ -249,6 +258,24 @@ begin
   assert (select verdict from target_rank(q, false, 8) where band_id = fan::uuid) = 'offer', 'no cooldown from a declined partner card';
   update quest_offers set accepted_at = now() where band_id = fan::uuid and quest_id = pq;
   assert (select verdict from target_rank(q, false, 8) where band_id = fan::uuid) = 'x:cooldown', 'an accepted card still holds it';
+end $$;
+
+-- ---- the planner closes a quest with closed_expired and its own reason (0028): an open card says why
+-- ("the queue went back to normal", "a better destination"), not "time ran out"
+do $$
+declare hot text; fan text := gen_random_uuid()::text; q uuid; reason text; want text; o uuid;
+begin
+  select hot_bar_entity into hot from scenario where id = 1;
+  perform pg_temp.person(fan);
+  for reason, want in values ('queue back to normal', 'cleared'), ('better destination found', 'replaced'), ('time window ended', 'window') loop
+    insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at)
+    values (hot, pg_temp.eid('aryo-gaming'), 'Shorter queue', 'Go', 8, 8, 'approved', 'medium', now() + interval '5 minutes')
+    returning quest_id into q;
+    insert into quest_offers (quest_id, band_id, state, expires_at) values (q, fan::uuid, 'shown', now() + interval '5 minutes')
+    returning offer_id into o;
+    perform close_quest(q, 'closed_expired', reason);
+    assert (select ended from quest_offers where offer_id = o) = want, format('closed_expired, %s: %s', reason, (select ended from quest_offers where offer_id = o));
+  end loop;
 end $$;
 
 -- ---- the browser may call only the ops readers

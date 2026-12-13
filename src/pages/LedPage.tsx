@@ -35,27 +35,30 @@ function CrowdQuest({ q, now }: { q: Quest; now: number }) {
   const left = q.expires_at - now
   const reward = questReward(q)
   return (
-    <div className="rounded-3xl border-2 border-hot bg-gradient-to-br from-hot/25 via-panel to-panel p-5 shadow-[0_0_40px_rgba(255,61,139,0.35)] lg:p-8">
+    <div className="card border-2 border-hot p-5 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="font-display text-lg uppercase tracking-widest text-hot lg:text-3xl">★ Quest · {to}</span>
-        <span className={`font-mono text-3xl font-bold tabular-nums lg:text-5xl ${left < 60_000 ? 'text-bad' : 'text-white'}`}>
+        <span className="flex items-center gap-3 text-lg font-semibold lg:text-3xl">
+          <span className="rounded-full bg-hot px-3 py-0.5 text-white lg:px-4 lg:py-1">Quest</span>
+          {to}
+        </span>
+        <span className={`h text-3xl tabular-nums lg:text-5xl ${left < 60_000 ? 'text-bad' : 'text-white'}`}>
           {formatCountdown(left)}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-semibold leading-snug lg:text-5xl">
+      <p className="h mt-4 text-2xl leading-tight lg:text-5xl">
         Skip {wallName(q.from_entity)} queue: {to} is {walk} min away.
       </p>
-      <p className="mt-2 text-lg text-white/70 lg:text-3xl">
+      <p className="soft mt-2 text-lg lg:text-3xl">
         Sari peste coada de la {wallName(q.from_entity, true)}: {toRo} e la {walk} min.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3 text-lg lg:text-3xl">
         {spots !== null && (
-          <span className="rounded-full bg-ok/20 px-4 py-1 font-bold tabular-nums text-ok">
+          <span className="rounded-full bg-white px-4 py-1 font-bold tabular-nums text-night">
             {spots === 0 ? 'Full' : `${spots} spots left`} · {spots === 0 ? 'Complet' : `${spots} locuri`}
           </span>
         )}
-        {reward && <span className="rounded-full bg-warn/20 px-4 py-1 font-bold text-warn">{reward}</span>}
-        <span className="text-white/70">Open the app and tap your band there · Atinge brățara acolo</span>
+        {reward && <span className="rounded-full bg-white/10 px-4 py-1 font-semibold">{reward}</span>}
+        <span className="soft">Open the app and tap your band there · Atinge brățara acolo</span>
       </div>
     </div>
   )
@@ -75,8 +78,8 @@ export default function LedPage() {
 
   if (state.emergency) {
     return (
-      <main role="alert" className="flex min-h-screen flex-col items-center justify-center gap-8 bg-bad p-6 text-center text-night lg:p-12">
-        <p className="font-display text-4xl uppercase lg:text-6xl">⚠ Attention</p>
+      <main role="alert" className="night flex min-h-screen flex-col items-center justify-center gap-8 !bg-bad p-6 text-center !text-white lg:p-12">
+        <p className="h text-4xl uppercase lg:text-6xl">Attention</p>
         <p className="max-w-5xl text-3xl font-bold leading-tight lg:text-5xl">{state.emergency}</p>
       </main>
     )
@@ -93,25 +96,25 @@ export default function LedPage() {
     .sort((a, b) => a.s.fill - b.s.fill)
 
   return (
-    <main className="flex min-h-screen flex-col gap-5 p-4 lg:gap-8 lg:p-10">
+    <main className="night flex min-h-screen flex-col gap-5 p-4 lg:gap-8 lg:p-10">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-display text-sm uppercase tracking-[0.3em] text-hot lg:text-2xl">NIBIRU · Costinești</p>
-          <h1 className="font-display text-4xl leading-none lg:text-7xl">SideQuest</h1>
+          <p className="soft text-sm font-semibold lg:text-2xl">NIBIRU · Costinești</p>
+          <h1 className="text-4xl leading-none lg:text-7xl">SideQuest</h1>
         </div>
-        <p className="font-mono text-3xl font-bold tabular-nums text-white/80 lg:text-6xl">{formatClock(state.sim.clock)}</p>
+        <p className="h text-3xl lg:text-6xl">{formatClock(state.sim.clock)}</p>
       </header>
 
       <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
-        <section className="order-2 flex flex-col items-center justify-center rounded-[2rem] bg-panel p-5 text-center lg:order-1 lg:rounded-[2.5rem] lg:p-10">
-          <p className="font-display text-3xl uppercase lg:text-5xl">Open the festival app</p>
-          <p className="mt-2 text-lg text-white/70 lg:text-2xl">Queues, quests and your rewards</p>
+        <section className="card order-2 flex flex-col items-center justify-center p-5 text-center lg:order-1 lg:rounded-[26px] lg:p-10">
+          <p className="h text-3xl lg:text-5xl">Open the festival app</p>
+          <p className="soft mt-2 text-lg lg:text-2xl">Queues, quests and your rewards</p>
           {qr ? (
             <img src={qr} alt={`QR code for ${url}`} className="mt-5 w-full min-w-[240px] max-w-[18rem] rounded-3xl lg:mt-8 lg:max-w-md" />
           ) : (
             <div className="mt-5 aspect-square w-full min-w-[240px] max-w-[18rem] rounded-3xl bg-white/10 lg:mt-8 lg:max-w-md" />
           )}
-          <p className="mt-4 break-all font-mono text-lg text-sea lg:mt-6 lg:text-2xl">{url.replace(/^https?:\/\//, '')}</p>
+          <p className="soft mt-4 break-all text-lg lg:mt-6 lg:text-2xl">{url.replace(/^https?:\/\//, '')}</p>
         </section>
 
         <section className="order-1 flex min-w-0 flex-col gap-5 lg:order-2 lg:gap-6">
@@ -123,15 +126,15 @@ export default function LedPage() {
             ),
           )}
           {recentlyClosed.map((q) => (
-            <div key={q.quest_id} className="rounded-3xl border-2 border-warn bg-warn/10 p-5 lg:p-8">
-              <p className="font-display text-2xl uppercase text-warn lg:text-4xl">Quest full · Complet</p>
+            <div key={q.quest_id} className="card p-5 lg:p-8">
+              <p className="h text-2xl lg:text-4xl">Quest full · Complet</p>
               <p className="mt-2 text-xl lg:text-3xl">Thanks to everyone who went to {englishName(q.to_entity)}.</p>
             </div>
           ))}
           {active.length === 0 && recentlyClosed.length === 0 && room[0] && (
-            <div className="flex flex-1 flex-col justify-center rounded-3xl border border-edge bg-panel p-5 lg:p-10">
-              <p className="text-xl text-white/60 lg:text-3xl">Most room right now · Cel mai mult loc acum</p>
-              <p className="mt-2 font-display text-4xl lg:text-7xl">{displayName(room[0].z.id)}</p>
+            <div className="card flex flex-1 flex-col justify-center p-5 lg:p-10">
+              <p className="soft text-xl lg:text-3xl">Most room right now · Cel mai mult loc acum</p>
+              <p className="h mt-2 text-4xl lg:text-7xl">{displayName(room[0].z.id)}</p>
               <p className="mt-2 text-2xl text-ok lg:text-4xl">{Math.round(room[0].s.fill * 100)}% full</p>
             </div>
           )}
@@ -140,9 +143,9 @@ export default function LedPage() {
 
       <footer className="flex flex-wrap gap-2 lg:gap-4">
         {room.map(({ z, s }) => (
-          <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-4 py-2 lg:px-6 lg:py-3">
+          <div key={z.id} className="card flex items-baseline gap-3 px-4 py-2 lg:px-6 lg:py-3">
             <span className="text-base font-semibold lg:text-2xl">{displayName(z.id)}</span>
-            <span className={`font-mono text-lg font-bold tabular-nums lg:text-3xl ${s.fill < 0.5 ? 'text-ok' : s.fill < 0.8 ? 'text-warn' : 'text-bad'}`}>
+            <span className={`h text-lg lg:text-3xl ${s.fill < 0.5 ? 'text-ok' : s.fill < 0.8 ? 'text-warn' : 'text-bad'}`}>
               {Math.round(s.fill * 100)}%
             </span>
           </div>

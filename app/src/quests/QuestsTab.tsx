@@ -4,6 +4,7 @@ import type { useQuestFlow } from './useQuestFlow'
 import { estimate, fullEst, textFor, type MissionCtx } from './QuestLayer'
 import { closedText, countdown } from './copy'
 import { rewardItem } from './missionCopy'
+import { doneTime } from './missions'
 
 type Quest = ReturnType<typeof useQuestFlow>
 
@@ -40,7 +41,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
             <p className="mission-title">{offerText.title}</p>
             {offerText.reward ? <div className="quest-reward">{offerText.reward}</div> : <div className="quest-reward quiet">Crowd quest</div>}
             <p className="muted">
-              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · offer ends in {countdown(offering.card.expires_at - now)}
+              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · ends in {countdown(offering.card.expires_at - now)}
             </p>
             <div className="row">
               <button className="btn" onClick={quest.notNow} disabled={flow.s === 'accepting'}>Not now</button>
@@ -67,7 +68,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
                 <span className="muted">
                   {d.reward ? d.item ?? rewardItem(d.reward) : 'Crowd quest'}
                   {d.saved ? ` · ~${d.saved} min saved` : ''}
-                  {' · '}{new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  {' · '}{doneTime(d)}
                 </span>
               </li>
             ))}

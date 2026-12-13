@@ -1,6 +1,6 @@
 // The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
 // shared by the in-browser mock and by the sim host that publishes to Supabase.
-//   advance(): sense + predict   (entity numbers, flags, impact, simulated agents following a quest)
+//   advance(): sense + predict   (entity numbers, flags, simulated agents following a quest)
 //   propose(): the v1 rule picker. ./pick.ts chooses between it and ./v2 (URL ?engine=).
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
@@ -24,6 +24,8 @@ const QUIET = SCENARIO.quiet_entity
 // to build two minutes later (the walk), peaks at minute 12, holds two minutes and drains slowly (the simulator's own curve) to normal by minute 44.
 // SCENARIO.headliner_end_clock (23:45) is the real timetable; the demo compresses it to fit the hour.
 export const SET_END_MIN = 2
+/** The hot bar's wait never shows under 3 min (a few people are always served), with or without quests. */
+const HOT_WAIT_FLOOR = 3
 const HEADLINER_END = SET_END_MIN
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -96,6 +98,22 @@ function movedFromHotBar(d: LiveState) {
   return d.quests.filter((q) => !q.campaign_id && q.from_entity === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
+/**
+ * advance() moves the simulated crowd only for quests from the hot bar (its queue maths). The v2 planner also proposes
+ * quests from the other bars: their simulated fans follow an approved crowd quest at the same rate (accepts and
+ * arrivals only). `carries` holds the fractions of a fan per quest between calls. Used by the mock and the Supabase feed.
+ */
+export function followOtherQuests(d: LiveState, dtSimMin: number, carries: Record<string, number>) {
+  for (const q of d.quests) {
+    if (q.campaign_id || q.status !== 'approved' || q.from_entity === HOT_BAR) continue
+    const c = (carries[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dtSimMin
+    const whole = Math.floor(c)
+    carries[q.quest_id] = c - whole
+    q.accepts = Math.min(q.cap, q.accepts + whole)
+    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+  }
+}
+
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   d.sim.clock += dtSimMin
   const t = d.sim.clock - SCENARIO.start_clock
@@ -113,7 +131,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t)
-  const hotWait = Math.max(3, base.wait - moved * WAIT_CUT_PER_PERSON)
+  const hotWait = Math.max(HOT_WAIT_FLOOR, base.wait - moved * WAIT_CUT_PER_PERSON)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
@@ -170,18 +188,14 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
   })
 
-  // Impact: each person moved saves the gap between the two queues
-  const gained = moved - d.impact.people_moved
-  if (gained > 0) {
-    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.entities[QUIET].wait_min)
-    d.impact.people_moved = moved
-  }
+  // Impact (people moved, queue minutes saved) is not worked out here: ./distill.ts does it from the arrivals.
 
   const last = d.history[d.history.length - 1]
   if (!last || d.sim.clock - last.clock >= 0.5) {
     d.history = [
       ...d.history,
-      { clock: d.sim.clock, actual: hotWait, forecast_no_quest: clamp(base.wait, 0, 30) },
+      // the same floor as the actual wait: without it the no-quest line sat under the actual one before and after the peak
+      { clock: d.sim.clock, actual: hotWait, forecast_no_quest: clamp(Math.max(HOT_WAIT_FLOOR, base.wait), 0, 30) },
     ].slice(-120)
   }
 }

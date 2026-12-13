@@ -101,6 +101,8 @@ function Shell({ data }: { data: EditionData }) {
   const navRef = useRef(nav)
   navRef.current = nav
   const questsRef = useRef(live.state.quests)
+  const clockRef = useRef({ loaded: live.loaded, clock: live.clock.clock })
+  clockRef.current = { loaded: live.loaded, clock: live.clock.clock }
   questsRef.current = live.state.quests
   const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band), {
     // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
@@ -109,6 +111,8 @@ function Shell({ data }: { data: EditionData }) {
     popup: () => profiles.popup(live.band), // an offer sent at Approve, or near a partner quest, pops up without a tap
     quests: () => questsRef.current,
     night: live.state.sim.night ?? live.state.sim.epoch,
+    // Local: finished quests are timed by the festival clock the fan sees, not this phone's wall clock.
+    festivalClock: mode === 'local' ? () => (clockRef.current.loaded ? clockRef.current.clock : null) : undefined,
   })
   const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {
@@ -154,7 +158,7 @@ function Shell({ data }: { data: EditionData }) {
       {tab === 'wristband' && (
         <WristbandTab state={live.state} band={live.band} pending={quest.pending} done={quest.done} taps={quest.taps} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
       )}
-      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
+      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} onQuestsTab={tab === 'quests'} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
         onTryMission={async () => { const r = await startDemoMission(quest, data.ed, { timeoutMs: 30_000 }); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
