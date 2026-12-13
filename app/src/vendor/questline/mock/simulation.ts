@@ -9,7 +9,8 @@ import { FAN_PEOPLE, FAN_WINDOW_MIN, fromTaps, toTaps, type FanCounts, type Tren
 import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
 import mocks from '../data/mocks.json'
 import { entityName } from '../lib/entities'
-import { localPartner } from './partner'
+import { localPartner, readPartner } from './partner'
+import { promised } from './targeting'
 import { START_CLOCK, getState, initialState, uid, update } from './store'
 import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert } from './tapRules'
 
@@ -34,13 +35,15 @@ function step(d: LiveState) {
   const now = Date.now()
   if (d.feed && Object.keys(d.feed.taps).length) {
     fromTaps(d, d.feed.taps, trend, fanCounts(d, now))
-    distill(
+    const point = distill(
       d,
       d.offers.filter((o) => o.state === 'completed').flatMap((o) => {
         const q = d.quests.find((x) => x.quest_id === o.quest_id)
         return q ? [{ from_entity: q.from_entity, to_entity: q.to_entity, completed: 1 }] : []
       }),
     )
+    // the dashed "without quests" line: the engine's baseline when the feed sends one
+    if (point && d.feed.baseline != null) point.forecast_no_quest = d.feed.baseline
   }
 
   // Quest lifecycle (the database does this in Supabase mode)
@@ -115,8 +118,22 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
     advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed * (d.sim.pace ?? 1)), carry)
     d.sim.clock = truth.sim.clock
+    // the simulated crowd takes only the slots no real phone holds a card for, so that card is still good
+    const p = readPartner()
+    const now = Date.now()
+    for (const q of truth.quests) {
+      const was = d.quests.find((x) => x.quest_id === q.quest_id)
+      if (!was || q.campaign_id) continue
+      const room = Math.max(was.accepts, q.cap - promised(d, p, was, now))
+      if (q.accepts > room) {
+        q.accepts = room
+        q.completed = Math.min(q.completed, room)
+      }
+    }
     d.quests = truth.quests
-    d.feed = { tab_id, at: Date.now(), taps: toTaps(truth) }
+    // the engine's own no-quest baseline for the hot bar, so /ops draws its dashed line from the model
+    const baseline = truth.history[truth.history.length - 1]?.forecast_no_quest
+    d.feed = { tab_id, at: Date.now(), taps: toTaps(truth), ...(baseline != null ? { baseline } : {}) }
     return true
   })
 }

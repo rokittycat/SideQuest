@@ -20,12 +20,18 @@ function joinUrl(): string {
   return override ?? `${window.location.origin}/tap`
 }
 
+/** English names for places whose own name is Romanian, used in the wall's English lines. */
+const ENGLISH: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
+const englishName = (id: string) => ENGLISH[ENTITIES.find((e) => e.id === id)?.public_id ?? ''] ?? entityName(id)
+
 /** A place on the public wall: an alcohol brand is named only as "the bar". */
-const wallName = (id: string, ro = false) => (alcoholAt(id) ? (ro ? 'bar' : 'the bar') : entityName(id))
+const wallName = (id: string, ro = false) =>
+  alcoholAt(id) ? (ro ? 'bar' : 'the bar') : ro ? entityName(id) : englishName(id)
 
 /** A crowd quest as the wall shows it: the wall's own words, so a beer brand is never advertised. */
 function CrowdQuest({ q, now }: { q: Quest; now: number }) {
-  const to = entityName(q.to_entity)
+  const to = englishName(q.to_entity)
+  const toRo = entityName(q.to_entity)
   const walk = Math.max(1, Math.round(walkMinutes(q.from_entity, q.to_entity)))
   const spots = spotsLeft(q)
   const left = q.expires_at - now
@@ -42,7 +48,7 @@ function CrowdQuest({ q, now }: { q: Quest; now: number }) {
         Skip {wallName(q.from_entity)} queue: {to} is {walk} min away.
       </p>
       <p className="mt-2 text-lg text-white/70 lg:text-3xl">
-        Sari peste coada de la {wallName(q.from_entity, true)}: {to} e la {walk} min.
+        Sari peste coada de la {wallName(q.from_entity, true)}: {toRo} e la {walk} min.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3 text-lg lg:text-3xl">
         {spots !== null && (
@@ -100,8 +106,8 @@ export default function LedPage() {
 
       <div className="grid flex-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
         <section className="order-2 flex flex-col items-center justify-center rounded-[2rem] bg-panel p-5 text-center lg:order-1 lg:rounded-[2.5rem] lg:p-10">
-          <p className="font-display text-3xl uppercase lg:text-5xl">Join the game</p>
-          <p className="mt-2 text-lg text-white/70 lg:text-2xl">Scan, link your wristband, take quests</p>
+          <p className="font-display text-3xl uppercase lg:text-5xl">Open the festival app</p>
+          <p className="mt-2 text-lg text-white/70 lg:text-2xl">Queues, quests and your rewards</p>
           {qr ? (
             <img src={qr} alt={`QR code for ${url}`} className="mt-5 w-full min-w-[240px] max-w-[18rem] rounded-3xl lg:mt-8 lg:max-w-md" />
           ) : (
@@ -121,7 +127,7 @@ export default function LedPage() {
           {recentlyClosed.map((q) => (
             <div key={q.quest_id} className="rounded-3xl border-2 border-warn bg-warn/10 p-5 lg:p-8">
               <p className="font-display text-2xl uppercase text-warn lg:text-4xl">Quest full · Complet</p>
-              <p className="mt-2 text-xl lg:text-3xl">Thanks to everyone who went to {entityName(q.to_entity)}.</p>
+              <p className="mt-2 text-xl lg:text-3xl">Thanks to everyone who went to {englishName(q.to_entity)}.</p>
             </div>
           ))}
           {active.length === 0 && recentlyClosed.length === 0 && room[0] && (
@@ -137,7 +143,7 @@ export default function LedPage() {
       <footer className="flex flex-wrap gap-2 lg:gap-4">
         {room.map(({ z, s }) => (
           <div key={z.id} className="flex items-baseline gap-3 rounded-2xl bg-panel px-4 py-2 lg:px-6 lg:py-3">
-            <span className="text-base font-semibold lg:text-2xl">{z.name}</span>
+            <span className="text-base font-semibold lg:text-2xl">{entityName(z.id)}</span>
             <span className={`font-mono text-lg font-bold tabular-nums lg:text-3xl ${s.fill < 0.5 ? 'text-ok' : s.fill < 0.8 ? 'text-warn' : 'text-bad'}`}>
               {Math.round(s.fill * 100)}%
             </span>

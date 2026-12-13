@@ -3,7 +3,7 @@
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ENTITY_BY_ID, entityName } from '../lib/entities'
 import { inStock, mayTake, readPartner, stillFits } from './partner'
-import { noteArrival, offerAtTap } from './targeting'
+import { noteArrival, offerAtTap, offerOnApproval } from './targeting'
 import { uid, update } from './store'
 
 export const COOLDOWN_MS = 3 * 60_000
@@ -245,6 +245,7 @@ export function opsApprove(quest_id: string): OpsApproveReply {
     q.status = 'approved'
     q.expires_at = Date.now() + QUEST_DURATION_MS
     pushAlert(d, 'info', `Ops approved quest: ${entityName(q.from_entity)} → ${entityName(q.to_entity)}`, q.quest_id)
+    offerOnApproval(d, readPartner(), q, Date.now()) // offered per person now, real phones first (docs/targeting.md)
     return { result: 'approved', quest_id }
   })
 }

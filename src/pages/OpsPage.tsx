@@ -130,8 +130,9 @@ function OpsConsole() {
         <div className="mr-auto">
           <p className="font-display text-xl leading-none">SideQuest Ops</p>
           <p className="text-xs text-white/50">
-            Crowd-steering control room · NIBIRU · headliner: {SCENARIO.headliner_event.title} (ends{' '}
-            {SCENARIO.headliner_event.end.slice(11, 16)})
+            Crowd-steering control room · Set ended {formatClock(SCENARIO.start_clock)} at{' '}
+            {entityName(SCENARIO.headliner_entity)} · next: {SCENARIO.headliner_event.title.split(' @ ')[0]}{' '}
+            {SCENARIO.headliner_event.start.slice(11, 16)}
           </p>
           <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
         </div>
@@ -315,6 +316,9 @@ function EntityTable({ state }: { state: LiveState }) {
   )
 }
 
+/** People a place can still take before the 80% density cap. */
+const roomFor = (id: string, fill: number) => Math.max(0, Math.round((0.8 - fill) * (ENTITIES.find((z) => z.id === id)?.capacity ?? 0)))
+
 function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state: LiveState }) {
   const destFill = state.entities[quest.to_entity]?.fill ?? 0
   return (
@@ -325,9 +329,12 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
         </p>
         <span className="font-mono text-xs text-warn">auto-expires {formatCountdown(quest.expires_at - now)}</span>
       </div>
-      <p className="mt-1 text-sm text-white/80">{quest.body}</p>
+      <p className="mt-1 text-sm text-white/80">
+        {entityName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
+        {entityName(quest.to_entity)} is {Math.round(destFill * 100)}% full.
+      </p>
       <p className="mt-1 text-xs text-white/50">
-        Risk: {quest.risk_tier} · cap {quest.cap} people · destination {Math.round(destFill * 100)}% full
+        Up to {quest.cap} people (room for {roomFor(quest.to_entity, destFill)} before the 80% cap) · risk {quest.risk_tier}
       </p>
       <div className="mt-3 flex gap-2">
         <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">

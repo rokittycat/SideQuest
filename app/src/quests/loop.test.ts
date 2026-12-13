@@ -32,11 +32,13 @@ describe('quest loop in Local mode', () => {
 
     await mockBackend.opsApprove(proposed!.quest_id)
     await new Promise((r) => setTimeout(r, 0))
-    // Rate limit is 5 taps per 10 s, and the server may hold back an offer right after a tap: retry a few times.
-    let reply = await mockBackend.tap(tapEv('ursus-beer-station'))
-    for (let i = 0; i < 3 && reply.result !== 'quest'; i++) reply = await mockBackend.tap(tapEv('ursus-beer-station'))
-    flow = step(flow, { t: 'tapReply', reply, place_id: 'ursus-beer-station' }, Date.now())
-    expect(flow.s, JSON.stringify(reply)).toBe('offer')
+    // A real fan's first quest is never held out, so the first tap may already carry an offer: keep it.
+    // Otherwise retry a few times (rate limit is 5 taps per 10 s, and the server may hold back an offer right after a tap).
+    for (let i = 0; i < 4 && flow.s !== 'offer'; i++) {
+      const reply = await mockBackend.tap(tapEv('ursus-beer-station'))
+      flow = step(flow, { t: 'tapReply', reply, place_id: 'ursus-beer-station' }, Date.now())
+    }
+    expect(flow.s).toBe('offer')
     if (flow.s !== 'offer') return
 
     flow = step(flow, { t: 'accept' }, Date.now())
@@ -47,6 +49,6 @@ describe('quest loop in Local mode', () => {
 
     const done = await mockBackend.tap(tapEv(questDest(flow.card)))
     flow = step(flow, { t: 'tapReply', reply: done, place_id: questDest(flow.card) }, Date.now())
-    expect(['complete', 'pending']).toContain(flow.s)
+    expect(['complete', 'pending'], JSON.stringify(done)).toContain(flow.s)
   })
 })

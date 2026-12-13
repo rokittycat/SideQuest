@@ -13,7 +13,7 @@ export const NEAR_PHONE_M = 40
 export const PHONE_FRESH_MS = 2 * 60_000
 /** No second offer to the same band within this time (same as the tap rules). */
 export const COOLDOWN_MS = 3 * 60_000
-/** Share of eligible fans held out of each quest at random, to measure lift. */
+/** Share of eligible fans held out of each partner campaign quest at random, to measure lift. */
 export const HOLDOUT_SHARE = 0.1
 /** Walking pace for distances from a phone position, metres per minute (with crowds). */
 export const WALK_M_PER_MIN = 70
@@ -28,6 +28,9 @@ export interface Target {
   quest_id: string
   /** A partner item (a campaign, or a reward funded by a partner): 18+ and opted in to partner offers. */
   partner: boolean
+  /** A partner campaign: the only kind with a holdout. A crowd quest ops approved is never held out: it moves
+   * people for queue and safety reasons, and the engine's no-quest forecast is its baseline. */
+  campaign?: boolean
   /** The destination or the item is alcohol: never to under-18s, never on the LED. */
   alcohol: boolean
   /** The audience the partner chose; empty is everyone. */
@@ -52,8 +55,15 @@ export interface Candidate {
   offers_tonight: number
   /** Since the band's last offer, ms; null if none. */
   last_offer_ms: number | null
-  /** Already offered or held out for this quest. */
+  /** Already offered or held out for this quest, or another quest to the same destination tonight. */
   decided: boolean
+  /**
+   * A real fan's phone in a demo full of simulated fans: ranked ahead of every simulated fan, so the presenter sees
+   * the offer. At a festival every fan is real and nobody has this.
+   */
+  first?: boolean
+  /** A real fan's first quest since linking the band (never a simulated fan): never held out, and left out of the lift. */
+  welcome?: boolean
 }
 
 export type Exclusion =
@@ -138,14 +148,24 @@ export const inHoldout = (seed: string, quest_id: string, band_id: string, share
 export function decide(t: Target, candidates: Candidate[], slots: number, seed: string, share = HOLDOUT_SHARE): Decision {
   const excluded: Decision['excluded'] = {}
   const eligible: Pick[] = []
+  const welcome = new Set<string>()
+  const first = new Set(candidates.filter((c) => c.first).map((c) => c.band_id))
   for (const c of candidates) {
     const why = exclusion(t, c)
     if (why) excluded[why] = (excluded[why] ?? 0) + 1
-    else eligible.push(score(t, c))
+    else {
+      const pick = score(t, c)
+      if (c.welcome) {
+        welcome.add(c.band_id)
+        pick.reasons.push('welcome')
+      }
+      eligible.push(pick)
+    }
   }
-  // best first; ties are broken at random, but the same way every time
-  const ranked = eligible.sort((a, b) => b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
-  const held = ranked.filter((p) => inHoldout(seed, t.quest_id, p.band_id, share))
+  // real phones in a demo first, then best first; ties are broken at random, but the same way every time
+  const lead = (p: Pick) => (first.has(p.band_id) ? 1 : 0)
+  const ranked = eligible.sort((a, b) => lead(b) - lead(a) || b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
+  const held = t.campaign ? ranked.filter((p) => !welcome.has(p.band_id) && inHoldout(seed, t.quest_id, p.band_id, share)) : []
   const rest = ranked.filter((p) => !held.includes(p))
   const n = Math.max(0, Math.floor(slots))
   const offered = rest.slice(0, n)
@@ -171,6 +191,7 @@ export function reasonText(reasons: string[], place: string): string {
       if (code === 'just_joined') return 'just joined the queue'
       if (code === 'walk') return `${arg} min walk`
       if (code === 'first_tonight') return 'first offer tonight'
+      if (code === 'welcome') return 'first quest since linking'
       return r
     })
     .join(' · ')
@@ -198,7 +219,8 @@ export interface Lift {
   lift_pts: number | null
 }
 
-export function lift(rows: { group: 'offered' | 'holdout'; would_offer?: boolean; arrived_at?: number | null }[]): Lift {
+export function lift(all: { group: 'offered' | 'holdout'; would_offer?: boolean; arrived_at?: number | null; reasons?: string[] }[]): Lift {
+  const rows = all.filter((r) => !r.reasons?.includes('welcome')) // a welcome quest could not be held out: not comparable
   const g = (rs: typeof rows): LiftGroup => ({ fans: rs.length, arrived: rs.filter((r) => r.arrived_at != null).length })
   const offered = g(rows.filter((r) => r.group === 'offered'))
   const holdout = g(rows.filter((r) => r.group === 'holdout' && r.would_offer !== false))

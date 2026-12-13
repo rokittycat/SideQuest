@@ -20,7 +20,7 @@ Nobody else is considered.
 | Already offered, or held out, for this quest or another quest to the same place tonight | Never sent to the same place twice, and one arrival never counts for two quests (the holdout holds for the place) |
 | Had an offer in the last 3 minutes | Cooldown, so nobody is spammed |
 | Partner item (a campaign, or a crowd quest with a partner reward): 18+ and partner offers switched on | Consent; the profile already blocks partner offers under 18 |
-| Destination or item is alcohol (Ursus bars, Beer Garden, Altos Bar): 18+ with a known age | Never alcohol to under-18s. Someone without a profile has no known age, so they don't get it either |
+| Destination or item is alcohol (the Ursus bars, including the Ursus Beer Garden, and Altos Bar): 18+ with a known age | Never alcohol to under-18s. Someone without a profile has no known age, so they don't get it either |
 | The campaign's language, when it sets one | The partner's choice |
 | The campaign's audience (interests), when it sets one | The partner's choice. A fan who chose no interests is "into anything" and fits every audience |
 
@@ -43,21 +43,25 @@ Each eligible fan gets a score. Every point comes with a reason code, which is s
 
 The best-scored fans get the quest, up to the slots:
 
-- crowd quest: its cap less its accepts (the engine sets the cap);
+- crowd quest: its cap less its accepts (the engine sets the cap). A card a real phone holds and hasn't answered keeps its slot: the simulated crowd (the engine's aggregate accepts, `sim_accepts` in SQL) can't take it, so the card is still good when the fan accepts. When the card expires, the slot goes back;
 - partner campaign: the stock left (cap less arrivals). Accepting doesn't reserve stock, but no more cards wait unanswered than there is stock left.
 
 Ties are broken at random, the same way every time.
+
+**In the demo, real phones are offered first so the presenter sees it; at a festival every fan is real.** A linked band that isn't one of the simulated fans ranks ahead of every simulated fan near the same source, whatever their scores. In the mock "real" means a profile and not one of `mocks.fans`; in SQL it means not a `demo_fans` band and not a band the simulation made (`bands.source = 'sim'`). At a festival with no simulated fans this changes nothing, and the score decides alone.
 
 Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like hip-hop · 2 min walk"), never as names or band ids. `reasonText()` turns the codes into words.
 
 **When the decision is made:**
 
-- When a fan taps the source's reader, everyone near is ranked, and the fan gets the card only if they rank inside the slots and aren't held out.
+- **When ops approve a crowd quest**, it goes out per person straight away: everyone near the source is ranked and the best get it, up to the slots. Their phones show it on the next poll, and the reader hands it over on their next tap. Without this, a quest the simulated crowd filled in seconds never reached the real fan who tapped a moment later.
+- When a fan taps the source's reader, everyone near is ranked, and the fan gets the card only if they rank inside the slots and, for a partner campaign, aren't held out.
 - On every host tick, a round offers each open quest to its best-ranked fans who aren't decided yet. That reaches phones near a source, and the simulated demo fans. The source's reader hands the card over on that fan's next tap, and the app's pop-up shows it.
 
 ## 4. Holdout and lift
 
-- For each quest, **10% of eligible fans are held out at random**, seeded per quest and band, so it's reproducible. They get nothing.
+- For each **partner campaign** quest, **10% of eligible fans are held out at random**, seeded per quest and band, so it's reproducible. They get nothing.
+- **Crowd quests (the ones ops approve) are never held out.** They are crowd control, not an ad: holding back a fan from a queue we are trying to shorten costs the crowd, and ops approved that quest to reach people. It also keeps the `/demo/` time-shift quest (Ursus, about minute 22) certain to reach the demo fan. Their decisions are still logged, but there is no lift for them.
 - Every decision is logged when it's made, as `offered` or `holdout`, with its reasons. A held-out fan also records whether they'd have ranked inside the slots.
 - When an offered or held-out fan taps the quest's destination within the quest's window (plus 5 minutes), the arrival is noted, dated by when the tap was made.
 - **Lift** = arrival rate among the offered − arrival rate among comparable held-out fans (those who would have been offered), in percentage points. It's shown per quest and per campaign, and stays empty until both groups have fans.
@@ -90,7 +94,7 @@ Plainly: **nothing in targeting is learned yet.** It is a set of explicit rules 
 | Score weights (+2 per interest, up to +3 for just joined, walk, −1 per offer) | Set by hand. Not tuned on data |
 | "Near" (5 minutes at the reader, 40 m by phone, 2-minute freshness) | Set by hand |
 | Holdout share (10%) | Set by hand. It decides how fast lift becomes measurable |
-| Sponsor brands, categories, alcohol | Set by hand from the NIBIRU brand descriptions. The data doesn't say whose beer the Beer Garden pours, so it's treated as an Ursus competitor until the organiser says otherwise |
+| Sponsor brands, categories, alcohol | Set by hand from the NIBIRU brand descriptions. The map data names the Beer Garden "Ursus Beer Garden Bar", so it counts as Ursus (same brand, not a competitor) |
 | How many (slots) | From the engine's cap (a forecast and planner tuned in simulation) or the campaign's stock |
 | Demo arrivals and the demo lift | **Simulated**: demo fans accept 6 in 10 offers, 7 in 10 of those walk over, and 1 in 10 held-out fans walks over anyway. The lift on screen in the demo comes from these numbers, not from real people |
 
@@ -101,3 +105,4 @@ What would make it learned, next: the holdout logs real arrivals per reason code
 - Phone positions come only from the fan app while it's open. In the demo, that is the presenter's phone.
 - A tap at a reader proves presence at that moment, not that the fan is still in the queue five minutes later.
 - With few fans per quest, lift is noise. Show counts, and say "too few to say" below about 50 per group.
+- Real-first ranking is a demo rule. It means a real phone near a source always beats the simulated fans, even one with a worse score. That is right for showing the presenter the offer, and wrong as evidence of how well the ranking works: don't read the demo's ranking as a test of the score.

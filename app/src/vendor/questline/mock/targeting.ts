@@ -10,13 +10,26 @@ import {
   NEAR_PHONE_M, NEAR_TAP_MS, PHONE_FRESH_MS, decide, phoneCounts as countPhones, type Candidate, type Decision, type Pick, type Target,
 } from '../lib/targeting'
 import type { LiveState, Quest, QuestOffer, TargetingLog, TargetingRow } from '../lib/types'
+import mocks from '../data/mocks.json'
 import { card, type PartnerState } from './partner'
 import { uid } from './store'
 import { DENSITY_CAP, closeQuest } from './tapRules'
 
 const MAX_ROWS = 3000
+const SIMULATED = new Set(mocks.fans.map((f) => f.band_id)) // the demo fans: never a welcome quest
 /** After the quest's window, an arrival no longer counts for the decision. */
 const ARRIVAL_GRACE_MS = 5 * 60_000
+
+/** A linked phone in the demo (a profile, not one of the simulated fans): offered before simulated fans. */
+export const isReal = (p: PartnerState, band_id: string) => !!p.profiles[band_id] && !SIMULATED.has(band_id)
+
+/**
+ * Cards a real phone holds for this crowd quest and hasn't answered yet. The engine's simulated crowd fills a crowd
+ * quest's cap on its own; these slots are kept out of that fill, so the real fan's card is still good when they accept.
+ */
+export function promised(game: LiveState, p: PartnerState, q: Quest, now: number): number {
+  return game.offers.filter((o) => o.quest_id === q.quest_id && o.state === 'shown' && o.expires_at > now && isReal(p, o.band_id)).length
+}
 
 export const targetingLog = (game: LiveState): TargetingLog => (game.targeting ??= { rows: [], last: {} })
 
@@ -26,6 +39,7 @@ export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Targe
   return {
     quest_id: q.quest_id,
     partner: !!q.campaign_id || (!!q.partner && q.partner.reward !== 'none'),
+    campaign: !!q.campaign_id,
     alcohol: isAlcoholQuest(q),
     interests: campaign?.interests ?? [],
     language: campaign?.language ?? 'any',
@@ -38,7 +52,7 @@ export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Targe
 const arrivals = (game: LiveState, campaign_id: string) =>
   game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.completed, 0)
 
-/** How many more fans this quest may be offered to: the engine's cap, or the campaign's stock left. */
+/** How many more fans this quest may be offered to: the engine's cap less its accepts, or the campaign's stock left. */
 export function slotsFor(game: LiveState, q: Quest, campaign: Campaign | undefined, now: number): number {
   if (q.campaign_id) {
     if (!campaign) return 0
@@ -47,8 +61,7 @@ export function slotsFor(game: LiveState, q: Quest, campaign: Campaign | undefin
     const waiting = game.offers.filter((o) => mine.has(o.quest_id) && o.state === 'shown' && o.expires_at > now).length
     return Math.max(0, campaign.cap - arrivals(game, campaign.campaign_id) - waiting)
   }
-  const shown = game.offers.filter((o) => o.quest_id === q.quest_id && o.state === 'shown' && o.expires_at > now).length
-  return Math.max(0, q.cap - q.accepts - shown)
+  return Math.max(0, q.cap - q.accepts) // the engine's size; the cap counts accepts (docs/tap-contract.md)
 }
 
 /** A fan the mock places at a source without a real tap (the simulated demo fans). */
@@ -73,8 +86,12 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
     if (m <= NEAR_PHONE_M) phones.set(band_id, { ...pt, m })
   }
   const log = targetingLog(game)
-  const decided = new Set(log.rows.filter((r) => r.quest_id === q.quest_id).map((r) => r.band_id))
-  for (const o of game.offers) if (o.quest_id === q.quest_id) decided.add(o.band_id)
+  // one decision per destination per night: offered or held out for a place, a fan is not offered it again
+  // (so one arrival never counts for two quests, and the holdout holds for the place)
+  const sameDest = new Set(game.quests.filter((x) => x.to_entity === q.to_entity).map((x) => x.quest_id))
+  const decided = new Set(log.rows.filter((r) => sameDest.has(r.quest_id)).map((r) => r.band_id))
+  for (const o of game.offers) if (sameDest.has(o.quest_id)) decided.add(o.band_id)
+  const everDecided = new Set([...log.rows.map((r) => r.band_id), ...game.offers.map((o) => o.band_id)])
   const offers = new Map<string, number>()
   for (const o of game.offers) offers.set(o.band_id, (offers.get(o.band_id) ?? 0) + 1)
   return [...new Set([...tapMs.keys(), ...phones.keys()])].map((band_id): Candidate => {
@@ -89,6 +106,8 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
       offers_tonight: offers.get(band_id) ?? 0,
       last_offer_ms: last === null ? null : now - last,
       decided: decided.has(band_id),
+      first: isReal(p, band_id),
+      welcome: !SIMULATED.has(band_id) && !everDecided.has(band_id),
     }
   })
 }
@@ -159,7 +178,9 @@ export function offerAtTap(game: LiveState, p: PartnerState, band_id: string, en
     const c = q.campaign_id ? p.campaigns.find((x) => x.campaign_id === q.campaign_id && x.status === 'live') : undefined
     return !q.campaign_id || (!!c && eligible(p.profiles[band_id], c))
   }
-  const waiting = game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now &&
+  // picked by the host's round and not yet handed over by a tap (a card already handed over is not shown again)
+  const handed = (offer_id: string) => game.tap_log.some((t) => t.band_id === band_id && t.reply.result === 'quest' && t.reply.offer_id === offer_id)
+  const waiting = game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now && !handed(o.offer_id) &&
     game.quests.some((q) => q.quest_id === o.quest_id && q.status === 'approved' && q.from_entity === entity_id && fits(q)))
   if (waiting) return { offer_id: waiting.offer_id, quest: card(game.quests.find((q) => q.quest_id === waiting.quest_id)!, waiting.expires_at) }
   for (const { q, c } of questsFrom(game, p, entity_id, now)) {
@@ -188,15 +209,29 @@ export function targetRound(game: LiveState, p: PartnerState, now: number, extra
   for (const entity_id of sources) {
     for (const { q, c } of questsFrom(game, p, entity_id, now)) {
       if (made.length >= budget) return made
-      if (!crowdStillOpen(game, q)) continue
-      const cands = candidates(game, p, q, now, extra(q))
-      if (!cands.length) continue
-      const d = decide(targetFor(game, q, c), cands, Math.min(slotsFor(game, q, c, now), budget - made.length), p.secret, p.holdout)
-      log(game, q, d, now)
-      for (const x of d.offered) made.push(makeOffer(game, q, x.band_id, x.reasons, now))
+      made.push(...offerQuest(game, p, q, c, now, extra(q), budget - made.length))
     }
   }
   return made
+}
+
+/** One quest's round: rank everyone near its source, offer it to the best inside the slots (less the holdout). */
+function offerQuest(game: LiveState, p: PartnerState, q: Quest, c: Campaign | undefined, now: number, extra: ExtraFan[] = [], budget = Infinity): QuestOffer[] {
+  if (!crowdStillOpen(game, q)) return []
+  const cands = candidates(game, p, q, now, extra)
+  if (!cands.length) return []
+  const d = decide(targetFor(game, q, c), cands, Math.min(slotsFor(game, q, c, now), budget), p.secret, p.holdout)
+  log(game, q, d, now)
+  return d.offered.map((x) => makeOffer(game, q, x.band_id, x.reasons, now))
+}
+
+/**
+ * Ops approved a crowd quest: its offers go out per person straight away, to everyone near the source (real phones
+ * first), instead of waiting for whoever taps next. Their phones show it on the next poll.
+ */
+export function offerOnApproval(game: LiveState, p: PartnerState, q: Quest, now: number): QuestOffer[] {
+  if (game.emergency || q.status !== 'approved' || competes(q.from_entity, q.to_entity)) return []
+  return offerQuest(game, p, q, undefined, now)
 }
 
 /** Tap rules, after recording a tap: an offered or held-out fan who reaches the destination in time has arrived. */

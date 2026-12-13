@@ -4,8 +4,9 @@
 --   Hard rules: once per destination per night, the 3 minute cooldown, 18+ and opted in for partner items, alcohol never to
 --   under-18s or unknown ages, the campaign's language and audience (a fan with no interests is into anything).
 --   Soft score: interest fit, just joined the queue, a short walk, fewest offers tonight; each point has a reason.
---   Holdout: about 10% of eligible fans per quest, at random (seeded), logged at decision time; a real fan's
---   first quest since linking (a welcome quest) is never held out and is left out of the lift.
+--   Holdout: about 10% of eligible fans per partner campaign quest, at random (seeded), logged at decision time.
+--   Crowd quests ops approved are never held out (they move people for queue and safety reasons; the engine's
+--   no-quest forecast is their baseline), nor is a real fan's first quest since linking (a welcome quest).
 --   Sponsors: brand, category and alcohol per place; no quest goes from a sponsor to its competitor.
 
 -- ---------------------------------------------------------------- tables
@@ -24,7 +25,7 @@ revoke all on sponsors from anon, authenticated;
 insert into sponsors (public_id, brand, category, alcohol) values
     ('ursus-beer-station', 'Ursus', 'beer', true), ('ursus-remix', 'Ursus', 'beer', true),
     ('ursus-cooler', 'Ursus', 'beer', true),
-    ('beer-garden', 'Beer Garden', 'beer', true),   -- whose beer it pours is not in the data: a competitor of Ursus
+    ('beer-garden', 'Ursus', 'beer', true),   -- the site map names it Ursus Beer Garden Bar
     ('nuba-2', 'Altos', 'spirits', true),
     ('aryo-gaming', 'Aryo', 'gaming', false), ('hype-play', 'Hype Play', 'play', false),
     ('energy-games-roller-rink', 'Energy Games', 'skating', false),
@@ -164,7 +165,10 @@ language sql stable set search_path = public as $$
                          where d.band_id = c.band_id and x.to_entity = (select to_entity from q)) as decided,
            not exists (select 1 from demo_fans d where d.band_id = c.band_id)
              and not exists (select 1 from target_decisions d where d.band_id = c.band_id)
-             and not exists (select 1 from quest_offers o where o.band_id = c.band_id) as welcome
+             and not exists (select 1 from quest_offers o where o.band_id = c.band_id) as welcome,
+           -- a real fan in a demo full of simulated ones is ranked first, so the presenter sees the offer;
+           -- at a festival every fan is real and the order is the score's
+           not exists (select 1 from demo_fans d where d.band_id = c.band_id) and coalesce(bb.source, 'audience') <> 'sim' as real_fan
       from cand c left join profiles p on p.band_id = c.band_id left join bands bb on bb.band_id = c.band_id
   ), judged as (
     select f.*, case
@@ -183,7 +187,8 @@ language sql stable set search_path = public as $$
                 else '{}'::text[] end as liked,
            f.tap_ms is not null and f.tap_ms <= 120000 and q.wait >= 5 as just_joined,
            coalesce(f.to_dest / 70.0, q.walk) as walk_min,
-           target_unit(cfg.salt || ':' || p_quest || ':' || f.band_id) < cfg.holdout_share and not f.welcome as held
+           q.campaign_id is not null and not f.welcome
+             and target_unit(cfg.salt || ':' || p_quest || ':' || f.band_id) < cfg.holdout_share as held
       from facts f, q, cfg
   ), scored as (
     select j.*, round((2 * least(2, cardinality(j.liked))
@@ -200,7 +205,7 @@ language sql stable set search_path = public as $$
   ), ranked as (
     select s.*, case when s.excluded is null and not s.held
                      then row_number() over (partition by (s.excluded is null and not s.held)
-                                             order by s.score desc, target_unit((select salt from cfg) || s.band_id)) end as rank
+                                             order by s.real_fan desc, s.score desc, target_unit((select salt from cfg) || s.band_id)) end as rank
       from scored s
   ), bar as (
     select count(*) filter (where rank <= p_slots) as n, min(score) filter (where rank <= p_slots) as low from ranked
@@ -324,6 +329,64 @@ begin
   end loop;
   return n;
 end $$;
+
+-- Cards a real phone holds for a crowd quest and hasn't answered yet. The simulated crowd (sim_accepts) fills a
+-- crowd quest's cap on its own; these slots are kept out of that fill, so the real fan's card is still good.
+create function target_promised(p_quest uuid) returns int
+language sql stable set search_path = public as $$
+  select count(*)::int from quest_offers o left join bands b using (band_id)
+   where o.quest_id = p_quest and o.state = 'shown' and o.expires_at > now()
+     and coalesce(b.source, 'audience') <> 'sim' and not exists (select 1 from demo_fans d where d.band_id = o.band_id)
+$$;
+
+create function target_keep_promised() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.campaign_id is null and new.sim_accepts > old.sim_accepts then
+    new.sim_accepts := greatest(old.sim_accepts, least(new.sim_accepts, new.cap - new.accepts - target_promised(new.quest_id)));
+    new.sim_completed := least(new.sim_completed, new.sim_accepts);
+  end if;
+  return new;
+end $$;
+create trigger target_keep_promised before update of sim_accepts on quests
+  for each row execute function target_keep_promised();
+
+-- Ops approve (0016), and the quest's offers go out per person at once to everyone near the source, real phones
+-- first, instead of waiting for whoever taps next. Their phones show it on the next poll (partner_pop).
+CREATE OR REPLACE FUNCTION public.ops_approve(p_passcode text, p_quest_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare q quests; cfg game_config;
+begin
+  perform ops_check(p_passcode);
+  select * into cfg from game_config where id = 1;
+  select * into q from quests where quest_id = p_quest_id for update;
+  if not found or q.status <> 'proposed' then
+    return jsonb_build_object('result', 'refused', 'reason', 'not_proposed');
+  end if;
+  if q.expires_at < now() then
+    perform close_quest(q.quest_id, 'closed_expired', format('approval expired (%s min)', cfg.approval_s / 60));
+    return jsonb_build_object('result', 'refused', 'reason', 'expired');
+  end if;
+  -- high risk is never approved; a destination at or above the density cap is refused (spec 7, 8)
+  if q.risk_tier = 'high' or entity_fill(q.to_entity) >= cfg.density_cap
+     or not (select quest_allowed from entities where id = q.to_entity) then
+    perform close_quest(q.quest_id, 'closed_by_ops',
+                        format('blocked: %s above density cap', entity_name(q.to_entity)), 'critical');
+    return jsonb_build_object('result', 'refused', 'reason', 'density');
+  end if;
+  update quests set status = 'approved', expires_at = now() + make_interval(secs => cfg.quest_duration_s)
+   where quest_id = q.quest_id;
+  perform add_alert('info', format('Ops approved quest: %s → %s', entity_name(q.from_entity), entity_name(q.to_entity)), q.quest_id);
+  if (select emergency from sim_state where id = 1) is null and not sponsor_competes(q.from_entity, q.to_entity) then
+    perform target_decide(q.quest_id, null, false, 1000000);
+  end if;
+  return jsonb_build_object('result', 'approved', 'quest_id', q.quest_id);
+end $function$
+;
 
 -- ---------------------------------------------------------------- arrivals, for the lift
 
@@ -791,6 +854,7 @@ end $function$
 ;
 
 -- New functions are executable by everyone by default: revoke, then grant only what the browser calls.
+revoke execute on function target_promised(uuid), target_keep_promised() from public, anon, authenticated;
 revoke execute on function sponsor_of(text), sponsor_competes(text, text), sponsor_alcohol(text), target_unit(text), target_slots(uuid),
   target_rank(uuid, boolean, int), target_decide(uuid, uuid, boolean, int), target_quests_from(text, boolean),
   target_at(uuid, text, boolean), target_round(boolean, int), target_note_arrival(), target_lift(uuid[]), phone_counts(),
