@@ -87,17 +87,18 @@
           <p class="lead">SideQuest spots bar queues before they form and moves just enough fans with partner-funded quests, on their phones and the bar screens. It keeps working when the network fails.</p>
         </div>
         <div class="cta">
-          <a class="btn primary" href="#demo-video" id="watch">Watch the 80-second demo</a>
+          <a class="btn primary" href="#demo-video" id="watch">Watch the 3-minute demo</a>
+          <a class="btn" href="/presentation.pdf">Presentation (PDF)</a>
           <a class="btn" href="/intro/">Read the intro</a>
           <a class="btn" href="/demo/">Open the presenter view</a>
         </div>
       </div>
       <figure class="film" id="demo-video">
-        <video id="loop" controls muted playsinline preload="metadata" poster="/img/loop-poster.jpg" width="1280" height="720" aria-describedby="loop-cap">
-          <source src="/img/loop.mp4" type="video/mp4" />
-          <a href="/img/loop.mp4">Download the recording (MP4)</a>
+        <video id="loop" controls playsinline preload="metadata" width="1280" height="720" aria-describedby="loop-cap">
+          <source src="/video.mp4" type="video/mp4" />
+          <a href="/video.mp4">Download the demo video (MP4)</a>
         </video>
-        <figcaption id="loop-cap">The whole loop in 80 seconds: a simulated night, recorded from the presenter view.</figcaption>
+        <figcaption id="loop-cap">The 3-minute demo. <a href="/video.mp4">Download the video (MP4)</a> · <a href="/presentation.pdf">Presentation (PDF)</a></figcaption>
       </figure>
     </div>
   </section>
@@ -167,7 +168,7 @@
 </footer>
 
 <script>
-  // "Watch the demo": scroll to the recording and start it (muted, so browsers allow it).
+  // "Watch the demo": scroll to the video and start it (the click lets it play with sound).
   document.getElementById('watch').addEventListener('click', (e) => {
     const v = document.getElementById('loop');
     e.preventDefault();
