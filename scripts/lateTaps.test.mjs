@@ -63,7 +63,22 @@ test('a completion made in time but synced after the deadline still counts; one 
       accepted_at: null, completed_at: null, deadline_at: null, expires_at: now - 16 * MIN })
   })
   assert.equal(tap({ band_id: 'band-c', entity_id: QUIET, ts: now - 5 * MIN, sent_at: now }).result, 'ok', 'made after the deadline')
+  assert.equal(tap({ band_id: 'band-c', entity_id: QUIET, ts: now - 21 * MIN, sent_at: now }).result, 'ok', 'made before the accept')
   assert.equal(tap({ band_id: 'band-c', entity_id: QUIET, ts: now - 16 * MIN, sent_at: now }).result, 'quest_complete', 'made before it')
   assert.equal(game.getState().offers.find((o) => o.offer_id === 'o2').state, 'completed')
   assert.equal(tap({ band_id: 'band-d', entity_id: QUIET, ts: now - 18 * MIN, sent_at: now }).result, 'ok', 'never accepted: no completion')
+})
+
+test('an offline backlog replayed at once is not cut by the rate limit; taps made within 10 s still are', () => {
+  const now = Date.now()
+  for (let i = 1; i <= 8; i++) {
+    const r = tap({ band_id: 'band-e', entity_id: QUIET, ts: now - 10 * i * MIN, sent_at: now })
+    assert.notEqual(r.result, 'rejected', `replayed tap ${i}: ${JSON.stringify(r)}`)
+  }
+  const base = now - 3 * 60 * MIN
+  for (let i = 1; i <= 5; i++) tap({ band_id: 'band-e', entity_id: QUIET, ts: base + i * 1000, sent_at: now })
+  assert.equal(tap({ band_id: 'band-e', entity_id: QUIET, ts: base + 6000, sent_at: now }).reason, 'rate_limited')
+  // without sent_at the window is still by arrival
+  for (let i = 0; i < 5; i++) tap({ band_id: 'band-f', entity_id: QUIET })
+  assert.equal(tap({ band_id: 'band-f', entity_id: QUIET }).reason, 'rate_limited')
 })
