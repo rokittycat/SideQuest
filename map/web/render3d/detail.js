@@ -88,12 +88,11 @@ function canvasTex(w, h, draw, repeat = 1) {
   t.anisotropy = 4
   return t
 }
-// Paving: 2 m tiles in pale grey, multiplied by each surface's colour.
+// Paving: faint 2 m slabs (a brick bond read as a pattern from above, on concrete and lawn alike).
 export const pavingTexture = () => canvasTex(128, 128, (g, w, h) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h)
-  g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 3
-  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke() }
-  for (let r = 0; r < 4; r++) for (let i = 0; i <= 2; i++) { const x = i * 64 + (r % 2) * 32; g.beginPath(); g.moveTo(x, r * 32); g.lineTo(x, r * 32 + 32); g.stroke() }
+  g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 2
+  for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke() }
 }, 0.25)
 // Grass: soft mottling.
 export const grassTexture = () => canvasTex(128, 128, (g, w, h) => {

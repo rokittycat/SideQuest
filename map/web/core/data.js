@@ -16,12 +16,16 @@ export async function loadEdition(name) {
   const out = { ...ed, context }
   out.buildings = ed.buildings.filter((b) => !b.sketch)
   out.placeById = new Map(ed.places.map((p) => [p.id, p]))
-  // Focus box: where the stages, stands and paths are. Not the 1.6 km rail strip, the empty lots in the
-  // south of the fence, or the camping field, which would shrink the site to a blob on a phone.
-  const outside = new Set(ed.places.filter((p) => ['camping', 'parking', 'transport'].includes(p.cat)).map((p) => p.building))
-  const pts = out.buildings.filter((b) => !outside.has(b.id)).flatMap((b) => b.poly)
+  // Focus box: where a fan's places are (stages, stands, entrances, services) plus the stage decks, not the
+  // 1.6 km rail strip, the long lot north of the fence, the empty lots in the south of the fence or the
+  // camping field, which would shrink the site to a blob on a phone.
+  const away = new Set(['camping', 'parking', 'transport', 'staff'])
+  const pts = [
+    ...ed.places.filter((p) => !away.has(p.cat) && !p.same_as).map((p) => [p.x, p.y]),
+    ...out.buildings.filter((b) => b.model === 'stage').flatMap((b) => b.poly),
+  ]
   const vx = context.venue.map((p) => p[0]), vy = context.venue.map((p) => p[1])
-  const pad = 12
+  const pad = 10
   out.focus = [
     Math.max(Math.min(...vx), Math.min(...pts.map((p) => p[0])) - pad), Math.max(Math.min(...vy), Math.min(...pts.map((p) => p[1])) - pad),
     Math.min(Math.max(...vx), Math.max(...pts.map((p) => p[0])) + pad), Math.min(Math.max(...vy), Math.max(...pts.map((p) => p[1])) + pad),
