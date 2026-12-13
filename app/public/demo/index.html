@@ -10,7 +10,7 @@
 <!--
   Presenter view: the fan app, SideQuest Ops and SideQuest LED side by side, all same-origin, with the 5-minute script.
   Night controls talk to the tab that runs the night over BroadcastChannel 'questline-rpc-v1'
-  (Questline's demo API: demo.start, demo.setPace, demo.hold, demo.reset, and a status broadcast about once a second).
+  (Questline's demo API, docs/demo-director.md: demo.start, demo.setPace, demo.hold, demo.skip, demo.reset, and a status broadcast about once a second).
   The /ops or /led frame on this page becomes that tab; this page has no bundle and never leads.
 -->
 <style>
@@ -118,6 +118,7 @@
       <button type="button" data-pace="1" aria-pressed="false">1×</button>
     </div>
     <button class="btn" id="hold" type="button" aria-pressed="false">Hold</button>
+    <button class="btn" id="skip" type="button" title="Run fast to the engine's next crowd quest">Skip to next quest</button>
     <button class="btn" id="reset" type="button">Reset</button>
   </div>
 </header>
@@ -126,15 +127,23 @@
   <section class="script" aria-label="Five-minute script">
       <ol id="steps">
         <li class="step" data-view="ops">
-          <button type="button"><span class="t">0:00–0:30</span><span class="h">The problem</span></button>
+          <button type="button"><span class="t">0:00–0:20</span><span class="h">The problem</span></button>
           <div class="say">
             <q>A set ends and everyone wants the same bar, just when the phones stop working. SideQuest is built for that moment.</q>
             <p class="do">Press Start night.</p>
           </div>
         </li>
         <li class="step" data-view="ops">
-          <button type="button"><span class="t">0:30–1:30</span><span class="h">Ops sees it coming</span></button>
+          <button type="button"><span class="t">0:20–0:45</span><span class="h">A fan joins</span></button>
           <div class="say">
+            <q>A fan links their wristband. Partner perks and location are separate switches, both off until the fan turns them on. Only the latest position is kept.</q>
+            <p class="do">On the phone: Tap wristband, 18+, turn on Partner perks and Share my location. Then point at the phone's dot on Ops (Phones layer).</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">0:45–1:30</span><span class="h">Ops sees it coming</span></button>
+          <div class="say">
+            <p class="do">If no quest is waiting yet, press Skip to next quest.</p>
             <q>The engine reads the line-up, the wristband taps and consented phones. The bar is flagged before the queue forms.</q>
             <q>Overwatch explains the plan, using only the engine's numbers. A person approves it. It never sends anyone into a full area.</q>
             <p class="do">Read the briefing, then Approve the quest.</p>
@@ -310,7 +319,7 @@
 
   const hhmm = min => { const m = Math.floor(min) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const statusEl = document.getElementById('status'), statusText = document.getElementById('statusText');
-  const startBtn = document.getElementById('start'), holdBtn = document.getElementById('hold');
+  const startBtn = document.getElementById('start'), holdBtn = document.getElementById('hold'), skipBtn = document.getElementById('skip');
   const paceBtns = [...document.querySelectorAll('[data-pace]')];
 
   function render() {
@@ -325,12 +334,15 @@
     holdBtn.setAttribute('aria-pressed', String(!!s.held));
     holdBtn.textContent = s.held ? 'Release hold' : 'Hold';
     pace = s.pace;
+    skipBtn.disabled = !!s.skipping;
+    skipBtn.textContent = s.skipping ? 'Skipping…' : 'Skip to next quest';
     paceBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.pace) === s.pace)));
   }
   setInterval(render, 1000);
 
   const run = p => p.catch(err => say(err.message));
   startBtn.onclick = () => run(call('demo.setPace', [pace]).then(() => call('demo.start')));
+  skipBtn.onclick = () => run(call('demo.skip'));
   holdBtn.onclick = () => run(call('demo.hold', [!(last && last.held)]));
   paceBtns.forEach(b => b.onclick = () => run(call('demo.setPace', [Number(b.dataset.pace)]).then(() => { pace = Number(b.dataset.pace); render(); })));
   document.getElementById('reset').onclick = () => {

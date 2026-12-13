@@ -81,6 +81,12 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       const s = show ? project(it.p.x, it.p.y, it.lift) : null
       if (!s || s[0] < -60 || s[1] < -60 || s[0] > W + 60 || s[1] > H + 60) return null
       const r = it.size / 2 + 2
+      // Two stages closer than a pin (the Arena and Scena 02 at site zoom): the later one steps aside,
+      // along the line between them, so both stay visible and named.
+      if (it.p.cat === 'stage') for (const o of stagesAt) {
+        const dx = s[0] - o[0], dy = s[1] - o[1], d = Math.hypot(dx, dy), need = r + o[2]
+        if (d < need) { const k = d > 0.5 ? (need - d) / d : 0; s[0] += d > 0.5 ? dx * k : 0; s[1] += d > 0.5 ? dy * k : need }
+      }
       const box = [s[0] - r, s[1] - r, s[0] + r, s[1] + r]
       // Tier-1 pins may overlap each other by up to about a third of a dot (an entrance beside a stage),
       // and a stage gives way only to the page's panels: every stage is always on the map.
@@ -88,11 +94,11 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       if (!isSel && (it.p.cat === 'stage' ? hitIn(kb, chrome) : hit(kb))) return null
       return { s, r, m, isSel, box }
     }
-    const firm = new Map()
+    const firm = new Map(), stagesAt = []
     for (const it of order) {
       if (it.tier !== 1 && selected !== it.p.id) continue
       const at = place(it)
-      if (at) { taken.push(at.box); firm.set(it, at) } else hide(it)
+      if (at) { taken.push(at.box); firm.set(it, at); if (it.p.cat === 'stage') stagesAt.push([at.s[0], at.s[1], at.r]) } else hide(it)
     }
     for (const it of order) {
       const { el } = it
@@ -101,19 +107,23 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       const { s, r, m, isSel, box } = at
       // The label goes right of its pin, or left of it when the right side runs off the screen or into
       // something already placed; with neither side free it is dropped (the selected pin always keeps it).
-      let labelled = false, left = false, lb = null
+      let labelled = false, side = '', lb = null
       if (isSel || (!it.generic && m < it.labelAt)) {
-        const rbox = [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]
-        const lbox = [s[0] - r - it.labelW, s[1] - 9, s[0] - r, s[1] + 9]
-        const fitsR = rbox[2] <= W - 4 && !hit(rbox), fitsL = lbox[0] >= 4 && !hit(lbox)
-        if (fitsR || fitsL) { left = !fitsR; lb = left ? lbox : rbox; labelled = true }
-        else if (isSel) { left = rbox[2] > W - 4 && lbox[0] >= 4; lb = left ? lbox : rbox; labelled = true }
+        const cands = [['', [s[0] + r, s[1] - 9, s[0] + r + it.labelW, s[1] + 9]], ['left', [s[0] - r - it.labelW, s[1] - 9, s[0] - r, s[1] + 9]]]
+        // A stage's name may also go under or over its pin: stages are always named.
+        if (it.p.cat === 'stage') {
+          const x0 = s[0] - it.labelW / 2
+          cands.push(['below', [x0, s[1] + r, x0 + it.labelW, s[1] + r + 18]], ['above', [x0, s[1] - r - 18, x0 + it.labelW, s[1] - r]])
+        }
+        const fits = ([, b]) => b[0] >= 4 && b[2] <= W - 4 && !hit(b)
+        const c = cands.find(fits) || (isSel ? (cands[0][1][2] > W - 4 && cands[1][1][0] >= 4 ? cands[1] : cands[0]) : null)
+        if (c) { side = c[0]; lb = c[1]; labelled = true }
       }
       // Area zoom: a named stand without room for its name is left out rather than shown as a bare icon.
       if (!firm.has(it) && it.tier === 3 && !it.generic && !labelled && m >= STREET) { hide(it); continue }
       if (!firm.has(it)) taken.push(box)
       if (lb) taken.push(lb)
-      if (it.left !== left) { el.classList.toggle('label-left', left); it.left = left }
+      if (it.side !== side) { if (it.side) el.classList.remove('label-' + it.side); if (side) el.classList.add('label-' + side); it.side = side }
       // Write only what changed: this runs every frame while the 3D camera follows the visitor.
       if (it.shown !== true) { el.hidden = false; it.shown = true }
       if (it.labelled !== labelled) { el.classList.toggle('labelled', labelled); it.labelled = labelled }

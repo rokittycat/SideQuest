@@ -91,6 +91,16 @@ class NibiruBuildTest(unittest.TestCase):
         for p in self.ed["places"]:
             self.assertIsNone(ro.search(p.get("desc", "")), (p["id"], p.get("desc")))
 
+    def test_arena_is_one_stage_pin(self):
+        # The Arena and its stage (Scena 02) were two overlapping stage pins (MapRework, 13 Dec).
+        P = {p["id"]: p for p in self.ed["places"]}
+        self.assertNotIn("scena", P)
+        self.assertEqual(P["nibiru-arena"]["merged"], ["scena"])
+        self.assertIn("Scena 02", P["nibiru-arena"]["aka"])
+        self.assertIn("crowdX", P["nibiru-arena"])
+        self.assertEqual(sorted(p["id"] for p in self.ed["places"] if p["cat"] == "stage"),
+                         ["center-stage", "nibiru-arena", "scena-2", "the-fool"])
+
     def test_unpublished_vendors_are_listed_not_placed(self):
         # Audit P2-13: real OMNIS vendors on a placeholder grid. Searchable by name, never drawn.
         un = {u["id"] for u in self.ed["unplaced"]}
