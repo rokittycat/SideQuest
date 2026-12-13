@@ -18,7 +18,7 @@ Nobody else is considered.
 | Rule | Why |
 | --- | --- |
 | Already offered, or held out, for this quest or another quest to the same place tonight | Never sent to the same place twice, and one arrival never counts for two quests (the holdout holds for the place) |
-| Had an offer in the last 3 minutes | Cooldown, so nobody is spammed |
+| Had an offer in the last 3 minutes (for a crowd quest, a partner card the fan didn't take doesn't count) | Cooldown, so nobody is spammed. An ad the fan passed on shouldn't keep ops' crowd quest from them |
 | Partner item (a campaign, or a crowd quest with a partner reward): 18+ and partner offers switched on | Consent; the profile already blocks partner offers under 18 |
 | Destination or item is alcohol (the Ursus bars, including the Ursus Beer Garden, and Altos Bar): 18+ with a known age | Never alcohol to under-18s. Someone without a profile has no known age, so they don't get it either |
 | The campaign's language, when it sets one | The partner's choice |
