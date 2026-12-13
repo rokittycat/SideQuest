@@ -2,6 +2,7 @@
 // supabase/migrations/0002_functions.sql and docs/tap-contract.md sections 6 to 8.
 import { isOpenQuest, type Alert, type AlertLevel, type Band, type LiveState, type OfferReply, type OpsApproveReply, type Quest, type RejectReason, type TapEvent, type TapReply } from '../lib/types'
 import { ENTITY_BY_ID, entityName } from '../lib/entities'
+import { endedReason } from '../lib/targeting'
 import { inStock, mayTake, readPartner, stillFits } from './partner'
 import { noteArrival, offerAtTap, offerOnApproval } from './targeting'
 import { uid, update } from './store'
@@ -60,7 +61,7 @@ export function closeQuest(
   quest.closed_reason = reason
   quest.closed_at = Date.now()
   for (const o of d.offers) {
-    if (o.quest_id === quest.quest_id && o.state === 'shown') o.state = 'expired'
+    if (o.quest_id === quest.quest_id && o.state === 'shown') Object.assign(o, { state: 'expired', ended: endedReason(quest) })
   }
   pushAlert(d, level, `Quest to ${entityName(quest.to_entity)} closed: ${reason}`, quest.quest_id)
 }
@@ -211,11 +212,13 @@ export function questAccept(offer_id: string, band_id: string): OfferReply {
     if (quest.campaign_id) {
       if (!mayTake(band_id, quest.campaign_id)) {
         offer.state = 'expired'
+        offer.ended = 'profile'
         return { result: 'closed', reason: 'ops' }
       }
     }
     if (quest.accepts >= quest.cap) {
       offer.state = 'expired'
+      offer.ended = 'filled'
       closeQuest(d, quest, 'closed_full', 'cap reached', 'warn')
       return { result: 'closed', reason: 'full' }
     }
