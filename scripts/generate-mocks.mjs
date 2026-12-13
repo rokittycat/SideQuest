@@ -2,6 +2,7 @@
 // Invented demo data: fans, campaigns for the 15 brands and two earlier evenings of history.
 // Deterministic, so every reset and every machine shows the same numbers.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { NOT_PARTNERS } from './lib/notPartners.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -120,7 +121,9 @@ export function buildMocks() {
       HOURS.map((hour, i) => ({ entity_id: z.id, day, hour, fill: Math.min(0.98, Math.round((0.25 + BUSY[i] * 0.35 + rnd() * 0.2) * 100) / 100) })),
     ),
   )
-  return { fans, campaigns, history, crowds }
+  // a stand that is not a brand (the second stage) gets no campaigns; drawn and then dropped, so every other id stays the same
+  const partner = new Set(campaigns.filter((c) => !NOT_PARTNERS.has(c.partner_name)).map((c) => c.campaign_id))
+  return { fans, campaigns: campaigns.filter((c) => partner.has(c.campaign_id)), history: history.filter((h) => partner.has(h.campaign_id)), crowds }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

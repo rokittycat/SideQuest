@@ -1,4 +1,4 @@
-# QUESTLINE: Campaign flow
+# SideQuest: Campaign flow
 
 **Last updated:** 2026-12-12 · **Version:** 0.1
 
@@ -46,7 +46,7 @@ Rules:
 
 ## 4. Partner campaign brief
 
-Partners get a simple portal at `/partner` (demo: fake login).
+Partners get a simple partner panel at `/partner` (demo: fake login).
 
 | Brief field | Rule |
 | --- | --- |

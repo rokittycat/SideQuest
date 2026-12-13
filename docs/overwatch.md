@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-13
 
-Overwatch sits on `/ops` (top of the right column) and on `/partner` (top of the portal). It reads the
+Overwatch sits on `/ops` (top of the right column) and on `/partner` (top of the partner panel). It reads the
 same numbers those screens show, says what it would do and why, and waits for a person to approve.
 It is built so that the language model can be switched off, slow or wrong without the screen getting worse:
 every decision and every number comes from deterministic code, and the model only writes sentences about them.
@@ -88,8 +88,8 @@ Only over capacity is a safety flag: a main stage at 92% is near capacity, not a
 
 ## 2. Actions
 
-Overwatch does not decide what quest to run. The quest engine proposes quests (v1 rules or the v2 planner,
-`?engine=v2`); the partner rules launch partner offers by themselves once ops has approved a campaign.
+Overwatch does not decide what quest to run. The quest engine proposes quests (the v2 planner by default, or the v1 rule with
+`?engine=v1`); the partner rules launch partner offers by themselves once ops has approved a campaign.
 Overwatch turns each pending decision into an action with a reason, an expected effect and a cost:
 
 - **Approve quest** (the engine's proposal). Expected people: in the scripted night the simulated crowd follows a
