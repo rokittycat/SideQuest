@@ -17,7 +17,7 @@ import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
 import { closedText, CROWD_THANKS, countdown, pendingText } from './copy'
-import { missionText, rewardAt, rewardItem, shortName, type Spot } from './missionCopy'
+import { missionText, rewardItem, shortName, type Spot } from './missionCopy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -151,7 +151,7 @@ function Completion({ flow, nameOf, time, onDone }: { flow: Extract<Flow, { s: '
     return () => clearTimeout(t)
   }, [banner]) // eslint-disable-line react-hooks/exhaustive-deps
   const where = flow.place ? shortName(nameOf(flow.place)) : 'the stand'
-  const sub = [flow.reward ? rewardAt(flow.reward, where) : null, flow.saved ? `~${flow.saved} min saved` : null].filter(Boolean).join(' · ')
+  const sub = [flow.reward ? `${flow.item ?? rewardItem(flow.reward)} at ${where}` : null, flow.saved ? `~${flow.saved} min saved` : null].filter(Boolean).join(' · ')
   return (
     <AnimatePresence mode="wait">
       {banner ? (
@@ -168,7 +168,7 @@ function Completion({ flow, nameOf, time, onDone }: { flow: Extract<Flow, { s: '
           <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Quest complete</div>
           {flow.reward ? (
             <>
-              <p className="big-credit">{rewardItem(flow.reward)}</p>
+              <p className="big-credit">{flow.item ?? rewardItem(flow.reward)}</p>
               <p>{flow.partner && flow.partner !== where ? <>From {flow.partner}. </> : null}Show this screen at <strong>{where}</strong> to collect it.</p>
               <LiveStamp time={time} />
             </>

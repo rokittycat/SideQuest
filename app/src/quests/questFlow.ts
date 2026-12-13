@@ -4,6 +4,7 @@ import type { OfferReply, Quest, QuestCard, QuestOffer, TapReply } from '@vendor
 import type { Reward } from '@vendor/lib/partnerRules'
 import { placeIdOf } from '../live/entityIds'
 import { ENDED, type EndedCode } from './copy'
+import { partnerItem } from './missionCopy'
 
 /** Where a quest sends the fan, as a map place id (the backend names it by entity UUID). */
 export const questDest = (card: QuestCard): string => placeIdOf(card.to_entity)
@@ -26,7 +27,8 @@ export type Flow =
   | { s: 'active'; card: QuestCard; offer_id: string; deadline_at: number; est?: Est; title?: string }
   // reward: a partner's item (free sample, merch, fast lane, ride pass); null for a crowd quest.
   // at: when it completed (the "Mission passed" banner plays only right after); title: the mission's.
-  | { s: 'complete'; reward: Reward | null; partner?: string; place?: string; title?: string; at?: number; saved?: number }
+  // item: the reward as the quest names it (partner.item), shown instead of the kind's label.
+  | { s: 'complete'; reward: Reward | null; item?: string; partner?: string; place?: string; title?: string; at?: number; saved?: number }
   // The destination was full: the offer is still accepted on the server; a new tap before the deadline completes it.
   | { s: 'pending'; card: QuestCard; offer_id: string; deadline_at: number; reason: 'full_now'; est?: Est; title?: string }
   // ended: the server closed the offer before the card's own timer ran out. why: the reason Targeting gave
@@ -60,7 +62,8 @@ export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
         if (!card) return { s: 'complete', reward: null, at: now }
         const saved = savedMin('est' in flow ? flow.est : undefined)
         const done = { s: 'complete' as const, place: questDest(card), title: ('title' in flow && flow.title) || card.title, at: now, ...(saved ? { saved } : {}) }
-        return p && p.reward !== 'none' ? { ...done, reward: p.reward, partner: p.name } : { ...done, reward: null }
+        const item = p?.item ? partnerItem(p) : null // only the quest's own name; the kind's label comes later
+        return p && p.reward !== 'none' ? { ...done, reward: p.reward, partner: p.name, ...(item ? { item } : {}) } : { ...done, reward: null }
       }
       if (r.result === 'quest') {
         // A new card only when nothing is in progress.

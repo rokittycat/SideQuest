@@ -85,3 +85,12 @@ it('says how long ago', () => {
   expect(ago(5 * 60_000)).toBe('5 min ago')
   expect(ago(3 * 3_600_000)).toBe('3 h ago')
 })
+
+describe('reward name', () => {
+  it('the Wristband tab and the pass use partner.item when the quest has one', async () => {
+    const { rewardName } = await import('./wristband')
+    const state = { quests: [quest({ partner: { ...partner, item: { en: 'Free 15-minute gaming session', ro: '' } } })], offers: [offer({})] }
+    expect(rewardName(myRewards(state, ME)[0])).toBe('Free 15-minute gaming session')
+    expect(rewardName(myRewards({ quests: [quest({ partner })], offers: [offer({})] }, ME)[0])).toBe('Free sample')
+  })
+})

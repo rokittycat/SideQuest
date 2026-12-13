@@ -65,7 +65,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
               <li key={d.quest_id}>
                 <span className="done-title">{d.title}</span>
                 <span className="muted">
-                  {d.reward ? rewardItem(d.reward) : 'Crowd quest'}
+                  {d.reward ? d.item ?? rewardItem(d.reward) : 'Crowd quest'}
                   {d.saved ? ` · ~${d.saved} min saved` : ''}
                   {' · '}{new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                 </span>

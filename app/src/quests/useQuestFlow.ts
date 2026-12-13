@@ -67,7 +67,7 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     else if (reply.result === 'quest_complete') {
       if (after.s === 'complete') {
         const m = missionsRef.current
-        setMissions({ ...m, done: addDone(m.done, { quest_id: reply.quest_id, title: after.title ?? 'Quest', partner: after.partner, reward: after.reward, place: after.place, saved: after.saved, at: Date.now() }) })
+        setMissions({ ...m, done: addDone(m.done, { quest_id: reply.quest_id, title: after.title ?? 'Quest', partner: after.partner, reward: after.reward, item: after.item, place: after.place, saved: after.saved, at: Date.now() }) })
       }
     } else if (reply.result === 'ok' && !(after.s === 'pending' && before.s !== 'pending')) {
       say(`Tapped at ${placeName(placeIdOf(event.entity_id))}. Queue here: about ${Math.round(reply.entity.wait_min)} min.`)

@@ -212,7 +212,7 @@ function ConnectionChip({ clock, loaded, online, waiting, onClick }: {
       </button>
     )
   }
-  const label = mode === 'local' ? 'Local · demo' : !loaded ? 'Live · connecting' : clock.status === 'running' ? 'Live' : `Live · ${CLOCK_NOTE[clock.status]!.toLowerCase()}`
+  const label = mode === 'local' ? 'Demo night' : !loaded ? 'Live · connecting' : clock.status === 'running' ? 'Live' : `Live · ${CLOCK_NOTE[clock.status]!.toLowerCase()}`
   const cls = mode === 'local' || (loaded && clock.status === 'running') ? '' : ' warn'
   return (
     <button className={'chip glass' + cls} onClick={onClick} aria-label={`${label}. Demo controls`}>

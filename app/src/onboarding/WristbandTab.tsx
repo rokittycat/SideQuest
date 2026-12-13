@@ -5,10 +5,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { PartnerBackend } from '@vendor/backend/partnerTypes'
 import type { LiveState, TapEvent } from '@vendor/lib/types'
 import type { Profile } from '@vendor/lib/partnerRules'
-import { INTEREST_LABEL, REWARD_LABEL } from '@vendor/lib/partnerLabels'
+import { INTEREST_LABEL } from '@vendor/lib/partnerLabels'
 import { LOCATION_HELP, LOCATION_MINOR, bandCode, outcome, setOnboardingOpen, useOnboardingOpen } from './store'
 import { profiles } from './profiles'
-import { ago, markUsed, myRewards, myTaps, usedRewards, type DoneLike, type LoggedTap, type RewardRow } from './wristband'
+import { ago, markUsed, myRewards, rewardName, myTaps, usedRewards, type DoneLike, type LoggedTap, type RewardRow } from './wristband'
 
 const AGE_LABEL: Record<Profile['age_band'], string> = { '14-15': 'Under 16', '16-17': '16–17', '18+': '18+' }
 const UNDO_MS = 5000
@@ -107,7 +107,7 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
           const isUsed = used.has(r.key)
           return (
             <button key={r.key} className={'wb-reward' + (isUsed ? ' used' : '')} onClick={() => setShowing(r)}>
-              <span className="wb-reward-what">{REWARD_LABEL[r.reward]}</span>
+              <span className="wb-reward-what">{rewardName(r)}</span>
               <span className="wb-reward-from">{[r.partner, r.place_id && placeName(r.place_id)].filter((x, i, all) => x && all.indexOf(x) === i).join(' · ')}</span>
               <span className="wb-reward-tag">{isUsed ? 'Redeemed' : 'Show'}</span>
             </button>
@@ -169,7 +169,7 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
       <AnimatePresence>
         {undo && (
           <motion.div className="toast glass good wb-undo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {REWARD_LABEL[undo.reward]} redeemed
+            {rewardName(undo)} redeemed
             <button className="wb-undo-btn" onClick={() => redeem(undo, false)}>Undo</button>
           </motion.div>
         )}
@@ -184,13 +184,13 @@ function RewardScreen({ reward, used, band, place, onRedeemed, onClose }: {
   reward: RewardRow; used: boolean; band: string; place: string; onRedeemed: () => void; onClose: () => void
 }) {
   return (
-    <motion.div className="wb-show" role="dialog" aria-modal="true" aria-label={`${REWARD_LABEL[reward.reward]} from ${reward.partner}`}
+    <motion.div className="wb-show" role="dialog" aria-modal="true" aria-label={`${rewardName(reward)} from ${reward.partner}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
       <motion.div className={'wb-pass' + (used ? ' used' : '')} initial={{ y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
         <div className="wb-pass-sheen" aria-hidden="true" />
         <span className="wb-pass-partner">{reward.partner}</span>
-        <span className="wb-pass-reward">{REWARD_LABEL[reward.reward]}</span>
+        <span className="wb-pass-reward">{rewardName(reward)}</span>
         <span className="wb-pass-where">{used ? 'Redeemed' : `Show this at ${place}`}</span>
         <div className="wb-pass-band"><span>{bandCode(band)}</span><LiveTime /></div>
         <p className="wb-pass-fine">Live clock, this phone's own time. Staff check it against their watch.</p>
