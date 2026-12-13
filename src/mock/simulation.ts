@@ -1,7 +1,7 @@
 // In-browser stand-in for the simulation feed and the sim host (see src/backend/supabase.ts).
 // The engine itself lives in src/engine/engine.ts; this file adds the quest lifecycle that
 // the database enforces in Supabase mode.
-import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { AGENTS_PER_SIM_MIN, RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
 import { distill } from '../engine/distill'
@@ -18,6 +18,8 @@ export const TICK_MS = 500
 export const HOST_STALE_MS = 5000
 
 const carry: CarryRef = { v: 0 }
+/** Fractions of a simulated fan carried over, per crowd quest from a bar other than the hot bar. */
+const otherCarry: Record<string, number> = {}
 const trend: Trend = {}
 
 // each band counts once, at its latest tap inside the window (fan_counts in the database)
@@ -117,7 +119,19 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     }
     const truth = structuredClone(d)
     const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
-    advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed * (d.sim.pace ?? 1)), carry)
+    const dt = Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed * (d.sim.pace ?? 1))
+    advance(truth, dt, carry)
+    // The engine's simulated crowd follows only quests from the hot bar. The v2 planner also proposes quests from the
+    // other bars, so their simulated fans follow an approved crowd quest at the same rate (simulated accepts and
+    // arrivals; the engine's queue maths are unchanged).
+    for (const q of truth.quests) {
+      if (q.campaign_id || q.status !== 'approved' || q.from_entity === SCENARIO.hot_bar_entity) continue
+      const c = (otherCarry[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dt
+      const whole = Math.floor(c)
+      otherCarry[q.quest_id] = c - whole
+      q.accepts = Math.min(q.cap, q.accepts + whole)
+      q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+    }
     d.sim.clock = truth.sim.clock
     // the simulated crowd takes only the slots no real phone holds a card for, so that card is still good
     const p = readPartner()
@@ -186,6 +200,7 @@ export function claimNight(tab_id: string) {
 /** Forgets what this tab carried between ticks (the engine's rounding and the crowd trend). */
 export function resetSimMemory() {
   carry.v = 0
+  for (const k of Object.keys(otherCarry)) delete otherCarry[k]
   for (const k of Object.keys(trend)) delete trend[k]
 }
 
