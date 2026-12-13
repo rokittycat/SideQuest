@@ -38,6 +38,18 @@ flowchart LR
 | Partner footprint, best hours, plan, stock | Deterministic, from tonight's crowd and the earlier evenings in `demo-data` | `src/overwatch/partnerPlan.ts` |
 | Partner summary and offer text | Gemini, checked against the brief rules (40/140 characters) and the facts; template otherwise | `partnerPlan.ts` |
 
+## The panel: reads in 5 seconds
+
+Top to bottom: the briefing (at most 3 sentences and 45 words: what is happening, what to do, why, one number
+each), the recommended card with Approve in view (its why, effect, cost and basis behind "Why, effect and
+cost"; other actions behind "+N more"), one hold line for the most important bar ("+N more"), then collapsed:
+the rules that fired, the decisions log (its header shows the latest measured result), Ask, "Grounded in these
+numbers" and "Test the checks". The model's reply is checked for length as well; a longer one is rejected and
+the template, which keeps the same limit, is shown.
+
+The panel reads the night at most once a second: a follower `/ops` tab re-reads the shared state on every
+write the director makes, several a second.
+
 ## 1. The snapshot
 
 A pure function of the LiveState and the ops view of partner campaigns. It holds **counts only**: no wristband
@@ -46,7 +58,7 @@ rest of `/ops`. The panel shows the exact object sent to the model under "What O
 
 - **Queues:** wait now, the wait ahead and people waiting, per bar (wait × service rate, Little's Law). Under the v1 rule the wait ahead is a trend line (the wait now plus the last minute's rise, carried 10 minutes on, `crowd.ts`) and is called "trend". Under the v2 planner it is the planner's forecast peak (a queue model with the join rate estimated from the taps) and is called "forecast".
 - **Density:** people against the place's set capacity (a headcount, not people per m²).
-- **Sets:** tonight's sets from the NIBIRU event list (`demo-data/events.json`), with minutes to start or end.
+- **Sets:** the same story as the `/ops` header: the set at the headliner stage ended as the night starts (22:00), and the headliner (Smiley, 23:00) is next, with minutes to start or end. Places are named in English where the LED does (Ferris wheel).
 - **Crowd quests:** sent, accepted, walked (tapped in at the destination), declined, cap.
 - **Partner campaigns:** status, offered, accepted, visits, stock and stock left.
 - **Impact:** people moved. The impact card's "queue min saved" is left out: it ignores walking time (audit-4 P1-7). Overwatch's own measured result replaces it.

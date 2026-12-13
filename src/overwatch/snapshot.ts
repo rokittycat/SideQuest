@@ -10,6 +10,14 @@ import { simPhones } from '../lib/phones'
 import { reasonText, type Lift } from '../lib/targeting'
 import { SETS } from './sets'
 
+/** English names for places whose own name is Romanian, as the LED's English lines use them. */
+const ENGLISH: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
+/** A place as Overwatch names it: the English name when there is one. */
+export const placeName = (id: string) => {
+  const z = ENTITY_BY_ID[id]
+  return (z && ENGLISH[z.public_id]) ?? z?.name ?? 'unknown place'
+}
+
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
 export const RULES = {
   /** At or above this share of capacity a large area gets a staff safety check. */
@@ -244,13 +252,13 @@ export function buildSnapshot(
   setRunningEngine(engineOf(state))
   const clock = state.sim.clock
   const refs = questRefs(state)
-  const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
+  const name = placeName
 
   const queues: QueueRow[] = ENTITIES.filter((z) => z.service_rate).map((z) => {
     const s = state.entities[z.id]
     const gap = s.forecast_wait_10 - s.wait_min
     return {
-      place: z.name,
+      place: placeName(z.id),
       kind: z.kind,
       wait_min: round(s.wait_min),
       ahead_min: round(s.forecast_wait_10),
@@ -261,7 +269,7 @@ export function buildSnapshot(
 
   const zones: ZoneRow[] = ENTITIES.map((z) => {
     const s = state.entities[z.id]
-    return { place: z.name, kind: z.kind, fill_pct: pct(s.fill), people: s.occupancy, capacity: z.capacity }
+    return { place: placeName(z.id), kind: z.kind, fill_pct: pct(s.fill), people: s.occupancy, capacity: z.capacity }
   }).sort((a, b) => b.fill_pct - a.fill_pct)
 
   const sets = SETS.map((e) => {
@@ -346,7 +354,7 @@ export function findHolding(state: LiveState, engine: 'v1' | 'v2' = engineOf(sta
       const back = said?.match(/to an? (\d+)-min queue/)?.[1]
       const limit = said?.match(/under (\d+) min/)?.[1]
       const h = {
-        place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null,
+        place: placeName(z.id), wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null,
         return_queue_min: back ? Number(back) : null, limit_min: limit ? Number(limit) : null,
       }
       return { ...h, short: holdLine(h) }
@@ -367,25 +375,25 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
     if (!s) continue
     const people = `${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')}`
     if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
-      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: z.name, text: `${z.name} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
+      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
     } else if (s.fill >= RULES.FULL_FILL) {
-      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: z.name, text: `${z.name} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })
+      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })
     }
     if (s.flag === 'bottleneck') {
       risks.push({
-        key: `bottleneck:${z.id}`, level: 'warn', rule: 'queue_bottleneck', place: z.name,
-        text: `${z.name}: ${Math.round(s.wait_min)} min wait now, ${AHEAD.says(Math.round(s.forecast_wait_10))}.`,
+        key: `bottleneck:${z.id}`, level: 'warn', rule: 'queue_bottleneck', place: placeName(z.id),
+        text: `${placeName(z.id)}: ${Math.round(s.wait_min)} min wait now, ${AHEAD.says(Math.round(s.forecast_wait_10))}.`,
       })
     } else if (z.service_rate && s.forecast_wait_10 - s.wait_min >= RULES.RISING_MIN) {
       risks.push({
-        key: `rising:${z.id}`, level: 'warn', rule: 'queue_rising', place: z.name,
-        text: `${z.name} queue is growing: ${Math.round(s.wait_min)} min now, ${AHEAD.short(Math.round(s.forecast_wait_10))}.`,
+        key: `rising:${z.id}`, level: 'warn', rule: 'queue_rising', place: placeName(z.id),
+        text: `${placeName(z.id)} queue is growing: ${Math.round(s.wait_min)} min now, ${AHEAD.short(Math.round(s.forecast_wait_10))}.`,
       })
     }
     if (s.flag === 'quiet' && z.quest_allowed) {
       risks.push({
-        key: `quiet:${z.id}`, level: 'info', rule: 'quiet', place: z.name,
-        text: `${z.name} is quiet: ${pct(s.fill)}% full, room for ${Math.max(0, Math.round(RULES.FULL_FILL * z.capacity) - s.occupancy)} people.`,
+        key: `quiet:${z.id}`, level: 'info', rule: 'quiet', place: placeName(z.id),
+        text: `${placeName(z.id)} is quiet: ${pct(s.fill)}% full, room for ${Math.max(0, Math.round(RULES.FULL_FILL * z.capacity) - s.occupancy)} people.`,
       })
     }
   }

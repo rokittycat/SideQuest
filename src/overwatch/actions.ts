@@ -8,7 +8,7 @@ import { AGENTS_PER_SIM_MIN, FLAG_FORECAST_MIN, RUN_MIN, WAIT_CUT_PER_PERSON } f
 import { ENTITY_BY_ID, SCENARIO, walkMinutes } from '../lib/entities'
 import { REWARD_LABEL, TYPE_LABEL } from '../lib/partnerLabels'
 import type { LiveState, Quest } from '../lib/types'
-import { AHEAD, RULES, engineOf, questRefs, type Level, type Risk } from './snapshot'
+import { AHEAD, RULES, engineOf, placeName, questRefs, type Level, type Risk } from './snapshot'
 
 export type ActionKind = 'approve_quest' | 'end_quest' | 'approve_campaign' | 'staff_task'
 
@@ -53,7 +53,7 @@ const PAST = mocks.history.reduce((a, h) => ({ offered: a.offered + h.offered, c
 export const PAST_VISIT_RATE = PAST.offered ? PAST.completed / PAST.offered : 0
 
 const pct = (f: number) => Math.round(f * 100)
-const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
+const name = placeName
 const ORDER: Record<ActionKind, number> = { staff_task: 0, approve_quest: 1, end_quest: 2, approve_campaign: 3 }
 const LEVEL: Record<Level, number> = { safety: 0, warn: 1, info: 2 }
 
