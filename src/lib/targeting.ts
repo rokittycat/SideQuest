@@ -52,7 +52,7 @@ export interface Candidate {
   offers_tonight: number
   /** Since the band's last offer, ms; null if none. */
   last_offer_ms: number | null
-  /** Already offered or held out for this quest. */
+  /** Already offered or held out for this quest, or another quest to the same destination tonight. */
   decided: boolean
   /** A real fan's first quest since linking the band (never a simulated fan): never held out, and left out of the lift. */
   welcome?: boolean
