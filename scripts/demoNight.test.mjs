@@ -137,6 +137,22 @@ test('pace, hold and status are commands; hold freezes the clock', async () => {
   await assert.rejects(B.backend.demo.setPace(3))
 })
 
+test('a retry with the same id is answered from memory, not run twice (a slow director)', async () => {
+  let runs = 0
+  A.director.command('test.count', () => ++runs)
+  const ch = new BroadcastChannel(A.director.RPC_CHANNEL)
+  const replies = []
+  ch.addEventListener('message', (e) => e.data.kind === 'res' && replies.push(e.data))
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  await settle()
+  ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
+  await settle()
+  ch.close()
+  assert.equal(runs, 1)
+  assert.deepEqual(replies.map((r) => [r.id, r.ok, r.value]), [['same-id', true, 1], ['same-id', true, 1], ['same-id', true, 1]])
+})
+
 test('when the director closes, the next tab takes over and runs commands itself', async () => {
   fakeLocks.crash('questline-director-v1')
   await settle()

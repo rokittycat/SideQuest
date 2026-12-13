@@ -19,6 +19,8 @@ export const LOCK = 'questline-director-v1'
 export const RPC_CHANNEL = 'questline-rpc-v1'
 const ATTEMPT_MS = 3000
 const ATTEMPTS = 4
+/** How long the director remembers a request id, so a retry of a slow command is answered, not run again. */
+const DONE_MS = 60_000
 
 export type Role = 'solo' | 'pending' | 'leader' | 'follower'
 
@@ -30,6 +32,8 @@ let joined = false
 let ready: Promise<void> = Promise.resolve()
 let channel: BroadcastChannel | null = null
 const pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>()
+type Outcome = { ok: true; value: unknown } | { ok: false; error: string }
+const done = new Map<string, { at: number; outcome: Promise<Outcome> }>()
 const roleListeners = new Set<() => void>()
 const leadHooks = new Set<() => void | (() => void)>()
 
@@ -84,10 +88,12 @@ export async function call(name: string, args: unknown[]): Promise<any> {
   if (!local) throw new Error(`Unknown demo command ${name}`)
   if (!joined || role === 'solo') return local(...args)
   await ready
+  // one id for every attempt: a director that was only slow answers a retry from its memory
+  const id = newId()
   for (let attempt = 1; ; attempt++) {
     if (isWriter()) return local(...args)
     try {
-      return await send(name, args)
+      return await send(id, name, args)
     } catch (e) {
       // the director closed mid-call: the next tab in the queue takes the lock within a moment
       if (!(e instanceof Timeout) || attempt >= ATTEMPTS) throw e instanceof Timeout ? new Error('The demo is not running in any tab.') : e
@@ -95,8 +101,7 @@ export async function call(name: string, args: unknown[]): Promise<any> {
   }
 }
 
-function send(name: string, args: unknown[]): Promise<unknown> {
-  const id = newId()
+function send(id: string, name: string, args: unknown[]): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id)
@@ -118,14 +123,24 @@ async function onMessage(e: MessageEvent) {
     if (m.ok) p.resolve(m.value)
     else p.reject(new Error(m.error))
   } else if (m.kind === 'req' && role === 'leader') {
-    const fn = handlers.get(m.name)
-    try {
-      if (!fn) throw new Error(`Unknown demo command ${m.name}`)
-      const value = await fn(...(Array.isArray(m.args) ? m.args : []))
-      channel!.postMessage({ kind: 'res', id: m.id, ok: true, value })
-    } catch (err) {
-      channel!.postMessage({ kind: 'res', id: m.id, ok: false, error: err instanceof Error ? err.message : String(err) })
+    const now = Date.now()
+    for (const [id, d] of done) if (now - d.at > DONE_MS) done.delete(id)
+    let entry = done.get(m.id)
+    if (!entry) {
+      entry = { at: now, outcome: run(m.name, m.args) }
+      done.set(m.id, entry)
     }
+    channel!.postMessage({ kind: 'res', id: m.id, ...(await entry.outcome) })
+  }
+}
+
+async function run(name: string, args: unknown): Promise<Outcome> {
+  const fn = handlers.get(name)
+  try {
+    if (!fn) throw new Error(`Unknown demo command ${name}`)
+    return { ok: true, value: await fn(...(Array.isArray(args) ? args : [])) }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
   }
 }
 
