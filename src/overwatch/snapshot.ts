@@ -97,9 +97,13 @@ export interface TargetingRow {
 export interface LiftRow {
   offered: string
   held_out: string
-  /** Percentage points; null until both groups have fans. */
+  /** Percentage points; null while fewer than LIFT_MIN_HELD_OUT are held out ("too few to say"). */
   lift_pts: number | null
+  note?: string
 }
+
+/** Below this many held-out fans a difference in arrival rates is noise: say "too few to say", not a number. */
+export const LIFT_MIN_HELD_OUT = 30
 
 export interface Holding {
   place: string
@@ -162,14 +166,16 @@ export const DEFINITIONS = {
   phones: 'sharing_location: real phones whose owners turned location on (a count; positions are never sent here). simulated_on_map: simulated phones drawn on the ops map',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
   targeting:
-    'who gets an offer is decided by fixed rules (near the source reader or phone, interests, walking minutes), not by the language model. About 10% of the fans who qualify are held out as a comparison group and get no offer. arrived: how many of each group tapped in at the destination; lift_pts: the arrival rate of the offered minus that of the held out, in percentage points (small groups make it noisy)',
+    'who gets an offer is decided by fixed rules (near the source reader or phone, interests, walking minutes), not by the language model. About 10% of the fans who qualify are held out as a comparison group and get no offer. arrived: how many of each group tapped in at the destination; lift_pts: the arrival rate of the offered minus that of the held out, in percentage points, given only from 30 held-out fans (else "too few to say"). Tonight both groups are simulated demo fans. A fan\'s first quest since linking (welcome) is never held out and is left out of the comparison',
 }
 
 export function liftRow(l: Lift): LiftRow {
+  const enough = l.holdout.fans >= LIFT_MIN_HELD_OUT && l.offered.fans > 0
   return {
     offered: `${l.offered.arrived} of ${l.offered.fans}`,
     held_out: `${l.holdout.arrived} of ${l.holdout.fans}`,
-    lift_pts: l.lift_pts,
+    lift_pts: enough ? l.lift_pts : null,
+    ...(enough ? {} : { note: `too few held out to say (under ${LIFT_MIN_HELD_OUT})` }),
   }
 }
 

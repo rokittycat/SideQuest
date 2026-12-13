@@ -33,7 +33,7 @@ const RULES_TEXT = [
   'Safety actions are staff tasks: say staff must do them.',
   'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity, the crowd is simulated tonight.',
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
-  'When you mention a holdout comparison, give both group sizes; with fewer than 30 held out call it a small group.',
+  'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',
   'If FACTS.engine.holding is not empty, start with it: say the planner is holding on purpose, quote its reason if given, and that the quest will be shown for approval when it is proposed.',
   'If the question cannot be answered from the facts, answer exactly: "I don\'t have that data."',
   'Write plain, concrete English for a busy operator: short sentences, no hype, no emojis, no markdown.',

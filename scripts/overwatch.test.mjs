@@ -80,7 +80,8 @@ test('targeting counts per quest and the holdout comparison, by ref and in words
     lift, phones: {},
   }
   const s = buildSnapshot(busyNight(), [], 0, t)
-  assert.deepEqual(s.targeting.quests[0].arrived, { offered: '22 of 40', held_out: '1 of 5', lift_pts: 35 })
+  // 5 held out is too few to say: no lift figure
+  assert.deepEqual(s.targeting.quests[0].arrived, { offered: '22 of 40', held_out: '1 of 5', lift_pts: null, note: 'too few held out to say (under 30)' })
   assert.equal(s.targeting.quests[0].quest, 'Q1')
   assert.deepEqual(s.targeting.quests[0].excluded, { 'had an offer in the last 3 minutes': 4, 'not opted in': 2 })
   assert.equal(s.targeting.quests[0].why_offered['at the Ursus Beer Station reader'], 30)
@@ -115,6 +116,11 @@ test('actions: the engine’s proposed quest, with effect and cost from the engi
   assert.equal(quest.expect.wait_cut_min, 18)
   assert.match(quest.effect, /Up to 600 people/)
   assert.match(quest.cost, /No partner cost/)
+  // a planner quest with the destination partner's item as the reward says who pays
+  d.quests[0].partner = { demo: true, name: 'Aryo Gaming', reward: 'ride_pass', disclaimer: { en: '', ro: '' } }
+  d.quests[0].reward_lei = 12
+  assert.match(buildActions(d, [], s.risks).find((a) => a.kind === 'approve_quest').cost, /One partner item per arrival, funded by Aryo Gaming \(demo data\)\. The planner values it at 12 lei/)
+  delete d.quests[0].partner
   const safety = actions.find((a) => a.level === 'safety')
   assert.equal(safety.kind, 'staff_task')
   assert.match(safety.cost, /only raises the flag/)

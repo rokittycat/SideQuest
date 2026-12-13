@@ -370,8 +370,8 @@ function LogRow({ entry: x, state, targeting: t }: { entry: LogEntry; state: Liv
       )}
       {t && !earlier && t.offered + t.held_out > 0 && (
         <p className="mt-0.5 text-white/50">
-          Targeting: {t.offered} offered, {t.held_out} held out for comparison. Arrived: {t.arrived.offered} offered, {t.arrived.held_out} held out
-          {t.arrived.lift_pts == null ? '.' : ` (${t.arrived.lift_pts >= 0 ? '+' : ''}${t.arrived.lift_pts} pts${t.held_out < 30 ? ', small group' : ''}).`}
+          Targeting (simulated fans): {t.offered} offered, {t.held_out} held out for comparison. Arrived: {t.arrived.offered} offered, {t.arrived.held_out} held out
+          {t.arrived.lift_pts == null ? `; ${t.arrived.note ?? 'too few to say'}.` : ` (${t.arrived.lift_pts >= 0 ? '+' : ''}${t.arrived.lift_pts} pts).`}
           {Object.keys(t.why_offered).length > 0 && (
             <> Picked for: {Object.entries(t.why_offered).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(' · ')}.</>
           )}
