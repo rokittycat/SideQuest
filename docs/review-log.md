@@ -168,6 +168,7 @@ The overnight report listed what was still weak. These items were fixed the next
 | "Queue min saved (est.)" kept rising after the last mover arrived. | `d24072b` (credited once per arrival) |
 | The partners that fund crowd quests could not log in to `/partner`. | `26f5b4a`, `ac7c452` |
 | Live (Supabase) mode lagged the mock: a quest the planner closed was recorded as closed by ops, snapshots lacked the reason an offer ended, and the simulated crowd followed only quests from the hot bar. | `dac29d7` (migration 0028, with parity tests) |
+| A card the planner closed said the time ran out instead of why it closed. | `c8bb7a5` (mock and migration 0029) |
 
 ## Tests
 
@@ -180,7 +181,7 @@ The overnight report listed what was still weak. These items were fixed the next
 | Map build tools (Python) | see [map/README.md](../map/README.md) | 65 pass (on `9bd2b08`) |
 | Algorithms | see [algorithms/README.md](../algorithms/README.md) | walking-graph tests 6 OK; the engine's parity and fields tests pass (on `9bd2b08`) |
 
-The `npm test` and `npm run test:db` results are from `6d2afc7`, the branch after the morning fixes. The others are from the last full pass on `9bd2b08`.
+The `npm test` and `npm run test:db` results are from `c07b1d8`, the branch after the morning fixes. The others are from the last full pass on `9bd2b08`.
 
 During the night, a few tests failed now and then. Each was a test that timed out under full CPU load or drew random data, not a product bug. After each fix, five full runs in a row passed.
 
@@ -199,7 +200,7 @@ Stated plainly, as of the final build.
 - Peak waits don't drop. The gain is a shorter tail.
 
 **The demo**
-- The demo runs on the in-browser mock. Live (Supabase) mode wasn't part of it. The migrations up to 0028 are written and tested in memory; applying them to the live project is Alexa's call.
+- The demo runs on the in-browser mock. Live (Supabase) mode wasn't part of it. The migrations up to 0029 are written and tested in memory; applying them to the live project is Alexa's call.
 - On a laptop, the browser's real location is off the festival site, so the demo uses "Move me here".
 - With six or more heavy tabs open, commands between tabs can arrive late. On the presenter laptop, open only `/demo/`.
 - Overwatch calls Gemini at most every 30 s per tab, and the server proxy allows 10 calls a minute per client address. Where many people share one connection, some briefings will be the plain template, labelled "Offline briefing" or "Template briefing". The numbers are the same either way.
