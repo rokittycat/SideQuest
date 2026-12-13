@@ -420,8 +420,8 @@ function ImpactCard({ state }: { state: LiveState }) {
       </div>
       <p className="mt-2 text-xs text-white/50">
         People moved counts arrivals on crowd quests only (partner campaigns are not counted): {withApp.toLocaleString()} tapped in with
-        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate: each person moved saves
-        the wait they left minus the wait where they went.
+        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate, fixed for each person when
+        they arrive: the wait they left minus the wait where they went, less the walk (at most 20 min each).
       </p>
       <div className="mt-3">
         <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs text-white/60">

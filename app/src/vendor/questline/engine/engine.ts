@@ -1,6 +1,6 @@
 // The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
 // shared by the in-browser mock and by the sim host that publishes to Supabase.
-//   advance(): sense + predict   (entity numbers, flags, impact, simulated agents following a quest)
+//   advance(): sense + predict   (entity numbers, flags, simulated agents following a quest)
 //   propose(): the v1 rule picker. ./pick.ts chooses between it and ./v2 (URL ?engine=).
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
@@ -96,6 +96,22 @@ function movedFromHotBar(d: LiveState) {
   return d.quests.filter((q) => !q.campaign_id && q.from_entity === HOT_BAR && q.status !== 'proposed').reduce((n, q) => n + q.accepts, 0)
 }
 
+/**
+ * advance() moves the simulated crowd only for quests from the hot bar (its queue maths). The v2 planner also proposes
+ * quests from the other bars: their simulated fans follow an approved crowd quest at the same rate (accepts and
+ * arrivals only). `carries` holds the fractions of a fan per quest between calls. Used by the mock and the Supabase feed.
+ */
+export function followOtherQuests(d: LiveState, dtSimMin: number, carries: Record<string, number>) {
+  for (const q of d.quests) {
+    if (q.campaign_id || q.status !== 'approved' || q.from_entity === HOT_BAR) continue
+    const c = (carries[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dtSimMin
+    const whole = Math.floor(c)
+    carries[q.quest_id] = c - whole
+    q.accepts = Math.min(q.cap, q.accepts + whole)
+    q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
+  }
+}
+
 export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
   d.sim.clock += dtSimMin
   const t = d.sim.clock - SCENARIO.start_clock
@@ -170,12 +186,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
   })
 
-  // Impact: each person moved saves the gap between the two queues
-  const gained = moved - d.impact.people_moved
-  if (gained > 0) {
-    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.entities[QUIET].wait_min)
-    d.impact.people_moved = moved
-  }
+  // Impact (people moved, queue minutes saved) is not worked out here: ./distill.ts does it from the arrivals.
 
   const last = d.history[d.history.length - 1]
   if (!last || d.sim.clock - last.clock >= 0.5) {

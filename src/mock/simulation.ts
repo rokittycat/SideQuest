@@ -1,10 +1,10 @@
 // In-browser stand-in for the simulation feed and the sim host (see src/backend/supabase.ts).
 // The engine itself lives in src/engine/engine.ts; this file adds the quest lifecycle that
 // the database enforces in Supabase mode.
-import { AGENTS_PER_SIM_MIN, RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { RUN_MIN, SIM_MIN_PER_SEC, advance, followOtherQuests, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
-import { distill } from '../engine/distill'
+import { distill, type Credited } from '../engine/distill'
 import { FAN_PEOPLE, FAN_WINDOW_MIN, fromTaps, toTaps, type FanCounts, type Trend } from '../engine/crowd'
 import { isOpenQuest, type LiveState, type Quest } from '../lib/types'
 import mocks from '../data/mocks.json'
@@ -21,6 +21,8 @@ const carry: CarryRef = { v: 0 }
 /** Fractions of a simulated fan carried over, per crowd quest from a bar other than the hot bar. */
 const otherCarry: Record<string, number> = {}
 const trend: Trend = {}
+/** Arrivals per crowd quest already counted in queue minutes saved (src/engine/distill.ts). */
+const credited: Credited = {}
 
 // each band counts once, at its latest tap inside the window (fan_counts in the database)
 function fanCounts(d: LiveState, now: number): FanCounts {
@@ -37,12 +39,13 @@ function step(d: LiveState) {
   const now = Date.now()
   if (d.feed && Object.keys(d.feed.taps).length) {
     fromTaps(d, d.feed.taps, trend, fanCounts(d, now))
+    // people moved: arrivals on crowd quests (fans with the app and the simulated crowd), as the impact card counts them
     const point = distill(
       d,
-      d.offers.filter((o) => o.state === 'completed').flatMap((o) => {
-        const q = d.quests.find((x) => x.quest_id === o.quest_id)
-        return q ? [{ from_entity: q.from_entity, to_entity: q.to_entity, completed: 1 }] : []
-      }),
+      d.quests
+        .filter((q) => !q.campaign_id && q.completed > 0)
+        .map((q) => ({ quest_id: q.quest_id, from_entity: q.from_entity, to_entity: q.to_entity, completed: q.completed })),
+      credited,
     )
     // the dashed "without quests" line: the engine's baseline when the feed sends one
     if (point && d.feed.baseline != null) point.forecast_no_quest = d.feed.baseline
@@ -67,7 +70,7 @@ function step(d: LiveState) {
   const { proposals, alerts, close } = decide(d, now)
   for (const c of close) {
     const q = d.quests.find((x) => x.quest_id === c.quest_id)
-    // a planner closure is not an ops action (the Supabase host path still records closed_by_ops: no migration tonight)
+    // a planner closure is not an ops action (the Supabase host calls host_close_quest, migration 0028)
     if (q) closeQuest(d, q, c.status ?? 'closed_by_ops', c.reason)
   }
   for (const text of alerts) {
@@ -121,17 +124,7 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - d.sim.clock)
     const dt = Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed * (d.sim.pace ?? 1))
     advance(truth, dt, carry)
-    // The engine's simulated crowd follows only quests from the hot bar. The v2 planner also proposes quests from the
-    // other bars, so their simulated fans follow an approved crowd quest at the same rate (simulated accepts and
-    // arrivals; the engine's queue maths are unchanged).
-    for (const q of truth.quests) {
-      if (q.campaign_id || q.status !== 'approved' || q.from_entity === SCENARIO.hot_bar_entity) continue
-      const c = (otherCarry[q.quest_id] ?? 0) + AGENTS_PER_SIM_MIN * dt
-      const whole = Math.floor(c)
-      otherCarry[q.quest_id] = c - whole
-      q.accepts = Math.min(q.cap, q.accepts + whole)
-      q.completed = Math.min(q.accepts, q.completed + Math.floor(whole * 0.85))
-    }
+    followOtherQuests(truth, dt, otherCarry) // crowd quests from the other bars
     d.sim.clock = truth.sim.clock
     // the simulated crowd takes only the slots no real phone holds a card for, so that card is still good
     const p = readPartner()
@@ -202,6 +195,7 @@ export function resetSimMemory() {
   carry.v = 0
   for (const k of Object.keys(otherCarry)) delete otherCarry[k]
   for (const k of Object.keys(trend)) delete trend[k]
+  for (const k of Object.keys(credited)) delete credited[k]
 }
 
 /**

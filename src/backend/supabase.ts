@@ -5,7 +5,7 @@
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   the sim host runs on the server (api/host.js); /ops?host=browser is the fallback
 import { useSyncExternalStore } from 'react'
-import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { RUN_MIN, SIM_MIN_PER_SEC, advance, followOtherQuests, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
 import { toTaps } from '../engine/crowd'
@@ -152,6 +152,8 @@ async function hostTick(tab_id: string) {
 // ---------------------------------------------------------------- simulation (/admin)
 
 const carry: CarryRef = { v: 0 }
+/** Fractions of a simulated fan per crowd quest from a bar other than the hot bar (as in src/mock/simulation.ts). */
+const otherCarry: Record<string, number> = {}
 let local: { epoch: number; clock: number } | null = null
 let feeding = false
 let fed = true
@@ -166,6 +168,7 @@ async function feedTick(tab_id: string, realSeconds: number) {
     if (!local || (state.sim.epoch ?? 0) !== local.epoch) {
       local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock }
       carry.v = 0
+      for (const k of Object.keys(otherCarry)) delete otherCarry[k]
     }
     const payload: Record<string, unknown> = {}
     if (state.sim.running) {
@@ -174,7 +177,9 @@ async function feedTick(tab_id: string, realSeconds: number) {
       const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
 
       const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - local.clock)
-      advance(draft, Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed), carry)
+      const dt = Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed)
+      advance(draft, dt, carry)
+      followOtherQuests(draft, dt, otherCarry) // the simulated crowd follows crowd quests from every bar, as in the mock
 
       local = { ...local, clock: draft.sim.clock }
       Object.assign(payload, {
