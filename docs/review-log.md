@@ -22,6 +22,9 @@ This log lists only P0 and P1 findings. "Fixed in" names the commit whose messag
 | Verify 1: demo run | the presenter script, run twice | 2 | 8 | 0 |
 | Verify 2: code review | every overnight change, `988e06b..ce588db` | 0 | 1 | 0 |
 | Verify 3: final check | the presenter script, run on the final build and re-checked after fixes | 1 | 4 | 0 |
+| Judge review R1: repo | the README, docs and repo hygiene, as a strict judge | 1 | 9 | 1 (deploy step) |
+| Judge review R2: screens | the live screens, at phone and laptop size | 3 | 8 | 3, see Known limits |
+| Judge review R3: story | the pitch and the demo script, as a judge and pitch coach | 3 | 8 | 1 (deploy step) |
 
 The final round's verdict, after its own findings were fixed and re-checked: **ready to show judges, with no P0 or P1 left in the demo.** The open items are listed under [Known limits](#known-limits).
 
@@ -170,6 +173,57 @@ The overnight report listed what was still weak. These items were fixed the next
 | Live (Supabase) mode lagged the mock: a quest the planner closed was recorded as closed by ops, snapshots lacked the reason an offer ended, and the simulated crowd followed only quests from the hot bar. | `dac29d7` (migration 0028, with parity tests) |
 | A card the planner closed said the time ran out instead of why it closed. | `c8bb7a5` (mock and migration 0029) |
 
+## Judge reviews (13 Dec, morning)
+
+After the morning fixes, three independent reviewers read the project the way a judge would. Their P0 and P1 findings:
+
+### R1: the repo and the docs
+
+| Severity | Finding | Fixed in |
+| --- | --- | --- |
+| P0 | `docs/ai-engine.md` described the old rule engine as the "AI engine", contradicting the README. | `88201ef` (banner: it documents v1, the baseline) |
+| P1 | The algorithms docs said the planner wasn't wired into the app and the holdout wasn't built. | `0bd1f0b` |
+| P1 | The core results doc contradicted itself on cost and safety. | `0bd1f0b` |
+| P1 | The algorithms README carried off-message numbers. | `0bd1f0b` |
+| P1 | The README hid the one scenario the planner loses (noisy sensors). | `3cb51b9` |
+| P1 | "No new hardware" conflicted with the planner's reader at each bar queue. | `3cb51b9`, `edf9640`, `1e11e2a` ("no new wristbands") |
+| P1 | "Never sends anyone into a full area" overclaimed. | `3cb51b9`, `edf9640`, `3a1377a`, `4894bf1` (the 80% guard, 0 of 2,400 nights) |
+| P1 | `docs/product-plan.md` pitched the hour-0 product, with a private link and a stack never used. | `8ea513f`, `f21758d` (marked historical) |
+| P1 | An internal agent brief with a session id and an email was committed. | `83c4082` (deleted) |
+| P1 | The live site was behind the branch. | A deploy step, outside the repo |
+
+### R2: the screens
+
+| Severity | Finding | Fixed in |
+| --- | --- | --- |
+| P0 | The `/ops` impact chart showed a flat line for a different bar from its title. | `163d001` (the three numbers lead; the chart moves into the fold with a caption) |
+| P0 | An approved quest filled instantly, and the feed contradicted it. | `5b2cc17` (it fills over 10 festival minutes) |
+| P0 | `/ops` and Overwatch showed two different numbers for the same thing. | `098607b` (the briefing is stamped with its festival time); see Known limits |
+| P1 | Jargon and a duplicated sentence in the `/ops` alert feed. | `10f6319` |
+| P1 | The pace label contradicted itself. | `10f6319` ("1 festival minute every 4 s") |
+| P1 | Heat-map labels hidden under the markers. | Open |
+| P1 | The LED's QR code opened `/tap`, not the fan app. | `10f6319` |
+| P1 | `/partner`'s numbers didn't add up, and its "tonight" panel was blank. | Partly; see Known limits |
+| P1 | Aryo Gaming, the partner of the first quest, wasn't in the partner list. | `ac7c452` (Activations group); `73d978d` (Scena, a stage, is not a partner) |
+| P1 | Fan onboarding could stick on "Saving…" with other tabs open. | `f3d126b`; see Known limits |
+| P1 | `/profile` and fan onboarding kept two profiles. | `7415265`, `46efbb8` (the earlier fan screens are off the menu) |
+
+### R3: the story and the demo
+
+| Severity | Finding | Fixed in |
+| --- | --- | --- |
+| P0 | A judge on their own never sees the loop close. | `b39c6df` (an 80-second recording at the top of `/`) |
+| P0 | Step 3 was overloaded, and the climax at Approve went unannounced. | `d973669` |
+| P0 | The brand-partner side was never on screen. | `d973669` (a `/partner` beat as Aryo Gaming) |
+| P1 | The game claim had nothing on screen behind it. | `d973669` (the game line with 3D) |
+| P1 | The script never said who pays. | `d075b56`: by the team's decision, no business model is claimed; partners fund the reward on their own quests |
+| P1 | "Honest and real" was six numbers read aloud with nothing on screen. | `d973669` (`/engine/` on screen) |
+| P1 | Crowd safety was on screen but never narrated. | `d973669` (the safety card) |
+| P1 | Step 2 sold consent, not value. | `d973669` |
+| P1 | The main menu didn't say what the product is. | `7415265` |
+| P1 | The intro hero was too dense for a 60-second read. | `7415265`, `edf9640` |
+| P1 | The live site lagged the branch. | A deploy step, outside the repo |
+
 ## Tests
 
 | Suite | Command | Result |
@@ -210,3 +264,13 @@ Stated plainly, as of the final build.
 - The main stage has two spellings in the ops data.
 - The backend access design is demo-grade. [database.md](database.md) says what production would need.
 - `algorithms/data/holdout-results.json` is 2.6 MB of raw results. It is evidence for the figures, not part of the app.
+
+**Open since this morning**
+- `/partner`'s brand figures (visits, offers, the usual evening, stock) come from separate sources and don't add up across the page. They are to be unified.
+- Overwatch's briefing is a snapshot stamped with its time, so it can differ from the live table by a few people for a second or two.
+- The simulated Ferris wheel's load can swing sharply within seconds.
+- Some of the planner's explanation strings (`src/engine/v2/adapter.ts`) still use internal terms. The ops screen rewrites them for display.
+- Fan onboarding's slow-save path (more than 3 s, when the tab running the night is in the background) is covered by tests, not by a browser run.
+- `/tap` and `/profile` are Alexa's earlier fan screens. They still work, but they are off the menu, since the fan app replaced them.
+- The 80-second recording on `/` was made just before the last `/ops` wording fixes. It shows the earlier pace label, and an "Offline briefing" badge because it was recorded locally without the Gemini key.
+- The `/ops` heat map can hide some labels under the markers.
