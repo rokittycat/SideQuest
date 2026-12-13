@@ -7,6 +7,7 @@ import { INTEREST_LABEL } from '@vendor/lib/partnerLabels'
 import {
   LOCATION_HELP, LOCATION_MINOR, bandCode, defaultLanguage, finish, linkProfile, outcome, setOnboardingOpen, shouldAutoOpen, useOnboardingOpen,
 } from './store'
+import type { Choices } from './store'
 import { profiles } from './profiles'
 import './onboarding.css'
 
@@ -14,6 +15,12 @@ type Step = 'link' | 'linking' | 'choices' | 'done'
 const LINK_MS = 1500 // the simulated tap
 const SHOWN_MS = 700 // "Linked" stays a moment before the choices
 const QUEST_MS = 1100 // "You're in" stays a moment before the quest
+/**
+ * A save slower than this goes on in the background. With other SideQuest tabs open, the save runs in the
+ * tab that holds the demo night; a hidden, throttled one can take up to 12 s to answer.
+ */
+export const SLOW_SAVE_MS = 3000
+export const LATE_SAVE_FAILED = "Your wristband settings didn't save."
 const MAX_INTERESTS = 5
 const AGES: { id: AgeBand; label: string }[] = [
   { id: '14-15', label: 'Under 16' }, { id: '16-17', label: '16–17' }, { id: '18+', label: '18+' },
@@ -59,6 +66,8 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   const [partnerOn, setPartnerOn] = useState(false)
   const [locationOn, setLocationOn] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [lateError, setLateError] = useState(false) // a save that went on in the background failed
+  const lastChoices = useRef<Choices | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mission, setMission] = useState(false)
   const [note, setNote] = useState(resetNote) // "The demo was reset", after /demo/ Reset cleared the link
@@ -125,13 +134,21 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
 
   async function save(startMission: boolean) {
     if (!age || saving) return
-    setSaving(true); setError(null)
-    try {
-      await linkProfile(backend, band, {
-        age_band: age, interests, language, partner_offers: adult && partnerOn, location: canShare && locationOn,
-      })
-    } catch (e) {
-      if (alive.current) { setSaving(false); setError(e instanceof Error ? e.message : 'Could not save. Try again.') }
+    setSaving(true); setError(null); setLateError(false)
+    const choices: Choices = { age_band: age, interests, language, partner_offers: adult && partnerOn, location: canShare && locationOn }
+    lastChoices.current = choices
+    const saved = linkProfile(backend, band, choices)
+    let slow: ReturnType<typeof setTimeout> | undefined
+    const outcome = await Promise.race([
+      saved.then(() => 'saved' as const, (e: unknown) => e),
+      new Promise<'slow'>((res) => { slow = setTimeout(() => res('slow'), SLOW_SAVE_MS) }),
+    ])
+    clearTimeout(slow)
+    if (outcome === 'slow') {
+      // Go on; the save finishes in the background. Only a final failure says anything.
+      saved.catch(() => { if (alive.current) setLateError(true) })
+    } else if (outcome !== 'saved') {
+      if (alive.current) { setSaving(false); setError(outcome instanceof Error ? outcome.message : 'Could not save. Try again.') }
       return
     }
     if (!alive.current) return
@@ -146,8 +163,20 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
     }
   }
 
+  function retryLateSave() {
+    const c = lastChoices.current
+    setLateError(false)
+    if (c) linkProfile(backend, band, c).catch(() => { if (alive.current) setLateError(true) })
+  }
+
   const code = bandCode(band)
   return (
+    <>
+    {lateError && (
+      <div className="toast glass-thick warn onb-late" role="alert">
+        {LATE_SAVE_FAILED} <button className="btn ghost" onClick={retryLateSave}>Try again</button>
+      </div>
+    )}
     <AnimatePresence>
       {open && (
         <div className="onb-root">
@@ -270,6 +299,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
         </div>
       )}
     </AnimatePresence>
+    </>
   )
 }
 
