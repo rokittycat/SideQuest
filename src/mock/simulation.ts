@@ -219,6 +219,7 @@ export function restartNight() {
       history: [],
       impact: fresh.impact,
       feed: d.feed ? { ...d.feed, taps: {} } : null,
+      targeting: { rows: [], last: {} }, // each night's holdout comparison stands on its own
     })
     pushAlert(d, 'info', `Night ${d.sim.night} started: the simulated night runs again from ${String(Math.floor(START_CLOCK / 60)).padStart(2, '0')}:00.`)
   })
