@@ -170,10 +170,11 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       copy: c,
       risk_tier: 'medium', // a crowd quest always waits for one operator click; the planner's own tier is not used for approval
       window_min: q.window_min,
+      walk_min: Math.max(1, Math.round(q.walk_min)), // the walk the copy states (copy() above)
       cap: q.cap,
       reward_lei: q.reward_lei,
       partner: reward
-        ? { demo: true, alcohol: alcoholAt(ids.to_entity), name: item.name, reward: item.reward, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
+        ? { demo: true, alcohol: alcoholAt(ids.to_entity), name: item.name, reward: item.reward, item: { en: item.en, ro: item.ro }, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
         : null,
       alert: `${entityName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
         `Move ${q.cap} people → ${entityName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +

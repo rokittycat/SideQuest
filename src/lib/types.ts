@@ -79,6 +79,7 @@ export interface QuestPartner {
   disclaimer: { en: string; ro: string } // the partner's own words
   promo_until?: number // end of the 10 minute promotion slot
   alcohol?: boolean // the item is alcohol: 18+ only, never on the LED (src/lib/sponsors.ts)
+  item?: { en: string; ro: string } // the reward as the quest names it ("a free play-zone token"); every screen shows this
 }
 
 export interface Quest {
@@ -91,6 +92,7 @@ export interface Quest {
   body: string
   copy: { en?: QuestCopy; ro?: QuestCopy }
   window_min: number
+  walk_min?: number // the walk the quest's copy states; every screen shows this, none recomputes it
   cap: number
   accepts: number // includes simulated agents
   completed: number

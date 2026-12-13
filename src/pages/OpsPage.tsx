@@ -23,7 +23,8 @@ import {
 import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName } from '../lib/entities'
+import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName, walkMinutes } from '../lib/entities'
+import { questReward, questWalk } from '../lib/ledQuests'
 
 const useDemoRole = demo ? demo.useRole : () => null
 
@@ -332,6 +333,9 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
       <p className="mt-1 text-sm text-white/80">
         {entityName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
         {entityName(quest.to_entity)} is {Math.round(destFill * 100)}% full.
+      </p>
+      <p className="mt-1 text-sm text-white/80">
+        {questWalk(quest, walkMinutes(quest.from_entity, quest.to_entity))} min walk · reward: {questReward(quest) ?? 'none (information only)'}
       </p>
       <p className="mt-1 text-xs text-white/50">
         Up to {quest.cap} people (room for {roomFor(quest.to_entity, destFill)} before the 80% cap) · risk {quest.risk_tier}
