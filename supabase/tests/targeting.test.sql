@@ -27,7 +27,8 @@ declare
   pass text := 'test-passcode'; hot text; q uuid; r jsonb; n int;
   adult text := gen_random_uuid()::text; teen text := gen_random_uuid()::text; stranger text := gen_random_uuid()::text;
   gamer text := gen_random_uuid()::text; rocker text := gen_random_uuid()::text; held text := gen_random_uuid()::text;
-  fresh text := gen_random_uuid()::text; phone text := gen_random_uuid()::text;
+  fresh text := gen_random_uuid()::text; phone text := gen_random_uuid()::text; demo text := gen_random_uuid()::text;
+  cid uuid;
 begin
   perform set_ops_passcode(pass);
   perform ops_reset(pass);
@@ -38,8 +39,8 @@ begin
   assert hot = pg_temp.eid('ursus-beer-station'), 'the hot bar is Ursus Beer Station';
 
   -- ---- sponsors: categories and alcohol
-  assert sponsor_competes(hot, pg_temp.eid('beer-garden')), 'beer to another beer brand';
   assert not sponsor_competes(hot, pg_temp.eid('ursus-remix')), 'same brand';
+  assert not sponsor_competes(hot, pg_temp.eid('beer-garden')), 'the Beer Garden pours Ursus';
   assert sponsor_competes(pg_temp.eid('burgr-factory'), pg_temp.eid('cartofisserie-2')), 'food to food';
   assert not sponsor_competes(hot, pg_temp.eid('aryo-gaming')), 'beer to gaming';
   assert not sponsor_competes(hot, pg_temp.eid('center-stage')), 'a stage has no sponsor';
@@ -84,14 +85,21 @@ begin
   assert (select ranked_out from target_last where quest_id = q) >= 1, 'the others near the bar are ranked out';
   update quests set status = 'closed_by_ops' where quest_id = q;
 
-  -- ---- holdout: held-out fans get nothing, are logged at decision time, and their arrivals count
+  -- ---- holdout (partner campaigns only): held-out fans get nothing, are logged at decision time, arrivals count
   update game_config set holdout_share = 1 where id = 1;
   update bands set last_interrupt_at = null;
   perform pg_temp.person(held); perform pg_temp.seen(held);
-  q := pg_temp.crowd_quest(pg_temp.eid('aryo-gaming'));
+  cid := (partner_submit(gen_random_uuid()::text, jsonb_build_object('type', 'sample', 'partner_name', 'Girl Code',
+    'stand_id', pg_temp.eid('girl-code'), 'interests', '[]'::jsonb, 'language', 'any', 'reward', 'sample', 'cap', 50,
+    'copy', jsonb_build_object('en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+                               'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')))) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  insert into quests (from_entity, to_entity, campaign_id, title, body, window_min, cap, status, risk_tier, expires_at)
+  values (hot, pg_temp.eid('girl-code'), cid, 'T', 'B', 5, 1000000, 'approved', 'low', now() + interval '1 day')
+  returning quest_id into q;
   assert pg_temp.tap_at(held, hot) ->> 'result' = 'ok', 'held out';
   assert (select grp from target_decisions where quest_id = q and band_id = held::uuid) = 'holdout', 'logged';
-  perform pg_temp.tap_at(held, pg_temp.eid('aryo-gaming'));  -- went there anyway
+  perform pg_temp.tap_at(held, pg_temp.eid('girl-code'));  -- went there anyway
   assert (select arrived_at from target_decisions where quest_id = q and band_id = held::uuid) is not null, 'arrival noted';
   r := target_lift(array[q]);
   assert r -> 'holdout' = '{"fans": 1, "arrived": 1}'::jsonb, format('lift: %s', r);
@@ -102,6 +110,21 @@ begin
   assert r ->> 'result' = 'quest', format('welcome quest: %s', r);
   assert (select reasons from target_decisions where quest_id = q and band_id = fresh::uuid) @> array['welcome'], 'marked welcome';
   assert target_lift(array[q]) -> 'offered' = '{"fans": 0, "arrived": 0}'::jsonb, 'left out of the lift';
+  assert (partner_campaign_json((select k from campaigns k where campaign_id = cid))) #> '{lift,holdout}'
+         = '{"fans": 1, "arrived": 1}'::jsonb, 'the partner sees the lift as counts';
+  update quests set status = 'closed_by_ops' where quest_id = q;
+
+  -- ---- /demo/ path: an ops-approved Ursus time-shift quest (a crowd quest with a partner item) reaches the demo
+  -- fan at the Ursus reader with the holdout at 100%: crowd quests are never held out, and nobody outranks it
+  update bands set last_interrupt_at = null;
+  perform pg_temp.person(demo, '18+', '["rock"]'); perform pg_temp.seen(demo);
+  insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at, partner)
+  values (hot, pg_temp.eid('energy-games-roller-rink'), 'Come back later', 'Skate now', 12, 40, 'approved', 'medium',
+          now() + interval '10 minutes', '{"demo": true, "alcohol": false, "name": "Energy Games", "reward": "fast_lane"}')
+  returning quest_id into q;
+  r := pg_temp.tap_at(demo, hot);
+  assert r ->> 'result' = 'quest' and (r #>> '{quest,quest_id}')::uuid = q, format('the demo fan gets it: %s', r);
+  assert not exists (select 1 from target_decisions where quest_id = q and grp = 'holdout'), 'no holdout on a crowd quest';
   update game_config set holdout_share = 0 where id = 1;
   update quests set status = 'closed_by_ops' where quest_id = q;
 

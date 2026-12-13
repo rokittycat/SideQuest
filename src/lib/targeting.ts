@@ -13,7 +13,7 @@ export const NEAR_PHONE_M = 40
 export const PHONE_FRESH_MS = 2 * 60_000
 /** No second offer to the same band within this time (same as the tap rules). */
 export const COOLDOWN_MS = 3 * 60_000
-/** Share of eligible fans held out of each quest at random, to measure lift. */
+/** Share of eligible fans held out of each partner campaign quest at random, to measure lift. */
 export const HOLDOUT_SHARE = 0.1
 /** Walking pace for distances from a phone position, metres per minute (with crowds). */
 export const WALK_M_PER_MIN = 70
@@ -28,6 +28,9 @@ export interface Target {
   quest_id: string
   /** A partner item (a campaign, or a reward funded by a partner): 18+ and opted in to partner offers. */
   partner: boolean
+  /** A partner campaign: the only kind with a holdout. A crowd quest ops approved is never held out: it moves
+   * people for queue and safety reasons, and the engine's no-quest forecast is its baseline. */
+  campaign?: boolean
   /** The destination or the item is alcohol: never to under-18s, never on the LED. */
   alcohol: boolean
   /** The audience the partner chose; empty is everyone. */
@@ -155,7 +158,7 @@ export function decide(t: Target, candidates: Candidate[], slots: number, seed: 
   }
   // best first; ties are broken at random, but the same way every time
   const ranked = eligible.sort((a, b) => b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
-  const held = ranked.filter((p) => !welcome.has(p.band_id) && inHoldout(seed, t.quest_id, p.band_id, share))
+  const held = t.campaign ? ranked.filter((p) => !welcome.has(p.band_id) && inHoldout(seed, t.quest_id, p.band_id, share)) : []
   const rest = ranked.filter((p) => !held.includes(p))
   const n = Math.max(0, Math.floor(slots))
   const offered = rest.slice(0, n)

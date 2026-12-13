@@ -28,6 +28,7 @@ export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Targe
   return {
     quest_id: q.quest_id,
     partner: !!q.campaign_id || (!!q.partner && q.partner.reward !== 'none'),
+    campaign: !!q.campaign_id,
     alcohol: isAlcoholQuest(q),
     interests: campaign?.interests ?? [],
     language: campaign?.language ?? 'any',

@@ -4,8 +4,9 @@
 --   Hard rules: once per destination per night, the 3 minute cooldown, 18+ and opted in for partner items, alcohol never to
 --   under-18s or unknown ages, the campaign's language and audience (a fan with no interests is into anything).
 --   Soft score: interest fit, just joined the queue, a short walk, fewest offers tonight; each point has a reason.
---   Holdout: about 10% of eligible fans per quest, at random (seeded), logged at decision time; a real fan's
---   first quest since linking (a welcome quest) is never held out and is left out of the lift.
+--   Holdout: about 10% of eligible fans per partner campaign quest, at random (seeded), logged at decision time.
+--   Crowd quests ops approved are never held out (they move people for queue and safety reasons; the engine's
+--   no-quest forecast is their baseline), nor is a real fan's first quest since linking (a welcome quest).
 --   Sponsors: brand, category and alcohol per place; no quest goes from a sponsor to its competitor.
 
 -- ---------------------------------------------------------------- tables
@@ -24,7 +25,7 @@ revoke all on sponsors from anon, authenticated;
 insert into sponsors (public_id, brand, category, alcohol) values
     ('ursus-beer-station', 'Ursus', 'beer', true), ('ursus-remix', 'Ursus', 'beer', true),
     ('ursus-cooler', 'Ursus', 'beer', true),
-    ('beer-garden', 'Beer Garden', 'beer', true),   -- whose beer it pours is not in the data: a competitor of Ursus
+    ('beer-garden', 'Ursus', 'beer', true),   -- the site map names it Ursus Beer Garden Bar
     ('nuba-2', 'Altos', 'spirits', true),
     ('aryo-gaming', 'Aryo', 'gaming', false), ('hype-play', 'Hype Play', 'play', false),
     ('energy-games-roller-rink', 'Energy Games', 'skating', false),
@@ -183,7 +184,8 @@ language sql stable set search_path = public as $$
                 else '{}'::text[] end as liked,
            f.tap_ms is not null and f.tap_ms <= 120000 and q.wait >= 5 as just_joined,
            coalesce(f.to_dest / 70.0, q.walk) as walk_min,
-           target_unit(cfg.salt || ':' || p_quest || ':' || f.band_id) < cfg.holdout_share and not f.welcome as held
+           q.campaign_id is not null and not f.welcome
+             and target_unit(cfg.salt || ':' || p_quest || ':' || f.band_id) < cfg.holdout_share as held
       from facts f, q, cfg
   ), scored as (
     select j.*, round((2 * least(2, cardinality(j.liked))
