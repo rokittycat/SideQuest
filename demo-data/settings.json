@@ -9,7 +9,7 @@
  "entities": [
   {
    "public_id": "center-stage",
-   "short": "Center Stage",
+   "short": "Central Stage",
    "kind": "stage",
    "capacity": 3000,
    "label": "right",
