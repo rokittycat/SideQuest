@@ -1,6 +1,7 @@
 // Rules for profiles and partner quests (docs/superpowers/specs/2026-12-12-partner-quests-design.md).
 // Shared by the screens and the mock; supabase/migrations/0008_partner_quests.sql mirrors them.
 // No runtime imports, so Node tests can load it.
+import type { Lift, LiftGroup } from './targeting'
 
 export type AgeBand = '14-15' | '16-17' | '18+'
 export type Language = 'ro' | 'en' | 'other'
@@ -120,11 +121,12 @@ export function validateBrief(b: CampaignBrief): string[] {
   return errors
 }
 
-// Profile targeting is the one restriction: adults who opted in and fit the activation.
+// The profile rules for a partner item: adults who opted in and fit the activation's audience. A fan who chose
+// no interests is into anything. Nearness, the holdout, cooldown and ranking are in targeting.ts.
 export function eligible(p: Profile | undefined, t: Pick<CampaignBrief, 'interests' | 'language'>): boolean {
   return (
     !!p && p.age_band === '18+' && p.switches.partner_offers &&
-    (t.interests.length === 0 || t.interests.some((i) => p.interests.includes(i))) &&
+    (t.interests.length === 0 || p.interests.length === 0 || t.interests.some((i) => p.interests.includes(i))) &&
     (t.language === 'any' || t.language === p.language)
   )
 }
@@ -166,6 +168,19 @@ function noise(seed: string): number {
 
 export function showCount(n: number, seed: string): number | null {
   return n < K ? null : Math.max(K, Math.round((n + noise(seed)) / 10) * 10)
+}
+
+/**
+ * The lift as a partner may see it (k-anonymity, as every partner count): nothing until both groups have K fans,
+ * then group sizes rounded with noise (showCount), arrivals at the true rate of those sizes, and whole points.
+ * Ops see the exact counts.
+ */
+export function partnerLift(l: Lift, seed: string): Lift | null {
+  const o = showCount(l.offered.fans, seed + 'o')
+  const h = showCount(l.holdout.fans, seed + 'h')
+  if (o === null || h === null || l.offered.fans < K || l.holdout.fans < K) return null
+  const at = (g: LiftGroup, n: number) => ({ fans: n, arrived: Math.round((g.arrived / g.fans) * n) })
+  return { offered: at(l.offered, o), holdout: at(l.holdout, h), lift_pts: l.lift_pts === null ? null : Math.round(l.lift_pts) }
 }
 
 export function capacityColour(fill: number): Estimate['capacity'] {

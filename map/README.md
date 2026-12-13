@@ -1,7 +1,7 @@
 # NIBIRU & Beach, Please! map
 
 The festival-site map for SideQuest: NIBIRU (Costinești, season 2026) and Beach, Please! 2026 on the same ground. It provides:
-- a 2D map and a tilted semi-3D map in the browser;
+- a 2D map, a tilted semi-3D map and a detailed 3D map in the browser;
 - built data files for routing, heatmaps and crowd simulation (`algorithms/`) and the fan app (`app/`).
 
 Accuracy comes first. Every position carries its source and, where it isn't exact, an error radius. See [`docs/sources-and-accuracy.md`](docs/sources-and-accuracy.md).
@@ -22,6 +22,25 @@ Then open:
 
 The tests are at http://127.0.0.1:8770/map/web/test/index.html.
 
+## What a fan sees
+
+- **Light by default.** Both editions open in a light palette in 2D, Tilt and 3D. Beach, Please! follows its light-green site poster, with lime as the accent. The night look is an option of the 3D views (`&time=night`). On a night scene the page's panels switch to dark glass, so the scale and attribution stay readable.
+- **No staff places.** Staff and production places (`cat: "staff"`, tier 0) and the OSM fence gates that duplicate an entrance (`same_as`) never appear as pins, in search, in the layer chips or the legend, or through `?place=` links. Clicking their buildings in 3D selects nothing. Every fan surface goes through one helper, `isFanPlace(p)` in `editions/themes.js`.
+- **Pins and labels** (`ui/overlay.js`):
+  - Every stage is always on the map, with its name. Two stages closer than a pin (as at site zoom) are nudged apart, and a stage's name may go below or above its pin when the sides are taken.
+  - Entrances are named from 2 m/px.
+  - Tier-1 dots (stages, entrances, first aid) are placed before any label, and may overlap each other a little, so a label never hides them.
+  - At area zoom (0.2–0.42 m/px), a named stand shows only when its name fits. At street zoom every icon shows.
+  - Nothing goes under the page's panels. Each panel's rectangle is read from its layout (`getClientRects`, since every panel is `position: fixed`), and `fit()` frames the site between the top bar and the right-hand rail.
+- **Opening view.** `ed.focus` is the extent of the places a fan uses plus the stage decks, so it leaves out the long lot north of the fence, the empty lots in the south and the camping field. 2D fits it 12 px inside the free area. Tilt and 3D frame its points as the camera sees them: with the railway-vertical bearing the site lines up with the screen and fills the free width. They open at 46°.
+- **3D stages and ground.** Festival zones (the Golden Circle, audience fields) are a tint over the ground beneath, as in 2D. Paving is faint 2 m slabs. A stage house over 28 m wide (the Beach, Please! Main Stage) gets two portrait side screens on frames.
+- **Beacon chip.** When the route ends at the target and the visitor is on it, the chip shows the metres left along the route.
+- **No CDN.** `app.html` loads three.js 0.160 and the fonts from `web/vendor/` (see its README).
+- **Renderer API** (2D and 3D alike):
+  - `fit(box?, pad?)` frames a box (by default the venue) inside the area left free by `setPadding({ top, right, bottom, left, rects })`.
+  - `flyTo(x, y, mpp?, ms?)` accepts `ms = 0`.
+  - `mode` is `'light'` or `'dark'`, the scene's light.
+
 ## Navigation view (3D)
 
 `createMap3D(el, ed, theme, { detail: 'full', time: 'day' | 'night' })` adds, on top of the 2D API:
@@ -30,7 +49,7 @@ The tests are at http://127.0.0.1:8770/map/web/test/index.html.
 - `setRoute(path)` — the route as a glowing ribbon with flowing chevrons; the walked part dims.
 - `setTarget(x, y, label | null)` — the mission beacon, with a gold chip showing the label and the distance.
 
-It throws an `Error` with `code: 'NO_WEBGL'` when WebGL is missing. The demo is `app.html?edition=nibiru&nav=1` (`&time=day`, `&to=<place id>`).
+It throws an `Error` with `code: 'NO_WEBGL'` when WebGL is missing. The demo is `app.html?edition=nibiru&nav=1` (day by default; `&time=night`, `&to=<place id>`).
 
 ## Performance
 
@@ -46,6 +65,20 @@ Measured in headless Chrome at 390 × 844 with a device pixel ratio of 3, on an 
 | First map frame, warm cache | – | 0.3–1.5 s | 1.1 s | 0.7–1.4 s |
 
 On a cold cache NIBIRU's first map frame takes 2.6–3.2 s here. That covers fetching the modules and about 390 KB of uncompressed JSON from a local Python server, all under the 4x throttle.
+
+**Re-measured 13 Dec 2026, about 02:30–03:10 (audit P2-11).** The machine was at 100% CPU from other jobs all the while (`Win32_Processor LoadPercentage` 100), so the 4x figures above could not be reproduced. Same script, 390 × 844, DPR 3, GPU on:
+- **1x CPU:** no long tasks in pan, pinch or fly-to, in either edition. The p95 frame was 8–20 ms.
+- **4x CPU:** results vary from run to run.
+  - NIBIRU pan: 4–11 long tasks (longest 101–318 ms).
+  - NIBIRU fly-to: 30–66 long tasks (longest 130–571 ms).
+  - Beach, Please! pan: 1–6 long tasks.
+- **The renderer before tonight's changes (988e06b),** run alternately with the new one under the same load:
+  - NIBIRU fly-to: 54–69 long tasks.
+  - Beach, Please! pan: 6–17 long tasks.
+
+  So tonight's changes did not make 2D slower; the load did. Beach, Please! is lighter now: 55 pins and 179 SVG nodes, against 184 and 426, because the NIBIRU tenants were removed from it.
+
+Treat the 4x table as numbers from a quiet machine, and re-measure before quoting them.
 
 What's left in 2D: a fly-to still re-rasterizes the SVG about every 150 ms (roughly 100 ms each under the 4x throttle). The fix would be to split the large merged context paths into tiles, so the browser can skip the parts off screen.
 

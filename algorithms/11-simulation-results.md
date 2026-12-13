@@ -1,4 +1,4 @@
-# 11 · Simulation results: current rule vs QUESTLINE v2
+# 11 · Simulation results: current rule vs SideQuest planner v2
 
 ## Setup
 
@@ -40,11 +40,11 @@ The engine only sees noisy per-minute observations (±15%) and plans with fixed 
 
 **Objective (per night).** `J = queue person-minutes + lei paid + 2 × reneged + 20 × flag flips`, plus 1000 per minute of density breach. A breach is a zone at ≥ 80% that received quest movers in the last 10 min.
 
-**Score** = mean relative J improvement over "no quests" across 2 events × 5 scenarios, plus the worst scenario (robustness). Any breach disqualifies a configuration.
+**Score** = mean relative J improvement over "no quests" across 2 events × 6 scenarios, plus the worst scenario (robustness). Any breach disqualifies a configuration.
 
-**Scenarios:** nominal, big crowd (×1.3, unknown to the engine), low acceptance (×0.4), noisy sensors (±35%), low reach (25% tap the queue reader while the engine assumes 50%).
+**Scenarios:** nominal, big crowd (×1.3, unknown to the engine), huge crowd (×1.5), low acceptance (×0.4), noisy sensors (±35%), low reach (25% tap the queue reader while the engine assumes 50%).
 
-**Tuning (`sim/tune.py`).** Random search with common random numbers on seeds 100–105. **Results below are on held-out seeds 500+** (`sim/holdout.py`).
+**Tuning (`sim/tune.py`).** Random search with common random numbers on seeds 100–107. **Results below are on held-out seeds 500+** (`sim/holdout.py`).
 
 ## Bugs and model fixes found by the simulator (all fixed)
 
@@ -59,56 +59,58 @@ The engine only sees noisy per-minute observations (±15%) and plans with fixed 
 | Routes cut through the Arena (rebuilt map) | 57% of the Beach, Please! exit flow, and some planner routes, used the walled, separately ticketed Arena as a shortcut | Enclosures are usable only by routes that start or end inside (doc 03) |
 | TS `surgeModel` recomputed the choice logit at every forecast point | `plan()` p99 20 ms with 6 Beach, Please! bars (the new timing assertion caught it) | Shares cached per plan() call, as in Python: p99 4–7 ms, parity unchanged |
 
-## Held-out results (map 8d78c4c, seeds 500–511, `python -I -X utf8 algorithms/sim/holdout.py 12`)
+## Held-out results (map 87a05b8, seeds 500–599: 100 nights per scenario, `python -I -X utf8 algorithms/sim/holdout.py 100 0 5`)
 
-Robustness score (mean relative J gain + worst scenario; > 0 beats sending no quests; any density breach disqualifies):
+Every figure is a **mean over 100 simulated nights with the 10th–90th percentile range in brackets**. "Saved" is queue time saved against sending no quests. Machine-readable: `data/holdout-results.json` (also per night) and `data/ranges.json`; the headline block for copy is `RANGES.md`. The tuning only saw seeds 100–107; these nights were never used.
 
-| Policy | Score |
-|---|---|
-| Current rule (`engine.ts`) | **disqualified**: 0.9 breach-minutes (Beach, Please!, noisy sensors) |
-| V2, hand-set defaults | −0.015 |
-| V2, tuned (`engine/tuned.ts`) | **+0.056**, zero breaches in all 144 nights |
+**Headline, Beach, Please! nominal:** planner **12.9 (8.9–17.1)%** vs simple rule 9.8 (5.7–14.7)%, gap +3.1 ± 0.8 points (95% interval), the planner better on **81 of 100 nights**. Reward cost 3210 (1859–4137) vs 2806 (1643–4233) lei a night; 17 vs 13 quests; 5.5 vs 29.1 flag flips. NIBIRU nominal: 14.0 (9.9–19.3)% vs 11.9 (6.3–17.0)%, gap +2.1 ± 0.8, better on 67 of 100.
 
-**Beach, Please!** (Sat 11 Jul, Main Stage changeover; ~81,500 at the stage, an area × density ASSUMPTION; values per night over the 6 modelled bars):
+**Safety:** 0 nights with a density breach in 2,400 planner nights (2 events × 6 scenarios × 100 seeds × 2 timetable settings); the simple rule 0.
 
-| Scenario | Saved, current | Saved, **V2 tuned** | Lei, current | Lei, V2 | Flips, current | Flips, V2 | Breach, current | Breach, V2 | Peak wait, current | Peak wait, V2 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| nominal | 8.0% | **12.0%** | 2501 | 2975 | 28 | 6 | 0.0 | 0.0 | 15.2 | 15.5 |
-| big crowd | 6.0% | **10.4%** | 3105 | 3129 | 30 | 6 | 0.0 | 0.0 | 17.9 | 18.3 |
-| huge crowd | 5.3% | **9.6%** | 3429 | 3160 | 30 | 6 | 0.0 | 0.0 | 19.6 | 20.0 |
-| low acceptance | 3.4% | **6.0%** | 1079 | 1609 | 30 | 6 | 0.0 | 0.0 | 15.4 | 15.5 |
-| noisy sensors | 10.6% | **7.6%** | 3220 | 2567 | 49 | 9 | 0.9 | 0.0 | 15.1 | 15.4 |
-| low reach | 4.2% | **7.3%** | 1325 | 1885 | 30 | 6 | 0.0 | 0.0 | 15.4 | 15.5 |
+**Set-time jitter.** The simulator can end a set up to ±5 min off the published time; the planner is told only the published time. Beach, Please! nominal: planner 11.0 (7.2–14.7)% vs rule 9.7 (5.4–14.8)%, gap +1.3 ± 0.7; NIBIRU nominal: 11.5 (7.8–16.0)% vs 11.5 (6.1–17.1)%, gap -0.0 ± 0.9. **The schedule-driven edge shrinks to about nothing when the set time is wrong**; it keeps a lead on the 1.3× and 1.5× crowd and low-reach scenarios.
 
-- V2 saves more queue time than the current rule in 5 of 6 Beach, Please! scenarios (12.0% vs 8.0% nominal) with ~5× fewer flag flips, and has no breach on any night. It pays *more* than the current rule in the nominal, low-acceptance and low-reach scenarios (nominal 2,975 vs 2,501 lei), and less in the big-crowd, huge-crowd and noisy ones.
-- **The current rule wins on noisy sensors** (10.6% vs 7.6%) but breaches density there (0.9 min). It does so by firing ~5× the flips. It is not a better policy.
-- **No quest lowers the peak wait.** It is ~15 min with any policy (V2 is ~0.3 min higher).
+**What the gain depends on.** The same planner allowed only information (reward 0) saves 1.6 (0.9–2.2)% at Beach, Please! and 2.1 (1.3–3.0)% at NIBIRU. The relief comes from the partner items.
 
-**NIBIRU:** nominal 12.1% (V2 tuned) vs 9.2% (current rule); 733 vs 722 lei; 3 vs 14 flips. V2 wins every scenario except noisy sensors (8.7% vs 12.5%).
+### Sets end on time
 
-The full table is in `data/holdout-results.json`.
+| event / scenario | policy | queue time saved % | gap vs rule (pts) | nights better | lei a night | quests | flips | breach nights |
+|---|---|---|---|---|---|---|---|---|
+| beach-please/nominal | rule | 9.8 (5.7–14.7)% |  |  | 2806 (1643–4233) | 13 | 29.1 | 0 |
+| beach-please/nominal | planner | 12.9 (8.9–17.1)% | +3.1 ± 0.8 | 81 | 3210 (1859–4137) | 17 | 5.5 | 0 |
+| beach-please/big-crowd | rule | 7.4 (3.8–11.2)% |  |  | 3561 (2281–5275) | 16 | 32.8 | 0 |
+| beach-please/big-crowd | planner | 11.4 (7.3–16.7)% | +4.0 ± 0.5 | 89 | 3603 (2862–4274) | 19 | 6.0 | 0 |
+| beach-please/huge-crowd | rule | 6.5 (3.3–10.6)% |  |  | 4011 (2620–5742) | 17 | 34.0 | 0 |
+| beach-please/huge-crowd | planner | 10.0 (6.6–14.8)% | +3.5 ± 0.6 | 84 | 3630 (2976–4425) | 19 | 6.0 | 0 |
+| beach-please/low-acceptance | rule | 4.3 (2.3–6.5)% |  |  | 1258 (715–1881) | 14 | 31.8 | 0 |
+| beach-please/low-acceptance | planner | 6.6 (4.0–8.9)% | +2.3 ± 0.4 | 85 | 1774 (866–2490) | 21 | 5.5 | 0 |
+| beach-please/noisy-sensors | rule | 12.2 (7.9–17.1)% |  |  | 3357 (2059–4809) | 22 | 50.0 | 0 |
+| beach-please/noisy-sensors | planner | 9.4 (6.3–12.5)% | -2.8 ± 0.7 | 20 | 2666 (1347–3931) | 22 | 7.7 | 0 |
+| beach-please/low-reach | rule | 5.3 (2.9–8.1)% |  |  | 1544 (889–2333) | 14 | 31.3 | 0 |
+| beach-please/low-reach | planner | 7.9 (5.2–10.8)% | +2.6 ± 0.5 | 84 | 2096 (1089–2865) | 20 | 5.5 | 0 |
+| nibiru/nominal | rule | 11.9 (6.3–17.0)% |  |  | 822 (459–1224) | 8 | 15.2 | 0 |
+| nibiru/nominal | planner | 14.0 (9.9–19.3)% | +2.1 ± 0.8 | 67 | 763 (430–1144) | 11 | 3.2 | 0 |
+| nibiru/big-crowd | rule | 9.5 (4.9–14.5)% |  |  | 1029 (674–1573) | 9 | 18.4 | 0 |
+| nibiru/big-crowd | planner | 12.5 (8.3–16.7)% | +3.1 ± 0.6 | 82 | 898 (623–1162) | 13 | 3.8 | 0 |
+| nibiru/huge-crowd | rule | 8.3 (3.9–13.2)% |  |  | 1145 (741–1684) | 10 | 19.4 | 0 |
+| nibiru/huge-crowd | planner | 11.4 (7.9–15.2)% | +3.1 ± 0.5 | 84 | 940 (727–1208) | 14 | 3.9 | 0 |
+| nibiru/low-acceptance | rule | 4.9 (2.7–7.1)% |  |  | 349 (190–522) | 8 | 16.4 | 0 |
+| nibiru/low-acceptance | planner | 7.0 (4.8–9.5)% | +2.1 ± 0.4 | 90 | 398 (213–614) | 13 | 3.2 | 0 |
+| nibiru/noisy-sensors | rule | 15.7 (9.9–22.2)% |  |  | 1000 (613–1458) | 11 | 26.3 | 0 |
+| nibiru/noisy-sensors | planner | 10.9 (6.8–15.3)% | -4.8 ± 0.8 | 8 | 668 (398–997) | 14 | 4.4 | 0 |
+| nibiru/low-reach | rule | 6.1 (3.4–8.9)% |  |  | 432 (236–650) | 8 | 16.4 | 0 |
+| nibiru/low-reach | planner | 8.4 (5.8–11.8)% | +2.3 ± 0.4 | 89 | 478 (264–745) | 13 | 3.2 | 0 |
 
-**Tuned parameters** (80 configs × 8 seeds × 6 scenarios, `data/tuning-results.json`): `T_on` 12.4, `T_off` 4.0 min, `h` 3.3 min, `pace` 6.5 min quest life, `stick` 1.50, `auto_low` 197, `guard_mult` 1.14, rewards {0, 5, 10, 15} lei.
+(The ±5 min table is in `data/holdout-results.json` and on `/engine`.)
 
-**The numbers move with the map.** The same method gave +9.1% vs 8.3% (zero breaches for both) on map a8858bb and +12.0% vs 8.0% on 8d78c4c, where closing the rink, courts and Hype Play and re-picking one poster bar changed walk times. Treat any single headline number as one draw from the model, not a measurement. Run history, in order: a first setting tuned on 6 seeds breached 0.1 min on held-out big-crowd nights, so the tuner got a 1.5× crowd scenario and 8 seeds.
-
-### Versus before the map rebuild
-
-| | Old map (centroids, no fence; BP: 4 NIBIRU bars, 2 stages ending together) | Rebuilt map (8d78c4c) |
-|---|---|---|
-| BP nominal, V2 tuned vs current rule | 12.0% vs 7.9% | 12.0% vs 8.0% |
-| BP peak wait (no quests) | ~15 min | ~15.7 min |
-| NIBIRU nominal, V2 tuned vs current rule | 12.3% vs 9.3% | 12.1% vs 9.2% |
-| Density breaches | none for any policy | current rule breaches (noisy sensors); tuned V2 does not |
-| Score (tuned / current rule) | +0.055 / −0.012 | +0.056 / disqualified |
-
-Why Beach, Please! got harder: on the real map two poster bars sit 0.1–0.3 min from the Main Stage crowd, so the 6 modelled bars catch 54% of drinkers (27% on the old map), queues build faster than a quest can drain them, and the substitutes are Arena bars (3–5 min, inside the wall) or further. The edge over the current rule shrank; the reward saving and the stability (6 flips against 27) did not.
+### What changed since the first write-up
+- The first tuned config (12 seeds, 0 breaches) breached on 15 of 1,200 Beach, Please! nights when 100 seeds were run; all were substitute-bar quests. Substitute quests are now off (`allow_substitute: false`), the tuner's final gate is zero breaches on 100 held-out seeds, and the earlier "12.0% vs 8.0%" was the most favourable 12-seed block (the 100-night gap is about +3 points).
+- Beach, Please! destinations: after map 87a05b8 removed the NIBIRU tenants there, the activations are Hype Play, the Funfair and the Space Theatre. The Ferris wheel (400), Zipline and courts were tried and are too small: in this model a place of 150–400 people passed 80% full on some nights, so they are not used.
 
 ## What this does and does not show
 
-- **Tuned V2 beats the current rule in 5 of 6 Beach, Please! scenarios** with ~5× fewer flag flips, and has no breach on any held-out night; the current rule breaches on noisy sensors. Its reward spend is not always lower (nominal: 2,975 vs 2,501 lei).
-- **Neither policy lowers the *peak* wait.** It stays ~15 min at Beach, Please!. The surge arrives within ~10 minutes, and a quest only catches people as they join a queue, so the peak is already locked in. The saving is a shorter tail (`data/chart-beach-please.svg`). Pitch "less queue time", not "no long queues".
-- **The current rule "wins" on noisy sensors** (10.6% vs 7.6%), and breaches density there. Don't hide it; it is not a better policy.
+- **The planner beats the simple rule in 5 of 6 scenarios** (the table above) with ~5× fewer flag flips and no breach on any of the 2,400 held-out planner nights. Its reward spend is not always lower (nominal: 3,210 vs 2,806 lei).
+- **Neither policy lowers the *peak* wait.** It stays about 16 min at Beach, Please!. The surge arrives within ~10 minutes, and a quest only catches people as they join a queue, so the peak is already locked in. The saving is a shorter tail (`data/chart-beach-please.svg`). Pitch "less queue time", not "no long queues".
+- **The current rule "wins" on noisy sensors** (12.2% vs 9.4% at Beach, Please!, 15.7% vs 10.9% at NIBIRU; neither policy breaches density). Don't hide it; it is not a better policy.
 - **All of V2's gain comes from tuning, in this model.** If the real drink share or acceptance rate differ, re-tune from the first night's tap logs (doc 07).
 - **Main Stage crowd is an assumption.** ~81,500 = mapped area × assumed density (doc 10). No 2026 capacity is published; the 2025 "100k in front" figure is not used. The surge size scales every Beach, Please! number here.
 - **This is a model, not a measurement.** The biggest unknown is still the share of a set-end crowd that heads for a bar (15% assumed).

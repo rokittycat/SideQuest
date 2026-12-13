@@ -3,8 +3,14 @@ declare module '@map/core/data.js' {
   export type XY = [number, number]
   export interface Place {
     id: string; name: string; cat: string; x: number; y: number; lon: number; lat: number
-    building?: string; src?: string; err_m?: number; aka?: string[]
+    building?: string; src?: string; err_m?: number; aka?: string[]; brand?: string
     crowdX?: number; crowdY?: number; entry?: XY; face?: string; desc?: string; note?: string
+    /** An OSM fence gate drawn as the entrance with this id: never shown on its own. */
+    same_as?: string
+    /** Position inferred (no surveyed or published point). */
+    inferred?: boolean
+    /** Key on the official map's legend, when the place is on it. */
+    legend?: { key: string; [k: string]: unknown }
   }
   export interface Edition {
     edition: 'nibiru' | 'beach-please'
@@ -21,6 +27,13 @@ declare module '@map/core/data.js' {
   export const EDITIONS: string[]
   export function loadEdition(name: string): Promise<Edition>
 }
+declare module '@map/core/project.js' {
+  export const LAT0: number
+  export const LON0: number
+  /** Map metres (x east, y north of the origin) to [lon, lat]. */
+  export function toWgs(x: number, y: number): [number, number]
+}
+
 declare module '@map/core/walkgrid.js' {
   export interface WalkGrid { w: number; h: number; cell: number; x0: number; y0: number; cells: Uint8Array; enclosure?: Uint8Array }
   export const UNKNOWN: 0, WALK: 1, BLOCK: 2
@@ -46,7 +59,10 @@ declare module '@map/core/heat.js' {
 declare module '@map/editions/themes.js' {
   export interface Theme { id: string; name: string; tagline: string; mode: 'light' | 'dark'; accent: string; accentInk: string; ink: string; inkSoft: string; panel: string; panelSolid: string; hairline: string; land: string; font: string; display?: string; [k: string]: any }
   export const THEMES: Record<string, Theme>
-  export const CATEGORIES: Record<string, { label: string; group: string; icon: string; always?: boolean }>
+  /** tier: 1 always shown, 2 when the site fills the screen, 3 when zoomed into an area, 0 never (staff). */
+  export const CATEGORIES: Record<string, { label: string; group: string; icon: string; always?: boolean; tier: 0 | 1 | 2 | 3 }>
+  /** What fans may see: not staff or production places (tier 0), not fence gates that duplicate an entrance. */
+  export function isFanPlace(p: { cat: string; same_as?: string } | null | undefined): boolean
   export function applyTheme(theme: Theme, el?: HTMLElement): void
   export function pinColor(theme: Theme, cat: string): string
 }
@@ -62,6 +78,10 @@ declare module '@map/render2d/map2d.js' {
     flyTo(x: number, y: number, mpp?: number, ms?: number): void
     project(x: number, y: number, z?: number): [number, number] | null
     readonly view: { cx?: number; cy?: number; mpp: number; bearing?: number }
+    /** The scene's light: 'dark' for a night 3D scene. */
+    readonly mode: 'light' | 'dark'
+    /** Screen edges covered by the page's UI (px; fit() frames the rest) and its panels' rectangles. */
+    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: [number, number, number, number][] }): void
     zoomBy(k: number): void
     setHeat(field: import('@map/core/heat.js').Field | null): void
     setRoute(path: [number, number][] | null): void
@@ -82,7 +102,7 @@ declare module '@map/render3d/map3d.js' {
     setMe(x: number | null, y?: number, headingDeg?: number | null, accuracyM?: number): void
     setFollow(mode: 'off' | 'north' | 'heading'): void
     readonly follow: 'off' | 'north' | 'heading'
-    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: { x: number; y: number; w: number; h: number }[] }): void
+    setPadding(p: { top?: number; bottom?: number; left?: number; right?: number; rects?: [number, number, number, number][] }): void
     setTarget(x: number | null, y?: number, label?: string | null): void
   }
   export function hasWebGL(): boolean

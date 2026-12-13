@@ -5,10 +5,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { PartnerBackend } from '@vendor/backend/partnerTypes'
 import type { LiveState, TapEvent } from '@vendor/lib/types'
 import type { Profile } from '@vendor/lib/partnerRules'
-import { INTEREST_LABEL, REWARD_LABEL } from '@vendor/lib/partnerLabels'
-import { bandCode, outcome, setOnboardingOpen, useOnboardingOpen } from './store'
+import { INTEREST_LABEL } from '@vendor/lib/partnerLabels'
+import { LOCATION_HELP, LOCATION_MINOR, bandCode, outcome, setOnboardingOpen, useOnboardingOpen } from './store'
 import { profiles } from './profiles'
-import { ago, markUsed, myRewards, myTaps, usedRewards, type DoneLike, type LoggedTap, type RewardRow } from './wristband'
+import { ago, markUsed, myRewards, rewardName, myTaps, usedRewards, type DoneLike, type LoggedTap, type RewardRow } from './wristband'
 
 const AGE_LABEL: Record<Profile['age_band'], string> = { '14-15': 'Under 16', '16-17': '16–17', '18+': '18+' }
 const UNDO_MS = 5000
@@ -48,7 +48,7 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
   const [used, setUsed] = useState(usedRewards)
   const [showing, setShowing] = useState<RewardRow | null>(null)
   const [undo, setUndo] = useState<RewardRow | null>(null)
-  const [savingPerks, setSavingPerks] = useState(false)
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (!undo) return
     const t = setTimeout(() => setUndo(null), UNDO_MS)
@@ -66,16 +66,17 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
     setUndo(v ? r : null)
   }
 
-  async function setPerks(on: boolean) {
-    if (!profile || savingPerks) return
-    setSavingPerks(true)
+  /** Saves one switch at once (the backend deletes the stored position when location goes off). */
+  async function setSwitch(name: 'partner_offers' | 'location', on: boolean) {
+    if (!profile || saving) return
+    setSaving(true)
     try {
       await backend.saveProfile(band, {
         age_band: profile.age_band, interests: profile.interests, language: profile.language,
-        switches: { ...profile.switches, partner_offers: on },
+        switches: { ...profile.switches, [name]: on },
       })
     } finally {
-      setSavingPerks(false)
+      setSaving(false)
       reload()
     }
   }
@@ -98,15 +99,15 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
         {rewards.length === 0 && (
           <p className="muted">
             {linked && profile?.switches.partner_offers
-              ? 'Nothing yet. Partner missions give you something real, like a free sample or Fast Lane entry.'
-              : 'Turn on Partner perks to get missions with real rewards, like a free sample or Fast Lane entry.'}
+              ? 'Nothing yet. Partner quests give you something real, like a free sample or Fast Lane entry.'
+              : 'Turn on Partner perks to get quests with real rewards, like a free sample or Fast Lane entry.'}
           </p>
         )}
         {rewards.map((r) => {
           const isUsed = used.has(r.key)
           return (
             <button key={r.key} className={'wb-reward' + (isUsed ? ' used' : '')} onClick={() => setShowing(r)}>
-              <span className="wb-reward-what">{REWARD_LABEL[r.reward]}</span>
+              <span className="wb-reward-what">{rewardName(r)}</span>
               <span className="wb-reward-from">{[r.partner, r.place_id && placeName(r.place_id)].filter((x, i, all) => x && all.indexOf(x) === i).join(' · ')}</span>
               <span className="wb-reward-tag">{isUsed ? 'Redeemed' : 'Show'}</span>
             </button>
@@ -141,10 +142,18 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
           <label className={'onb-switch' + (profile.age_band === '18+' ? '' : ' off')}>
             <span className="onb-switch-text">
               <span className="onb-label">Partner perks</span>
-              <span className="onb-help">{profile.age_band === '18+' ? 'Missions with sponsor rewards. Brands only see totals.' : 'For 18 and over.'}</span>
+              <span className="onb-help">{profile.age_band === '18+' ? 'Quests with sponsor rewards. Brands only see totals.' : 'For 18 and over.'}</span>
             </span>
             <input type="checkbox" role="switch" aria-label="Partner perks" checked={profile.switches.partner_offers}
-              disabled={profile.age_band !== '18+' || savingPerks} onChange={(e) => setPerks(e.target.checked)} />
+              disabled={profile.age_band !== '18+' || saving} onChange={(e) => setSwitch('partner_offers', e.target.checked)} />
+          </label>
+          <label className={'onb-switch' + (profile.age_band === '14-15' ? ' off' : '')}>
+            <span className="onb-switch-text">
+              <span className="onb-label">Share my location</span>
+              <span className="onb-help">{profile.age_band === '14-15' ? LOCATION_MINOR : LOCATION_HELP}</span>
+            </span>
+            <input type="checkbox" role="switch" aria-label="Share my location" checked={profile.switches.location}
+              disabled={profile.age_band === '14-15' || saving} onChange={(e) => setSwitch('location', e.target.checked)} />
           </label>
           <button className="btn block" onClick={() => setOnboardingOpen(true)}>Edit choices</button>
         </section>
@@ -160,7 +169,7 @@ export function WristbandTab({ state, band, pending, done, taps: log, waiting, o
       <AnimatePresence>
         {undo && (
           <motion.div className="toast glass good wb-undo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {REWARD_LABEL[undo.reward]} redeemed
+            {rewardName(undo)} redeemed
             <button className="wb-undo-btn" onClick={() => redeem(undo, false)}>Undo</button>
           </motion.div>
         )}
@@ -175,15 +184,16 @@ function RewardScreen({ reward, used, band, place, onRedeemed, onClose }: {
   reward: RewardRow; used: boolean; band: string; place: string; onRedeemed: () => void; onClose: () => void
 }) {
   return (
-    <motion.div className="wb-show" role="dialog" aria-modal="true" aria-label={`${REWARD_LABEL[reward.reward]} from ${reward.partner}`}
+    <motion.div className="wb-show" role="dialog" aria-modal="true" aria-label={`${rewardName(reward)} from ${reward.partner}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
       <motion.div className={'wb-pass' + (used ? ' used' : '')} initial={{ y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
         <div className="wb-pass-sheen" aria-hidden="true" />
         <span className="wb-pass-partner">{reward.partner}</span>
-        <span className="wb-pass-reward">{REWARD_LABEL[reward.reward]}</span>
+        <span className="wb-pass-reward">{rewardName(reward)}</span>
         <span className="wb-pass-where">{used ? 'Redeemed' : `Show this at ${place}`}</span>
-        <div className="wb-pass-band"><span>{bandCode(band)}</span><span>{reward.title}</span></div>
+        <div className="wb-pass-band"><span>{bandCode(band)}</span><LiveTime /></div>
+        <p className="wb-pass-fine">Live clock, this phone's own time. Staff check it against their watch.</p>
         {reward.disclaimer && <p className="wb-pass-fine">{reward.disclaimer}</p>}
         {reward.demo && <p className="wb-pass-fine">Demo data, not a real offer</p>}
       </motion.div>
@@ -193,6 +203,13 @@ function RewardScreen({ reward, used, band, place, onRedeemed, onClose }: {
       </div>
     </motion.div>
   )
+}
+
+/** The phone's own time, to the second: staff can see the pass is live on this phone, not a screenshot. */
+function LiveTime() {
+  const [t, setT] = useState(() => new Date())
+  useEffect(() => { const id = setInterval(() => setT(new Date()), 1000); return () => clearInterval(id) }, [])
+  return <span className="wb-pass-time"><span className="wb-live-dot" aria-hidden="true" />Live {t.toLocaleTimeString('en-GB')}</span>
 }
 
 /** Tab bar icon: a wristband with its chip. */

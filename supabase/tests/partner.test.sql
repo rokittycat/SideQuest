@@ -1,6 +1,9 @@
 -- SQL tests for profiles and partner quests (0005 to 0008). Everything is rolled back.
 begin;
 
+-- the random holdout (0025) is tested on its own in targeting.test.sql
+update game_config set holdout_share = 0 where id = 1;
+
 create function pg_temp.eid(p_public text) returns text language sql as $$ select id from entities where public_id = p_public $$;
 
 -- older cases start without the demo set
@@ -178,9 +181,11 @@ begin
   assert ops_claim_host(pass, 'tabA', true);
   perform partner_tick(pass, 'tabA');
 
-  -- the pop-up: near the crowded bar, never in a no-quest entity
+  -- the pop-up: at the crowded bar's reader, never in a no-quest entity. The next bar (about 55 m) is not near:
+  -- near is a tap at the source's reader, or a consented phone within 40 m (0025)
   assert partner_pop(front) is null, 'no pop-up at a stage';
-  assert partner_pop(beside) is not null, 'pop-up beside the crowded bar';
+  assert partner_pop(beside) is null, 'no pop-up at the next bar';
+  assert partner_pop(orphan) is not null, 'pop-up for a fan who tapped the crowded bar''s reader';
 
   -- exact per-quest counts are not public
   r := pg_temp.tap_at(taker, hot);
@@ -284,9 +289,13 @@ begin
   assert ops_claim_host(pass, 'tabA', true);
   perform partner_tick(pass, 'tabA');
   update campaigns set cap = 1 where campaign_id = cid;
+  -- no more cards wait unanswered than stock is left (0025), but accepting reserves nothing
   o1 := pg_temp.tap_at(a, hot) ->> 'offer_id';
+  assert pg_temp.tap_at(c, hot) ->> 'result' = 'ok', 'one unit left and one card unanswered: no second card';
+  assert quest_accept(o1, a) ->> 'result' = 'accepted';
+  delete from taps where band_id = c::uuid;  -- c walked off: b is the only one left at the bar
   o2 := pg_temp.tap_at(b, hot) ->> 'offer_id';
-  assert quest_accept(o1, a) ->> 'result' = 'accepted' and quest_accept(o2, b) ->> 'result' = 'accepted', 'accepting reserves nothing';
+  assert quest_accept(o2, b) ->> 'result' = 'accepted', 'accepting reserves nothing';
   assert pg_temp.tap_at(a, stand.id) ->> 'result' = 'quest_complete';
   r := pg_temp.tap_at(b, stand.id);
   assert r ->> 'result' = 'ok' and r ->> 'note' = 'ran_out', format('out of stock: %s', r);
@@ -313,13 +322,13 @@ declare
 begin
   perform ops_reset(pass);
   select hot_bar_entity into hot from scenario where id = 1;
-  assert (select count(*) from campaigns where demo and status = 'live') = 34, 'demo campaigns are on';
+  assert (select count(*) from campaigns where demo and status = 'live') = 32, 'demo campaigns are on (14 brands; Scena, a stage, has none)';
   assert (select count(*) from profiles) = 200, 'demo fans';
   select campaign_id, stand_id into cid, stand from campaigns order by campaign_id limit 1;
   assert partner_set_enabled(stand, cid, false);
   perform ops_reset(pass);
   perform ops_reset(pass);
-  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 34
+  assert (select status from campaigns where campaign_id = cid) = 'live' and (select count(*) from campaigns) = 32
      and (select count(*) from profiles) = 200, 'reset restores, without duplicates';
 
   r := partner_campaigns(stand) -> 0;

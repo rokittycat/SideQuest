@@ -4,11 +4,12 @@
 .onb-sheet {
   position: relative; width: 100%; max-width: 520px; margin: 0 var(--gap) calc(var(--bottom) + 2px);
   border-radius: var(--r-sheet); padding: 22px 20px 16px; box-shadow: var(--shadow);
-  max-height: calc(100dvh - var(--top) - var(--bottom) - 8px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .onb-step { display: flex; flex-direction: column; gap: 12px; }
 .onb-step h2 { margin: 0; font: 700 26px/1.12 var(--display); letter-spacing: -.01em; }
 .onb-lead { margin: -4px 0 2px; font-size: 15px; line-height: 1.42; color: var(--ink-soft); }
+.onb-reset { margin: 0 0 -6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); text-align: center; }
 .onb-fine { margin: 0; font-size: 12px; color: var(--ink-soft); text-align: center; }
 .onb-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .onb-actions .btn.primary { height: 52px; font-size: 16px; border-radius: 16px; }
@@ -133,3 +134,10 @@
 .wb-show-actions .btn.primary { background: var(--ink); color: var(--panel-solid); }
 .wb-undo { display: flex; align-items: center; gap: 14px; z-index: 86; white-space: nowrap; }
 .wb-undo-btn { border: 0; background: none; padding: 4px 2px; font-weight: 700; color: var(--accent); cursor: pointer; }
+.wb-pass-time { font-variant-numeric: tabular-nums; }
+.onb-choices { gap: 10px; }
+.wb-pass-time { display: inline-flex; align-items: center; gap: 6px; }
+.wb-live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: wb-live 1.6s ease-in-out infinite; }
+@keyframes wb-live { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .wb-live-dot { animation: none; } }
+.onb-late { z-index: 60; display: flex; align-items: center; gap: 10px; }

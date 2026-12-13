@@ -1,6 +1,7 @@
 // Visual themes, one per edition.
 //   NIBIRU: a day map after the official 2026 poster (fresh lawn, cream promenade, white pavilions, one pink).
-//   Beach, Please!: a night map in the festival's black and lime, lifted to blue-ink so the site stays legible.
+//   Beach, Please!: a day map after the festival's light-green site poster, lime for accents; its
+//   black-and-lime night is an option of the 3D view (?time=night).
 // Rule for both: the accent marks stages and the selection only. Buildings are neutral, never tinted by
 // what they sell: colour on the map is the pins' job. The heat ramp (core/heat.js) avoids both accents.
 
@@ -66,57 +67,69 @@ export const THEMES = {
     id: 'beach-please',
     name: 'BEACH, PLEASE!',
     tagline: '8–12 July 2026 · Costinești',
-    mode: 'dark',
     font: '"Inter", system-ui, sans-serif',
     display: '"Anton", "Inter", system-ui, sans-serif',
-    accent: '#c6ff00',
+    // Day, like the festival's own light-green site map: lime kept for accents, ink-black for type.
     accentInk: '#0b0d0b',
-    ink: '#eef1f6',
-    inkSoft: '#97a0b3',
-    panel: 'rgba(20,24,33,0.86)',
-    panelSolid: '#161a24',
-    hairline: 'rgba(238,241,246,0.10)',
-    halo: 'rgba(14,17,25,0.9)',
-    // surroundings
-    land: '#121620',
-    town: '#1b2030',
-    townEdge: '#232a3c',
-    sea: '#0c2433',
-    beach: '#2b2a26',
-    green: '#152119',
-    road: '#262d3d',
-    roadCase: '#1a1f2c',
-    path: '#20263a',
-    rail: '#3a4152',
-    parking: '#181d2a',
-    // venue
-    venue: '#18241f',
-    venueEdge: '#2c4034',
-    ground: { 'iarbă': '#1b2d22', alee: '#2a3142', 'piațetă': '#2f3648', 'terasă': '#2c3242', beton: '#262c3b', nisip: '#35322a', sine: '#353b4b' },
-    building: { roof: '#3a4256', wall: '#272d3c', edge: '#4a5368', open: '#222838', shadow: '#000000' },
-    tree: '#26402f', treeDark: '#1d3325', trunk: '#3a3128',
-    planet: '#3d4559',
-    stage: { deck: '#2c3243', structure: '#1d2230', canopy: '#d8dde8', roof: '#232938', trim: '#c6ff00' },
-    zone: { vip: '#e6b422', audience: '#c6ff00', 'golden-circle': '#ffb020' },
-    sun: { color: '#c9d6ff', intensity: 1.3, sky: '#9aaad0', ground: '#1a1f2c', hemi: 2.0 },
-    kiosk: { body: '#4a5268', wall: '#30374a', roof: '#5a637a', roofEdge: '#3a4256', stripe: '#e8ecf4' },
-    ride: { frame: '#e8ecf4', cabins: ['#c6ff00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#9a4f2e', padel: '#2a5fbf', rink: '#556a85' },
-    fence: { panel: '#8a93a8', opacity: 0.28, post: '#9aa3b8', wall: '#2e3446', wallTop: '#3e465b', gate: '#0d0f14' },
-    // Daylight for the 3D map (createMap3D opts.time 'day'): the beach in the sun, ink-black and lime kept for accents.
-    day: {
-      mode: 'light', accent: '#c6ff00',
-      land: '#eeeee8', town: '#e2e1da', townEdge: '#d2d1c8', sea: '#8fd0e8', beach: '#f3e4bd', green: '#d0e6bf',
-      road: '#ffffff', roadCase: '#d8d6cc', path: '#e9e6dc', rail: '#9f9c94', parking: '#e4e3dd',
-      venue: '#c8e5b0', venueEdge: '#98c882',
-      ground: { 'iarbă': '#acdc92', alee: '#f7f3ea', 'piațetă': '#f2ecdf', 'terasă': '#ede4d1', beton: '#e9e6df', nisip: '#f3e3b8', sine: '#d0ccc2' },
-      building: { roof: '#ffffff', wall: '#e2e4ea', edge: '#d4d7df', open: '#f4f5f7', shadow: '#6d7280' },
-      tree: '#86c86f', treeDark: '#66ad55', trunk: '#987a5a', planet: '#e6e8ee',
-      stage: { deck: '#4a505e', structure: '#2a2e38', canopy: '#ffffff', roof: '#2a2e38', trim: '#86b800' },
-      zone: { vip: '#c9a227', audience: '#86b800', 'golden-circle': '#e0a100' },
-      sun: { color: '#fff4e6', intensity: 2.1, sky: '#ffffff', ground: '#d6d3c8', hemi: 1.55 },
-      kiosk: { body: '#fbfbfc', wall: '#e2e4ea', roof: '#ffffff', roofEdge: '#d4d7df', stripe: '#ffffff' },
-      ride: { frame: '#ffffff', cabins: ['#9ccc00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#d0673a', padel: '#2f6fd6', rink: '#d9e8f5' },
-      fence: { panel: '#6c7282', opacity: 0.32, post: '#585e6c', wall: '#dcdfe6', wallTop: '#f2f3f6', gate: '#22252d' },
+    accentLine: '#5f8a00',
+    ink: '#16191f',
+    inkSoft: '#5b6270',
+    panel: 'rgba(255,255,255,0.88)',
+    panelSolid: '#ffffff',
+    hairline: 'rgba(22,25,31,0.10)',
+    halo: 'rgba(255,255,255,0.92)',
+    mode: 'light',
+    accent: '#c6ff00',
+    land: '#eeeee8', town: '#e2e1da', townEdge: '#d2d1c8', sea: '#8fd0e8', beach: '#f3e4bd', green: '#d0e6bf',
+    road: '#ffffff', roadCase: '#d8d6cc', path: '#e9e6dc', rail: '#9f9c94', parking: '#e4e3dd',
+    venue: '#c8e5b0', venueEdge: '#98c882',
+    ground: { 'iarbă': '#acdc92', alee: '#f7f3ea', 'piațetă': '#f2ecdf', 'terasă': '#ede4d1', beton: '#e9e6df', nisip: '#f3e3b8', sine: '#d0ccc2' },
+    building: { roof: '#ffffff', wall: '#e2e4ea', edge: '#d4d7df', open: '#f4f5f7', shadow: '#6d7280' },
+    tree: '#86c86f', treeDark: '#66ad55', trunk: '#987a5a', planet: '#e6e8ee',
+    stage: { deck: '#4a505e', structure: '#2a2e38', canopy: '#ffffff', roof: '#2a2e38', trim: '#86b800' },
+    zone: { vip: '#c9a227', audience: '#86b800', 'golden-circle': '#e0a100' },
+    sun: { color: '#fff4e6', intensity: 2.1, sky: '#ffffff', ground: '#d6d3c8', hemi: 1.55 },
+    kiosk: { body: '#fbfbfc', wall: '#e2e4ea', roof: '#ffffff', roofEdge: '#d4d7df', stripe: '#ffffff' },
+    ride: { frame: '#ffffff', cabins: ['#9ccc00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#d0673a', padel: '#2f6fd6', rink: '#d9e8f5' },
+    fence: { panel: '#6c7282', opacity: 0.32, post: '#585e6c', wall: '#dcdfe6', wallTop: '#f2f3f6', gate: '#22252d' },
+    // Night (3D, ?time=night): the festival's black and lime, lifted to blue-ink so the site stays legible.
+    night: {
+      mode: 'dark',
+      font: '"Inter", system-ui, sans-serif',
+      display: '"Anton", "Inter", system-ui, sans-serif',
+      accent: '#c6ff00',
+      accentInk: '#0b0d0b',
+      ink: '#eef1f6',
+      inkSoft: '#97a0b3',
+      panel: 'rgba(20,24,33,0.86)',
+      panelSolid: '#161a24',
+      hairline: 'rgba(238,241,246,0.10)',
+      halo: 'rgba(14,17,25,0.9)',
+      // surroundings
+      land: '#121620',
+      town: '#1b2030',
+      townEdge: '#232a3c',
+      sea: '#0c2433',
+      beach: '#2b2a26',
+      green: '#152119',
+      road: '#262d3d',
+      roadCase: '#1a1f2c',
+      path: '#20263a',
+      rail: '#3a4152',
+      parking: '#181d2a',
+      // venue
+      venue: '#18241f',
+      venueEdge: '#2c4034',
+      ground: { 'iarbă': '#1b2d22', alee: '#2a3142', 'piațetă': '#2f3648', 'terasă': '#2c3242', beton: '#262c3b', nisip: '#35322a', sine: '#353b4b' },
+      building: { roof: '#3a4256', wall: '#272d3c', edge: '#4a5368', open: '#222838', shadow: '#000000' },
+      tree: '#26402f', treeDark: '#1d3325', trunk: '#3a3128',
+      planet: '#3d4559',
+      stage: { deck: '#2c3243', structure: '#1d2230', canopy: '#d8dde8', roof: '#232938', trim: '#c6ff00' },
+      zone: { vip: '#e6b422', audience: '#c6ff00', 'golden-circle': '#ffb020' },
+      sun: { color: '#c9d6ff', intensity: 1.3, sky: '#9aaad0', ground: '#1a1f2c', hemi: 2.0 },
+      kiosk: { body: '#4a5268', wall: '#30374a', roof: '#5a637a', roofEdge: '#3a4256', stripe: '#e8ecf4' },
+      ride: { frame: '#e8ecf4', cabins: ['#c6ff00', '#2b95e8', '#f06a1d', '#8a4dff', '#13976b'], lights: '#f4ffcc', court: '#9a4f2e', padel: '#2a5fbf', rink: '#556a85' },
+      fence: { panel: '#8a93a8', opacity: 0.28, post: '#9aa3b8', wall: '#2e3446', wallTop: '#3e465b', gate: '#0d0f14' },
     },
   },
 }
@@ -171,6 +184,8 @@ export function applyTheme(theme, el = document.documentElement) {
   const s = el.style
   s.setProperty('--accent', theme.accent)
   s.setProperty('--accent-ink', theme.accentInk)
+  // The accent as a line or ring on the map (a pale lime needs a deeper shade to read on light ground).
+  s.setProperty('--accent-line', theme.accentLine || theme.accent)
   s.setProperty('--ink', theme.ink)
   s.setProperty('--ink-soft', theme.inkSoft)
   s.setProperty('--panel', theme.panel)
@@ -183,6 +198,14 @@ export function applyTheme(theme, el = document.documentElement) {
   el.dataset.mode = theme.mode
   el.dataset.edition = theme.id
 }
+
+// The page's panels over a dark 3D scene (night): light text on dark glass, the edition's accent kept.
+const DARK_CHROME = { mode: 'dark', ink: '#eef1f6', inkSoft: '#97a0b3', panel: 'rgba(20,24,33,0.86)', panelSolid: '#161a24', hairline: 'rgba(238,241,246,0.10)', halo: 'rgba(14,17,25,0.9)' }
+export const darkChrome = (theme) => ({ ...theme, ...DARK_CHROME, land: theme.night?.land || '#121620' })
+
+// What fans may see: not staff-only or production places (tier 0), not the OSM fence gates that
+// duplicate an entrance (same_as). Pins, search, the layer chips and deep links all go through this.
+export const isFanPlace = (p) => !!p && (CATEGORIES[p.cat] || CATEGORIES.service).tier > 0 && !p.same_as
 
 export const pinColor = (theme, cat) => {
   const c = PIN_COLORS[cat] || '#5e6678'
@@ -203,6 +226,7 @@ export function fanText(p) {
 }
 // Accuracy in one short line, or null when the position is as good as the venue's own model.
 export function accuracyLine(p) {
+  if (p.inferred && !p.err_m) return 'Approximate location, inferred from the site plan'
   if (!p.err_m || p.err_m < 6) return null
   const how = p.src === 'inferred' || p.inferred ? 'Approximate location' : 'Location'
   return `${how}, within about ${Math.round(p.err_m / 5) * 5 || 5} m`

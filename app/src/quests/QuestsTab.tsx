@@ -1,9 +1,10 @@
-// The Quests tab: the mission on offer, the one you're on, and the ones you've done.
+// The Quests tab: the quest on offer, the one you're on, and the ones you've done.
 import { questDest } from './questFlow'
 import type { useQuestFlow } from './useQuestFlow'
 import { estimate, fullEst, textFor, type MissionCtx } from './QuestLayer'
-import { CLOSED, countdown } from './copy'
-import { rewardAt, shortName } from './missionCopy'
+import { closedText, countdown } from './copy'
+import { rewardItem } from './missionCopy'
+import { doneTime } from './missions'
 
 type Quest = ReturnType<typeof useQuestFlow>
 
@@ -17,7 +18,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
 
   return (
     <div className="quests-tab">
-      <h1>Missions</h1>
+      <h1>Quests</h1>
 
       {(flow.s === 'active' || flow.s === 'pending') && (
         <section className="card glass mission-row active">
@@ -38,14 +39,14 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
         {offering && est && offerText ? (
           <div className="mission-row">
             <p className="mission-title">{offerText.title}</p>
-            {offerText.reward ? <div className="quest-reward">{offerText.reward}</div> : <div className="quest-reward quiet">Crowd mission</div>}
+            {offerText.reward ? <div className="quest-reward">{offerText.reward}</div> : <div className="quest-reward quiet">Crowd quest</div>}
             <p className="muted">
-              {offerText.why} {offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · answer within {countdown(offering.card.expires_at - now)}
+              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · ends in {countdown(offering.card.expires_at - now)}
             </p>
             <div className="row">
               <button className="btn" onClick={quest.notNow} disabled={flow.s === 'accepting'}>Not now</button>
               <button className="btn primary" onClick={() => quest.accept(offerText.likeForLike ? fullEst(est) : undefined, offerText.title)} disabled={flow.s === 'accepting'}>
-                {flow.s === 'accepting' ? 'Starting…' : 'Start mission'}
+                {flow.s === 'accepting' ? 'Starting…' : 'Start quest'}
               </button>
             </div>
           </div>
@@ -54,20 +55,20 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
             Nothing right now. When a place is packed and you tap your wristband there, a partner nearby may offer you something free for walking somewhere quieter.
           </p>
         )}
-        {flow.s === 'closed' && <p className="muted">{CLOSED[flow.reason]}</p>}
+        {flow.s === 'closed' && <p className="muted">{closedText(flow)}</p>}
       </section>
 
       <section className="card glass">
         <h2>Done</h2>
-        {done.length === 0 ? <p className="muted">Your finished missions and rewards show up here.</p> : (
+        {done.length === 0 ? <p className="muted">Your finished quests and rewards show up here.</p> : (
           <ul className="done-list">
             {done.map((d) => (
               <li key={d.quest_id}>
                 <span className="done-title">{d.title}</span>
                 <span className="muted">
-                  {d.reward ? rewardAt(d.reward, d.place ? shortName(nameOf(d.place)) : d.partner ?? 'the stand') : 'Crowd mission'}
+                  {d.reward ? d.item ?? rewardItem(d.reward) : 'Crowd quest'}
                   {d.saved ? ` · ~${d.saved} min saved` : ''}
-                  {' · '}{new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  {' · '}{doneTime(d)}
                 </span>
               </li>
             ))}
@@ -75,7 +76,9 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
         )}
       </section>
 
-      <p className="muted small">Missions move people from packed places to quiet ones. Partners pay for them with something real: a free sample, merch, a ride pass or the fast lane. "Not now" hides a partner for 20 minutes.</p>
+      <section className="card glass">
+        <p className="muted small">Quests move people from packed places to quiet ones. Partners pay for them with something real: a free sample, merch, a ride pass or the fast lane. "Not now" hides a partner for 20 minutes.</p>
+      </section>
     </div>
   )
 }

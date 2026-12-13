@@ -1,6 +1,6 @@
 // 3D map, same API as render2d, in two presets:
 //   tilt (default)  the semi-3D map: a tilted map camera over simplified blocks
-//   full            the detailed 3D map: night scene, stand kiosks, rides, fences and gates, and a free
+//   full            the detailed 3D map: stand kiosks, rides, fences and gates, and a free
 //                   camera that can come down to street level (createMap3D(el, ed, theme, { detail: 'full' }))
 // Navigation (render3d/nav.js): setMe(x, y, headingDeg|null, accuracyM), setFollow('off'|'north'|'heading'),
 // setRoute(path) as a glowing ribbon, setTarget(x, y, label|null) as a mission beacon; on('follow', fn).
@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createOverlay } from '../ui/overlay.js'
+import { isFanPlace } from '../editions/themes.js'
 import { heatValues, heatMask, heatLut, heatOpacity } from '../core/heat.js'
 import { stageSymbol } from '../core/stage.js'
 import { buildRibbon, createMe, createBeacon, navColors } from './nav.js'
@@ -32,14 +33,13 @@ export function hasWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
 }
 
-// opts.detail: 'tilt' (default) | 'full'.  opts.time: 'day' | 'night' (default: night in the full preset
-// when the edition has a night palette, else the edition's own look).
+// opts.detail: 'tilt' (default) | 'full'.  opts.time: 'day' (default) | 'night' (the edition's night palette).
 export function createMap3D(container, ed, theme, opts = {}) {
   if (!hasWebGL()) { const e = new Error('3D map unavailable: this browser has no WebGL'); e.code = 'NO_WEBGL'; throw e }
   const full = opts.detail === 'full'
   const P = full ? PRESETS.full : PRESETS.tilt
   const FOV = P.fov, MAX_TILT = P.maxTilt, DEFAULT_TILT = P.tilt
-  const time = opts.time || (full && theme.night ? 'night' : (theme.mode === 'dark' ? 'night' : 'day'))
+  const time = opts.time === 'night' ? 'night' : 'day'
   // The scene's palette; the pins keep the edition theme.
   const world3 = time === 'night' ? (theme.mode === 'dark' ? theme : theme.night || theme) : (theme.mode === 'dark' ? theme.day || theme : theme)
   container.classList.add('map3d')
@@ -239,7 +239,9 @@ export function createMap3D(container, ed, theme, opts = {}) {
         const W = size.W, H = size.H, lw = label._w || 120, lh = 28
         const px = Math.min(W - pad.right - lw / 2 - 10, Math.max(pad.left + lw / 2 + 10, p[0])), py = Math.min(H - pad.bottom - 10, Math.max(pad.top + lh + 24, p[1]))
         label.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%) translateY(-14px)`
-        const dist = me ? Math.hypot(target.x - shown.x, target.y - shown.y) : null
+        // On a route that ends at the target: the walk left along it; else the straight-line distance.
+        const along = me && ribbon && Math.hypot(ribbon.end[0] - target.x, ribbon.end[1] - target.y) < 15 ? ribbon.remaining(shown.x, shown.y) : null
+        const dist = me ? (along ?? Math.hypot(target.x - shown.x, target.y - shown.y)) : null
         const txt = (target.label || '') + (dist != null ? `<span>${dist < 1000 ? Math.round(dist / 5) * 5 + ' m' : (dist / 1000).toFixed(1) + ' km'}</span>` : '')
         if (txt !== label._t) { label.innerHTML = txt; label._t = txt; label.hidden = !txt; label._w = label.offsetWidth }
         if (!txt) label.hidden = true
@@ -304,18 +306,29 @@ export function createMap3D(container, ed, theme, opts = {}) {
   }
   const distForMpp = (m) => (m * Math.max(1, size.H)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
 
-  // Frame the venue as the camera sees it: rotate its box by the bearing and allow for the tilt.
-  function fit() {
-    const [x0, y0, x1, y1] = ed.focus
-    const W = container.clientWidth, H = container.clientHeight
+  // Frame a box (default: the venue) as the camera sees it: rotate it by the bearing and allow for the
+  // tilt, inside the area the page's UI leaves free (setPadding), pad px in from its edges.
+  function fit(box = ed.focus, padPx) {
+    const [x0, y0, x1, y1] = box
+    const fw = Math.max(40, size.W - pad.left - pad.right), fh = Math.max(40, size.H - pad.top - pad.bottom)
     const c = Math.cos(DEFAULT_BEARING), s = Math.sin(DEFAULT_BEARING)
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity
-    for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) {
+    // The venue: its own points (with the default bearing the site lines up with the screen, so its
+    // rotated extent is far smaller than its box's). Any other box: its corners.
+    const pts = box === ed.focus && ed.focusPts ? ed.focusPts : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    for (const [x, y] of pts) {
       const u = x * c - y * s, v = x * s + y * c
       u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v)
     }
-    const m = Math.max((u1 - u0) / (W * 0.94), ((v1 - v0) * Math.cos(DEFAULT_TILT)) / (H * 0.62))
-    animateTo((x0 + x1) / 2, (y0 + y1) / 2, distForMpp(m), DEFAULT_TILT, DEFAULT_BEARING)
+    const m0 = 16   // margin, metres
+    // 0.86: under the tilt the near edge is wider on screen than the ground extent says.
+    const T = Math.min(DEFAULT_TILT, deg(46))   // the overview opens a little flatter than street level
+    const kw = padPx == null ? fw * 0.86 : fw - 2 * padPx, kh = padPx == null ? fh * 0.62 : (fh - 2 * padPx) * 0.7
+    const m = Math.max((u1 - u0 + 2 * m0) / Math.max(20, kw), ((v1 - v0 + 2 * m0) * Math.cos(T)) / Math.max(20, kh))
+    // Aim at the middle of the rotated extent (back to map axes), then centre it in the free area across.
+    const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, cx = cu * c + cv * s, cy = -cu * s + cv * c
+    const dx = ((pad.right - pad.left) / 2) * m, rx = Math.cos(DEFAULT_BEARING), ry = Math.sin(DEFAULT_BEARING)
+    animateTo(cx + rx * dx, cy + ry * dx, distForMpp(m), T, DEFAULT_BEARING)
   }
 
   function animateTo(tx, ty, dist, tilt, bearing, ms = SHOT ? 0 : 650) {
@@ -327,7 +340,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     const t0 = performance.now()
     animating++
     const step = (t) => {
-      const u = Math.min(1, (t - t0) / ms), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
+      const u = ms > 0 ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
       controls.target.set(a.tx + (b.tx - a.tx) * e, 0, a.tz + (b.tz - a.tz) * e)
       const d = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * e)
       camera.position.setFromSpherical(new THREE.Spherical(d, a.phi + (b.phi - a.phi) * e, a.th + dth * e)).add(controls.target)
@@ -350,7 +363,7 @@ export function createMap3D(container, ed, theme, opts = {}) {
     const bm = world.getObjectByName('buildings')
     const hit = ray.intersectObject(bm, false)[0]
     const id = hit ? bm.userData.faceToBuilding(hit.faceIndex) : null
-    const p = id && ed.places.find((q) => q.building === id)
+    const p = id && ed.places.find((q) => q.building === id && isFanPlace(q))   // staff buildings select nothing
     emit('select', p || null)
   })
 
@@ -370,18 +383,19 @@ export function createMap3D(container, ed, theme, opts = {}) {
   return {
     kind: '3d',
     on(k, f) { handlers[k].push(f) },
-    fit() { setFollowMode('off'); fit() }, project,
+    fit(box, padPx) { setFollowMode('off'); fit(box || undefined, padPx) }, project,
+    mode: world3.mode,   // the scene's light: 'light' (day) or 'dark' (night)
     get view() { return { mpp: mpp(), bearing: bearingDeg() } },
     // Flying to a stage in the detailed map turns the camera to the crowd's side, so the stage is seen
     // from the front (from behind, all you see is the back wall).
-    flyTo(x, y, m = mpp()) {
+    flyTo(x, y, m = mpp(), ms) {
       setFollowMode('off')
       let bearing
       const p = full && ed.places.find((q) => q.cat === 'stage' && q.x === x && q.y === y && q.building)
       const b = p && ed.buildings.find((q) => q.id === p.building && q.model === 'stage')
       const f = b && stageSymbol(ed, b).house?.frame
       if (f) bearing = Math.atan2(f.fx, -f.fy)
-      animateTo(x, y, distForMpp(m), f ? THREE.MathUtils.degToRad(66) : undefined, bearing)
+      animateTo(x, y, distForMpp(m), f ? THREE.MathUtils.degToRad(66) : undefined, bearing, SHOT ? 0 : ms ?? 650)
     },
     zoomBy(k) {
       const off = camera.position.clone().sub(controls.target).multiplyScalar(k)
@@ -554,6 +568,17 @@ function stageParts(ed, b, t, full = false) {
   // LED screen on the inside of the back wall, facing the crowd.
   const wallT = Math.max(0.8, H * 0.08)
   screens.push(extrude(quad(cu - hw * 0.78, cu + hw * 0.78, vb + wallT, vb + wallT + 0.12), (H - deckH) * 0.72, deckH + (H - deckH) * 0.12))
+  // A big festival stage (house over 28 m wide) also gets its two portrait side screens, each on a
+  // frame outside the PA towers, so the headline stage reads as one from across the site.
+  if (hw > 14) {
+    const sw = Math.min(9, Math.max(4, hw * 0.24)), sh = Math.min(H * 0.85, sw * 1.5), z0 = deckH + H * 0.22
+    const gap = house.tw * 0.6 + house.tw + 1.2
+    for (const [u0, u1] of [[cu - hw - gap - sw, cu - hw - gap], [cu + hw + gap, cu + hw + gap + sw]]) {
+      parts.push([extrude(quad(u0 - 0.4, u1 + 0.4, vf - 1.4, vf - 0.6), sh + 0.8, z0 - 0.4), t.stage.structure, t.stage.structure])   // frame
+      parts.push([extrude(quad((u0 + u1) / 2 - 0.4, (u0 + u1) / 2 + 0.4, vf - 1.4, vf - 0.6), z0 - 0.4 - deckH, deckH), t.stage.structure, t.stage.structure])   // post
+      screens.push(extrude(quad(u0, u1, vf - 0.6, vf - 0.48), sh, z0))
+    }
+  }
   return { parts, trims, screens }
 }
 
@@ -615,16 +640,23 @@ function buildWorld(world, ed, t, full = false) {
   const order = { 'iarbă': 0.14, nisip: 0.15, beton: 0.16, 'terasă': 0.17, alee: 0.18, 'piațetă': 0.19, sine: 0.2 }
   const venueFlat = [[flat(ctx.venue, 0.13), t.venue]]
   for (const s of ed.ground) venueFlat.push([flat(s.poly, order[s.type] ?? 0.15), t.ground[s.type] || t.path])
-  for (const z of ed.zones || []) if (z.kind === 'audience') venueFlat.push([flat(z.poly, 0.22), mix(t.ground.alee, t.zone.audience, dark ? 0.06 : 0.08)])
-  for (const z of ed.zones || []) if (z.kind === 'golden-circle') venueFlat.push([flat(z.poly, 0.24), mix(t.ground.alee, t.zone['golden-circle'], dark ? 0.3 : 0.35)])
   if (full) {
     // Detailed: paving on paths and plazas, mottled grass elsewhere (UVs are metres, from the shapes).
     const paved = new Set(['alee', 'piațetă', 'terasă', 'beton'])
     const soft = [[flat(ctx.venue, 0.13), t.venue], ...ed.ground.filter((s) => !paved.has(s.type)).map((s) => [flat(s.poly, order[s.type] ?? 0.15), t.ground[s.type] || t.path])]
-    const hard = [...ed.ground.filter((s) => paved.has(s.type)).map((s) => [flat(s.poly, order[s.type]), t.ground[s.type]]), ...venueFlat.slice(1 + ed.ground.length)]
+    const hard = ed.ground.filter((s) => paved.has(s.type)).map((s) => [flat(s.poly, order[s.type]), t.ground[s.type]])
     add(mergeColored(soft), mat({ map: grassTexture() }), 'ground')
     add(mergeColored(hard), mat({ map: pavingTexture() }), 'paving')
   } else add(mergeColored(venueFlat), mat(), 'ground')
+  // Festival zones as a tint over the ground beneath (lawn or paving), as in 2D: the audience field
+  // faintly, the Golden Circle more, each with its edge.
+  for (const [kind, a] of [['audience', dark ? 0.07 : 0.09], ['golden-circle', dark ? 0.2 : 0.24]]) {
+    const zs = (ed.zones || []).filter((z) => z.kind === kind)
+    if (!zs.length) continue
+    const m = new THREE.Mesh(mergeGeometries(zs.map((z) => flat(z.poly, kind === 'audience' ? 0.22 : 0.24))), new THREE.MeshBasicMaterial({ color: t.zone[kind] || t.accent, transparent: true, opacity: a, depthWrite: false }))
+    m.name = 'zone-' + kind; world.add(m)
+    if (kind !== 'audience') for (const z of zs) world.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(z.poly.map(([x, y]) => new THREE.Vector3(x, 0.3, -y))), new THREE.LineBasicMaterial({ color: t.zone[kind], transparent: true, opacity: 0.8 })))
+  }
 
   // Buildings and stages: one merged mesh with a face -> building lookup for picking.
   const items = [], ranges = [], trims = [], screens = []

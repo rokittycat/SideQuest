@@ -14,23 +14,42 @@ interface Step {
 const SCRIPT: Step[] = [
   {
     at: 0,
-    actions: 'Stand turn. 22 crowd taps per batch at Cartofisserie, then 2 demo fan taps a minute there.',
-    impact: 'Cartofisserie is 92% full.',
-    decision: 'Promote KAF Free sample.',
+    actions: 'The headliner set is finishing. Cartofisserie is crowded; demo fans tap there.',
+    impact: 'The planner already flags Ursus Beer Station: its forecast is over the limit before any queue exists.',
+    decision: 'Promote KAF Free sample to the crowd at Cartofisserie.',
+  },
+  {
+    at: 2,
+    actions: 'The set ends. Crowd taps at Ursus Beer Station start to climb.',
+    impact: 'The bar queue builds from minute 4.',
+    decision: 'Flag early; the planner holds until people sent away would come back to a short queue (Ops alert feed and Overwatch).',
   },
   {
     at: 10,
-    actions: 'Activation turn. Crowd taps at Ferris Wheel climb from 18 to 37; demo fans tap there.',
+    actions: 'Activation turn: Ferris Wheel fills; demo fans tap there.',
     impact: 'Ferris Wheel fills to 92%.',
     decision: 'Promote Enterprise Stand challenge.',
   },
   {
-    at: 20,
-    actions: 'Bar turn. Crowd taps at Ursus Beer Station climb from 9 to 50; demo fans tap there.',
-    impact: 'Its queue grows to about 22 min.',
-    decision: 'Promote Burgr Factory Merch drop. A crowd quest waits for ops approval.',
+    at: 12,
+    actions: 'The Ursus queue peaks.',
+    impact: 'About 22 min, held until minute 14, then a slow decay.',
+    decision: 'Still holding: anyone sent now would return to a long queue.',
   },
-  { at: 30, actions: 'Run ends.', impact: 'No more taps.', decision: 'None.' },
+  {
+    at: 15,
+    actions: 'The queues at the Ursus bars are falling. The planner proposes its first crowd quest for one of them: go to a partner activation now, with a partner item as the reward, and come back to a shorter queue.',
+    impact: 'Capped; once approved it goes on the LED with a spots-left counter.',
+    decision: 'Waits for ops approval (medium risk). Approve it on Ops. More bars follow until about minute 22.',
+  },
+  {
+    at: 20,
+    actions: 'Burgr Factory turn.',
+    impact: 'The bar queues keep falling.',
+    decision: 'Promote Burgr Factory Merch drop.',
+  },
+  { at: 46, actions: 'The Ursus queue is back to about 3 min.', impact: 'Quiet tail.', decision: 'None.' },
+  { at: 60, actions: 'The night ends and starts again by itself.', impact: 'Profiles and earned rewards are kept.', decision: 'None.' },
 ]
 
 const ids = mocks.campaigns.filter((c) => RUN_CAMPAIGNS.some((r) => r.name === `${c.partner_name} ${c.type}`)).map((c) => c.campaign_id)
@@ -62,7 +81,7 @@ export default function RunScript({ clock, speed }: { clock: number; speed: numb
                 <tr key={step.at} aria-current={i === now ? 'step' : undefined} className={`border-t border-edge align-top ${i === now ? 'bg-hot/20' : 'text-white/70'}`}>
                   <td className="p-2 font-mono tabular-nums">
                     {formatClock(SCENARIO.start_clock + step.at)}
-                    <span className="block text-xs text-white/50">{Math.round(step.at / (SIM_MIN_PER_SEC * speed))} s</span>
+                    <span className="block text-xs text-white/50">{Math.round(step.at / (SIM_MIN_PER_SEC * speed))} s in</span>
                   </td>
                   <td className="p-2">{step.actions}</td>
                   <td className="p-2">{step.impact}</td>
@@ -73,8 +92,8 @@ export default function RunScript({ clock, speed }: { clock: number; speed: numb
           </table>
         </div>
         <p className="mt-2 text-xs text-white/60">
-          A crowd tap stands for 5 people; two batches go out every real second. About half the demo fans offered something accept and tap
-          the stand. Fan tap counts are for 1×.
+          Simulated night: the crowd is scripted and a crowd tap stands for 5 people. About half the demo fans offered something accept and tap
+          the stand. Seconds are real time at the current pace; Skip to next decision jumps to the next crowd quest.
         </p>
       </section>
 

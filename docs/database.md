@@ -1,4 +1,4 @@
-# QUESTLINE: Database (Supabase)
+# SideQuest: Database (Supabase)
 
 **Last updated:** 2026-12-12
 
@@ -92,7 +92,7 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 | No quests to or from `quest_allowed = false` entities | proposal, `ops_approve`, `tap()` |
 | Proposals expire after 2 min unapproved | lifecycle |
 | Emergency: no interrupts, and the kill switch closes every quest | `ops_set_emergency()`, `tap()` |
-| Times always come from the server clock (the phone's `ts` is only used for the skew check) | every function |
+| Times always come from the server clock (the phone's `ts` is only used for the clock check and, for a late tap, its capture time) | every function |
 
 ## 5. Security
 
@@ -101,6 +101,45 @@ The decision order inside `tap()` and the reply shapes are in [ai-engine.md](ai-
 - `/ops` and `/led` get an empty Realtime Broadcast ping (`questline-live`, `changed`) when the published picture changes, and poll every 4 s as backup. Phones poll and never open a Realtime connection. The sim host writes at most once per second.
 - `public_snapshot` serves the copy the host publishes (`live_cache`) plus the caller's own offers, and works it out live when that copy is older than 5 s.
 
+### 5.0 Demo-grade access, and what production needs
+
+This access design is good enough for a demo on a public link. It is **not** production-grade, and these are the known gaps:
+
+- **Partner functions trust public IDs.**
+  - `partner_campaigns(p_stand_id)` and `partner_set_enabled(p_stand_id, …)` are callable by `anon` and keyed on the stand's public entity id.
+  - So anyone with the publishable key (it is in the bundle) can read any brand's results and switch any brand's campaign off.
+  - The `/partner` login is a demo picker, not authentication.
+- **The ops passcode is weak.**
+  - It is stored as unsalted SHA-256, with a minimum of 4 characters.
+  - `ops_verify` is callable by `anon` with no attempt limit.
+  - That passcode gates the emergency broadcast to every phone and LED wall.
+- **Profiles are keyed only by `band_id`.**
+  - That is fine for the demo's random virtual band.
+  - If the band id ever becomes the physical wristband's NFC UID, anyone with a reader could read or delete a stranger's profile.
+- **Small abuse paths.**
+  - The estimate rate limit is keyed on a `partner_id` the client chooses.
+  - `partner_submit` lets anyone fill the ops approval queue.
+
+What is already right and stays:
+- RLS is on every table.
+- The browser never writes a table.
+- No personal data is readable.
+- `public_snapshot` returns only the caller's own band.
+- Location is write-only and is deleted when its switch goes off.
+
+What production needs:
+1. **Supabase Auth with roles.**
+   - Roles: `ops` staff, and one `partner` account per brand.
+   - Every ops and partner function checks `auth.uid()` and the role, not a passcode or a public id. A partner may only see and switch its own brand's campaigns.
+2. **Ops sign-in with lockout**, instead of the shared passcode. At minimum: a salted slow hash, a passcode of at least 16 characters, and a lockout after failed attempts in `ops_check`.
+3. **Wristband binding.**
+   - A profile is bound to a band through a signed link: the wristband provider's token, or a one-time code printed with the band.
+   - It is never keyed by the raw NFC UID.
+4. **Readers authenticated as devices.**
+   - Each wristband reader gets its own key and is rate-limited per device.
+   - Reader taps carry `p_sent_at` (see the late taps rule above).
+5. **Rate limits** for submissions and estimates, keyed on the signed-in account.
+
 ### 5.1 Beyond the spec
 
 These go past the spec's list of anonymous calls and are kept as small as possible:
@@ -108,7 +147,10 @@ These go past the spec's list of anonymous calls and are kept as small as possib
 - `ops_*` helpers for emergency, speed, pause, reset and the host lock.
 - Extra columns, each marked `(extra)` in `0001_schema.sql`: `quests.sim_accepts` (simulated agents), `quests.closed_reason`, `taps.result` (the stored reply), `entity_state.confidence`, `entities.sort_order`.
 - `tap()` ignores a tap older than 2 minutes for interrupts, so an offline replay never shows a late quest (spec test 9).
+- Late taps (0024): with `p_sent_at` (the sender's clock when that attempt went out) the clock check is on `p_sent_at`. A tap kept offline (a phone without signal, a wristband reader without Wi-Fi) is accepted up to 12 hours late (`game_config.max_late_s`). It is logged with its capture time on the server clock (`taps.ts_client`), it can complete a quest accepted in time, but it never starts a quest or counts as presence. Without `p_sent_at` the old 10-minute rule on `ts` stays.
+- Replays and late completions (0026): a tap with `p_sent_at` counts towards the rate limit by its capture time, so a replayed offline backlog is not cut. A late tap completes an offer only if it was made between the accept and the deadline, and its capture time is never later than its receipt. The capture time still comes from the sender: in production only a reader's `ts` should be trusted (see 5.0).
 - Duplicate check runs before the clock check, so a late resend of an accepted tap is still just a duplicate.
+- Live mode matches the mock (0028): a quest the planner closes (queue back to normal, a better destination) is closed with `host_close_quest`, recorded as `closed_expired` with the planner's reason; `ops_close_quest` stays the ops action (`closed_by_ops`). Every snapshot's offers carry `ended`, why a card ended early. `sim_moves` returns arrivals per crowd quest (fans with the app plus the simulated crowd, `completed + sim_completed`), the count the /ops impact card shows; queue minutes saved is credited once per arrival (`src/engine/distill.ts`). Partner campaigns are not crowd moves.
 
 ## 6. Resetting live data
 

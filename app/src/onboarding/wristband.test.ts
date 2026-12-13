@@ -38,7 +38,7 @@ describe('myRewards', () => {
     const done = [
       { quest_id: 'q1', title: 'Side quest', partner: 'Burger Bros', reward: 'sample' as const, place: 'aryo-gaming', at: 10 },
       { quest_id: 'q9', title: 'Fast lane run', partner: 'Ride Co', reward: 'fast_lane' as const, place: 'aryo-gaming', at: 20 },
-      { quest_id: 'q8', title: 'Crowd mission', reward: null, at: 30 },
+      { quest_id: 'q8', title: 'Crowd quest', reward: null, at: 30 },
     ]
     expect(myRewards(state, ME, done).map((r) => r.key)).toEqual(['q9', 'q1'])
   })
@@ -67,7 +67,7 @@ describe('myTaps with the phone log', () => {
       { place: 'ursus-beer-station', at: 100, result: 'ok' },
     ]
     const rows = myTaps(state, ME, [], log)
-    expect(rows.map((r) => [r.place_id, r.note])).toEqual([['aryo-gaming', 'Mission passed'], ['ursus-beer-station', undefined]])
+    expect(rows.map((r) => [r.place_id, r.note])).toEqual([['aryo-gaming', 'Quest complete'], ['ursus-beer-station', undefined]])
   })
 })
 
@@ -84,4 +84,13 @@ it('says how long ago', () => {
   expect(ago(10_000)).toBe('Just now')
   expect(ago(5 * 60_000)).toBe('5 min ago')
   expect(ago(3 * 3_600_000)).toBe('3 h ago')
+})
+
+describe('reward name', () => {
+  it('the Wristband tab and the pass use partner.item when the quest has one', async () => {
+    const { rewardName } = await import('./wristband')
+    const state = { quests: [quest({ partner: { ...partner, item: { en: 'Free 15-minute gaming session', ro: '' } } })], offers: [offer({})] }
+    expect(rewardName(myRewards(state, ME)[0])).toBe('Free 15-minute gaming session')
+    expect(rewardName(myRewards({ quests: [quest({ partner })], offers: [offer({})] }, ME)[0])).toBe('Free sample')
+  })
 })

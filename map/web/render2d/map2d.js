@@ -1,6 +1,7 @@
 // 2D vector map: SVG in metres (north-up), heat on a canvas, pins in the shared HTML overlay.
-// API (shared with render3d): setHeat(field|null), setRoute(path|null), select(id), fit(), flyTo(x,y,mpp),
-// setLayers({accuracy, context}), on('select'|'view', fn), destroy()
+// API (shared with render3d): setHeat(field|null), setRoute(path|null), select(id), fit(box?, pad?),
+// flyTo(x, y, mpp?, ms?), setPadding({top, right, bottom, left, rects}), setLayers({accuracy, hiddenCats}),
+// setPlaceStates(states), on('select'|'view', fn), mode ('light'|'dark'), destroy()
 import { createOverlay } from '../ui/overlay.js'
 import { fieldToCanvas, heatOpacity } from '../core/heat.js'
 import { centroid } from '../core/project.js'
@@ -98,10 +99,14 @@ export function createMap2D(container, ed, theme) {
   const unproject = (sx, sy) => [view.cx + (sx - dim.W / 2) * view.mpp, view.cy - (sy - dim.H / 2) * view.mpp]
   const clampMpp = (m) => Math.min(4, Math.max(0.06, m))
 
-  function fit(box = ed.focus, pad = 24) {
+  // Frame a box in the part of the screen the page's panels leave free (setPadding edges), pad px inside it.
+  const edges = { top: 0, right: 0, bottom: 0, left: 0 }
+  function fit(box = ed.focus, pad = 12) {
     const { W, H } = dim
-    view.cx = (box[0] + box[2]) / 2; view.cy = (box[1] + box[3]) / 2
-    view.mpp = clampMpp(Math.max((box[2] - box[0]) / (W - 2 * pad), (box[3] - box[1]) / (H - 2 * pad)))
+    const fw = Math.max(40, W - edges.left - edges.right - 2 * pad), fh = Math.max(40, H - edges.top - edges.bottom - 2 * pad)
+    view.mpp = clampMpp(Math.max((box[2] - box[0]) / fw, (box[3] - box[1]) / fh))
+    view.cx = (box[0] + box[2]) / 2 + ((edges.right - edges.left) / 2) * view.mpp
+    view.cy = (box[1] + box[3]) / 2 + ((edges.top - edges.bottom) / 2) * view.mpp
     apply(true)
   }
 
@@ -111,7 +116,8 @@ export function createMap2D(container, ed, theme) {
     cancelAnimationFrame(anim)
     const a = { ...view }, b = { cx: x, cy: y, mpp: clampMpp(mpp) }, t0 = performance.now()
     const step = (t) => {
-      const u = Math.min(1, (t - t0) / ms), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
+      // The frame time can be earlier than t0, and ms may be 0: clamp, or the view goes NaN.
+      const u = ms > 0 ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
       view.cx = a.cx + (b.cx - a.cx) * e; view.cy = a.cy + (b.cy - a.cy) * e
       view.mpp = Math.exp(Math.log(a.mpp) + (Math.log(b.mpp) - Math.log(a.mpp)) * e)
       flying = u < 1
@@ -166,8 +172,13 @@ export function createMap2D(container, ed, theme) {
     kind: '2d',
     on(k, f) { handlers[k].push(f) },
     fit, flyTo, project,
-    // p.rects: the UI panels' rectangles (container px): pins and labels avoid them.
-    setPadding(p = {}) { if (p.rects) overlay.setChrome(p.rects) },
+    // How much of each screen edge the page's UI covers (px): fit() frames the free area. p.rects: the UI
+    // panels' rectangles (container px): pins and labels avoid them.
+    setPadding(p = {}) {
+      for (const k in edges) if (typeof p[k] === 'number') edges[k] = p[k]
+      if (p.rects) overlay.setChrome(p.rects)
+    },
+    mode: theme.mode,
     get view() { return { ...view } },
     zoomBy(k) { zoomAt(dim.W / 2, dim.H / 2, k) },
     setHeat(field) {
@@ -266,15 +277,16 @@ function drawBase(svg, ed, t) {
   el('path', { d: open.join(''), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   el('path', { d: roofs.join(''), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   if (tiers.length) el('path', { d: tiers.join(''), fill: 'none', stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
-  // Stages, drawn like the 3D view from above: a dark deck (the footprint, tracing noise smoothed),
-  // the stage house roof in the canopy colour, two PA towers, and one accent line along its front.
+  // Stages from above, in the same family as the other roofs (no dark slab): the deck in the open-floor
+  // tone, the stage house roof in the roof colour, two PA towers in the edge tone, and one accent line
+  // along its front, which is what says "stage" (with the pin).
   for (const b of ed.buildings.filter((b) => b.model === 'stage')) {
     const { deck, house } = stageSymbol(ed, b)
-    el('path', { d: d(deck.map(([x, y]) => [x + 0.8, y - 1.2])), fill: t.building.shadow, 'fill-opacity': dark ? 0.6 : 0.18 }, B)
-    el('path', { d: d(deck), fill: t.stage.deck, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE, 'data-id': b.id }, B)
+    el('path', { d: d(deck.map(([x, y]) => [x + 0.6, y - 0.9])), fill: t.building.shadow, 'fill-opacity': dark ? 0.55 : 0.14 }, B)
+    el('path', { d: d(deck), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE, 'data-id': b.id }, B)
     if (!house) continue
-    el('path', { d: d(house.roof), fill: t.stage.canopy, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE }, B)
-    el('path', { d: house.towers.map((q) => d(q)).join(''), fill: t.stage.structure }, B)
+    el('path', { d: d(house.roof), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
+    el('path', { d: house.towers.map((q) => d(q)).join(''), fill: t.building.edge }, B)
     el('path', { d: d(house.frontLine, false), fill: 'none', stroke: t.stage.trim, 'stroke-width': 3.5, 'stroke-linecap': 'round', ...NS_STROKE }, B)
   }
   // Trees, and the planet sculptures as quiet landmarks (one muted tone, not a box of coloured balls).

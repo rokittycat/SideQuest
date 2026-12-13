@@ -2,6 +2,8 @@
 // No copies of our own, except the "redeemed" marks, which exist only on this phone (the backend
 // has no redeemed state; the stand staff confirms it in person).
 import type { LiveState, TapEvent } from '@vendor/lib/types'
+import { partnerItem } from '../quests/missionCopy'
+import { REWARD_LABEL as REWARD_NAME } from '@vendor/lib/partnerLabels'
 import type { Reward } from '@vendor/lib/partnerRules'
 import { LANG } from '../quests/copy'
 import { placeIdOf } from '../live/entityIds'
@@ -21,7 +23,7 @@ export interface LoggedTap {
   result: string
 }
 
-const NOTE: Record<string, string> = { quest: 'Mission offered', quest_complete: 'Mission passed', rejected: "Didn't go through" }
+const NOTE: Record<string, string> = { quest: 'Quest offered', quest_complete: 'Quest complete', rejected: "Didn't go through" }
 
 /**
  * This band's taps, newest first: the ones waiting to sync, then the answered ones. The phone's
@@ -44,6 +46,8 @@ export interface RewardRow {
   key: string // the quest: one reward per mission
   partner: string
   reward: Item
+  /** The reward as the quest names it (partner.item); the screens fall back to the kind's label. */
+  item?: string
   place_id?: string // where it was won, and where to show it
   title: string
   at: number
@@ -57,6 +61,7 @@ export interface DoneLike {
   title: string
   partner?: string
   reward: Reward | null
+  item?: string
   place?: string
   at: number
 }
@@ -73,14 +78,14 @@ export function myRewards(state: Pick<LiveState, 'offers' | 'quests'>, band: str
     const p = q?.partner
     if (!q || !p || p.reward === 'none') continue
     rows.set(q.quest_id, {
-      key: q.quest_id, partner: p.name, reward: p.reward, place_id: placeIdOf(q.to_entity),
+      key: q.quest_id, partner: p.name, reward: p.reward, ...(p.item ? { item: partnerItem(p)! } : {}), place_id: placeIdOf(q.to_entity),
       title: q.copy?.[LANG]?.title || q.copy?.en?.title || q.title, at: o.completed_at ?? o.shown_at,
       disclaimer: p.disclaimer[LANG] || p.disclaimer.en, demo: p.demo,
     })
   }
   for (const d of done) {
     if (!d.reward || d.reward === 'none' || rows.has(d.quest_id)) continue
-    rows.set(d.quest_id, { key: d.quest_id, partner: d.partner ?? 'Partner', reward: d.reward, place_id: d.place, title: d.title, at: d.at })
+    rows.set(d.quest_id, { key: d.quest_id, partner: d.partner ?? 'Partner', reward: d.reward, ...(d.item ? { item: d.item } : {}), place_id: d.place, title: d.title, at: d.at })
   }
   return [...rows.values()].sort((a, b) => b.at - a.at)
 }
@@ -104,3 +109,6 @@ export function ago(ms: number): string {
   const h = Math.floor(min / 60)
   return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`
 }
+
+/** What the reward is called on every screen: the quest's own item name, else the kind's label. */
+export const rewardName = (r: Pick<RewardRow, 'reward' | 'item'>) => r.item ?? REWARD_NAME[r.reward]

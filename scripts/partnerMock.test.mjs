@@ -60,7 +60,8 @@ const launched = async () => {
 beforeEach(() => {
   store.clear()
   resetPartner()
-  store.set('questline:partner:v4', JSON.stringify({ campaigns: [], profiles: {} })) // without the demo set
+  // without the demo set; the holdout is tested on its own (targeting.test.mjs)
+  store.set('questline:partner:v4', JSON.stringify({ campaigns: [], profiles: {}, holdout: 0 }))
   game.resetState()
   game.update((d) => void (d.entities[stand.id].fill = 0.3)) // room at the stand
 })
@@ -170,14 +171,17 @@ test('a stage cannot be a partner stand', async () => {
   assert.equal((await p.submit('x', brief({ partner_name: 'The Fool', stand_id: entityId('the-fool') }))).result, 'rejected')
 })
 
-test('the pop-up is near the crowded bar, never in a no-quest entity', async () => {
+test('the pop-up reaches fans at the crowded bar\'s reader, not those at the next bar', async () => {
+  await fan('there')
   await fan('beside')
   await fan('front')
-  tapAt('beside', entityId('ursus-remix'))
+  tapAt('there', HOT)
+  tapAt('beside', entityId('ursus-remix')) // about 55 m away: near is the reader itself, or a phone within 40 m
   tapAt('front', entityId('the-fool'))
   await launched()
   assert.equal(await p.popup('front'), null)
-  assert.ok(await p.popup('beside'))
+  assert.equal(await p.popup('beside'), null)
+  assert.ok(await p.popup('there'))
 })
 
 test('no completion once the fan is no longer eligible', async () => {
@@ -295,6 +299,9 @@ test('the demo set is there after a reset, with history', async () => {
 
 test('simulated fans are offered quests, and only some arrive', async () => {
   demo()
+  // the demo set, with a fixed seed and no holdout: otherwise a random secret and random quest ids redraw who is held
+  // out on every run, and with about 20 offers some draws leave no accepted fan who fails to arrive (flaky under load)
+  store.set('questline:partner:v4', JSON.stringify({ secret: 'partner-mock-test-seed', holdout: 0 }))
   flag('bottleneck')
   game.update((d) => {
     for (const z of ENTITIES) {
@@ -343,4 +350,30 @@ test('arriving at a crowded brand stand still completes', async () => {
   rules.questAccept(tapAt('a', HOT).offer_id, 'a')
   set(stand.id, { fill: 0.95 })
   assert.equal(tapAt('a', stand.id).result, 'quest_complete')
+})
+
+test('a shared location is kept until the location switch goes off', async () => {
+  const saved = () => JSON.parse(store.get('questline:partner:v4')).locations?.a
+  const at = { lat: 43.9647, lon: 28.6440, accuracy_m: 5, ts: Date.now() }
+  await p.saveProfile('a', { age_band: '18+', interests: ['gaming'], language: 'en', switches: { personalised_quests: true, location: true, partner_offers: true } })
+  assert.equal((await p.shareLocation('a', at)).result, 'ok')
+  await fan('b') // any later write to the partner state
+  await p.tick('t')
+  assert.deepEqual(saved(), at)
+  assert.equal((await p.shareLocation('nobody', at)).result, 'rejected')
+  await fan('a') // location switch off
+  assert.equal(saved(), undefined)
+})
+
+test('ops sees the phones that shared a location in the last 2 minutes, without band ids', async () => {
+  const on = { personalised_quests: true, location: true, partner_offers: true }
+  for (const band of ['a', 'b']) await p.saveProfile(band, { age_band: '18+', interests: ['gaming'], language: 'en', switches: on })
+  await p.shareLocation('a', { lat: 43.9647, lon: 28.644, accuracy_m: 5, ts: Date.now() })
+  await p.shareLocation('b', { lat: 43.965, lon: 28.645, accuracy_m: 5, ts: Date.now() })
+  assert.equal((await p.opsLocations()).length, 2)
+  assert.ok((await p.opsLocations()).every((x) => !('band_id' in x) && Number.isFinite(x.lat) && Number.isFinite(x.lon)))
+  const d = JSON.parse(store.get('questline:partner:v4'))
+  d.locations.b.ts = Date.now() - 3 * 60_000 // stale
+  store.set('questline:partner:v4', JSON.stringify(d))
+  assert.equal((await p.opsLocations()).length, 1)
 })

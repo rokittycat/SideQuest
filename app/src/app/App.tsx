@@ -23,7 +23,9 @@ import { routeFrame, showRiver } from '../map/river'
 import { MeDot, WalkCapsule } from '../map/MeDot'
 import { is3D } from '../map/viewMode'
 import { ViewSwitch } from '../map/ViewSwitch'
-import { position, usePositionValue } from '../map/usePosition'
+import { Recenter } from '../map/Recenter'
+import { FindBar } from '../map/FindBar'
+import { pointAlong, position, usePositionValue } from '../map/usePosition'
 import { useQuestFlow } from '../quests/useQuestFlow'
 import { questDest } from '../quests/questFlow'
 import { QuestLayer, type MissionCtx } from '../quests/QuestLayer'
@@ -35,6 +37,9 @@ import { entityName } from '@vendor/lib/entities'
 import { byPlace, entityIdOf } from '../live/entityIds'
 import { Onboarding, ProfileButton } from '../onboarding/Onboarding'
 import { WristbandTab, WRISTBAND_ICON } from '../onboarding/WristbandTab'
+import { profiles } from '../onboarding/profiles'
+import { forgetIfReset } from '../onboarding/bandCheck'
+import { startLocationShare } from '../live/locationShare'
 
 const SHOW_FPS = new URLSearchParams(location.search).get('fps') === '1'
 
@@ -57,7 +62,23 @@ function Shell({ data }: { data: EditionData }) {
   const crowd = useCrowd(data.ed, entities, live.clock.clock, live.loaded)
   const router = useMemo(() => createRouter(data.ed), [data.ed])
   const [nav, setNav] = useState<{ placeId: string; route: Route | null } | null>(null)
-  useEffect(() => { position.init(destinationOf(data.ed.placeById.get('center-stage')!)) }, [data.ed])
+  // Start the demo dot on the walkway 30 m from the Central Stage towards The Fool: on the stage's own
+  // crowd point it would sit on the stage pin.
+  useEffect(() => {
+    const at = destinationOf(data.ed.placeById.get('center-stage')!), fool = data.ed.placeById.get('the-fool')
+    const r = fool && router.routeTo(at, destinationOf(fool))
+    position.init(r ? pointAlong(r.path, Math.min(30, r.metres / 2)) : at)
+  }, [data.ed, router])
+  // Phone location telemetry for /ops, tied to the wristband profile (kept only while its location switch is on)
+  useEffect(() => startLocationShare({ band: live.band, share: profiles.shareLocation }), [live.band])
+  // /demo/ Reset wipes the profiles: a band still marked linked here starts the first run again, with a fresh band.
+  // Once the link is cleared the page must reload, even if this effect was already cleaned up (StrictMode runs it twice).
+  useEffect(() => {
+    const check = () => { void forgetIfReset(profiles, live.band).then((gone) => { if (gone) location.reload() }) }
+    check()
+    const id = setInterval(check, mode === 'local' ? 2000 : 15_000)
+    return () => clearInterval(id)
+  }, [live.band])
   const select = (p: Place | null) => {
     setPlace(p)
     if (p) setDetent('half')
@@ -79,10 +100,19 @@ function Shell({ data }: { data: EditionData }) {
   offersRef.current = live.state.offers
   const navRef = useRef(nav)
   navRef.current = nav
+  const questsRef = useRef(live.state.quests)
+  const clockRef = useRef({ loaded: live.loaded, clock: live.clock.clock })
+  clockRef.current = { loaded: live.loaded, clock: live.clock.clock }
+  questsRef.current = live.state.quests
   const quest = useQuestFlow(live.band, nameOf, () => offersRef.current.filter((o) => o.band_id === live.band), {
     // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
     busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
     gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+    popup: () => profiles.popup(live.band), // an offer sent at Approve, or near a partner quest, pops up without a tap
+    quests: () => questsRef.current,
+    night: live.state.sim.night ?? live.state.sim.epoch,
+    // Local: finished quests are timed by the festival clock the fan sees, not this phone's wall clock.
+    festivalClock: mode === 'local' ? () => (clockRef.current.loaded ? clockRef.current.clock : null) : undefined,
   })
   const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {
@@ -96,6 +126,7 @@ function Shell({ data }: { data: EditionData }) {
   const now = Date.now()
   const walk = () => { if (nav?.route) position.walkAlong(nav.route, live.state.sim.speed) }
   const navHere = nav && place && nav.placeId === place.id ? nav : null
+  const walking = usePositionValue((s) => s.walking)
 
   return (
     <>
@@ -104,15 +135,21 @@ function Shell({ data }: { data: EditionData }) {
         <CrowdLayer crowd={crowd} />
         <RiverLayer route={nav?.route ?? null} label={nav ? data.ed.placeById.get(nav.placeId)?.name ?? null : null} onArrive={() => { setNav(null); setPlace(null) }} />
         <MeDot route={nav?.route ?? null} />
+        <Recenter active={!!nav?.route} />
       </MapView>
       <TopBar
         brand={data.theme.name}
         clock={live.loaded ? formatClock(live.clock.clock) : '--:--'}
-        clockNote={live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
+        clockNote={mode === 'local' ? undefined /* this phone is the host: Paused/Stalled would only be demo states */ : live.loaded ? CLOCK_NOTE[live.clock.status] : 'Connecting'}
         chips={<><ProfileButton /><ConnectionChip clock={live.clock} loaded={live.loaded} online={quest.online} waiting={quest.waiting} onClick={() => setDemo((d) => !d)} /></>}
       />
       {tab === 'map' && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && <Legend />}
       {tab === 'map' && <ViewSwitch />}
+      {/* Gives way to the place sheet, a route, the walk and the active-quest panel (same spot); quest cards sit above it. */}
+      {tab === 'map' && !place && !nav && !walking && quest.flow.s !== 'active' && quest.flow.s !== 'pending' && quest.flow.s !== 'accepting' && (
+        <FindBar places={data.ed.places} statuses={crowd.statuses} theme={data.theme} onPick={(p) => goTo(p.id)}
+          routeMin={(p) => { const from = position.get().pos; return (from && router.routeTo(from, destinationOf(p), crowd.field)?.minutes) ?? null }} />
+      )}
       <WalkCapsule />
       {tab === 'quests' && (
         <QuestsTab quest={quest} ctx={missionCtx} now={now}
@@ -121,12 +158,15 @@ function Shell({ data }: { data: EditionData }) {
       {tab === 'wristband' && (
         <WristbandTab state={live.state} band={live.band} pending={quest.pending} done={quest.done} taps={quest.taps} waiting={quest.waiting} online={quest.online} placeName={nameOf} now={now} />
       )}
-      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} />
+      <QuestLayer quest={quest} ctx={missionCtx} onGo={goTo} now={now} onQuestsTab={tab === 'quests'} />
       {demo && <DemoPanel state={live.state} onClose={() => setDemo(false)}
-        onTryMission={async () => { const r = await startDemoMission(quest, data.ed); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
+        onTryMission={async () => { const r = await startDemoMission(quest, data.ed, { timeoutMs: 30_000 }); if (r === 'tapped') { setDemo(false); setTab('map') } return r }} />}
       <LocalHost />
       <Onboarding band={live.band} onStartMission={mode === 'local'
-        ? async () => { setDemo(false); setTab('map'); setPlace(null); return startDemoMission(quest, data.ed) } : undefined} />
+        ? async ({ partnerFirst, signal }) => {
+          setDemo(false); setTab('map'); setPlace(null)
+          return startDemoMission(quest, data.ed, { partnerFirst, signal })
+        } : undefined} />
       <Emergency message={live.state.emergency} />
       <TabBar
         active={tab}
@@ -145,7 +185,7 @@ function Shell({ data }: { data: EditionData }) {
           <PlaceBody
             place={place} ed={data.ed} statuses={crowd.statuses} entities={entities} crowdAt={crowd.at} now={now}
             router={router} field={crowd.field} nav={navHere}
-            mission={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
+            questHere={(quest.flow.s === 'active' || quest.flow.s === 'pending') && questDest(quest.flow.card) === place.id}
             onDirections={directions} onWalk={walk} onSelect={select} onTap={quest.tapAt}
           />
         )}
@@ -169,14 +209,14 @@ function ConnectionChip({ clock, loaded, online, waiting, onClick }: {
   clock: ClockView; loaded: boolean; online: boolean; waiting: number; onClick: () => void
 }) {
   if (!online || waiting > 0) {
-    const text = online ? `Syncing ${waiting}` : waiting ? `Offline · ${waiting} waiting to sync` : 'Offline'
+    const text = online ? `Syncing ${waiting}` : waiting ? `Offline · ${waiting} to sync` : 'Offline'
     return (
       <button className="chip glass warn" onClick={onClick} role="status" aria-label={`${text}. Demo controls`}>
-        <span className="dot" />{text}
+        <span className="dot" /><span className="chip-text">{text}</span>
       </button>
     )
   }
-  const label = mode === 'local' ? 'Local · demo' : !loaded ? 'Live · connecting' : clock.status === 'running' ? 'Live' : `Live · ${CLOCK_NOTE[clock.status]!.toLowerCase()}`
+  const label = mode === 'local' ? 'Demo night' : !loaded ? 'Live · connecting' : clock.status === 'running' ? 'Live' : `Live · ${CLOCK_NOTE[clock.status]!.toLowerCase()}`
   const cls = mode === 'local' || (loaded && clock.status === 'running') ? '' : ' warn'
   return (
     <button className={'chip glass' + cls} onClick={onClick} aria-label={`${label}. Demo controls`}>
@@ -204,8 +244,12 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
     if (is3D(map)) {
       // 3D: heading-up follow on the way, a beacon on the destination, the scene kept between the
       // legend and the half sheet. Without a route: the free area above the tab bar, camera released.
-      const H = window.innerHeight
-      map.setPadding(route ? { top: 150, bottom: Math.round(H * 0.5) + 40 } : { top: 110, bottom: 100 })
+      // With a route, the top edge clears the 2D | 3D switch and Recenter (the beacon chip stays below
+      // them), and their column is kept free of pins.
+      const W = window.innerWidth, H = window.innerHeight
+      map.setPadding(route
+        ? { top: 200, bottom: Math.round(H * 0.5) + 90, rects: [[W - 130, 0, W, 200]] }
+        : { top: 110, bottom: 190, rects: [[W - 100, 0, W, 160]] }) // above the search bar and chips
       const end = route?.path[route.path.length - 1]
       if (end) { map.setTarget(end[0], end[1], label); map.setFollow('heading') } else { map.setTarget(null); map.setFollow('off') }
       return
@@ -214,6 +258,7 @@ function RiverLayer({ route, label, onArrive }: { route: Route | null; label: st
       // Frame the route between the legend (top) and the half-height place sheet (bottom half).
       const xs = route.path.map((p) => p[0]), ys = route.path.map((p) => p[1])
       const W = window.innerWidth, H = window.innerHeight
+      map.setPadding({ top: 150, rects: [[0, 0, W, 150]] }) // the top bar and legend: keep labels out from under them
       map.fit(routeFrame([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
         { width: W, height: H, top: 150, bottom: Math.round(H * 0.5) - 36, side: 40 }), 0)
     }

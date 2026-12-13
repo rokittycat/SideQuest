@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
+import { clearResetNote, resetNote } from './bandCheck'
 import { AnimatePresence, motion } from 'motion/react'
 import type { PartnerBackend } from '@vendor/backend/partnerTypes'
 import { INTERESTS, type AgeBand, type Interest, type Language } from '@vendor/lib/partnerRules'
 import { INTEREST_LABEL } from '@vendor/lib/partnerLabels'
 import {
-  bandCode, defaultLanguage, finish, linkProfile, outcome, setOnboardingOpen, shouldAutoOpen, useOnboardingOpen,
+  LOCATION_HELP, LOCATION_MINOR, bandCode, defaultLanguage, finish, linkProfile, outcome, setOnboardingOpen, shouldAutoOpen, useOnboardingOpen,
 } from './store'
+import type { Choices } from './store'
 import { profiles } from './profiles'
 import './onboarding.css'
 
 type Step = 'link' | 'linking' | 'choices' | 'done'
 const LINK_MS = 1500 // the simulated tap
 const SHOWN_MS = 700 // "Linked" stays a moment before the choices
-const MISSION_MS = 1100 // "You're in" stays a moment before the mission
+const QUEST_MS = 1100 // "You're in" stays a moment before the quest
+/**
+ * A save slower than this goes on in the background. With other SideQuest tabs open, the save runs in the
+ * tab that holds the demo night; a hidden, throttled one can take up to 12 s to answer.
+ */
+export const SLOW_SAVE_MS = 3000
+export const LATE_SAVE_FAILED = "Your wristband settings didn't save."
 const MAX_INTERESTS = 5
 const AGES: { id: AgeBand; label: string }[] = [
   { id: '14-15', label: 'Under 16' }, { id: '16-17', label: '16–17' }, { id: '18+', label: '18+' },
@@ -39,12 +47,15 @@ export function ProfileButton() {
 
 /**
  * The first-run sheet. `onStartMission`, when given, is the one button after linking that starts
- * the demo mission; the mission itself belongs to the quests code.
+ * the demo quest; the quest itself belongs to the quests code.
  */
 export function Onboarding({ band, onStartMission, backend = profiles }: {
   band: string
-  /** Resolves 'tapped' when the mission is offered; anything else keeps the sheet open with a calm note. */
-  onStartMission?: () => Promise<string | void> | void
+  /**
+   * Starts the first quest: partner quest first when the fan turned partner perks on. It waits, at the
+   * night's own pace, until a quest is live; `signal` aborts the wait when the fan closes the sheet.
+   */
+  onStartMission?: (o: { partnerFirst: boolean; signal: AbortSignal }) => Promise<string | void> | void
   backend?: Pick<PartnerBackend, 'saveProfile' | 'getMine'>
 }) {
   const open = useOnboardingOpen()
@@ -53,24 +64,39 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   const [interests, setInterests] = useState<Interest[]>([])
   const [language, setLanguage] = useState<Language>(defaultLanguage)
   const [partnerOn, setPartnerOn] = useState(false)
+  const [locationOn, setLocationOn] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [lateError, setLateError] = useState(false) // a save that went on in the background failed
+  const lastChoices = useRef<Choices | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mission, setMission] = useState(false)
-  const [noMission, setNoMission] = useState(false)
+  const [note, setNote] = useState(resetNote) // "The demo was reset", after /demo/ Reset cleared the link
   const alive = useRef(true)
+  const waiting = useRef<AbortController | null>(null)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // StrictMode mounts twice
 
   useEffect(() => { if (shouldAutoOpen()) setOnboardingOpen(true) }, [])
 
   // Each time it opens: an existing profile goes straight to the choices, filled in.
+  // Closing the sheet, however it closes, stops waiting for the first quest.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const closing = wasOpen.current && !open
+    wasOpen.current = open
+    if (open) return
+    waiting.current?.abort(); waiting.current = null
+    if (closing && note) { clearResetNote(); setNote(null) } // the reset note is read once
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!open) return
-    setError(null); setSaving(false); setMission(false); setNoMission(false)
+    setError(null); setSaving(false); setMission(false)
     setStep(outcome() === 'linked' ? 'choices' : 'link')
     backend.getMine(band).then(({ profile: p }) => {
       if (!p || !alive.current) return
       setAge(p.age_band); setInterests(p.interests); setLanguage(p.language === 'ro' ? 'ro' : 'en')
       setPartnerOn(p.switches.partner_offers)
+      setLocationOn(p.switches.location)
       setStep((s) => (s === 'link' ? 'choices' : s))
     }, () => {})
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,9 +122,11 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
   }
 
   const adult = age === '18+'
+  const canShare = age !== '14-15'
   function chooseAge(a: AgeBand) {
     setAge(a)
     if (a !== '18+') setPartnerOn(false)
+    if (a === '14-15') setLocationOn(false)
   }
   function toggleInterest(i: Interest) {
     setInterests((list) => (list.includes(i) ? list.filter((x) => x !== i) : list.length < MAX_INTERESTS ? [...list, i] : list))
@@ -106,28 +134,49 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
 
   async function save(startMission: boolean) {
     if (!age || saving) return
-    setSaving(true); setError(null)
-    try {
-      await linkProfile(backend, band, { age_band: age, interests, language, partner_offers: adult && partnerOn })
-    } catch (e) {
-      if (alive.current) { setSaving(false); setError(e instanceof Error ? e.message : 'Could not save. Try again.') }
+    setSaving(true); setError(null); setLateError(false)
+    const choices: Choices = { age_band: age, interests, language, partner_offers: adult && partnerOn, location: canShare && locationOn }
+    lastChoices.current = choices
+    const saved = linkProfile(backend, band, choices)
+    let slow: ReturnType<typeof setTimeout> | undefined
+    const outcome = await Promise.race([
+      saved.then(() => 'saved' as const, (e: unknown) => e),
+      new Promise<'slow'>((res) => { slow = setTimeout(() => res('slow'), SLOW_SAVE_MS) }),
+    ])
+    clearTimeout(slow)
+    if (outcome === 'slow') {
+      // Go on; the save finishes in the background. Only a final failure says anything.
+      saved.catch(() => { if (alive.current) setLateError(true) })
+    } else if (outcome !== 'saved') {
+      if (alive.current) { setSaving(false); setError(outcome instanceof Error ? outcome.message : 'Could not save. Try again.') }
       return
     }
     if (!alive.current) return
     setSaving(false); setMission(startMission); setStep('done')
     if (startMission) {
-      await wait(MISSION_MS)
-      // The sheet stays, calm, while the festival runs ahead to a busy moment; then the offer pops up on the map.
-      let result: string | void = undefined
-      try { result = await onStartMission?.() } catch { result = 'failed' }
-      if (!alive.current) return
-      if (result === undefined || result === 'tapped') setOnboardingOpen(false)
-      else { setMission(false); setNoMission(true) }
+      await wait(QUEST_MS)
+      // The sheet stays, calm, until a quest is live (usually at once); then the offer pops up on the map.
+      const ctl = new AbortController()
+      waiting.current = ctl
+      try { await onStartMission?.({ partnerFirst: adult && partnerOn, signal: ctl.signal }) } catch { /* the map still works */ }
+      if (alive.current && !ctl.signal.aborted) setOnboardingOpen(false)
     }
+  }
+
+  function retryLateSave() {
+    const c = lastChoices.current
+    setLateError(false)
+    if (c) linkProfile(backend, band, c).catch(() => { if (alive.current) setLateError(true) })
   }
 
   const code = bandCode(band)
   return (
+    <>
+    {lateError && (
+      <div className="toast glass-thick warn onb-late" role="alert">
+        {LATE_SAVE_FAILED} <button className="btn ghost" onClick={retryLateSave}>Try again</button>
+      </div>
+    )}
     <AnimatePresence>
       {open && (
         <div className="onb-root">
@@ -139,8 +188,9 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
               {(step === 'link' || step === 'linking') && (
                 <motion.div key="link" className="onb-step" {...FADE}>
                   <BandArt state={step === 'linking' ? 'linking' : 'idle'} />
+                  {note && <p className="onb-reset" role="status">{note}</p>}
                   <h2 id="onb-title">Link your wristband</h2>
-                  <p className="onb-lead">Hold your NIBIRU wristband to the back of your phone. Your missions and perks follow it.</p>
+                  <p className="onb-lead">Hold your NIBIRU wristband to the back of your phone. Your quests and perks follow it.</p>
                   <div className="onb-actions">
                     <button className="btn primary block" onClick={tapBand} disabled={step === 'linking'}>
                       {step === 'linking' ? 'Hold still…' : 'Tap wristband'}
@@ -183,16 +233,25 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                       <span className="onb-label">Partner perks</span>
                       <span className="onb-help">
                         {adult
-                          ? 'Sponsors can send you missions with real rewards, like Fast Lane or a free sample. They only ever see totals, never you.'
-                          : 'Missions with sponsor rewards are for 18 and over.'}
+                          ? 'Sponsors can offer you quests with real rewards, like Fast Lane or a free sample. They only ever see totals, never you.'
+                          : 'Quests with sponsor rewards are for 18 and over.'}
                       </span>
                     </span>
                     <input type="checkbox" role="switch" checked={adult && partnerOn} disabled={!adult}
                       onChange={(e) => setPartnerOn(e.target.checked)} aria-label="Partner perks" />
                   </label>
 
+                  <label className={'onb-switch' + (canShare ? '' : ' off')}>
+                    <span className="onb-switch-text">
+                      <span className="onb-label">Share my location</span>
+                      <span className="onb-help">{canShare ? LOCATION_HELP : LOCATION_MINOR}</span>
+                    </span>
+                    <input type="checkbox" role="switch" checked={canShare && locationOn} disabled={!canShare}
+                      onChange={(e) => setLocationOn(e.target.checked)} aria-label="Share my location" />
+                  </label>
+
                   <div className="onb-field onb-inline">
-                    <span className="onb-label" id="onb-lang">Language</span>
+                    <span className="onb-label" id="onb-lang">Offers in</span>
                     <div className="onb-seg small" role="radiogroup" aria-labelledby="onb-lang">
                       {LANGS.map((l) => (
                         <button key={l.id} role="radio" aria-checked={language === l.id} onClick={() => setLanguage(l.id)}>{l.label}</button>
@@ -203,7 +262,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                   {error && <p className="onb-error" role="alert">{error}</p>}
                   <div className="onb-actions">
                     <button className="btn primary block" disabled={!age || saving} onClick={() => save(!!onStartMission)}>
-                      {saving ? 'Saving…' : onStartMission ? 'Try your first mission' : 'Done'}
+                      {saving ? 'Saving…' : onStartMission ? 'Try your first quest' : 'Done'}
                     </button>
                     {onStartMission
                       ? <button className="btn ghost block" disabled={!age || saving} onClick={() => save(false)}>Save, I'll explore</button>
@@ -217,11 +276,17 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
                   <div className="onb-done-mark"><CheckIcon /></div>
                   <h2 id="onb-title">You're in</h2>
                   <p className="onb-lead">
-                    {code}{adult && partnerOn ? ' · Partner perks on' : ''}{interests.length ? ` · ${interests.map((i) => INTEREST_LABEL[i]).join(', ')}` : ''}
+                    {code}{adult && partnerOn ? ' · Partner perks on' : ''}{canShare && locationOn ? ' · Location on' : ''}{interests.length ? ` · ${interests.map((i) => INTEREST_LABEL[i]).join(', ')}` : ''}
                   </p>
-                  {noMission && <p className="onb-lead">No mission right now. One comes your way when a place gets busy.</p>}
                   {mission
-                    ? <p className="onb-starting"><span className="onb-spinner" /> Finding a busy spot for your first mission…</p>
+                    ? (
+                      <>
+                        <p className="onb-starting"><span className="onb-spinner" /> Getting your first quest…</p>
+                        <div className="onb-actions">
+                          <button className="btn ghost block" onClick={() => setOnboardingOpen(false)}>Explore the map instead</button>
+                        </div>
+                      </>
+                    )
                     : (
                       <div className="onb-actions">
                         <button className="btn primary block" onClick={() => setOnboardingOpen(false)}>Explore the map</button>
@@ -234,6 +299,7 @@ export function Onboarding({ band, onStartMission, backend = profiles }: {
         </div>
       )}
     </AnimatePresence>
+    </>
   )
 }
 

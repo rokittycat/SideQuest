@@ -2,6 +2,7 @@
 // The server decides what is offered (on a wristband tap at a busy place); this decides how loudly.
 import type { QuestCard } from '@vendor/lib/types'
 import type { Reward } from '@vendor/lib/partnerRules'
+import { formatClock } from '@vendor/lib/entities'
 
 /** At most one pop-up card this often. Quieter offers wait in the Quests tab. */
 export const MIN_GAP_MS = 3 * 60_000
@@ -13,7 +14,7 @@ export const NOT_NOW_MS = 20 * 60_000
 export const ARRIVED_M = 25
 
 export interface MissionPrefs { lastShownAt: number; snoozes: Record<string, number> }
-export interface DoneMission { quest_id: string; title: string; partner?: string; reward: Reward | null; place?: string; saved?: number; at: number }
+export interface DoneMission { quest_id: string; title: string; partner?: string; reward: Reward | null; item?: string; clock?: number; place?: string; saved?: number; at: number }
 export interface Missions { prefs: MissionPrefs; done: DoneMission[] }
 
 /** Who an offer comes from: the partner, or for a crowd mission, where it sends you. */
@@ -58,3 +59,8 @@ export function loadMissions(): Missions {
 }
 
 export const saveMissions = (m: Missions) => localStorage.setItem(KEY, JSON.stringify(m))
+
+/** When a finished quest is shown as done: the festival clock it finished at (Local), else this phone's time. */
+export function doneTime(d: Pick<DoneMission, 'at' | 'clock'>): string {
+  return d.clock != null ? formatClock(d.clock) : new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}

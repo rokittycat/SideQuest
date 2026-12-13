@@ -23,18 +23,19 @@ export default function QuestCard({ quest, expiresAt, onAccept, onClose, busy = 
 
   return (
     <div
-      className={`rounded-3xl border-2 border-hot bg-gradient-to-br from-hot/25 via-panel to-panel shadow-[0_0_40px_rgba(255,61,139,0.35)] ${
+      className={`rounded-3xl border-2 border-hot bg-panel ${
         led ? (brand ? 'p-6' : 'p-8') : 'p-5'
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className={`font-display uppercase tracking-widest text-hot ${led ? 'text-2xl' : 'text-sm'}`}>
-          ★ {brand ? `Partner quest · ${brand.name}` : quest.title}
+        <span className={`flex items-center gap-2 font-semibold ${led ? 'text-2xl' : 'text-sm'}`}>
+          <span className={`rounded-full bg-hot text-white ${led ? 'px-3 py-0.5' : 'px-2 py-0.5'}`}>{brand ? 'Partner quest' : 'Quest'}</span>
+          {brand ? brand.name : quest.title}
         </span>
         {/* a launched partner quest stays up as long as conditions hold: no countdown on the wall */}
         {left < 3_600_000 && (
           <span
-            className={`font-mono font-bold tabular-nums ${left < 60_000 ? 'text-bad' : 'text-white'} ${led ? 'text-5xl' : 'text-xl'}`}
+            className={`font-display font-bold tabular-nums ${left < 60_000 ? 'text-bad' : 'text-white'} ${led ? 'text-5xl' : 'text-xl'}`}
           >
             {formatCountdown(left)}
           </span>
@@ -45,7 +46,7 @@ export default function QuestCard({ quest, expiresAt, onAccept, onClose, busy = 
       {ro && <p className={`mt-2 text-white/70 ${led ? 'text-2xl' : 'text-sm'}`}>{ro}</p>}
       <div className={`mt-4 flex items-center gap-2 ${led ? 'text-2xl' : 'text-sm'}`}>
         {brand && brand.reward !== 'none' && (
-          <span className="rounded-full bg-warn/20 px-3 py-1 font-bold text-warn">{REWARD_LABEL[brand.reward]}</span>
+          <span className="rounded-full bg-white/10 px-3 py-1 font-semibold">{REWARD_LABEL[brand.reward]}</span>
         )}
         <span className="text-white/70">{brand ? `Tap your band at the ${brand.name} stand` : 'Tap your band at the destination'}</span>
       </div>

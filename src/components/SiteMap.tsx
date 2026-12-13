@@ -1,7 +1,9 @@
+import { layoutLabels, type Side } from './labelLayout'
 import { useEffect, useState } from 'react'
 import { frameAround, pickEntity, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Entity } from '../lib/types'
 import { LEVEL_COLOR, MAP_BOUNDS, ENTITIES, entityLevel } from '../lib/entities'
+import { simDots } from '../lib/phones'
 
 interface Props {
   state: LiveState
@@ -113,6 +115,21 @@ export default function SiteMap({
     ? frameAround(entities, FRAME_PAD)
     : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
 
+  // labels stay inside the frame and off each other (./labelLayout.ts); flagged and fuller places win
+  const metricOf = (z: Entity) => {
+    const s = state.entities[z.id]
+    return z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+  }
+  const layout = layoutLabels(
+    entities
+      .filter((z) => z.kind !== 'stand' || highlightEntities.includes(z.id))
+      .map((z) => ({
+        id: z.id, x: z.x, y: z.y, r: R, side: (z.label ?? 'below') as Side, title: z.short, metric: metricOf(z),
+        priority: (state.entities[z.id]?.flag === 'bottleneck' ? 2 : 0) + (highlightEntities.includes(z.id) ? 1 : 0) + (state.entities[z.id]?.fill ?? 0),
+      })),
+    view,
+  )
+
   return (
     <svg
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
@@ -138,24 +155,17 @@ export default function SiteMap({
       </g>
 
       {showSim &&
-        entities.flatMap((z, zi) => {
-          const n = Math.round((state.entities[z.id]?.fill ?? 0) * 16)
-          return Array.from({ length: n }, (_, i) => {
-            const ang = rand(zi * 100 + i) * Math.PI * 2
-            const rad = R + 3 + rand(zi * 100 + i + 50) * 16
-            return (
-              <circle
-                key={`${z.id}-${i}`}
-                cx={z.x + Math.cos(ang) * rad}
-                cy={z.y + Math.sin(ang) * rad}
-                r="1.5"
-                style={{ fill: 'var(--ink)' }}
-                opacity="0.6"
-                pointerEvents="none"
-              />
-            )
-          })
-        })}
+        simDots(entities, state).map((d) => (
+          <circle
+            key={`${d.entity_id}-${d.i}`}
+            cx={d.x}
+            cy={d.y}
+            r="1.5"
+            style={{ fill: 'var(--ink)' }}
+            opacity="0.6"
+            pointerEvents="none"
+          />
+        ))}
 
       {routes.map((q) => {
         const a = entityById[q.from_entity]
@@ -185,9 +195,7 @@ export default function SiteMap({
         // brands are small unlabelled dots until a quest points at them, so 26 places fit on a phone
         const minor = z.kind === 'stand' && !highlighted
         const radius = minor ? 5 : R
-        const lp = labelProps(z)
-        const metric =
-          z.kind === 'bar' ? `~${Math.round(s?.wait_min ?? 0)} min` : `${Math.round((s?.fill ?? 0) * 100)}% full`
+        const metric = metricOf(z)
         return (
           <g
             key={z.id}
@@ -219,37 +227,6 @@ export default function SiteMap({
               className={`entity-dot ${flagged ? 'flag-pulse' : ''}`}
               style={{ fill: LEVEL_COLOR[level], stroke: LEVEL_COLOR[level] }}
             />
-            {!minor && (
-              <>
-                <text
-                  x={lp.x}
-                  y={lp.y}
-                  textAnchor={lp.anchor}
-                  fontSize="11"
-                  fontWeight="700"
-                  fill="var(--ink)"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                  style={{ stroke: 'var(--halo)' }}
-                >
-                  {z.short}
-                </text>
-                <text
-                  x={lp.x}
-                  y={lp.y + 10}
-                  textAnchor={lp.anchor}
-                  fontSize="9.5"
-                  fill="var(--ink-soft)"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                  style={{ stroke: 'var(--halo)' }}
-                >
-                  {metric}
-                </text>
-              </>
-            )}
           </g>
         )
       })}
@@ -274,6 +251,48 @@ export default function SiteMap({
             />
           )
         })}
+      {/* labels last, so markers, taps and dots never cover them */}
+      {entities.map((z) => {
+        const highlighted = highlightEntities.includes(z.id)
+        const minor = z.kind === 'stand' && !highlighted
+        const lp = layout[z.id] ?? { ...labelProps(z), showMetric: true }
+        const metric = metricOf(z)
+        return (
+          <g key={`label-${z.id}`} pointerEvents="none">
+            {!minor && (
+              <>
+                <text
+                  x={lp.x}
+                  y={lp.y}
+                  textAnchor={lp.anchor}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="var(--ink)"
+                  strokeWidth="4"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--halo)' }}
+                >
+                  {z.short}
+                </text>
+                {lp.showMetric && <text
+                  x={lp.x}
+                  y={lp.y + 10}
+                  textAnchor={lp.anchor}
+                  fontSize="9.5"
+                  fill="var(--ink-soft)"
+                  strokeWidth="4"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--halo)' }}
+                >
+                  {metric}
+                </text>}
+              </>
+            )}
+          </g>
+        )
+      })}
     </svg>
   )
 }

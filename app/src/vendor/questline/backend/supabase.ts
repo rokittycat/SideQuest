@@ -5,11 +5,12 @@
 //   /tap        polls the snapshot (phones do not open Realtime, to stay inside the connection budget)
 //   the sim host runs on the server (api/host.js); /ops?host=browser is the fallback
 import { useSyncExternalStore } from 'react'
-import { RUN_MIN, SIM_MIN_PER_SEC, advance, type CarryRef } from '../engine/engine'
+import { RUN_MIN, SIM_MIN_PER_SEC, advance, followOtherQuests, type CarryRef } from '../engine/engine'
 import { decide } from '../engine/pick'
 import { SCENARIO } from '../lib/entities'
 import { toTaps } from '../engine/crowd'
 import { BAND_KEY } from '../lib/band'
+import { callApi } from '../lib/callApi'
 import { getPasscode, savePasscode } from '../lib/passcode'
 import { getSupabase } from '../lib/supabase'
 import { createHost } from '../host/hostLoop'
@@ -54,10 +55,10 @@ function refresh(): Promise<void> {
     try {
       const band = localStorage.getItem(BAND_KEY)
       const ops = onOpsRoute() && passcode()
-      const { data, error } = ops
-        ? await getSupabase().rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
-        : await getSupabase().rpc('public_snapshot', { p_band_id: band })
-      if (!error && data) {
+      const data = ops
+        ? await rpc('ops_snapshot', { p_passcode: passcode(), p_band_id: band })
+        : await rpc('public_snapshot', { p_band_id: band })
+      if (data) {
         const next = readSnapshot(data)
         // Ops-only parts are missing from the public snapshot: keep the last ones.
         if (!ops) Object.assign(next, { host: state.host, alerts: state.alerts, history: state.history, impact: state.impact })
@@ -110,11 +111,8 @@ function subscribe(l: () => void) {
 
 // ---------------------------------------------------------------- writing
 
-async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await getSupabase().rpc(fn, args)
-  if (error) throw new Error(error.message)
-  return data as T
-}
+const rpc = <T = any>(fn: string, args: Record<string, unknown>) => callApi<T>(getSupabase(), fn, args)
+let noSentAt = false // the database has no tap(p_sent_at) yet (migration 0024 not applied)
 
 const ops = async (fn: string, args: Record<string, unknown> = {}) => {
   const out = await rpc(fn, { p_passcode: passcode(), ...args })
@@ -154,6 +152,8 @@ async function hostTick(tab_id: string) {
 // ---------------------------------------------------------------- simulation (/admin)
 
 const carry: CarryRef = { v: 0 }
+/** Fractions of a simulated fan per crowd quest from a bar other than the hot bar (as in src/mock/simulation.ts). */
+const otherCarry: Record<string, number> = {}
 let local: { epoch: number; clock: number } | null = null
 let feeding = false
 let fed = true
@@ -168,6 +168,8 @@ async function feedTick(tab_id: string, realSeconds: number) {
     if (!local || (state.sim.epoch ?? 0) !== local.epoch) {
       local = { epoch: state.sim.epoch ?? 0, clock: state.sim.clock }
       carry.v = 0
+      carry.q = {}
+      for (const k of Object.keys(otherCarry)) delete otherCarry[k]
     }
     const payload: Record<string, unknown> = {}
     if (state.sim.running) {
@@ -176,7 +178,9 @@ async function feedTick(tab_id: string, realSeconds: number) {
       const before = new Map(draft.quests.map((q) => [q.quest_id, { accepts: q.accepts, completed: q.completed }]))
 
       const left = Math.max(0, SCENARIO.start_clock + RUN_MIN - local.clock)
-      advance(draft, Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed), carry)
+      const dt = Math.min(left, realSeconds * SIM_MIN_PER_SEC * state.sim.speed)
+      advance(draft, dt, carry)
+      followOtherQuests(draft, dt, otherCarry) // the simulated crowd follows crowd quests from every bar, as in the mock
 
       local = { ...local, clock: draft.sim.clock }
       Object.assign(payload, {
@@ -222,14 +226,25 @@ export const supabaseBackend: Backend = {
   },
   useLiveState: () => useSyncExternalStore(subscribe, () => state, () => state),
   async tap(event) {
-    const r = await rpc('tap', {
+    const args: Record<string, unknown> = {
       p_event_id: event.event_id,
       p_band_id: event.band_id,
       p_entity_id: event.entity_id,
       p_type: event.type,
       p_ts: new Date(event.ts).toISOString(),
       p_source: event.source,
-    })
+    }
+    let r
+    if (event.sent_at != null && !noSentAt) {
+      try {
+        r = await rpc('tap', { ...args, p_sent_at: new Date(event.sent_at).toISOString() })
+      } catch (e) {
+        // a database without migration 0024 has no p_sent_at: send the old call from now on
+        if (!/p_sent_at|could not find the function/i.test(e instanceof Error ? e.message : String(e))) throw e
+        noSentAt = true
+      }
+    }
+    r ??= await rpc('tap', args)
     void refresh()
     return convertTapReply(r)
   },

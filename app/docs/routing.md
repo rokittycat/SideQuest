@@ -33,6 +33,14 @@ Fixed on main in `26c0e40` (the grid now paints open buildings first). Before th
 
 The 2D | 3D switch on the map (`ViewSwitch.tsx`, `viewMode.ts`) chooses the renderer. 2D is the default; the choice is remembered, and `?view=3d` opens in 3D. Three.js loads only when 3D is chosen (`map3d` chunk, 149 KB gzipped). If the 3D map cannot load (no WebGL), the app goes back to 2D.
 
-In 3D the route is MapRework's ribbon (`setRoute` with this router's path), the destination gets the beacon with its name and distance (`setTarget`), and the camera follows heading-up while directions or a mission route are shown (`setFollow('heading')`). The camera is released when the route is cleared. `setPadding` keeps the scene between the legend and the half sheet. The puck (`setMe`) points 8 m ahead along the route (`headingAt`), and the look is `time: 'day'`.
+In 3D the route is the 3D map's route ribbon (`setRoute` with this router's path), the destination gets the beacon with its name and distance (`setTarget`), and the camera follows heading-up while directions or a quest route are shown (`setFollow('heading')`). The camera is released when the route is cleared. `setPadding` keeps the scene between the legend and the half sheet. The puck (`setMe`) points 8 m ahead along the route (`headingAt`), and the look is `time: 'day'`.
 
 `vite.config.ts` dedupes `three`, so `map/web/render3d` resolves it from `app/node_modules`.
+
+## Finding a place
+
+- **Opening view.** The map opens on the renderer's focus box (stages, stands and paths, without the camping field and car parks), framed between the legend and the search bar. 2D uses `routeFrame`; 3D flies to the box centre, and its padding keeps the bars clear.
+- **Search** (`map/find.ts`, `searchPlaces`). It matches the name, then `brand`, other names (`aka`) and the category label, ignoring case and diacritics. The same name within 40 m is listed once. Each result shows the real route time.
+- **Chips: Toilets · Food · Bars · First aid** (`nearestFor`). A chip picks the quickest free or busy place, ranked by walk + 1.1 × the same wait estimate as "Better option". If every one is packed, it picks the nearest. First aid always picks the nearest. The place opens with its route. The map data has no drinking-water points, so there is no Water chip.
+- **Places a fan can't enter** (`map/access.ts`, `fanCanEnter`): category `vip` or `staff`, or "VIP", "backstage", "staff", "crew" or "artist" in the name or id. They are never searched, chipped or suggested as a "Better option" (BAR 16 · VIP was suggested before).
+- **Place sheet.** It has one primary action: Directions, then "Walk me there" once the route shows. The stand-ins for a real phone and wristband ("Tap wristband", "Move me here") sit in a small row labelled Demo. The description is the map data's English line (the Romanian copy was replaced in the map data).

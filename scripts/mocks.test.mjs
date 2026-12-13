@@ -15,9 +15,9 @@ test('200 anonymous fans, mixed ages and consent', () => {
   assert.ok(mocks.fans.every((f) => f.age_band === '18+' || !f.partner_offers))
 })
 
-test('2 or 3 valid campaigns for each of the 15 brands', () => {
+test('2 or 3 valid campaigns for each of the 14 brands (Scena, the second stage, is not one)', () => {
   const by = Map.groupBy(mocks.campaigns, (c) => c.stand_id)
-  assert.equal(by.size, 15)
+  assert.equal(by.size, 14)
   for (const [stand, list] of by) assert.ok(list.length >= 2 && list.length <= 3, stand)
   for (const c of mocks.campaigns) assert.deepEqual(validateBrief(c), [], c.copy.en.title)
 })

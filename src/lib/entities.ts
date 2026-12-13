@@ -22,6 +22,15 @@ export function entityName(id: string): string {
   return ENTITY_BY_ID[id]?.name ?? id
 }
 
+// English names for places whose own name is Romanian. Screens in English (ops, the LED's English lines)
+// use displayName(); the Romanian lines keep entityName().
+const ENGLISH_NAME: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
+
+export function displayName(id: string): string {
+  const z = ENTITY_BY_ID[id]
+  return (z && ENGLISH_NAME[z.public_id]) ?? entityName(id)
+}
+
 export function entityCenter(id: string): { cx: number; cy: number } {
   const z = ENTITY_BY_ID[id]
   return z ? { cx: z.x, cy: z.y } : { cx: 0, cy: 0 }

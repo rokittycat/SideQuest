@@ -1,0 +1,155 @@
+{
+ "n_nights_per_scenario": 100,
+ "seeds": [
+  500,
+  599
+ ],
+ "note": "mean with p10-p90 over held-out simulated nights; saved = queue-minutes saved against no quests",
+ "headline_beach_please_nominal": {
+  "saved_planner": {
+   "mean": 12.891955926881224,
+   "p10": 8.894179797572425,
+   "p90": 17.070030911370313
+  },
+  "saved_rule": {
+   "mean": 9.78717583411917,
+   "p10": 5.737252132979636,
+   "p90": 14.65076891908319
+  },
+  "gap_pts": 3.1047800927620544,
+  "gap_ci95": 0.8109459115431443,
+  "nights_better": 81,
+  "n": 100,
+  "lei_planner": {
+   "mean": 3209.816,
+   "p10": 1858.8600000000001,
+   "p90": 4137.490000000001
+  },
+  "lei_rule": {
+   "mean": 2806.14,
+   "p10": 1642.6399999999999,
+   "p90": 4233.25
+  },
+  "quests_planner": 17.32,
+  "quests_rule": 13.11,
+  "flips_planner": 5.46,
+  "flips_rule": 29.09,
+  "breach_nights_planner": 0,
+  "breach_nights_rule": 0
+ },
+ "headline_nibiru_nominal": {
+  "saved_planner": {
+   "mean": 13.997308391907307,
+   "p10": 9.914940407636294,
+   "p90": 19.32715978891426
+  },
+  "saved_rule": {
+   "mean": 11.862332566612915,
+   "p10": 6.287065682601338,
+   "p90": 16.992433880659764
+  },
+  "gap_pts": 2.134975825294392,
+  "gap_ci95": 0.7599233217033462,
+  "nights_better": 67,
+  "n": 100,
+  "lei_planner": {
+   "mean": 763.113,
+   "p10": 430.44,
+   "p90": 1143.53
+  },
+  "lei_rule": {
+   "mean": 821.804,
+   "p10": 458.56,
+   "p90": 1223.7800000000004
+  },
+  "quests_planner": 10.87,
+  "quests_rule": 7.58,
+  "flips_planner": 3.21,
+  "flips_rule": 15.25,
+  "breach_nights_planner": 0,
+  "breach_nights_rule": 0
+ },
+ "set_end_jitter_5min_beach_please_nominal": {
+  "saved_planner": {
+   "mean": 10.974176464406101,
+   "p10": 7.190103037543722,
+   "p90": 14.746907487388595
+  },
+  "saved_rule": {
+   "mean": 9.674987204948732,
+   "p10": 5.433534985572751,
+   "p90": 14.757127662108775
+  },
+  "gap_pts": 1.2991892594573695,
+  "gap_ci95": 0.7447964291618707,
+  "nights_better": 66,
+  "n": 100,
+  "lei_planner": {
+   "mean": 2842.847,
+   "p10": 1837.66,
+   "p90": 3943.880000000002
+  },
+  "lei_rule": {
+   "mean": 2810.853,
+   "p10": 1681.9399999999998,
+   "p90": 4106.28
+  },
+  "quests_planner": 16.02,
+  "quests_rule": 13.14,
+  "flips_planner": 5.7,
+  "flips_rule": 28.53,
+  "breach_nights_planner": 0,
+  "breach_nights_rule": 0
+ },
+ "set_end_jitter_5min_nibiru_nominal": {
+  "saved_planner": {
+   "mean": 11.513028348539796,
+   "p10": 7.770263441870758,
+   "p90": 15.99512791660887
+  },
+  "saved_rule": {
+   "mean": 11.541071675488848,
+   "p10": 6.131287496344435,
+   "p90": 17.14494720628486
+  },
+  "gap_pts": -0.02804332694905118,
+  "gap_ci95": 0.8521095929010819,
+  "nights_better": 59,
+  "n": 100,
+  "lei_planner": {
+   "mean": 660.919,
+   "p10": 393.69,
+   "p90": 1084.16
+  },
+  "lei_rule": {
+   "mean": 797.87,
+   "p10": 477.27000000000004,
+   "p90": 1214.6900000000007
+  },
+  "quests_planner": 10.2,
+  "quests_rule": 7.44,
+  "flips_planner": 3.65,
+  "flips_rule": 15.37,
+  "breach_nights_planner": 0,
+  "breach_nights_rule": 0
+ },
+ "info_only_beach_please_nominal": {
+  "mean": 1.5501854296973,
+  "p10": 0.9308051378654593,
+  "p90": 2.184671096185526
+ },
+ "info_only_nibiru_nominal": {
+  "mean": 2.0890141196217704,
+  "p10": 1.3314200456564997,
+  "p90": 3.0421085168260693
+ },
+ "queue_minutes_saved_beach_please_nominal": 6604.136994429828,
+ "people_moved_beach_please_nominal": {
+  "mean": 230.86900000000003,
+  "p10": 126.92999999999999,
+  "p90": 299.02
+ },
+ "breach_nights_planner_total": 0,
+ "nights_planner_total": 2400,
+ "breach_nights_rule_total": 0
+}

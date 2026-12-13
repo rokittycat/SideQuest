@@ -1,10 +1,12 @@
-# QUESTLINE: Product plan
+# SideQuest: Product plan
+
+> **Historical: hour-0 plan.** This is the plan we wrote at the start of the hackathon. The product changed: no game levels or hype, and no Lovable. The submission link is served from our own server; [deploy.md](deploy.md) describes the Vercel setup. What we built is in the [README](../README.md) and [how-it-works.md](how-it-works.md). Section 2.1 (platform assumptions) still holds.
 
 **Last updated:** 2026-12-12
 
 **Beach, Please! × NIBIRU: Live Festival Game & AI Crowd-Steering Engine**
 
-Snapshot of the plan doc as of 2026-12-12 (updated with the Vercel + Supabase + Lovable stack). The live, editable version (source of truth if they differ): https://claude.ai/artifact/MBpEqHFhBTT19fXoSh1wtn
+Snapshot of the plan doc as of 2026-12-12.
 
 ## 1. Executive summary
 
@@ -160,7 +162,7 @@ Taps flow down, quests flow up. Readers talk to the hub over the venue's private
 - **Offline rewards:** the hub holds a signed list of active quests and each band's claims; redemption is checked locally, then reconciled. Small double-spend risk is accepted and capped per band.
 - **Backbone:** the private Wi-Fi that links bars and stages; a small LoRa link only for totems outside its coverage (a tap is under 100 bytes).
 - **Wristband cues:** bands are NFC-only, so nothing is pushed to the band; LED walls, reader screens and the app carry every quest.
-- **Stack suggestion for the hackathon:** a Lovable-built web app on Vercel with Supabase as the backend; see Build architecture and stack under Hackathon MVP.
+- **Stack suggestion for the hackathon:** a React web app with Supabase as the backend; see Build architecture and stack under Hackathon MVP.
 
 ## 7. Second channel: phone telemetry from the festival app
 
@@ -283,11 +285,11 @@ Real Banca Transilvania and Event Platform Systems integration, real LED network
 
 ### 11.4 Build architecture and stack
 
-Lovable builds the screens, Supabase is the backend, and Vercel hosts the web app. Everything is TypeScript and SQL, with no server of our own to run.
+The plan at hour 0: React screens, Supabase as the backend, and Vercel to host the web app. Everything is TypeScript and SQL. (What shipped: React screens built with AI coding agents, an in-browser mock and Supabase migrations. The submission link is served from our own server; [deploy.md](deploy.md) describes the Vercel setup.)
 
 | Part | Runs on | Tech |
 | --- | --- | --- |
-| Screens: `/tap`, `/ops`, `/led` | Vercel | Built in Lovable (React, TypeScript, Tailwind), synced to GitHub, deployed by Vercel on every push |
+| Screens: `/tap`, `/ops`, `/led` | Vercel | React, TypeScript, Tailwind, deployed on every push |
 | Tap endpoint and quest interrupt | Supabase | One Postgres function called over RPC: `tap(event_id, band_id, zone_id, type, ts, source)`. In one transaction it stores the tap, checks whether the zone is flagged, the band's cooldown and the quest cap, and returns "ok" or a quest card |
 | Database | Supabase Postgres | Tables: `zones`, `taps`, `zone_state`, `quests`, `quest_offers`, `bands`. A unique `event_id` drops duplicate taps |
 | Simulation and engine | The `/ops` tab on the presenter's laptop (the "sim host") | TypeScript loop: ~5,000 agents, wait estimate, 10-minute forecast, quest proposals. Writes zone state to Supabase every 1–2 seconds |
@@ -303,12 +305,6 @@ Lovable builds the screens, Supabase is the backend, and Vercel hosts the web ap
 
 **Connection budget:** Supabase Realtime allows 200 concurrent connections and 100 messages a second on Free, and 500 of each on Pro ([Supabase](https://supabase.com/docs/guides/realtime/limits)). So audience phones do not open Realtime: the quest arrives as the reply to the tap, and the countdown runs on the phone. Only `/ops`, `/led` and the sim host subscribe, and the sim host sends at most 2 batched zone updates a second.
 
-**Working with Lovable:**
-
-- Person B builds the screens in Lovable and connects the team's own Supabase project rather than Lovable's built-in backend ([Lovable](https://docs.lovable.dev/integrations/supabase)), so the deployed app uses the same database.
-- Person A writes the SQL migrations, `tap()` and the engine in Claude Code or Cursor, in the same GitHub repo, under `supabase/` and `src/engine/`, folders that Lovable prompts leave alone. Pull before every push.
-- Vercel imports the repo through GitHub sync ([Vercel](https://vercel.com/docs/integrations/lovable)); set the Supabase URL and anon key as environment variables.
-
 **Gotchas:**
 
 - Only one sim host: a lock row in the database; a second `/ops` tab opens read-only.
@@ -317,7 +313,7 @@ Lovable builds the screens, Supabase is the backend, and Vercel hosts the web ap
 - If the audience may pass ~150 phones, or rehearsals plus the load test push messages up, upgrade to Supabase Pro for demo day. Check the project is not paused before you present (assumption: idle free projects can pause).
 - Fallback: the Supabase CLI runs the same database locally (needs Docker), with the web app on the laptop and a phone hotspot.
 
-**Ownership:** person A owns the database, `tap()`, the simulation and engine, tests and the load test; person B owns the Lovable screens, the map, the outbox, the QR screen and quest copy.
+**Ownership:** person A owns the database, `tap()`, the simulation and engine, tests and the load test; person B owns the screens, the map, the outbox, the QR screen and quest copy.
 
 ### 11.5 3-minute demo script
 

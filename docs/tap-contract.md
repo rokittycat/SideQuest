@@ -1,4 +1,4 @@
-# QUESTLINE: Tap and quest contract
+# SideQuest: Tap and quest contract
 
 **Last updated:** 2026-12-12 · **Version:** 0.2
 
@@ -129,6 +129,7 @@ All calls are Supabase RPC: `POST /rest/v1/rpc/<name>` with a JSON body, using t
 | `quest_decline` | `/tap` | Decline a shown quest |
 | `ops_approve` | `/ops` | Approve a proposed quest. **(built)** Returns `approved`, or `refused` with a reason (`not_proposed`, `expired`, `density`) |
 | `ops_close_quest` | `/ops` | Kill switch for one quest. **(built)** Also used to reject a proposal |
+| `host_close_quest` | sim host | The planner's own close (queue back to normal, better destination): `closed_expired`, not an ops action. **(built, 0028)** |
 | `sim_write_state` | sim host | Write `entity_state` rows and propose quests. **(built)** One batched call per second |
 | Read `entity_state`, `quests` | `/ops`, `/led` | Via snapshot reads and a Broadcast ping |
 | `public_snapshot` | all screens | **(built, extra)** One read for what the spec leaves open: sim clock, the emergency message, and the caller's own band, offers and rewards. Never other bands |
@@ -226,7 +227,7 @@ Runs as one transaction. Steps in order; the first matching step decides.
 1. **Validate** fields and that `entity_id` exists. Else `rejected`.
 2. **Deduplicate** on `event_id`. If it exists, return the stored result with `duplicate: true`. **(built)** This runs before the clock check, so a late resend of an accepted tap is still just a duplicate, never a `clock_skew`.
 3. **Clock check:** if `ts` is more than 10 minutes from server time, reject with `clock_skew` unless `source` is `sim`.
-4. **Rate limit:** more than 5 taps from one band in 10 seconds returns `rate_limited`. Rejected taps do not count towards the limit; `sim` is exempt.
+4. **Rate limit:** more than 5 taps from one band in 10 seconds returns `rate_limited`. Rejected taps do not count towards the limit; `sim` is exempt. **(built, 0026)** A tap sent with `sent_at` is counted by when it was made (its capture time), not when it arrived, so an outbox replaying a backlog queued offline loses none of it.
 5. **Insert** the tap with `received_at = now()`.
 6. **Completion check:** if the band has an `accepted` offer whose `to_entity` equals this entity and the deadline has not passed, complete it and return `quest_complete`. Accepted offers past their deadline become `expired` here. **(built)** If the destination is at or above 80% density the offer is not completed: the reply is a plain `ok` with `note: reward_pending_entity_full`.
 7. **Interrupt check.** Return a quest only if all of these hold:
