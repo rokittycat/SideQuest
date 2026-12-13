@@ -16,7 +16,7 @@ import { offerHold } from './offerHold'
 import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
-import { CLOSED, CROWD_THANKS, countdown, pendingText } from './copy'
+import { closedText, CROWD_THANKS, countdown, pendingText } from './copy'
 import { missionText, rewardAt, rewardItem, shortName, type Spot } from './missionCopy'
 import './quests.css'
 
@@ -99,7 +99,7 @@ export function QuestLayer({ quest, ctx, onGo, now }: { quest: Quest; ctx: Missi
       </AnimatePresence>
       {flow.s === 'closed' && (
         <div className="float-panel glass-thick result-warn" role="status">
-          <p>{CLOSED[flow.reason]}</p>
+          <p>{closedText(flow)}</p>
           <button className="btn block" onClick={quest.dismiss}>OK</button>
         </div>
       )}

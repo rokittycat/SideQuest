@@ -9,6 +9,7 @@
 .onb-step { display: flex; flex-direction: column; gap: 12px; }
 .onb-step h2 { margin: 0; font: 700 26px/1.12 var(--display); letter-spacing: -.01em; }
 .onb-lead { margin: -4px 0 2px; font-size: 15px; line-height: 1.42; color: var(--ink-soft); }
+.onb-reset { margin: 0 0 -6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); text-align: center; }
 .onb-fine { margin: 0; font-size: 12px; color: var(--ink-soft); text-align: center; }
 .onb-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .onb-actions .btn.primary { height: 52px; font-size: 16px; border-radius: 16px; }
