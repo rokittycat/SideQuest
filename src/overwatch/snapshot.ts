@@ -3,8 +3,10 @@
 // The same object is shown to ops ("What Overwatch sees") and sent to the language model.
 import type { OpsCampaignView } from '../backend/partnerTypes'
 import { RUN_MIN } from '../engine/engine'
+import { ENGINE } from '../engine/pick'
 import { ENTITIES, ENTITY_BY_ID, SCENARIO, entityId, formatClock } from '../lib/entities'
 import type { EntityKind, LiveState } from '../lib/types'
+import { simPhones } from '../lib/phones'
 import { SETS } from './sets'
 
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
@@ -35,8 +37,8 @@ export interface QueueRow {
   place: string
   kind: EntityKind
   wait_min: number
-  /** Trend line: the wait now plus the last minute's rise, carried 10 minutes on (crowd.ts). */
-  trend_10_min: number
+  /** The wait ahead: v1's trend line, or the v2 planner's forecast peak (see AHEAD). */
+  ahead_min: number
   people_waiting: number
   trend: 'rising' | 'steady' | 'falling'
 }
@@ -77,6 +79,14 @@ export interface CampaignRow {
   stock_left: number | null
 }
 
+export interface Holding {
+  place: string
+  wait_min: number
+  ahead_min: number
+  /** The planner's own reason when it gives one (its alert), otherwise null. */
+  reason: string | null
+}
+
 export interface Snapshot {
   /** What the numbers are: the scripted demo night, or taps from real fans. */
   data: string
@@ -91,14 +101,41 @@ export interface Snapshot {
   quests: QuestRow[]
   partner_campaigns: CampaignRow[]
   impact: { people_moved: number }
+  /** Which picker proposes quests, and where it has flagged a rush but not proposed one yet. */
+  engine: { picker: string; holding: Holding[] }
+  /** Counts only: Overwatch never sees a position. */
+  phones: { sharing_location: number | null; simulated_on_map: number }
   risks: Risk[]
 }
 
+/** How to name the "wait ahead" figure: it is a trend line under the v1 rule and a forecast under the v2 planner. */
+export const AHEAD =
+  ENGINE === 'v2'
+    ? {
+        says: (n: number) => `the planner forecasts a ${n} min peak`,
+        short: (n: number) => `${n} min forecast peak`,
+        atApproval: 'The planner forecast at approval',
+      }
+    : {
+        says: (n: number) => `trend says ${n} min in 10 min`,
+        short: (n: number) => `${n} min on the 10 minute trend`,
+        atApproval: 'The trend at approval said',
+      }
+const AHEAD_DEFINITION =
+  ENGINE === 'v2'
+    ? "the planner's forecast of the peak wait over the next minutes (a queue model with the join rate estimated from the taps); a model forecast, not a guarantee"
+    : "a trend line, the wait now plus the last minute's rise carried 10 minutes on; not a probabilistic forecast"
+
 // Said to the model with every snapshot, so it names each figure for what it is.
 export const DEFINITIONS = {
-  trend_10_min: "a trend line, the wait now plus the last minute's rise carried 10 minutes on; not a probabilistic forecast",
+  ahead_min: AHEAD_DEFINITION,
   fill_pct: 'people against the set capacity of the place, not people per square metre',
-  bottleneck: 'a bar whose 10 minute trend is at or above 17 min',
+  bottleneck: ENGINE === 'v2' ? "a bar the planner flags: its forecast peak is above the planner's threshold" : 'a bar whose 10 minute trend is at or above 17 min',
+  destination:
+    ENGINE === 'v2'
+      ? "the planner (?engine=v2) picks the destination that saves the most expected queue-minutes without passing the density cap"
+      : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations',
+  phones: 'sharing_location: real phones whose owners turned location on (a count; positions are never sent here). simulated_on_map: simulated phones drawn on the ops map',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
 }
 
@@ -113,7 +150,7 @@ export function questRefs(state: LiveState): Map<string, string> {
 
 const STATUS: Record<string, QuestRow['status']> = { proposed: 'waiting for approval', approved: 'live' }
 
-export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | undefined): Snapshot {
+export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | undefined, sharedPhones?: number | null): Snapshot {
   const clock = state.sim.clock
   const refs = questRefs(state)
   const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
@@ -125,7 +162,7 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
       place: z.name,
       kind: z.kind,
       wait_min: round(s.wait_min),
-      trend_10_min: round(s.forecast_wait_10),
+      ahead_min: round(s.forecast_wait_10),
       people_waiting: s.queue_len,
       trend: gap >= 1 ? 'rising' : gap <= -1 ? 'falling' : 'steady',
     }
@@ -190,6 +227,8 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
     quests,
     partner_campaigns,
     impact: { people_moved: state.impact.people_moved },
+    engine: { picker: ENGINE === 'v2' ? 'planner (v2)' : 'rule (v1)', holding: findHolding(state) },
+    phones: { sharing_location: sharedPhones ?? null, simulated_on_map: simPhones(ENTITIES, state).length },
     risks: findRisks(state, sets),
   }
 }
@@ -198,6 +237,19 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
 function clockAt(state: LiveState, at: number): number {
   const secs = (Date.now() - at) / 1000
   return state.sim.running ? state.sim.clock - secs * 0.5 * state.sim.speed : state.sim.clock
+}
+
+/** v2 only: flagged bars with no quest open from them. v1 proposes at once, so it never holds. */
+export function findHolding(state: LiveState, engine: 'v1' | 'v2' = ENGINE): Holding[] {
+  if (engine !== 'v2' || state.emergency) return []
+  return ENTITIES.filter((z) => z.kind === 'bar' && state.entities[z.id]?.flag === 'bottleneck')
+    .filter((z) => !state.quests.some((q) => !q.campaign_id && q.from_entity === z.id && (q.status === 'proposed' || q.status === 'approved')))
+    .map((z) => {
+      const s = state.entities[z.id]
+      // the planner's hold reason arrives as an alert naming the bar (newest first)
+      const said = state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))
+      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said?.text ?? null }
+    })
 }
 
 export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
@@ -214,12 +266,12 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
     if (s.flag === 'bottleneck') {
       risks.push({
         key: `bottleneck:${z.id}`, level: 'warn', rule: 'queue_bottleneck', place: z.name,
-        text: `${z.name}: ${Math.round(s.wait_min)} min wait now, trend says ${Math.round(s.forecast_wait_10)} min in 10 min.`,
+        text: `${z.name}: ${Math.round(s.wait_min)} min wait now, ${AHEAD.says(Math.round(s.forecast_wait_10))}.`,
       })
     } else if (z.service_rate && s.forecast_wait_10 - s.wait_min >= RULES.RISING_MIN) {
       risks.push({
         key: `rising:${z.id}`, level: 'warn', rule: 'queue_rising', place: z.name,
-        text: `${z.name} queue is growing: ${Math.round(s.wait_min)} min now, ${Math.round(s.forecast_wait_10)} min on the 10 minute trend.`,
+        text: `${z.name} queue is growing: ${Math.round(s.wait_min)} min now, ${AHEAD.short(Math.round(s.forecast_wait_10))}.`,
       })
     }
     if (s.flag === 'quiet' && z.quest_allowed) {
