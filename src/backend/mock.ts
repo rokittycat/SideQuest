@@ -2,7 +2,7 @@
 // Every call runs on the demo director tab (src/mock/director.ts), the only tab that writes the state.
 import { useSyncExternalStore } from 'react'
 import { getRole, joinDirector, onRoleChange, routed } from '../mock/director'
-import { runNightWhenLeading, resetNightMemory, skipAhead, status } from '../mock/night'
+import { freshNight, runNightWhenLeading, resetNightMemory, skipAhead, status } from '../mock/night'
 import {
   HOST_STALE_MS,
   TICK_MS,
@@ -42,6 +42,7 @@ const calls = routed('game', {
   },
   status: async () => status(),
   skip: async (minutes?: number) => skipAhead(minutes),
+  freshNight: async () => freshNight(),
 })
 
 const useRole = () => useSyncExternalStore(onRoleChange, getRole, getRole)
@@ -56,6 +57,7 @@ const demo: DemoControls = {
   setHold: calls.setHold,
   restartNight: calls.restartNight,
   skip: calls.skip,
+  reset: calls.freshNight,
   status: calls.status,
 }
 

@@ -24,6 +24,7 @@ export async function loadEdition(name) {
     ...ed.places.filter((p) => !away.has(p.cat) && !p.same_as).map((p) => [p.x, p.y]),
     ...out.buildings.filter((b) => b.model === 'stage').flatMap((b) => b.poly),
   ]
+  out.focusPts = pts   // the 3D fit frames these as the tilted camera sees them, not the box's corners
   const vx = context.venue.map((p) => p[0]), vy = context.venue.map((p) => p[1])
   const pad = 10
   out.focus = [
