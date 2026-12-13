@@ -54,7 +54,8 @@
    "reward_lei": 15,
    "tap_window_min": 11,
    "risk": "low",
-   "plain": "03:11 (21 min after the set ended): Bar 678\u00d7700 has been flagged since 02:46, when the forecast was 12.8 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 9.4 min. The planner offers up to 37 people a stop at the Space Theatre (5.9 min walk, 35% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 VIP platform, east",
+   "plain": "03:11 (21 min after the set ended): Bar \u00b7 VIP platform, east (bp-bar-678x700) has been flagged since 02:46, when the forecast was 12.8 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 9.4 min. The planner offers up to 37 people a stop at the Space Theatre (5.9 min walk, 35% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
   },
   {
    "night": "simulated night 501, beach-please",
@@ -75,7 +76,8 @@
    "reward_lei": 15,
    "tap_window_min": 11,
    "risk": "low",
-   "plain": "03:11 (21 min after the set ended): Bar 669\u00d7725 has been flagged since 02:46, when the forecast was 13.9 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 8.9 min. The planner offers up to 31 people a stop at the Space Theatre (5.9 min walk, 35% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 VIP platform",
+   "plain": "03:11 (21 min after the set ended): Bar \u00b7 VIP platform (bp-bar-669x725) has been flagged since 02:46, when the forecast was 13.9 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 8.9 min. The planner offers up to 31 people a stop at the Space Theatre (5.9 min walk, 35% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
   },
   {
    "night": "simulated night 501, beach-please",
@@ -96,7 +98,8 @@
    "reward_lei": 15,
    "tap_window_min": 10,
    "risk": "low",
-   "plain": "03:12 (22 min after the set ended): Bar 889\u00d7881 has been flagged since 02:56, when the forecast was 14.6 min against a 12.4-min threshold while the wait was 2.0 min. Now the wait is 10.0 min. The planner offers up to 33 people a stop at the Funfair (5.3 min walk, 51% full) with a partner item worth about 15 lei, to tap within 10 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 Zipline",
+   "plain": "03:12 (22 min after the set ended): Bar \u00b7 Zipline (bp-bar-889x881) has been flagged since 02:56, when the forecast was 14.6 min against a 12.4-min threshold while the wait was 2.0 min. Now the wait is 10.0 min. The planner offers up to 33 people a stop at the Funfair (5.3 min walk, 51% full) with a partner item worth about 15 lei, to tap within 10 min and come back when the queue is short."
   },
   {
    "night": "simulated night 501, beach-please",
@@ -117,7 +120,8 @@
    "reward_lei": 15,
    "tap_window_min": 7,
    "risk": "low",
-   "plain": "03:13 (23 min after the set ended): Bar 889\u00d7881 has been flagged since 02:56, when the forecast was 14.6 min against a 12.4-min threshold while the wait was 2.0 min. Now the wait is 6.2 min. The planner offers up to 45 people a stop at the Space Theatre (2.9 min walk, 41% full) with a partner item worth about 15 lei, to tap within 7 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 Zipline",
+   "plain": "03:13 (23 min after the set ended): Bar \u00b7 Zipline (bp-bar-889x881) has been flagged since 02:56, when the forecast was 14.6 min against a 12.4-min threshold while the wait was 2.0 min. Now the wait is 6.2 min. The planner offers up to 45 people a stop at the Space Theatre (2.9 min walk, 41% full) with a partner item worth about 15 lei, to tap within 7 min and come back when the queue is short."
   },
   {
    "night": "simulated night 501, beach-please",
@@ -138,7 +142,8 @@
    "reward_lei": 15,
    "tap_window_min": 11,
    "risk": "low",
-   "plain": "03:14 (24 min after the set ended): Bar 859\u00d7940 has been flagged since 02:57, when the forecast was 13.7 min against a 12.4-min threshold while the wait was 3.9 min. Now the wait is 9.3 min. The planner offers up to 19 people a stop at the Funfair (5.8 min walk, 52% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 NIBIRU Arena, north-west",
+   "plain": "03:14 (24 min after the set ended): Bar \u00b7 NIBIRU Arena, north-west (bp-bar-859x940) has been flagged since 02:57, when the forecast was 13.7 min against a 12.4-min threshold while the wait was 3.9 min. Now the wait is 9.3 min. The planner offers up to 19 people a stop at the Funfair (5.8 min walk, 52% full) with a partner item worth about 15 lei, to tap within 11 min and come back when the queue is short."
   },
   {
    "night": "simulated night 501, beach-please",
@@ -159,7 +164,8 @@
    "reward_lei": 15,
    "tap_window_min": 13,
    "risk": "low",
-   "plain": "03:15 (25 min after the set ended): Bar 669\u00d7725 has been flagged since 02:46, when the forecast was 13.9 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 11.3 min. The planner offers up to 30 people a stop at Hype Play (7.0 min walk, 63% full) with a partner item worth about 15 lei, to tap within 13 min and come back when the queue is short."
+   "source_bar_name": "Bar \u00b7 VIP platform",
+   "plain": "03:15 (25 min after the set ended): Bar \u00b7 VIP platform (bp-bar-669x725) has been flagged since 02:46, when the forecast was 13.9 min against a 12.4-min threshold while the wait was 0.0 min. Now the wait is 11.3 min. The planner offers up to 30 people a stop at Hype Play (7.0 min walk, 63% full) with a partner item worth about 15 lei, to tap within 13 min and come back when the queue is short."
   }
  ]
 }

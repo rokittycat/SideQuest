@@ -131,7 +131,7 @@ def main():
     wins = sum(1 for p in (BP, NB) for s_ in SCEN if cell(J0, p, s_, V2)["vs_rule"]["gap_pts"]["mean"] > 0)
     claim = (f"The planner saves {pct(b['saved_pct']['mean'])} of queueing time against {pct(a['saved_pct']['mean'])} for the simple rule, "
              f"and is the better of the two on {vs['nights_better']} of {N} nights. It costs {abs(lei_chg):.0f}% {'more' if lei_chg > 0 else 'less'} "
-             f"in partner items and flips its flag {a['flips']['mean'] / b['flips']['mean']:.0f} times less.")
+             f"in partner items and changes its busy flag about {a['flips']['mean'] / b['flips']['mean']:.0f}x less often ({b['flips']['mean']:.1f} against {a['flips']['mean']:.1f} a night).")
     bj, rj = cell(J5, BP, "nominal", V2), cell(J5, BP, "nominal", RULE)
     nj, nr = cell(J5, NB, "nominal", V2), cell(J5, NB, "nominal", RULE)
     ib, inb = cell(J0, BP, "nominal", INFO), cell(J0, NB, "nominal", INFO)

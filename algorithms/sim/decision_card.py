@@ -15,6 +15,13 @@ from profiles import PROFILES  # noqa: E402
 from sim import DT, T_END, T_SET, World  # noqa: E402
 
 DATA = HERE.parent / "data"
+BUILT = HERE.parent.parent / "map" / "data" / "built"
+
+
+def fan_names(profile):
+    d = json.loads((BUILT / f"{profile}.json").read_text(encoding="utf8"))
+    return {p["id"]: p["name"].replace("\u2013", "\u00b7").replace(" - ", " \u00b7 ") for p in d["places"]}
+
 START = {"beach-please": (2, 30), "nibiru": (23, 25)}  # clock at t=0: the set ends T_SET min later (BP 02:50; NIBIRU 23:45)
 NAMES = {"hype-play": "Hype Play", "ferris-wheel": "the Ferris wheel", "pista-cu-masinute": "the Funfair", "space-theater": "the Space Theatre",
          "poster-tiroliana-lidl": "the Zipline", "basketball-court": "the Basketball court", "aryo-gaming": "Aryo Gaming",
@@ -62,10 +69,12 @@ def main():
                     "tap_window_min": q.window, "risk": "low" if q.cap <= tuned["auto_low"] else "medium",
                 })
         w.step(k, quests)
+    names = fan_names(prof_name)
     for r in rows:
         dest = NAMES.get(r["destination"], r["destination"])
         item = f"a partner item worth about {r['reward_lei']} lei" if r["reward_lei"] else "information only (no reward)"
-        bar = r["source_bar"].replace("bp-bar-", "Bar ").replace("x", "×")
+        bar = f"{names.get(r['source_bar'], r['source_bar'])} ({r['source_bar']})"
+        r["source_bar_name"] = names.get(r["source_bar"])
         r["plain"] = (f"{r['clock']} ({r['minutes_after_set_end']} min after the set ended): {bar} has been flagged since {r['flagged_since']}, when the forecast was "
                       f"{r['flag_forecast_min']} min against a {r['threshold_min']}-min threshold while the wait was {r['flag_wait_min']} min. Now the wait is {r['source_wait_now_min']} min. "
                       f"The planner offers up to {r['people_n']} people a stop at {dest} ({r['walk_min']} min walk, {r['destination_fill_pct']}% full) with {item}, "
@@ -76,6 +85,7 @@ def main():
     md = [f"# Real decisions from simulated night {seed} ({prof_name})", "", out["note"], "", "First flags (before any queue exists):"]
     md += [f"- {b}: flag at {v['clock']}, wait now {v['wait_now_min']} min, forecast peak {v['forecast_peak_min']} min" for b, v in first_flag.items()]
     md += [""] + [f"{i + 1}. {r['plain']}" for i, r in enumerate(rows[:6])]
+    md += ["", "Note: the planner treats a VIP bar like any other bar. A VIP-only bar should only ever send VIP guests, because they are the ones in that queue."]
     (DATA / "decision-card.md").write_text("\n".join(md) + "\n", encoding="utf8")
     print("\n".join(md))
 
