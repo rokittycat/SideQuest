@@ -40,15 +40,15 @@ const INSTEAD: Record<string, (to: string) => string> = {
 /** Said only where the item alone isn't clear. */
 const GAIN_NOTE: Partial<Record<Exclude<Reward, 'none'>, string>> = { fast_lane: 'A pass to skip the queue here later.' }
 
-/** The shortest queue the card mentions as the reason to move. */
-export const LEAD_MIN = 3
+/** The shortest queue the card mentions as the reason to move (and the first quest prefers). */
+export const LEAD_MIN = 5
 
 const min = (m: number | undefined) => (m == null ? '—' : `${Math.max(0, Math.round(m))} min`)
 
 export function missionText(card: QuestCard, from: Spot, to: Spot, est: Partial<Est>): MissionText {
   const f = shortName(from.name), t = shortName(to.name)
   const walk = { label: 'Walk', value: min(est.walk) }
-  // Only a queue worth leaving is a reason; "You're in a 1 min queue" is not.
+  // Only a queue worth leaving is a reason; "You're in a 1 min queue" is not. Below it the card sells the perk.
   const lead = est.waitFrom == null || est.waitFrom < LEAD_MIN ? null : `You're in the ${f} queue: ${Math.round(est.waitFrom)} min.`
   const p = card.partner
   if (p) {
