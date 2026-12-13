@@ -23,7 +23,7 @@ This log lists only P0 and P1 findings. "Fixed in" names the commit whose messag
 | Verify 2: code review | every overnight change, `988e06b..ce588db` | 0 | 1 | 0 |
 | Verify 3: final check | the presenter script, run on the final build and re-checked after fixes | 1 | 4 | 0 |
 | Judge review R1: repo | the README, docs and repo hygiene, as a strict judge | 1 | 9 | 1 (deploy step) |
-| Judge review R2: screens | the live screens, at phone and laptop size | 3 | 8 | 3, see Known limits |
+| Judge review R2: screens | the live screens, at phone and laptop size | 3 | 8 | 2, see Known limits |
 | Judge review R3: story | the pitch and the demo script, as a judge and pitch coach | 3 | 8 | 1 (deploy step) |
 
 The final round's verdict, after its own findings were fixed and re-checked: **ready to show judges, with no P0 or P1 left in the demo.** The open items are listed under [Known limits](#known-limits).
@@ -201,7 +201,7 @@ After the morning fixes, three independent reviewers read the project the way a 
 | P0 | `/ops` and Overwatch showed two different numbers for the same thing. | `098607b` (the briefing is stamped with its festival time); see Known limits |
 | P1 | Jargon and a duplicated sentence in the `/ops` alert feed. | `10f6319` |
 | P1 | The pace label contradicted itself. | `10f6319` ("1 festival minute every 4 s") |
-| P1 | Heat-map labels hidden under the markers. | Open |
+| P1 | Heat-map labels hidden under the markers. | `4a71a60` (place labels drawn last, with a thicker halo) |
 | P1 | The LED's QR code opened `/tap`, not the fan app. | `10f6319` |
 | P1 | `/partner`'s numbers didn't add up, and its "tonight" panel was blank. | Partly; see Known limits |
 | P1 | Aryo Gaming, the partner of the first quest, wasn't in the partner list. | `ac7c452` (Activations group); `73d978d` (Scena, a stage, is not a partner) |
@@ -273,4 +273,3 @@ Stated plainly, as of the final build.
 - Fan onboarding's slow-save path (more than 3 s, when the tab running the night is in the background) is covered by tests, not by a browser run.
 - `/tap` and `/profile` are Alexa's earlier fan screens. They still work, but they are off the menu, since the fan app replaced them.
 - The 80-second recording on `/` was made just before the last `/ops` wording fixes. It shows the earlier pace label, and an "Offline briefing" badge because it was recorded locally without the Gemini key.
-- The `/ops` heat map can hide some labels under the markers.
