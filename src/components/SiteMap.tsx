@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { frameAround, pickEntity, rotatePoint } from '../lib/mapFrame'
 import type { LiveState, Entity } from '../lib/types'
 import { LEVEL_COLOR, MAP_BOUNDS, ENTITIES, entityLevel } from '../lib/entities'
+import { simDots } from '../lib/phones'
 
 interface Props {
   state: LiveState
@@ -138,24 +139,17 @@ export default function SiteMap({
       </g>
 
       {showSim &&
-        entities.flatMap((z, zi) => {
-          const n = Math.round((state.entities[z.id]?.fill ?? 0) * 16)
-          return Array.from({ length: n }, (_, i) => {
-            const ang = rand(zi * 100 + i) * Math.PI * 2
-            const rad = R + 3 + rand(zi * 100 + i + 50) * 16
-            return (
-              <circle
-                key={`${z.id}-${i}`}
-                cx={z.x + Math.cos(ang) * rad}
-                cy={z.y + Math.sin(ang) * rad}
-                r="1.5"
-                style={{ fill: 'var(--ink)' }}
-                opacity="0.6"
-                pointerEvents="none"
-              />
-            )
-          })
-        })}
+        simDots(entities, state).map((d) => (
+          <circle
+            key={`${d.entity_id}-${d.i}`}
+            cx={d.x}
+            cy={d.y}
+            r="1.5"
+            style={{ fill: 'var(--ink)' }}
+            opacity="0.6"
+            pointerEvents="none"
+          />
+        ))}
 
       {routes.map((q) => {
         const a = entityById[q.from_entity]

@@ -11,4 +11,5 @@ export const TUNED_PARAMS: Partial<PlannerParams> = {
   auto_low: 197,
   guard_mult: 1.1379128917228372,
   rewards: [0, 5, 10, 15],
+  allow_substitute: false,
 }

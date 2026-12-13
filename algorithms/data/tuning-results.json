@@ -40,7 +40,8 @@
    5,
    10,
    15
-  ]
+  ],
+  "allow_substitute": false
  },
  "best_score": 0.052757343985263355,
  "scores": {

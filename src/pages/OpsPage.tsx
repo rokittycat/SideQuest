@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
+import PhoneLayer from '../components/PhoneLayer'
 import SiteMap from '../components/SiteMap'
 import Timelapse from '../components/Timelapse'
 import OverwatchPanel from '../overwatch/OverwatchPanel'
@@ -90,6 +91,7 @@ function OpsConsole() {
   const now = useNow(500)
   const [showSim, setShowSim] = useState(true)
   const [showAudience, setShowAudience] = useState(true)
+  const [showPhones, setShowPhones] = useState(true)
 
   const otherHostLive = !!state.host && state.host.tab_id !== tabId && now - state.host.heartbeat < HOST_STALE_MS
   const isHost = state.host?.tab_id === tabId
@@ -183,8 +185,15 @@ function OpsConsole() {
                 <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
                 <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Audience
               </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={showPhones} onChange={(e) => setShowPhones(e.target.checked)} />
+                <span className="inline-block h-2 w-2 rounded-full bg-sea" /> Phones
+              </label>
             </div>
-            <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
+            <div className="relative">
+              <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
+              <PhoneLayer state={state} show={showPhones} showSim={showSim} />
+            </div>
           </div>
           <EntityTable state={state} />
         </section>
