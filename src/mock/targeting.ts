@@ -74,8 +74,11 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
     if (m <= NEAR_PHONE_M) phones.set(band_id, { ...pt, m })
   }
   const log = targetingLog(game)
-  const decided = new Set(log.rows.filter((r) => r.quest_id === q.quest_id).map((r) => r.band_id))
-  for (const o of game.offers) if (o.quest_id === q.quest_id) decided.add(o.band_id)
+  // one decision per destination per night: offered or held out for a place, a fan is not offered it again
+  // (so one arrival never counts for two quests, and the holdout holds for the place)
+  const sameDest = new Set(game.quests.filter((x) => x.to_entity === q.to_entity).map((x) => x.quest_id))
+  const decided = new Set(log.rows.filter((r) => sameDest.has(r.quest_id)).map((r) => r.band_id))
+  for (const o of game.offers) if (sameDest.has(o.quest_id)) decided.add(o.band_id)
   const everDecided = new Set([...log.rows.map((r) => r.band_id), ...game.offers.map((o) => o.band_id)])
   const offers = new Map<string, number>()
   for (const o of game.offers) offers.set(o.band_id, (offers.get(o.band_id) ?? 0) + 1)
