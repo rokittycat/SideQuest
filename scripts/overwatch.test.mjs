@@ -18,9 +18,9 @@ after(() => vite.close())
 const load = (m) => vite.ssrLoadModule(m)
 const { initialState } = await load('/src/mock/store.ts')
 const { entityId, SCENARIO } = await load('/src/lib/entities.ts')
-const { buildSnapshot, RULES } = await load('/src/overwatch/snapshot.ts')
+const { buildSnapshot, RULES, findHolding } = await load('/src/overwatch/snapshot.ts')
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
-const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers } = await load('/src/overwatch/briefing.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
 const { validateBrief } = await load('/src/lib/partnerRules.ts')
@@ -61,7 +61,7 @@ test('the snapshot holds counts only: no wristband or offer ids', () => {
   assert.ok(!json.includes('o-1') && !json.includes('q-1'), 'no offer or quest ids')
   assert.equal(s.clock, '22:20')
   const ursus = s.queues.find((q) => q.place === 'Ursus Beer Station')
-  assert.deepEqual([ursus.wait_min, ursus.trend_10_min, ursus.trend], [7, 21, 'rising'])
+  assert.deepEqual([ursus.wait_min, ursus.ahead_min, ursus.trend], [7, 21, 'rising'])
   assert.equal(s.quests[0].ref, 'Q1')
   assert.equal(s.quests[0].sent, 1)
   assert.equal(s.partner_campaigns[0].status, 'waiting for ops')
@@ -95,7 +95,8 @@ test('actions: the engine’s proposed quest, with effect and cost from the engi
   assert.match(quest.cost, /No partner cost/)
   const safety = actions.find((a) => a.level === 'safety')
   assert.equal(safety.kind, 'staff_task')
-  assert.match(safety.cost, /never does this by itself/)
+  assert.match(safety.cost, /only raises the flag/)
+  assert.match(safety.title, /^Flag for the safety officer/)
   assert.ok(actions.indexOf(safety) < actions.indexOf(quest), 'safety comes first')
   assert.ok(actions.some((a) => a.kind === 'approve_campaign' && a.campaign_id === 'c-1'))
   assert.deepEqual(actions.map((a) => a.ref), actions.map((_, i) => `A${i + 1}`))
@@ -159,6 +160,12 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   const good = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station: 7 min now, 21 min forecast.', recommend: [{ ref: actions[0].ref, why: '92% of capacity.' }], watch: '' }) })
   assert.equal(good.source, 'model')
   assert.equal(good.recommend[0].key, actions[0].key)
+  // the demo's planted reply goes through the same checks and is rejected, visibly
+  const planted = await getBriefing(s, actions, plantedReply(s, actions))
+  assert.equal(planted.source, 'template')
+  assert.equal(planted.rejected.planted, true)
+  assert.match(planted.rejected.problems.join(), /unknown action A\d+/)
+  assert.match(planted.rejected.problems.join(), /numbers not in the facts/)
 })
 
 test('Ask Overwatch offline answers from the snapshot for a named place', async () => {
@@ -188,7 +195,7 @@ test('closed loop: an approved quest is measured against what was expected', () 
   d.sim.clock = SCENARIO.start_clock + 30 // the run is over
   const m = measure(entries[0], d)
   assert.equal(m.final, true)
-  assert.match(m.text, /The trend at approval said 21 min by 22:30: 13 min lower/)
+  assert.match(m.text, /The trend at approval said 21 min by 22:30: 13 min below it/)
   const settled = settle(entries, d)
   assert.equal(settled[0].result, m.text)
   // a reset (time went back) clears the log
@@ -220,6 +227,17 @@ test('partner copilot: footprint from earlier evenings, plan inside the rules, d
   const off = await advise(f, pl, brief, { fetchImpl: async () => new Response('', { status: 503 }) })
   assert.equal(off.source, 'template')
   assert.deepEqual(off.copy, brief.copy)
+})
+
+test('v2 hold: a flagged bar with no quest is explained, with the planner’s reason when it gives one', () => {
+  const d = busyNight()
+  assert.deepEqual(findHolding(d, 'v2'), [], 'a quest is waiting: not holding')
+  d.quests = []
+  assert.deepEqual(findHolding(d, 'v1'), [], 'v1 never holds')
+  const [h] = findHolding(d, 'v2')
+  assert.deepEqual([h.place, h.wait_min, h.ahead_min, h.reason], ['Ursus Beer Station', 7, 21, null])
+  d.alerts.unshift({ id: 'a', ts: Date.now(), sim_clock: d.sim.clock, level: 'info', text: 'Ursus Beer Station: holding, people sent now would return to a 12-min queue' })
+  assert.match(findHolding(d, 'v2')[0].reason, /return to a 12-min queue/)
 })
 
 test('expected effect never promises a wait below the engine floor', () => {

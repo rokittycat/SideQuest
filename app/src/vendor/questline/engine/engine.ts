@@ -7,6 +7,8 @@ import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types
 import { SCENARIO, ENTITIES, entityId, walkMinutes, entityName } from '../lib/entities'
 
 export const AGENTS_PER_SIM_MIN = 60
+// Minutes off the hot bar's wait for each person a quest moves away (Overwatch quotes the same number)
+export const WAIT_CUT_PER_PERSON = 0.03
 export const FLAG_FORECAST_MIN = 17
 export const QUEST_CAP = 600
 export const REPROPOSE_AFTER_MS = 60_000
@@ -96,7 +98,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
 
   const moved = movedFromHotBar(d)
   const base = hotBarBaseline(t - (BAR_RUSH_FROM - 2)) // the script's rise starts at its own minute 2
-  const hotWait = Math.max(3, base.wait - moved * 0.03)
+  const hotWait = Math.max(3, base.wait - moved * WAIT_CUT_PER_PERSON)
   const questActive = d.quests.some((q) => !q.campaign_id && q.status === 'approved' && q.from_entity === HOT_BAR)
   const hotForecast = clamp(hotWait + base.slope * 10 * (questActive ? 0.3 : 1), 0, 30)
   const quietFill = clamp(0.22 + moved / 900 + wobble(t, 4, 0.01), 0, 1)
