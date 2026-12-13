@@ -13,7 +13,7 @@ Signals we can plausibly have (to be confirmed, see the questions in the README)
 | Signal | What it measures |
 |---|---|
 | POS taps at a bar | service completions → service rate μ (people/min) |
-| Reader tap while in the queue (the QUESTLINE "zone tap") | a queue-join sample, and the start of a waiting-time sample |
+| Reader tap while in the queue (the SideQuest "zone tap") | a queue-join sample, and the start of a waiting-time sample |
 | Same band's POS tap afterwards | the end of that sample → **directly measured wait W** |
 | Gate taps | arrivals and exits of the whole site |
 | Totem taps | presence (noisy, voluntary) |

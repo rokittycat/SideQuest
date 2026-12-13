@@ -1,4 +1,4 @@
-# 11 · Simulation results: current rule vs QUESTLINE v2
+# 11 · Simulation results: current rule vs SideQuest planner v2
 
 ## Setup
 
@@ -40,11 +40,11 @@ The engine only sees noisy per-minute observations (±15%) and plans with fixed 
 
 **Objective (per night).** `J = queue person-minutes + lei paid + 2 × reneged + 20 × flag flips`, plus 1000 per minute of density breach. A breach is a zone at ≥ 80% that received quest movers in the last 10 min.
 
-**Score** = mean relative J improvement over "no quests" across 2 events × 5 scenarios, plus the worst scenario (robustness). Any breach disqualifies a configuration.
+**Score** = mean relative J improvement over "no quests" across 2 events × 6 scenarios, plus the worst scenario (robustness). Any breach disqualifies a configuration.
 
-**Scenarios:** nominal, big crowd (×1.3, unknown to the engine), low acceptance (×0.4), noisy sensors (±35%), low reach (25% tap the queue reader while the engine assumes 50%).
+**Scenarios:** nominal, big crowd (×1.3, unknown to the engine), huge crowd (×1.5), low acceptance (×0.4), noisy sensors (±35%), low reach (25% tap the queue reader while the engine assumes 50%).
 
-**Tuning (`sim/tune.py`).** Random search with common random numbers on seeds 100–105. **Results below are on held-out seeds 500+** (`sim/holdout.py`).
+**Tuning (`sim/tune.py`).** Random search with common random numbers on seeds 100–107. **Results below are on held-out seeds 500+** (`sim/holdout.py`).
 
 ## Bugs and model fixes found by the simulator (all fixed)
 
@@ -108,9 +108,9 @@ Every figure is a **mean over 100 simulated nights with the 10th–90th percenti
 
 ## What this does and does not show
 
-- **The planner beats the simple rule in 5 of 6 scenarios** (the table above) with ~5× fewer flag flips and no breach on any of the 2,400 held-out planner nights. Its reward spend is not always lower (nominal: 2,975 vs 2,501 lei).
-- **Neither policy lowers the *peak* wait.** It stays ~15 min at Beach, Please!. The surge arrives within ~10 minutes, and a quest only catches people as they join a queue, so the peak is already locked in. The saving is a shorter tail (`data/chart-beach-please.svg`). Pitch "less queue time", not "no long queues".
-- **The current rule "wins" on noisy sensors** (10.6% vs 7.6%), and breaches density there. Don't hide it; it is not a better policy.
+- **The planner beats the simple rule in 5 of 6 scenarios** (the table above) with ~5× fewer flag flips and no breach on any of the 2,400 held-out planner nights. Its reward spend is not always lower (nominal: 3,210 vs 2,806 lei).
+- **Neither policy lowers the *peak* wait.** It stays about 16 min at Beach, Please!. The surge arrives within ~10 minutes, and a quest only catches people as they join a queue, so the peak is already locked in. The saving is a shorter tail (`data/chart-beach-please.svg`). Pitch "less queue time", not "no long queues".
+- **The current rule "wins" on noisy sensors** (12.2% vs 9.4% at Beach, Please!, 15.7% vs 10.9% at NIBIRU; neither policy breaches density). Don't hide it; it is not a better policy.
 - **All of V2's gain comes from tuning, in this model.** If the real drink share or acceptance rate differ, re-tune from the first night's tap logs (doc 07).
 - **Main Stage crowd is an assumption.** ~81,500 = mapped area × assumed density (doc 10). No 2026 capacity is published; the 2025 "100k in front" figure is not used. The surge size scales every Beach, Please! number here.
 - **This is a model, not a measurement.** The biggest unknown is still the share of a set-end crowd that heads for a bar (15% assumed).
