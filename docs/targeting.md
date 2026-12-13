@@ -46,6 +46,8 @@ The best-scored fans get the quest, up to the slots:
 - crowd quest: its cap less its accepts (the engine sets the cap). A card a real phone holds and hasn't answered keeps its slot: the simulated crowd (the engine's aggregate accepts, `sim_accepts` in SQL) can't take it, so the card is still good when the fan accepts. When the card expires, the slot goes back;
 - partner campaign: the stock left (cap less arrivals). Accepting doesn't reserve stock, but no more cards wait unanswered than there is stock left.
 
+**How long a card lasts.** A crowd quest's card lasts exactly as long as the quest, so the phone ("Ends in 9:49"), `/led` and `/ops` show one countdown, to the second (all round up). When the quest's time runs out, the cards nobody answered end with it (`ended: window`). A partner card lasts its own window (`window_min`, at most the campaign's end). Once accepted, the fan has `window_min` to arrive, as before. Mock: `makeOffer`; SQL: trigger `target_offer_lasts` (0027).
+
 Ties are broken at random, the same way every time.
 
 **In the demo, real phones are offered first so the presenter sees it; at a festival every fan is real.** A linked band that isn't one of the simulated fans ranks ahead of every simulated fan near the same source, whatever their scores. In the mock "real" means a profile and not one of `mocks.fans`; in SQL it means not a `demo_fans` band and not a band the simulation made (`bands.source = 'sim'`). At a festival with no simulated fans this changes nothing, and the score decides alone.
