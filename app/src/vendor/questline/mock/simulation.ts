@@ -12,7 +12,7 @@ import { displayName } from '../lib/entities'
 import { localPartner, readPartner } from './partner'
 import { promised } from './targeting'
 import { START_CLOCK, getState, initialState, uid, update } from './store'
-import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert } from './tapRules'
+import { APPROVAL_MS, DENSITY_CAP, QUEST_DURATION_MS, closeQuest, pushAlert, wholeSecond } from './tapRules'
 
 export const TICK_MS = 500
 export const HOST_STALE_MS = 5000
@@ -89,7 +89,7 @@ function step(d: LiveState) {
       completed: 0,
       declined: 0,
       created_at: now,
-      expires_at: now + (low ? QUEST_DURATION_MS : APPROVAL_MS),
+      expires_at: low ? wholeSecond(now + QUEST_DURATION_MS) : now + APPROVAL_MS,
       closed_at: null,
       closed_reason: null,
     }
