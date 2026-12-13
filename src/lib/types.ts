@@ -204,6 +204,7 @@ export interface LiveState {
     epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
     pace?: number // mock only: presenter pace, a share of 1x (0.5 = half speed)
     held?: boolean // mock only: Hold, the festival clock is frozen
+    driven?: boolean // a presenter drives this night: at its end it stops (Night over), no loop
     night?: number // mock only: which loop of the demo night this is, from 1
   }
   host: { tab_id: string; heartbeat: number } | null

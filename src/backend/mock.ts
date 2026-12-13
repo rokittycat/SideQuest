@@ -13,6 +13,7 @@ import {
   setRunning as mockSetRunning,
   setSpeed as mockSetSpeed,
   restartNight as mockRestartNight,
+  markDriven as mockMarkDriven,
   takeOverHost as mockTakeOver,
 } from '../mock/simulation'
 import { resetPartner } from '../mock/partner'
@@ -24,7 +25,11 @@ const calls = routed('game', {
   tap: async (event: Parameters<typeof rules.tap>[0]) => rules.tap(event),
   questAccept: async (offer: string, band: string) => rules.questAccept(offer, band),
   questDecline: async (offer: string, band: string) => rules.questDecline(offer, band),
-  opsApprove: async (id: string) => rules.opsApprove(id),
+  opsApprove: async (id: string) => {
+    const r = rules.opsApprove(id)
+    mockMarkDriven() // an approved quest is on screen: the night must not loop away from it
+    return r
+  },
   opsCloseQuest: async (id: string, reason?: string) => rules.opsCloseQuest(id, reason),
   setEmergency: async (m: string | null) => rules.setEmergency(m),
   setSpeed: async (s: 1 | 10) => mockSetSpeed(s),
@@ -34,6 +39,7 @@ const calls = routed('game', {
   restartNight: async () => {
     mockRestartNight()
     resetNightMemory()
+    mockMarkDriven()
   },
   resetState: async () => {
     mockReset()
@@ -42,7 +48,10 @@ const calls = routed('game', {
   },
   status: async () => status(),
   skip: async (minutes?: number) => skipAhead(minutes),
-  freshNight: async () => freshNight(),
+  freshNight: async () => {
+    freshNight()
+    mockMarkDriven()
+  },
 })
 
 const useRole = () => useSyncExternalStore(onRoleChange, getRole, getRole)
