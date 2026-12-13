@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PartnerCampaigns from '../components/PartnerCampaigns'
 import PhoneLayer from '../components/PhoneLayer'
+import { usePhoneCounts } from '../components/usePhoneCounts'
 import SiteMap from '../components/SiteMap'
 import Timelapse from '../components/Timelapse'
 import OverwatchPanel from '../overwatch/OverwatchPanel'
@@ -255,6 +256,7 @@ function OpsConsole() {
 }
 
 function EntityTable({ state }: { state: LiveState }) {
+  const phones = usePhoneCounts()
   return (
     <div className="overflow-x-auto rounded-2xl border border-edge bg-panel">
       <table className="w-full text-sm">
@@ -265,6 +267,7 @@ function EntityTable({ state }: { state: LiveState }) {
             <th className="px-3 py-2">Forecast 10′</th>
             <th className="px-3 py-2">Fill</th>
             <th className="px-3 py-2">Audience taps</th>
+            <th className="px-3 py-2">Phones</th>
             <th className="px-3 py-2">Flag</th>
           </tr>
         </thead>
@@ -291,6 +294,7 @@ function EntityTable({ state }: { state: LiveState }) {
                   </div>
                 </td>
                 <td className="px-3 py-2 tabular-nums">{s.audience_taps}</td>
+                <td className="px-3 py-2 tabular-nums">{phones?.[z.id] ?? 0}</td>
                 <td className="px-3 py-2">
                   {s.flag !== 'none' && (
                     <span

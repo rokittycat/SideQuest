@@ -55,6 +55,8 @@ export interface EntityState {
   forecast_wait_10: number
   flag: EntityFlag
   confidence: number
+  /** v2 planner: why a flagged bar has no quest yet, in plain words (null when it is not holding) */
+  hold?: string | null
   audience_taps: number
   fill: number // density = occupancy / capacity
 }

@@ -34,3 +34,7 @@ These are the empirical numbers the models need and that I can't derive from the
    "Case studies of real-time crowd redistribution systems at mass events (Hajj, Notting Hill Carnival, Glastonbury, Tomorrowland, Coachella, World Cup fan zones), including documented failures where guidance caused oscillation or new hotspots. What were the mitigations?"
 
 Prompts 2 and 3 matter most: 2 sets the safety numbers, and 3 sets whether rewards are needed at all.
+
+## Next: base capacity on mapped area (not done)
+
+Today the density guard compares a headcount with a guessed capacity (600 per Beach, Please! bar, 200-400 per NIBIRU bar, estimates for activations). The better number is mapped area x 2 persons per m2 (Still's green level, doc 10), with amber at 3 and red at 5, using the polygons already in `map/data/built/`. It would make "density cap" a crowd-safety number rather than a guess. It changes every capacity in the simulator and so needs a retune and a new 100-night safety gate, which is why it was not done in the overnight pass. The Beach, Please! activations we dropped (Ferris wheel, Zipline, courts) would then get a principled capacity instead of being excluded.

@@ -2,13 +2,16 @@
 // place it starts from and tap your wristband there, so the quest is offered.
 // It never changes the night's pace: the night is shared with the other demo tabs (/ops, /led).
 // A fan with partner perks on gets a partner quest first; anyone else a crowd quest first.
-// Either kind is taken at any queue length; if none is live yet, it waits at normal pace.
+// A quest whose source queue is worth leaving (GOOD_QUEUE_MIN) comes first; otherwise the best of that
+// kind at any queue length, and the card then sells the perk, not the escape. If none is live yet, it
+// waits at normal pace.
 import type { Edition } from '@map/core/data.js'
 import { getState } from '@vendor/mock/store'
 import { mode } from '../live/mode'
 import { placeIdOf } from '../live/entityIds'
 import { position } from '../map/usePosition'
 import { destinationOf } from '../map/crowd'
+import { LEAD_MIN } from './missionCopy'
 
 const PREFER = 'ursus-beer-station'
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -16,6 +19,9 @@ const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 export type DemoMissionResult = 'tapped' | 'not_local' | 'no_mission' | 'stopped'
 
 type Source = { place: string; wait: number }
+
+/** A source queue worth leaving, in minutes: the same bar as the card's lead line. */
+export const GOOD_QUEUE_MIN = LEAD_MIN
 
 /** Where an approved quest of this kind starts, the longest queue first (Ursus Beer Station on a tie), or null. */
 function sourceOf(ed: Edition, partner: boolean): Source | null {
@@ -30,8 +36,12 @@ function sourceOf(ed: Edition, partner: boolean): Source | null {
 /** Where a live partner quest starts, the longest queue first, or null. */
 export const partnerMissionSource = (ed: Edition) => sourceOf(ed, true)
 
-/** The quest to tap into: the fan's preferred kind first, then the other. */
-export const firstQuestSource = (ed: Edition, partnerFirst: boolean) =>
+/**
+ * The quest to tap into: the fan's preferred kind first, then the other. Each list is longest queue
+ * first, so a source queue worth leaving (GOOD_QUEUE_MIN, also the card's lead rule) wins whenever
+ * one is live; below it the card drops the lead and sells the perk.
+ */
+export const firstQuestSource = (ed: Edition, partnerFirst: boolean): Source | null =>
   sourceOf(ed, partnerFirst) ?? sourceOf(ed, !partnerFirst)
 
 export async function startDemoMission(

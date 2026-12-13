@@ -193,6 +193,7 @@ function RewardScreen({ reward, used, band, place, onRedeemed, onClose }: {
         <span className="wb-pass-reward">{REWARD_LABEL[reward.reward]}</span>
         <span className="wb-pass-where">{used ? 'Redeemed' : `Show this at ${place}`}</span>
         <div className="wb-pass-band"><span>{bandCode(band)}</span><LiveTime /></div>
+        <p className="wb-pass-fine">Live clock, this phone's own time. Staff check it against their watch.</p>
         {reward.disclaimer && <p className="wb-pass-fine">{reward.disclaimer}</p>}
         {reward.demo && <p className="wb-pass-fine">Demo data, not a real offer</p>}
       </motion.div>
@@ -208,7 +209,7 @@ function RewardScreen({ reward, used, band, place, onRedeemed, onClose }: {
 function LiveTime() {
   const [t, setT] = useState(() => new Date())
   useEffect(() => { const id = setInterval(() => setT(new Date()), 1000); return () => clearInterval(id) }, [])
-  return <span className="wb-pass-time">{t.toLocaleTimeString('en-GB')}</span>
+  return <span className="wb-pass-time"><span className="wb-live-dot" aria-hidden="true" />Live {t.toLocaleTimeString('en-GB')}</span>
 }
 
 /** Tab bar icon: a wristband with its chip. */

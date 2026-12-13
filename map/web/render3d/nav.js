@@ -160,6 +160,9 @@ export function buildRibbon(path, C, fovDeg) {
     setSize(H) { shared.uH.value = H },
     tick(t) { shared.uTime.value = t },
     setDone(x, y) { shared.uDone.value = x == null ? -1 : progressAt(x, y) },
+    // Metres left along the route from (x, y), or null when (x, y) is more than 25 m off it.
+    remaining(x, y) { const p = progressAt(x, y); return p < 0 ? null : cum[n - 1] - p },
+    end: pts[n - 1],
     dispose() { g.dispose(); group.children.forEach((m) => m.material.dispose()) },
   }
 }
