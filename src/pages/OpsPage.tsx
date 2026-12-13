@@ -23,10 +23,10 @@ import {
 import { forgetPasscode, getPasscode, tryStoredPasscode } from '../lib/passcode'
 import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
-import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName, walkMinutes } from '../lib/entities'
+import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, displayName, walkMinutes } from '../lib/entities'
 import { questReward, questWalk } from '../lib/ledQuests'
 import { fillText, isOverCapacity } from '../lib/capacity'
-import { impactSources } from '../lib/impact'
+import { impactCounts, impactSources } from '../lib/impact'
 
 const useDemoRole = demo ? demo.useRole : () => null
 
@@ -135,7 +135,7 @@ function OpsConsole() {
           <p className="font-display text-xl leading-none">SideQuest Ops</p>
           <p className="text-xs text-white/50">
             Crowd-steering control room · Set ended {formatClock(SCENARIO.start_clock)} at{' '}
-            {entityName(SCENARIO.headliner_entity)} · next: {SCENARIO.headliner_event.title.split(' @ ')[0]}{' '}
+            {displayName(SCENARIO.headliner_entity)} · next: {SCENARIO.headliner_event.title.split(' @ ')[0]}{' '}
             {SCENARIO.headliner_event.start.slice(11, 16)}
           </p>
           <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
@@ -286,7 +286,7 @@ function EntityTable({ state }: { state: LiveState }) {
                     className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
                     style={{ background: LEVEL_COLOR[entityLevel(s)] }}
                   />
-                  {z.name}
+                  {displayName(z.id)}
                 </td>
                 <td className="px-3 py-2 tabular-nums">{s.wait_min.toFixed(0)} min</td>
                 <td className="px-3 py-2 tabular-nums">{s.forecast_wait_10.toFixed(0)} min</td>
@@ -332,13 +332,13 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
     <div className="mb-3 rounded-xl border border-warn/50 bg-warn/10 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold">
-          {entityName(quest.from_entity)} → {entityName(quest.to_entity)}
+          {displayName(quest.from_entity)} → {displayName(quest.to_entity)}
         </p>
         <span className="font-mono text-xs text-warn">auto-expires {formatCountdown(quest.expires_at - now)}</span>
       </div>
       <p className="mt-1 text-sm text-white/80">
-        {entityName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
-        {entityName(quest.to_entity)}: {fillText(state.entities[quest.to_entity]?.occupancy ?? 0, ENTITIES.find((z) => z.id === quest.to_entity)?.capacity ?? 0)}.
+        {displayName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
+        {displayName(quest.to_entity)}: {fillText(state.entities[quest.to_entity]?.occupancy ?? 0, ENTITIES.find((z) => z.id === quest.to_entity)?.capacity ?? 0)}.
       </p>
       <p className="mt-1 text-sm text-white/80">
         {questWalk(quest, walkMinutes(quest.from_entity, quest.to_entity))} min walk · reward: {questReward(quest) ?? 'none (information only)'}
@@ -364,7 +364,7 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
     <div className="mb-3 rounded-xl border border-hot/50 bg-hot/10 p-3 text-sm">
       <div className="flex justify-between">
         <p className="font-semibold">
-          {entityName(quest.from_entity)} → {entityName(quest.to_entity)}
+          {displayName(quest.from_entity)} → {displayName(quest.to_entity)}
         </p>
         <span className="font-mono">{formatCountdown(quest.expires_at - now)}</span>
       </div>
@@ -402,29 +402,30 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
 }
 
 function ImpactCard({ state }: { state: LiveState }) {
-  // People moved = completed quests. The app's share is counted from taps; the rest is the simulated crowd
-  // the engine models following a crowd quest (it has no phones).
-  const moved = state.quests.reduce((n, q) => n + q.completed, 0)
-  const withApp = Math.min(moved, state.impact.people_moved)
+  // People moved by crowd quests only (src/lib/impact.ts): fans with the app (completed offers) plus the
+  // simulated crowd the engine models following the quest. Partner campaigns are not counted here.
+  const { live, moved, withApp, simulated } = impactCounts(state.quests, state.offers)
   const last = state.history[state.history.length - 1]
   const sources = impactSources(state.quests)
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
       <h2 className="font-semibold">
-        {sources.length ? `Impact · quests from ${sources.map(entityName).join(', ')}` : `Impact · ${entityName(SCENARIO.hot_bar_entity)} queue`}
+        {sources.length ? `Impact · quests from ${sources.map(displayName).join(', ')}` : `Impact · ${displayName(SCENARIO.hot_bar_entity)} queue`}
       </h2>
+      {!live && <p className="mt-2 text-sm text-white/70">No crowd quest has gone out tonight yet, so nobody has been moved.</p>}
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <Stat label="People moved" value={moved.toLocaleString()} />
         <Stat label="With the app" value={withApp.toLocaleString()} />
         <Stat label="Queue min saved (est.)" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
       </div>
       <p className="mt-2 text-xs text-white/50">
-        People moved counts completed quests: {withApp.toLocaleString()} tapped in with the app, {(moved - withApp).toLocaleString()} in the
-        simulated crowd. Queue minutes saved is an estimate for the app fans: the wait they left minus the wait where they went.
+        People moved counts arrivals on crowd quests only (partner campaigns are not counted): {withApp.toLocaleString()} tapped in with
+        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate: each person moved saves
+        the wait they left minus the wait where they went.
       </p>
       <div className="mt-3">
         <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs text-white/60">
-          <span>{entityName(SCENARIO.hot_bar_entity)} wait</span>
+          <span>{displayName(SCENARIO.hot_bar_entity)} wait</span>
           <span>
             <span className="text-bad">- - without quests (model) {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
             {' · '}
