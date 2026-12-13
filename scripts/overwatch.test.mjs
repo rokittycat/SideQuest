@@ -68,6 +68,23 @@ test('the snapshot holds counts only: no wristband or offer ids', () => {
   assert.equal(s.partner_campaigns[0].status, 'waiting for ops')
 })
 
+test('targeting counts per quest and the holdout comparison, by ref and in words, never ids', () => {
+  const lift = { offered: { fans: 40, arrived: 22 }, holdout: { fans: 5, arrived: 1 }, lift_pts: 35 }
+  const t = {
+    quests: [{ quest_id: 'q-1', from_entity: HOT, to_entity: QUIET, campaign_id: null, partner_name: null, status: 'proposed', offered: 40, holdout: 5,
+      eligible: 12, ranked_out: 3, excluded: { cooldown: 4, not_opted_in: 2 }, reasons: { near_tap: 30, 'likes:hip-hop': 9, walk: 40 }, lift }],
+    lift, phones: {},
+  }
+  const s = buildSnapshot(busyNight(), [], 0, t)
+  assert.deepEqual(s.targeting.quests[0].arrived, { offered: '22 of 40', held_out: '1 of 5', lift_pts: 35 })
+  assert.equal(s.targeting.quests[0].quest, 'Q1')
+  assert.deepEqual(s.targeting.quests[0].excluded, { 'had an offer in the last 3 minutes': 4, 'not opted in': 2 })
+  assert.equal(s.targeting.quests[0].why_offered['at the Ursus Beer Station reader'], 30)
+  assert.equal(s.targeting.quests[0].why_offered['likes hip-hop'], 9)
+  assert.ok(!JSON.stringify(s.targeting).includes('q-1'))
+  assert.equal(buildSnapshot(busyNight(), []).targeting, null)
+})
+
 test('risk rules: safety only for big areas, full, bottleneck, quiet, sets', () => {
   const d = busyNight()
   d.entities[entityId('cartofisserie-2')].fill = 0.92 // a stand of 120: full, not a safety risk
