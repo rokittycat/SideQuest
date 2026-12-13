@@ -1,0 +1,40 @@
+1
+00:00:01,000 --> 00:00:09,000
+A set ends, everyone wants the same bar, and the phones stop working. SideQuest is built for that moment.
+
+2
+00:00:11,000 --> 00:00:23,000
+A fan links their wristband. Perks and location stay off until the fan turns them on.
+
+3
+00:00:32,000 --> 00:00:52,000
+The bars were flagged before any queue. The planner waited, and now proposes a quest, sized so it never fills the place. A person approves.
+
+4
+00:01:03,000 --> 00:01:13,000
+The bar screens show it at once, with a countdown, in English and Romanian.
+
+5
+00:01:16,000 --> 00:01:24,000
+The same quest reached this phone, because this fan is in that queue. Only the right fans get it.
+
+6
+00:01:27,000 --> 00:01:36,000
+It works offline. The tap waits on the phone.
+
+7
+00:01:38,000 --> 00:01:50,000
+Signal returns, it syncs, and the reward is there.
+
+8
+00:02:07,000 --> 00:02:21,000
+Every arrival is a tap at the stand. Ops sees people moved and queue minutes saved.
+
+9
+00:02:26,000 --> 00:02:44,000
+On 100 simulated nights, the planner cut bar queueing by 12.9%, against 9.8% for a simple rule. It needs partner rewards: information alone saves under 2%. And it runs on the wristbands you already sell.
+
+10
+00:02:46,000 --> 00:02:59,000
+Give us one NIBIRU night in 2027: the band links, the cashless taps, two bar screens and one ops seat.
+
