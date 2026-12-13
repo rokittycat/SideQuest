@@ -1,5 +1,7 @@
 # SideQuest: Deploy to Vercel
 
+> **The submitted site runs on nginx on our own server**: a static build of the whole site, with an nginx proxy for Overwatch (see [app/README.md](../app/README.md) and [app/deploy/overwatch-nginx.md](../app/deploy/overwatch-nginx.md)). This page describes an alternative: hosting the ops screens on Vercel.
+
 **Last updated:** 2026-12-12
 
 The app is a static Vite build (React) that talks straight to Supabase. Vercel only hosts the files: there is no server to run. `vercel.json` rewrites every path to `index.html`, so `/tap`, `/ops` and `/led` work on refresh.

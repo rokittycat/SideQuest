@@ -150,7 +150,7 @@ npm run dev        # http://localhost:5173
 
 Screens: `/tap` (tap point), `/admin` (start and stop the simulation, which sends taps), `/ops` (SideQuest Ops, works out the crowd from the taps; keep both open), `/led` (LED wall, with a QR code), `/profile` (optional fan profile and consent), `/partner` (campaign briefs and on/off switches, demo login).
 
-The fan app has its own build in `app/` (`cd app && npm install && npm run dev`).
+The root serves the ops screens only. `app/` serves the main menu, the intro, the presenter view and the fan app, with its own build (`cd app && npm install && npm run dev -- --port 5174`, so it doesn't clash with the root). The full site with every route together is the live link.
 
 `npm run check` runs typecheck, lint, unit tests, database tests and the build.
 
