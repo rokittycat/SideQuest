@@ -86,7 +86,8 @@ function offGround(g: WalkGrid, path: [number, number][]): string | null {
 describe('route geometry, both editions', () => {
   for (const name of ['nibiru', 'beach-please'] as const) {
     const e = loadEditionFromDisk(name), rt = createRouter(e)
-    const ps = e.places.filter((_, k) => k % 12 === 0)
+    const step = Math.max(1, Math.floor(e.places.length / 14)) // about 14 places, 180 routes, whatever the edition's size
+    const ps = e.places.filter((_, k) => k % step === 0)
     const routes = ps.flatMap((a) => ps.filter((b) => b !== a).map((b) => rt.routeTo(destinationOf(a), destinationOf(b))!)).filter(Boolean)
 
     it(`${name}: every drawn segment stays on walkable ground and out of other enclosures`, () => {
