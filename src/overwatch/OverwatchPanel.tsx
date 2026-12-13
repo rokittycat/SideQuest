@@ -5,7 +5,7 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, briefingBadge, getBriefing, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { ask, briefingBadge, getBriefing, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -119,7 +119,8 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   const asked = useRef({ at: 0, sig: '' })
   const sig = [...actions.map((a) => a.key), ...snapshot.engine.holding.map((h) => `hold:${h.place}`)].join("|")
 
-  const [rejected, setRejected] = useState<(NonNullable<Briefing['rejected']> & { clock: string }) | null>(null)
+  // the last reply the checks rejected: never in the panel body; one muted line by "Test the checks", details in Grounded
+  const [rejected, setRejected] = useState<(NonNullable<Briefing['rejected']> & { clock: string; night: number; clock_min: number }) | null>(null)
   const refresh = async (planted = false) => {
     if (loading) return
     setLoading(true)
@@ -127,7 +128,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     try {
       const { snapshot: s, actions: list, night: n } = latest.current
       const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
-      if (b.rejected) setRejected({ ...b.rejected, clock: b.clock })
+      if (b.rejected) setRejected({ ...b.rejected, clock: b.clock, night: n, clock_min: s.clock_min })
       setBriefing({ ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) })
     } finally {
       setLoading(false)
@@ -138,8 +139,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   const keys = new Set(actions.map((a) => a.key))
   const outdated =
     !!briefing &&
-    (briefing.night !== night ||
-      briefing.clock_min > snapshot.clock_min + 0.5 ||
+    (!ofThisNight(briefing, night, snapshot.clock_min) ||
       // written before the pending proposals changed (a new one appeared, or one was decided)
       briefing.pending !== pendingOf(actions) ||
       (briefing.source === 'model' && briefing.recommend.some((r) => !keys.has(r.key))))
@@ -149,6 +149,8 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry || (outdated && since > CHANGE_GAP_MS)) void refresh()
   }, [sig, snapshot.clock, outdated]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a rejection from another run, or from a later minute than now (a reset), is gone
+  const lastRejected = ofThisNight(rejected, night, snapshot.clock_min) ? rejected : null
   // the template stands in while a fresh Gemini briefing is on its way: 'Updating…', not 'Offline briefing',
   // which is kept for a call that failed, timed out, was rate-limited or was rejected
   const updating = briefingBadge(briefing?.source ?? null, loading, outdated) === 'updating'
@@ -249,16 +251,6 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
 
       <p className="mt-2 text-[15px] leading-snug text-white/90">{shown ? shown.summary : <span className="text-white/50">Reading the situation…</span>}</p>
 
-      {rejected && (
-        <div role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/5 p-2 text-xs">
-          <p className="font-semibold text-warn">
-            {rejected.clock} · {rejected.planted ? 'Test reply (planted on purpose)' : 'Gemini reply'} rejected by the checks
-          </p>
-          <p className="mt-0.5 text-white/60">“{rejected.reply}”</p>
-          <p className="mt-0.5 text-white/70">Why: {rejected.problems.join('; ')}. Overwatch showed the template briefing instead.</p>
-          <button onClick={() => setRejected(null)} className="mt-1 text-white/50 underline">Hide</button>
-        </div>
-      )}
 
       {actions.length > 0 && (
         <>
@@ -339,6 +331,11 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
           Test the checks (demo)
         </button>
       </div>
+      {lastRejected?.planted && (
+        <p className="mt-1 text-[11px] text-white/40">
+          {lastRejected.clock}: the planted test reply was rejected ({lastRejected.problems.join('; ')}); the template briefing was shown.
+        </p>
+      )}
       {grounded && (
         <div role="dialog" aria-label="Grounded in these numbers" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setGrounded(false)}>
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl border border-edge bg-panel p-4" onClick={(e) => e.stopPropagation()}>
@@ -349,6 +346,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
             <p className="mt-1 text-xs text-white/60">
               Everything Overwatch knows at {snapshot.clock}: this JSON goes to the model with every request. Counts only, no ids. The model may only
               use these numbers and recommend these actions; replies that do not are rejected.
+              {lastRejected && !lastRejected.planted && ` Last rejected reply (${lastRejected.clock}): “${lastRejected.reply}”. Why: ${lastRejected.problems.join('; ')}.`}
             </p>
             <pre className="mt-2 flex-1 overflow-auto rounded-lg bg-night p-3 text-[11px] leading-snug text-white/80">
               {JSON.stringify({ FACTS: snapshot, ACTIONS: actions.map(({ ref, kind, title, reason, effect, cost }) => ({ ref, kind, title, reason, effect, cost })) }, null, 2)}
