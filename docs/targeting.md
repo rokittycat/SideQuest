@@ -1,0 +1,103 @@
+# Targeting: who gets which offer
+
+The engine, or a partner campaign's stock, decides **how many** fans a quest may reach. Targeting decides **which** fans, one person at a time, and keeps a random holdout so the result can be measured honestly.
+
+Code: `src/lib/targeting.ts` (the rules, pure), `src/lib/sponsors.ts` (brands, categories, alcohol), `src/mock/targeting.ts` (the in-browser mock), `supabase/migrations/0025_targeting.sql` (the same rules in the database). Tests: `scripts/targeting.test.mjs`, `supabase/tests/targeting.test.sql`.
+
+## 1. Who is near the queue
+
+A quest starts from a source, usually a crowded bar. A fan counts as near it when either:
+
+- their wristband or phone **tapped that place's reader in the last 5 minutes** (by the time the tap was made, so a tap replayed late from an offline reader does not count as being there now); or
+- their **phone shared its position in the last 2 minutes, within 40 m** of the place, with the location switch on.
+
+Nobody else is considered.
+
+## 2. Hard rules (any one rules a fan out)
+
+| Rule | Why |
+| --- | --- |
+| Already offered, or held out, for this quest | One offer per quest |
+| Had an offer in the last 3 minutes | Cooldown, so nobody is spammed |
+| Partner item (a campaign, or a crowd quest with a partner reward): 18+ and partner offers switched on | Consent; the profile already blocks partner offers under 18 |
+| Destination or item is alcohol (Ursus bars, Beer Garden, Altos Bar): 18+ with a known age | Never alcohol to under-18s. Someone without a profile has no known age, so they don't get it either |
+| The campaign's language, when it sets one | The partner's choice |
+| The campaign's audience (interests), when it sets one | The partner's choice. A fan who chose no interests is "into anything" and fits every audience |
+
+A crowd quest without a reward needs no profile: a fan who taps the reader can get it. A phone is only shared with a profile.
+
+**Alcohol is never shown on the LED wall.** Every launched partner quest carries `partner.alcohol`, and `isAlcoholQuest(q)` also checks the destination. The LED page filters on that flag.
+
+## 3. Ranking (which of the eligible fans first)
+
+Each eligible fan gets a score. Every point comes with a reason code, which is stored on the offer:
+
+| Reason code | Points | Meaning |
+| --- | --- | --- |
+| `near_tap` / `near_phone` | 0 | How we know they're near |
+| `likes:<interest>` | +2 per interest shared with the campaign (at most +4) | Interest fit. Used only with consent: partner offers on for a partner item, personalised quests on for a crowd quest |
+| `just_joined` | up to +3 (forecast wait ÷ 5) | Tapped in the last 2 minutes at a queue with a forecast wait of 5+ minutes: most to gain |
+| `walk:<n>` | +(6 − n) ÷ 2 | Minutes to walk to the destination: from the phone if there is one, otherwise from the source |
+| `first_tonight` | −1 for each offer already had tonight | Fairness and fatigue |
+| `welcome` | 0 | A real fan's first quest since linking (see 4) |
+
+The best-scored fans get the quest, up to the slots:
+
+- crowd quest: its cap less its accepts (the engine sets the cap);
+- partner campaign: the stock left (cap less arrivals). Accepting doesn't reserve stock, but no more cards wait unanswered than there is stock left.
+
+Ties are broken at random, the same way every time.
+
+Ops and partners see these as counts ("12 offered · 9 at the reader · 5 like hip-hop · 2 min walk"), never as names or band ids. `reasonText()` turns the codes into words.
+
+**When the decision is made:**
+
+- When a fan taps the source's reader, everyone near is ranked, and the fan gets the card only if they rank inside the slots and aren't held out.
+- On every host tick, a round offers each open quest to its best-ranked fans who aren't decided yet. That reaches phones near a source, and the simulated demo fans. The source's reader hands the card over on that fan's next tap, and the app's pop-up shows it.
+
+## 4. Holdout and lift
+
+- For each quest, **10% of eligible fans are held out at random**, seeded per quest and band, so it's reproducible. They get nothing.
+- Every decision is logged when it's made, as `offered` or `holdout`, with its reasons. A held-out fan also records whether they'd have ranked inside the slots.
+- When an offered or held-out fan taps the quest's destination within the quest's window (plus 5 minutes), the arrival is noted, dated by when the tap was made.
+- **Lift** = arrival rate among the offered − arrival rate among comparable held-out fans (those who would have been offered), in percentage points. It's shown per quest and per campaign, and stays empty until both groups have fans.
+- A real fan's **first quest since linking** (`welcome`) is never held out, so the fan app's "Try your first quest" can't end in nothing. Because it could not have been held out, it's **left out of the lift**. The simulated demo fans never get a welcome quest.
+- The share is a setting (`game_config.holdout_share`, `holdout` in the mock's partner state), 0.1 by default.
+
+API: `partner.opsTargeting()` returns the per-quest summary and the overall lift. `CampaignView.lift` gives one campaign's lift. Both are counts only.
+
+## 5. Sponsor categories
+
+Every branded place has a brand, a category (beer, spirits, food, coffee, gaming, rides, banking, and so on) and an alcohol flag (`src/lib/sponsors.ts`, mirrored in the `sponsors` table). **No quest sends fans from a sponsor's place to a competitor in the same category**:
+
+- partner campaigns never launch from such a source;
+- offer assignment refuses such a quest;
+- the engine can call `competes(from, to)` so it never proposes one.
+
+Same brand is fine (Ursus Beer Station → Ursus Remix), and so is another category (Ursus → Aryo Gaming). Stages and the Ferris wheel have no sponsor.
+
+## 6. Phones in the crowd estimate
+
+`partner.phoneCounts()` (SQL `ops_phone_counts`) returns consented phones per place: positions from the last 2 minutes, each counted at the nearest place within 40 m. It's kept separate from taps, so `/ops` can say "N taps · M phones". The simulated phones on the `/ops` map are drawn from the heatmap and never stored, so they never reach targeting or these counts.
+
+## 7. What's learned and what's set by hand
+
+Plainly: **nothing in targeting is learned yet.** It is a set of explicit rules and a hand-weighted score, chosen to be explainable.
+
+| Part | Status |
+| --- | --- |
+| Hard rules (age, alcohol, consent, cooldown, once per quest, language, audience) | Set by hand, on purpose: these are policy, not something to learn |
+| Score weights (+2 per interest, up to +3 for just joined, walk, −1 per offer) | Set by hand. Not tuned on data |
+| "Near" (5 minutes at the reader, 40 m by phone, 2-minute freshness) | Set by hand |
+| Holdout share (10%) | Set by hand. It decides how fast lift becomes measurable |
+| Sponsor brands, categories, alcohol | Set by hand from the NIBIRU brand descriptions. The data doesn't say whose beer the Beer Garden pours, so it's treated as an Ursus competitor until the organiser says otherwise |
+| How many (slots) | From the engine's cap (a forecast and planner tuned in simulation) or the campaign's stock |
+| Demo arrivals and the demo lift | **Simulated**: demo fans accept 6 in 10 offers, 7 in 10 of those walk over, and 1 in 10 held-out fans walks over anyway. The lift on screen in the demo comes from these numbers, not from real people |
+
+What would make it learned, next: the holdout logs real arrivals per reason code. After a few real nights, the score weights can be fitted to which reasons predict an arrival (a simple logistic model per quest kind), and checked against the holdout before use.
+
+## 8. Limits
+
+- Phone positions come only from the fan app while it's open. In the demo, that is the presenter's phone.
+- A tap at a reader proves presence at that moment, not that the fan is still in the queue five minutes later.
+- With few fans per quest, lift is noise. Show counts, and say "too few to say" below about 50 per group.
