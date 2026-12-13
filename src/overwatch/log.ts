@@ -11,7 +11,7 @@ import { AHEAD, questRefs } from './snapshot'
 const KEY = 'overwatch:log:v1'
 const MAX = 40
 
-export type Decision = 'approved' | 'dismissed' | 'flagged for the safety officer' | 'assigned to staff' | 'refused' | 'auto-approved (low risk)'
+export type Decision = 'approved' | 'dismissed' | 'flagged for the safety officer' | 'assigned to staff' | 'refused'
 
 export interface LogEntry {
   id: string
@@ -22,7 +22,7 @@ export interface LogEntry {
   decided: string
   decided_min: number
   decision: Decision
-  by: 'Ops' | 'the engine'
+  by: 'Ops'
   note?: string
   quest_id?: string
   expect?: Expect
@@ -69,7 +69,8 @@ export interface Measured {
 export function measure(entry: LogEntry, state: LiveState): Measured | null {
   if (!entry.quest_id || !entry.expect) return null
   const q = state.quests.find((x) => x.quest_id === entry.quest_id)
-  if (!q) return null
+  // the engine can close a quest and drop it from the night's data before anything is measured
+  if (!q) return { final: false, text: 'The engine closed this quest and dropped it from the night’s data, so there is nothing to measure.' }
   const e = entry.expect
   const runOver = state.sim.clock >= SCENARIO.start_clock + RUN_MIN - 0.01
   // still 'proposed' just after Approve: another tab runs the night and the new status is on its way
@@ -88,15 +89,20 @@ export function measure(entry: LogEntry, state: LiveState): Measured | null {
   return { final, text }
 }
 
+export interface Settled {
+  entries: LogEntry[]
+  /** Something to persist: results froze, an old run dropped out, or a reset cleared the log. */
+  changed: boolean
+}
+
 /**
- * Freezes results of quests that are over. When the night loops, the last night's entries stay (with
- * their frozen results) and older ones go. After a reset (time or the night count went back) the log is dropped.
+ * Pure: freezes results of quests that are over. When the night loops, the last night's entries stay (with
+ * their frozen results) and older ones go. After a reset (time or the night count went back) the log empties.
  */
-export function settle(entries: LogEntry[], state: LiveState): LogEntry[] | null {
+export function settled(entries: LogEntry[], state: LiveState): Settled {
   const night = state.sim.night ?? 1
   if (entries.some((x) => nightOf(x) > night || (nightOf(x) === night && x.decided_min > state.sim.clock + 0.01))) {
-    clearLog()
-    return []
+    return { entries: [], changed: true }
   }
   let changed = false
   const kept = entries.filter((x) => nightOf(x) >= night - 1)
@@ -108,9 +114,21 @@ export function settle(entries: LogEntry[], state: LiveState): LogEntry[] | null
     changed = true
     return { ...x, result: m.text }
   })
-  if (!changed) return null
-  writeLog(next)
-  return next
+  return changed ? { entries: next, changed } : { entries, changed }
+}
+
+/** Writes what settled() decided. */
+export function persist(s: Settled) {
+  if (!s.changed) return
+  if (s.entries.length) writeLog(s.entries)
+  else clearLog()
+}
+
+/** settled() and persist() together; null when nothing changed. */
+export function settle(entries: LogEntry[], state: LiveState): LogEntry[] | null {
+  const s = settled(entries, state)
+  persist(s)
+  return s.changed ? s.entries : null
 }
 
 /** The log as facts for the model: no ids. Targeting's counts per quest are in the snapshot (targeting.quests). */

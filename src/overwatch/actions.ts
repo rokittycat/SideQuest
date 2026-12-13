@@ -8,8 +8,7 @@ import { AGENTS_PER_SIM_MIN, FLAG_FORECAST_MIN, RUN_MIN, WAIT_CUT_PER_PERSON } f
 import { ENTITY_BY_ID, SCENARIO, walkMinutes } from '../lib/entities'
 import { REWARD_LABEL, TYPE_LABEL } from '../lib/partnerLabels'
 import type { LiveState, Quest } from '../lib/types'
-import { ENGINE } from '../engine/pick'
-import { AHEAD, RULES, questRefs, type Level, type Risk } from './snapshot'
+import { AHEAD, RULES, engineOf, placeName, questRefs, type Level, type Risk } from './snapshot'
 
 export type ActionKind = 'approve_quest' | 'end_quest' | 'approve_campaign' | 'staff_task'
 
@@ -32,6 +31,8 @@ export interface Action {
   kind: ActionKind
   level: Level
   title: string
+  /** One line for the card, with one number; reason, effect and cost are behind "Why, effect and cost". */
+  headline: string
   reason: string
   effect: string
   cost: string
@@ -52,7 +53,7 @@ const PAST = mocks.history.reduce((a, h) => ({ offered: a.offered + h.offered, c
 export const PAST_VISIT_RATE = PAST.offered ? PAST.completed / PAST.offered : 0
 
 const pct = (f: number) => Math.round(f * 100)
-const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
+const name = placeName
 const ORDER: Record<ActionKind, number> = { staff_task: 0, approve_quest: 1, end_quest: 2, approve_campaign: 3 }
 const LEVEL: Record<Level, number> = { safety: 0, warn: 1, info: 2 }
 
@@ -89,7 +90,8 @@ export function expectQuest(state: LiveState, q: Quest): Expect {
 }
 
 export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | undefined, risks: Risk[]): Action[] {
-  const out: Omit<Action, 'ref'>[] = []
+  const out: Omit<Action, 'ref' | 'headline'>[] = []
+  const engine = engineOf(state)
   const refs = questRefs(state)
   const crowd = state.quests.filter((q) => !q.campaign_id)
   const open = (place: string) => crowd.filter((q) => (q.status === 'proposed' || q.status === 'approved') && (q.from_entity === place || q.to_entity === place))
@@ -104,7 +106,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         title: `Approve quest ${refs.get(q.quest_id)}: ${e.from} → ${e.to}`,
         reason:
           `${e.from}: ${e.wait_now_min} min wait, ${AHEAD.says(e.forecast_min)}` +
-          (s.flag !== 'bottleneck' ? '' : ENGINE === 'v2' ? ' (flagged by the planner)' : ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)`) +
+          (s.flag !== 'bottleneck' ? '' : engine === 'v2' ? ' (flagged by the planner)' : ` (${Math.max(0, e.forecast_min - FLAG_FORECAST_MIN)} min over the ${FLAG_FORECAST_MIN} min bottleneck line)`) +
           `. ${e.to} is ${pct(dest.fill)}% full, ${walkMinutes(q.from_entity, q.to_entity)} min walk.`,
         effect:
           `Up to ${e.people} people move (cap ${q.cap}); ${e.from} wait ${e.wait_cut_min ? `−${e.wait_cut_min} min, about ${Math.max(MIN_WAIT, e.forecast_min - e.wait_cut_min)} min instead of ${e.forecast_min}` : 'about the same'}. ` +
@@ -137,7 +139,7 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
         effect: `The safety officer decides what to do there. ${leading.length ? `${leading.length} quest(s) still lead there: consider ending them.` : 'No quest or offer sends people there now.'}`,
         cost: 'A person decides. Overwatch only raises the flag.',
       })
-    } else if (r.rule === 'queue_bottleneck' && ENGINE === 'v1' && !state.emergency && open(id).every((q) => q.from_entity !== id)) {
+    } else if (r.rule === 'queue_bottleneck' && engine === 'v1' && !state.emergency && open(id).every((q) => q.from_entity !== id)) {
       // (under the v2 planner a flagged bar with no quest is a deliberate hold, explained in the briefing)
       const s = state.entities[id]
       out.push({
@@ -167,7 +169,18 @@ export function buildActions(state: LiveState, campaigns: OpsCampaignView[] | un
 
   return out
     .sort((a, b) => LEVEL[a.level] - LEVEL[b.level] || ORDER[a.kind] - ORDER[b.kind])
-    .map((a, i) => ({ ...a, ref: `A${i + 1}` }))
+    .map((a, i) => ({ ...a, ref: `A${i + 1}`, headline: headline(state, a) }))
+}
+
+function headline(state: LiveState, a: Omit<Action, 'ref' | 'headline'>): string {
+  const q = a.quest_id ? state.quests.find((x) => x.quest_id === a.quest_id) : undefined
+  if (a.kind === 'approve_quest' && a.expect) {
+    const e = a.expect
+    const cut = e.wait_cut_min ? `, ${e.from} wait −${e.wait_cut_min} min` : ''
+    const pay = q?.partner && q.partner.reward !== 'none' ? ` ${q.partner.name} funds the reward.` : ''
+    return `Up to ${e.people} people move${cut}.${pay}`
+  }
+  return a.reason.match(/^[^.]*\d[^.]*\./)?.[0] ?? a.reason.split('. ')[0].replace(/\.?$/, '.')
 }
 
 /** Who pays for a quest's reward: none, or the destination partner's own item, one per arrival (demo data). */
