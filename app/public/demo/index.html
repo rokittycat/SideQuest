@@ -8,6 +8,8 @@
 <title>SideQuest · Presenter view</title>
 <link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
 <!--
+  Night timeline (Questline, 60 festival minutes from 22:00; 0.5x pace = 4 real s per festival minute): bars flagged at 0, set ends at 2,
+  queues build from 4 while the planner holds, first crowd quest proposed about 15 (up to 22), approval puts it on /led, night ends at 60 and loops.
   Presenter view: the fan app, SideQuest Ops and SideQuest LED side by side, all same-origin, with the 5-minute script.
   Night controls talk to the tab that runs the night over BroadcastChannel 'questline-rpc-v1'
   (Questline's demo API, docs/demo-director.md: demo.start, demo.setPace, demo.hold, demo.skip, demo.reset, and a status broadcast about once a second).
@@ -130,7 +132,7 @@
           <button type="button"><span class="t">0:00–0:20</span><span class="h">The problem</span></button>
           <div class="say">
             <q>A set ends and everyone wants the same bar, just when the phones stop working. SideQuest is built for that moment.</q>
-            <p class="do">Press Start night.</p>
+            <p class="do">Press Start night (after Reset it is already running from 22:00). The set ends at 22:02.</p>
           </div>
         </li>
         <li class="step" data-view="ops">
@@ -141,23 +143,24 @@
           </div>
         </li>
         <li class="step" data-view="ops">
-          <button type="button"><span class="t">0:45–1:30</span><span class="h">Ops sees it coming</span></button>
+          <button type="button"><span class="t">0:45–1:45</span><span class="h">Ops sees it coming</span></button>
           <div class="say">
-            <p class="do">If no quest is waiting yet, press Skip to next quest.</p>
-            <q>The engine reads the line-up, the wristband taps and consented phones. The bar is flagged before the queue forms.</q>
-            <q>Overwatch explains the plan, using only the engine's numbers. A person approves it. It never sends anyone into a full area.</q>
+            <q>The engine reads the line-up, the wristband taps and consented phones. The Ursus bars were flagged at 22:00, before any queue existed.</q>
+            <q>The queues are building now, and it holds on purpose: anyone sent away now would come back to a long queue. Overwatch says the same, in plain words.</q>
+            <p class="do">Point at the hold in the alert feed and Overwatch. Then press Skip to next quest: it stops when the quest is proposed, around 22:15.</p>
+            <q>Now it proposes a quest: a partner activation with a partner item, sized so it never fills the destination. Overwatch explains it from the engine's numbers. A person approves.</q>
             <p class="do">Read the briefing, then Approve the quest.</p>
           </div>
         </li>
         <li class="step" data-view="led">
-          <button type="button"><span class="t">1:30–2:00</span><span class="h">The bar screens</span></button>
+          <button type="button"><span class="t">1:45–2:10</span><span class="h">The bar screens</span></button>
           <div class="say">
-            <q>The bar screens show a capped quest with the spots left, in English and Romanian. A screen can't send the whole crowd.</q>
+            <q>Once approved, the bar screens show the quest with the spots left and a countdown, in English and Romanian. It is capped, so a screen can't send the whole crowd.</q>
             <p class="do">Point at the spots-left counter and the countdown.</p>
           </div>
         </li>
         <li class="step" data-view="ops" data-focus="phone">
-          <button type="button"><span class="t">2:00–3:15</span><span class="h">One fan</span></button>
+          <button type="button"><span class="t">2:10–3:20</span><span class="h">One fan</span></button>
           <div class="say">
             <q>On the phone, only the right fans get the offer: near that queue, a good fit, and not offered anything recently. About one in ten is held back to measure the effect.</q>
             <q>It works offline. The tap waits on the phone and syncs when the signal comes back.</q>
@@ -165,7 +168,7 @@
           </div>
         </li>
         <li class="step" data-view="ops">
-          <button type="button"><span class="t">3:15–4:00</span><span class="h">Proof</span></button>
+          <button type="button"><span class="t">3:20–4:00</span><span class="h">Proof</span></button>
           <div class="say">
             <q>Every arrival is a tap at the stand. Ops sees people moved and queue minutes saved, against the holdout. Partners see verified arrivals, counts only.</q>
             <p class="do">Show the quest impact card.</p>
@@ -242,9 +245,12 @@
     const s = SCREENS[k], pane = panes[k], f = pane.querySelector('iframe');
     const r = pane.getBoundingClientRect();
     if (!r.width) return;
-    // Ops fills the width and scrolls inside; the LED wall is letterboxed whole.
-    const scale = k === 'led' ? Math.min(r.width / s.w, r.height / s.h) : r.width / s.w;
-    const h = k === 'led' ? s.h : Math.max(s.h, r.height / scale);
+    // Ops fills the width and scrolls inside. The LED wall is shown whole: it is letterboxed to the
+    // height of its content, which can be taller than 720 when two quests are up.
+    let content = s.h;
+    if (k === 'led') { try { content = Math.max(s.h, f.contentDocument.documentElement.scrollHeight); } catch (e) {} }
+    const scale = k === 'led' ? Math.min(r.width / s.w, r.height / content) : r.width / s.w;
+    const h = k === 'led' ? content : Math.max(s.h, r.height / scale);
     f.style.width = s.w + 'px'; f.style.height = h + 'px';
     f.style.transform = 'scale(' + scale + ')';
     f.style.left = Math.max(0, (r.width - s.w * scale) / 2) + 'px';
@@ -265,6 +271,8 @@
   }
   addEventListener('resize', layout);
   layout();
+  // The LED page grows and shrinks as quests come and go.
+  setInterval(() => fit('led'), 1500);
 
   /* ---------- steps ---------- */
   const steps = [...document.querySelectorAll('.step')];
@@ -348,7 +356,7 @@
   paceBtns.forEach(b => b.onclick = () => run(call('demo.setPace', [Number(b.dataset.pace)]).then(() => { pace = Number(b.dataset.pace); render(); })));
   document.getElementById('reset').onclick = () => {
     if (!confirm('Reset the night? This clears the quests, taps and fan profiles in this browser.')) return;
-    run(call('demo.reset').then(() => { go(0); document.getElementById('fan').src = '/nibiru/'; say('Night reset. Ready at 22:00.'); }));
+    run(call('demo.reset').then(() => { go(0); document.getElementById('fan').src = '/nibiru/'; say('Night reset. A fresh night is running from 22:00.'); }));
   };
 })();
 </script>
