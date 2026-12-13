@@ -68,7 +68,9 @@ DROP_ENTITIES = {
 # Cryptic or misspelled labels a fan can't read. id -> (fan name, keep the old one in aka)
 RENAME = {"bg-5": ("Coffee · Beer Garden", True), "bt": ("BT (Banca Transilvania)", True),
           "poster-coca-cola": ("Coca-Cola", True), "poster-piateta-nibiru": ("Piațeta NIBIRU", True),
-          "poster-tiroliana-lidl": ("Tiroliana Lidl (zipline)", True)}
+          "poster-tiroliana-lidl": ("Tiroliana Lidl (zipline)", True),
+          # One fan name per kind, so repeats get area names: 5 first-aid points, 3 Red Bull stands.
+          "medical": ("First aid", True), "nib-cort-medical": ("First aid", True), "nib-b10-redbull": ("Red Bull", True)}
 # On the official poster but not a place a visitor goes to.
 NOT_A_DESTINATION = {"poster-promotors"}  # the promoters' (staff) point
 # OMNIS descriptions that describe a different place (found while translating; e.g. "Altos" carries Nuba's text).
