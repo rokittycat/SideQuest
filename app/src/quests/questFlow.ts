@@ -37,6 +37,7 @@ export type FlowEvent =
   | { t: 'accept'; est?: Est; title?: string }
   | { t: 'decline' }
   | { t: 'offerGone' } // the live snapshot shows the open offer expired early
+  | { t: 'pushed'; card: QuestCard; offer_id: string } // an offer the server sent without a tap (ops approved a quest)
   | { t: 'tick' }
   | { t: 'dismiss' }
 
@@ -45,6 +46,9 @@ const KEY = 'sq:flow:v2' // v2: cards name places by entity UUID (to_entity); a 
 
 export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
   switch (ev.t) {
+    case 'pushed':
+      // like a tap's offer: a new card only when nothing is in progress
+      return flow.s === 'offer' || flow.s === 'accepting' || flow.s === 'active' ? flow : { s: 'offer', card: ev.card, offer_id: ev.offer_id }
     case 'tapReply': {
       const r = ev.reply
       if (r.result === 'quest_complete') {

@@ -95,6 +95,7 @@ function Shell({ data }: { data: EditionData }) {
     // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
     busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
     gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+    popup: () => profiles.popup(live.band), // an offer sent at Approve, or near a partner quest, pops up without a tap
   })
   const missionCtx: MissionCtx = { ed: data.ed, router, field: crowd.field, entities, nameOf, festivalTime: live.loaded ? formatClock(live.clock.clock) : '--:--' }
   const goTo = (id: string) => {

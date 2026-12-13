@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOutbox } from '@vendor/lib/outbox'
 import { newEventId } from '@vendor/lib/band'
 import type { OfferReply, QuestCard, QuestOffer, TapEvent, TapReply } from '@vendor/lib/types'
+import type { Popup } from '@vendor/backend/partnerTypes'
 import { backend, useOnline } from '../live/mode'
 import { loadFlow, saveFlow, step, type Est, type Flow, type FlowEvent } from './questFlow'
 import { entityIdOf, placeIdOf } from '../live/entityIds'
@@ -12,14 +13,17 @@ import { MIN_GAP_MS, addDone, gateOffer, loadMissions, markShown, notNow as snoo
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
 const RETRY_MS = 2000
+export const POPUP_MS = 4000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /**
  * offers(): this band's offers from the live snapshot (for the server's deadline).
  * opts.busy(from): true while the fan is on the way somewhere other than the offer's place (no pop-ups then);
  * opts.gapMs: least time between pop-up cards.
+ * opts.popup(): the server's open offer for this band without a tap (partner.popup: ops approved a quest and this fan was
+ *   picked, or a partner quest near the phone), polled every POPUP_MS like Alexa's /tap.
  */
-export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number } = {}) {
+export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number; popup?: () => Promise<Popup | null> } = {}) {
   const online = useOnline()
   const [flow, setFlow] = useState<Flow>(() => loadFlow())
   const flowRef = useRef(flow)
@@ -50,7 +54,11 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     return () => clearTimeout(t)
   }, [toast])
 
+  // offers already handed over (by a tap reply or a push), so a push never shows one twice
+  const seen = useRef(new Set<string>())
+
   const onReply = useCallback((reply: TapReply, event: TapEvent) => {
+    if (reply.result === 'quest') seen.current.add(reply.offer_id)
     const before = flowRef.current
     const after = dispatch({ t: 'tapReply', reply, place_id: placeIdOf(event.entity_id) })
     setTaps(logTap(tapEntry(placeIdOf(event.entity_id), event.ts, reply)))
@@ -135,6 +143,22 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     }, 1000)
     return () => clearInterval(id)
   }, [dispatch])
+
+  // An offer sent without a tap (partner.popup): shown like a tapped one, only when no quest is in progress.
+  useEffect(() => {
+    if (!opts.popup) return
+    const id = setInterval(async () => {
+      const f = flowRef.current
+      if (!online || f.s === 'offer' || f.s === 'accepting' || f.s === 'active') return
+      let p: Popup | null = null
+      try { p = (await optsRef.current.popup?.()) ?? null } catch { return }
+      if (!p || seen.current.has(p.offer_id)) return
+      seen.current.add(p.offer_id)
+      const after = dispatch({ t: 'pushed', card: p.quest, offer_id: p.offer_id })
+      if (after.s === 'offer' && after.offer_id === p.offer_id) onNewOffer(p.quest, p.offer_id)
+    }, POPUP_MS)
+    return () => clearInterval(id)
+  }, [online, !!opts.popup]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     flow,
