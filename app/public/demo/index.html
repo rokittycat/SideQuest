@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0f0d1d" />
+<meta name="robots" content="noindex" />
+<title>SideQuest · Presenter view</title>
+<link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
+<!--
+  Presenter view: the fan app, SideQuest Ops and SideQuest LED side by side, all same-origin, with the 5-minute script.
+  Night controls talk to the tab that runs the night over BroadcastChannel 'questline-rpc-v1'
+  (Questline's demo API: demo.start, demo.setPace, demo.hold, demo.reset, and a status broadcast about once a second).
+  The /ops or /led frame on this page becomes that tab; this page has no bundle and never leads.
+-->
+<style>
+  :root {
+    --night: #0f0d1d; --panel: #18152a; --panel-2: #1f1b35; --edge: rgba(255,255,255,.09); --edge-2: rgba(255,255,255,.2);
+    --ink: #fff; --ink-2: rgba(255,255,255,.68); --ink-3: rgba(255,255,255,.45);
+    --pink: #ff2fa8; --pink-soft: #ff6cc0; --lime: #c6f24e; --warn: #fbbf24;
+    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+    --bar: 56px; --gap: 14px; --steps: 284px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; color: var(--ink); background: var(--night); font: 14px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* top bar */
+  .bar { height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 var(--gap); border-bottom: 1px solid var(--edge); }
+  .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 650 16px/1 var(--display); letter-spacing: -.01em; }
+  .mark { width: 24px; height: 24px; border-radius: 7px; background: #fff; position: relative; flex: none; }
+  .mark::after { content: ''; position: absolute; right: 5px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); }
+  .brand span { color: var(--ink-3); font-weight: 500; }
+  .ctl { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .btn { height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .btn:hover { box-shadow: 0 0 0 1px var(--edge-2) inset; }
+  .btn.go { background: var(--pink); box-shadow: none; }
+  .btn.go:hover { background: #ff47b3; }
+  .btn[aria-pressed="true"] { background: var(--warn); color: #1c1606; box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge) inset; }
+  .seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: none; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--night); }
+  .seg .lbl { align-self: center; padding: 0 6px 0 10px; font-size: 12px; color: var(--ink-3); }
+  .status { display: flex; align-items: center; gap: 8px; min-width: 196px; height: 34px; padding: 0 12px; border-radius: 10px; background: var(--panel); font: 13px var(--mono); color: var(--ink-2); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+  .status[data-s="running"] i { background: var(--lime); }
+  .status[data-s="held"] i { background: var(--warn); }
+  .status b { color: var(--ink); font-weight: 600; }
+
+  /* layout */
+  .stage { height: calc(100% - var(--bar)); display: grid; grid-template-columns: var(--steps) 1fr auto; grid-template-rows: 1fr 176px;
+    grid-template-areas: "script big phone" "mini big phone"; gap: var(--gap); padding: var(--gap); }
+  .script { grid-area: script; }
+  .phone { grid-area: phone; }
+  .pane.is-big { grid-area: big; }
+  .pane.is-mini { grid-area: mini; cursor: pointer; }
+  .pane:hover .tag, .tag:focus-visible { opacity: 1; }
+  .pane.is-mini::after { content: 'Click to enlarge'; position: absolute; left: 10px; top: 10px; z-index: 2; padding: 4px 8px; border-radius: 6px; background: rgba(15,13,29,.85); font-size: 11.5px; color: #fff; opacity: 0; transition: opacity .15s; }
+  .pane.is-mini:hover::after, .pane.is-mini:focus-visible::after { opacity: 1; }
+  .pane.is-mini iframe { pointer-events: none; }
+
+  /* steps */
+  .script { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--edge) inset; }
+  .script ol { list-style: none; margin: 0; padding: 8px; overflow: auto; flex: 1; }
+  .step { border-radius: 11px; }
+  .step > button { width: 100%; text-align: left; display: flex; align-items: baseline; gap: 10px; padding: 9px 10px; border: 0; border-radius: 11px; background: none; }
+  .step > button:hover { background: rgba(255,255,255,.04); }
+  .step .t { font: 12px var(--mono); color: var(--ink-3); flex: none; width: 74px; }
+  .step .h { font-weight: 600; color: var(--ink-2); }
+  .step .say { display: none; padding: 0 12px 12px 94px; color: var(--ink-2); }
+  .step .say p { margin: 0 0 8px; }
+  .step .say q { display: block; color: var(--ink); quotes: none; }
+  .step .say .do { font-size: 12.5px; color: var(--pink-soft); }
+  .step.on { background: var(--panel-2); box-shadow: 0 0 0 1px rgba(255,47,168,.4) inset; }
+  .step.on .h { color: var(--ink); }
+  .step.on .t { color: var(--pink-soft); }
+  .step.on .say { display: block; }
+  .nav { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--edge); align-items: center; }
+  .nav .hint { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+  /* frames */
+  .pane { position: relative; min-width: 0; min-height: 0; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--edge) inset; }
+  .pane iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #fff; }
+  .tag { position: absolute; z-index: 2; right: 10px; bottom: 10px; opacity: 0; transition: opacity .15s; display: flex; gap: 6px; align-items: center; padding: 5px 9px; border-radius: 999px; background: rgba(15,13,29,.82); backdrop-filter: blur(6px); font-size: 12px; font-weight: 600; color: #fff; pointer-events: auto; text-decoration: none; }
+  .tag span { font: 11.5px var(--mono); color: var(--ink-3); font-weight: 400; }
+
+  .phone { width: calc((100vh - var(--bar) - 2 * var(--gap)) * 390 / 844); position: relative; }
+  .phone .pane { height: 100%; border-radius: 34px; box-shadow: 0 0 0 1px var(--edge-2) inset, 0 0 0 7px #24203a, 0 24px 60px -20px rgba(0,0,0,.7); margin: 0 7px; }
+  .phone .tag { right: auto; left: 50%; top: 12px; bottom: auto; transform: translateX(-50%); }
+
+  .note { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 14px; border-radius: 10px; background: var(--panel-2); box-shadow: 0 0 0 1px var(--edge-2) inset, 0 12px 30px rgba(0,0,0,.5); font-size: 13px; display: none; z-index: 9; }
+  .note.show { display: block; }
+
+  .small { display: none; }
+  @media (max-width: 1100px), (max-height: 640px) {
+    .stage, .bar .ctl { display: none; }
+    .small { display: block; max-width: 30em; margin: 48px auto; padding: 0 20px; color: var(--ink-2); }
+    .small h1 { color: var(--ink); font: 650 24px/1.2 var(--display); }
+    .small a { color: var(--pink-soft); }
+    body { overflow: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>SideQuest <span>· Presenter view</span></a>
+  <div class="ctl" role="toolbar" aria-label="Night controls">
+    <div class="status" id="status" data-s="wait" role="status" aria-live="polite"><i></i><span id="statusText">Waiting for the night…</span></div>
+    <button class="btn go" id="start" type="button">Start night</button>
+    <div class="seg" role="group" aria-label="Presenter pace"><span class="lbl">Pace</span>
+      <button type="button" data-pace="0.5" aria-pressed="true">0.5×</button>
+      <button type="button" data-pace="1" aria-pressed="false">1×</button>
+    </div>
+    <button class="btn" id="hold" type="button" aria-pressed="false">Hold</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+  </div>
+</header>
+
+<div class="stage">
+  <section class="script" aria-label="Five-minute script">
+      <ol id="steps">
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">0:00–0:30</span><span class="h">The problem</span></button>
+          <div class="say">
+            <q>A set ends and everyone wants the same bar, just when the phones stop working. SideQuest is built for that moment.</q>
+            <p class="do">Press Start night.</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">0:30–1:30</span><span class="h">Ops sees it coming</span></button>
+          <div class="say">
+            <q>The engine reads the line-up, the wristband taps and consented phones. The bar is flagged before the queue forms.</q>
+            <q>Overwatch explains the plan, using only the engine's numbers. A person approves it. It never sends anyone into a full area.</q>
+            <p class="do">Read the briefing, then Approve the quest.</p>
+          </div>
+        </li>
+        <li class="step" data-view="led">
+          <button type="button"><span class="t">1:30–2:00</span><span class="h">The bar screens</span></button>
+          <div class="say">
+            <q>The bar screens show a capped quest with the spots left, in English and Romanian. A screen can't send the whole crowd.</q>
+            <p class="do">Point at the spots-left counter and the countdown.</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops" data-focus="phone">
+          <button type="button"><span class="t">2:00–3:15</span><span class="h">One fan</span></button>
+          <div class="say">
+            <q>On the phone, only the right fans get the offer: near that queue, a good fit, and not offered anything recently. About one in ten is held back to measure the effect.</q>
+            <q>It works offline. The tap waits on the phone and syncs when the signal comes back.</q>
+            <p class="do">Start the quest, walk, switch Offline on, tap, switch back on: Quest complete.</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">3:15–4:00</span><span class="h">Proof</span></button>
+          <div class="say">
+            <q>Every arrival is a tap at the stand. Ops sees people moved and queue minutes saved, against the holdout. Partners see verified arrivals, counts only.</q>
+            <p class="do">Show the quest impact card.</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">4:00–4:40</span><span class="h">Honest and real</span></button>
+          <div class="say">
+            <q>On simulated nights it never saw, the planner cuts queueing more than a simple rule, at a cost in partner rewards. Peak waits don't drop; the tail gets shorter.</q>
+            <q>It runs on the wristbands you already sell: EPS for the ticket link, the BT cashless taps for queue speed.</q>
+            <p class="do">Optional: open <a href="/engine/" target="_blank" rel="noopener" style="color:inherit">/engine</a> in a new tab.</p>
+          </div>
+        </li>
+        <li class="step" data-view="ops">
+          <button type="button"><span class="t">4:40–5:00</span><span class="h">The ask</span></button>
+          <div class="say">
+            <q>A pilot on one NIBIRU night in 2027: the EPS band links, an export of the cashless taps, two bar screens and one seat in the ops room. You get verified arrivals per partner and queue minutes saved.</q>
+          </div>
+        </li>
+      </ol>
+      <div class="nav">
+        <button class="btn" id="prev" type="button">Back</button>
+        <button class="btn" id="next" type="button">Next</button>
+        <span class="hint">← → keys</span>
+      </div>
+  </section>
+
+  <div class="pane is-big" id="opsPane"></div>
+  <div class="pane is-mini" id="ledPane"></div>
+
+  <div class="phone">
+    <div class="pane" id="phonePane">
+      <a class="tag" href="/nibiru/" target="_blank" rel="noopener">Fan app <span>/nibiru</span></a>
+      <iframe id="fan" title="Fan app" src="/nibiru/" style="width:390px;height:844px"></iframe>
+    </div>
+  </div>
+</div>
+
+<div class="small">
+  <h1>The presenter view needs a laptop screen.</h1>
+  <p>It shows the fan app, the ops room and the LED wall side by side, at 1280 × 720 or larger. On a phone, open the <a href="/nibiru/">fan app</a> or the <a href="/intro/">project intro</a>.</p>
+</div>
+
+<div class="note" id="note" role="alert"></div>
+
+<script>
+(() => {
+  'use strict';
+  if (matchMedia('(max-width: 1100px), (max-height: 640px)').matches) return;
+
+  /* ---------- frames ---------- */
+  // Logical sizes each page is rendered at before scaling.
+  const SCREENS = {
+    ops: { src: '/ops', label: 'SideQuest Ops', path: '/ops', w: 1280, h: 800 },
+    led: { src: '/led', label: 'SideQuest LED', path: '/led', w: 1280, h: 720 },
+  };
+  // Each page keeps its own pane for good: moving an iframe in the DOM reloads it, which would interrupt the night.
+  // Swapping big and small only changes each pane's grid area.
+  const panes = { ops: document.getElementById('opsPane'), led: document.getElementById('ledPane') };
+  const phonePane = document.getElementById('phonePane');
+  for (const [k, s] of Object.entries(SCREENS)) {
+    const tag = document.createElement('a');
+    tag.className = 'tag'; tag.href = s.path; tag.target = '_blank'; tag.rel = 'noopener';
+    tag.innerHTML = s.label + ' <span>' + s.path + '</span>';
+    const f = document.createElement('iframe');
+    f.title = s.label; f.src = s.src;
+    panes[k].append(tag, f);
+  }
+  let big = 'ops';
+  const other = k => k === 'ops' ? 'led' : 'ops';
+
+  function fit(k) {
+    const s = SCREENS[k], pane = panes[k], f = pane.querySelector('iframe');
+    const r = pane.getBoundingClientRect();
+    if (!r.width) return;
+    // Ops fills the width and scrolls inside; the LED wall is letterboxed whole.
+    const scale = k === 'led' ? Math.min(r.width / s.w, r.height / s.h) : r.width / s.w;
+    const h = k === 'led' ? s.h : Math.max(s.h, r.height / scale);
+    f.style.width = s.w + 'px'; f.style.height = h + 'px';
+    f.style.transform = 'scale(' + scale + ')';
+    f.style.left = Math.max(0, (r.width - s.w * scale) / 2) + 'px';
+    f.style.top = Math.max(0, (r.height - h * scale) / 2) + 'px';
+  }
+  function layout() {
+    const b = panes[big], m = panes[other(big)];
+    b.className = 'pane is-big'; m.className = 'pane is-mini';
+    b.removeAttribute('role'); b.removeAttribute('tabindex'); b.removeAttribute('aria-label');
+    m.setAttribute('role', 'button'); m.tabIndex = 0; m.setAttribute('aria-label', 'Show ' + SCREENS[other(big)].label + ' large');
+    fit('ops'); fit('led');
+    document.getElementById('fan').style.transform = 'scale(' + (phonePane.getBoundingClientRect().width / 390) + ')';
+  }
+  function show(k) { if (k && k !== big) { big = k; layout(); } }
+  for (const [k, p] of Object.entries(panes)) {
+    p.addEventListener('click', e => { if (k !== big && !e.target.closest('.tag')) show(k); });
+    p.addEventListener('keydown', e => { if (k !== big && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(k); } });
+  }
+  addEventListener('resize', layout);
+  layout();
+
+  /* ---------- steps ---------- */
+  const steps = [...document.querySelectorAll('.step')];
+  let cur = -1;
+  function go(i) {
+    i = Math.max(0, Math.min(steps.length - 1, i));
+    steps.forEach((s, j) => s.classList.toggle('on', j === i));
+    if (i !== cur) show(steps[i].dataset.view);
+    cur = i;
+    steps[i].scrollIntoView({ block: 'nearest' });
+    document.getElementById('prev').disabled = i === 0;
+    document.getElementById('next').disabled = i === steps.length - 1;
+  }
+  steps.forEach((s, i) => s.querySelector('button').addEventListener('click', () => go(i)));
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+  go(0);
+
+  /* ---------- night controls (Questline demo API) ---------- */
+  const note = document.getElementById('note');
+  let noteT;
+  function say(msg) { note.textContent = msg; note.classList.add('show'); clearTimeout(noteT); noteT = setTimeout(() => note.classList.remove('show'), 4000); }
+
+  if (!('BroadcastChannel' in window)) { say('This browser cannot reach the night controls. Use Chrome or Edge.'); return; }
+  const ch = new BroadcastChannel('questline-rpc-v1');
+  const waiting = new Map();
+  let last = null, lastAt = 0, pace = 0.5;
+
+  function call(name, args = [], tries = 3) {
+    return new Promise((resolve, reject) => {
+      const id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+      const t = setTimeout(() => {
+        waiting.delete(id);
+        if (tries > 1) setTimeout(() => call(name, args, tries - 1).then(resolve, reject), 1000);
+        else reject(new Error('The night isn\'t answering yet. Wait for the ops screen to load, then try again.'));
+      }, 3000);
+      waiting.set(id, { resolve, reject, t });
+      ch.postMessage({ kind: 'req', id, name, args });
+    });
+  }
+  ch.onmessage = e => {
+    const m = e.data || {};
+    if (m.kind === 'res' && waiting.has(m.id)) {
+      const w = waiting.get(m.id); waiting.delete(m.id); clearTimeout(w.t);
+      m.ok ? w.resolve(m.value) : w.reject(new Error(m.error || 'The command failed.'));
+    } else if (m.kind === 'status') { last = m; lastAt = Date.now(); render(); }
+  };
+
+  const hhmm = min => { const m = Math.floor(min) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const statusEl = document.getElementById('status'), statusText = document.getElementById('statusText');
+  const startBtn = document.getElementById('start'), holdBtn = document.getElementById('hold');
+  const paceBtns = [...document.querySelectorAll('[data-pace]')];
+
+  function render() {
+    const fresh = last && Date.now() - lastAt < 4000;
+    if (!fresh) { statusEl.dataset.s = 'wait'; statusText.textContent = 'Waiting for the night…'; return; }
+    const s = last;
+    const state = s.held ? 'held' : s.running ? 'running' : 'stopped';
+    statusEl.dataset.s = state;
+    statusText.innerHTML = '<b>' + hhmm(s.clock) + '</b> · ' + (state === 'held' ? 'on hold' : state === 'running' ? 'running' : 'stopped') + ' · ' + s.pace + '×' + (s.night > 1 ? ' · night ' + s.night : '');
+    startBtn.textContent = s.running ? 'Night running' : (s.clock > s.start_clock ? 'Continue night' : 'Start night');
+    startBtn.disabled = !!s.running;
+    holdBtn.setAttribute('aria-pressed', String(!!s.held));
+    holdBtn.textContent = s.held ? 'Release hold' : 'Hold';
+    pace = s.pace;
+    paceBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.pace) === s.pace)));
+  }
+  setInterval(render, 1000);
+
+  const run = p => p.catch(err => say(err.message));
+  startBtn.onclick = () => run(call('demo.setPace', [pace]).then(() => call('demo.start')));
+  holdBtn.onclick = () => run(call('demo.hold', [!(last && last.held)]));
+  paceBtns.forEach(b => b.onclick = () => run(call('demo.setPace', [Number(b.dataset.pace)]).then(() => { pace = Number(b.dataset.pace); render(); })));
+  document.getElementById('reset').onclick = () => {
+    if (!confirm('Reset the night? This clears the quests, taps and fan profiles in this browser.')) return;
+    run(call('demo.reset').then(() => { go(0); document.getElementById('fan').src = '/nibiru/'; say('Night reset. Ready at 22:00.'); }));
+  };
+})();
+</script>
+</body>
+</html>
