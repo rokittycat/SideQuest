@@ -54,6 +54,8 @@ export interface Candidate {
   last_offer_ms: number | null
   /** Already offered or held out for this quest. */
   decided: boolean
+  /** A real fan's first quest since linking the band (never a simulated fan): never held out, and left out of the lift. */
+  welcome?: boolean
 }
 
 export type Exclusion =
@@ -138,14 +140,22 @@ export const inHoldout = (seed: string, quest_id: string, band_id: string, share
 export function decide(t: Target, candidates: Candidate[], slots: number, seed: string, share = HOLDOUT_SHARE): Decision {
   const excluded: Decision['excluded'] = {}
   const eligible: Pick[] = []
+  const welcome = new Set<string>()
   for (const c of candidates) {
     const why = exclusion(t, c)
     if (why) excluded[why] = (excluded[why] ?? 0) + 1
-    else eligible.push(score(t, c))
+    else {
+      const pick = score(t, c)
+      if (c.welcome) {
+        welcome.add(c.band_id)
+        pick.reasons.push('welcome')
+      }
+      eligible.push(pick)
+    }
   }
   // best first; ties are broken at random, but the same way every time
   const ranked = eligible.sort((a, b) => b.score - a.score || unit(seed + a.band_id) - unit(seed + b.band_id))
-  const held = ranked.filter((p) => inHoldout(seed, t.quest_id, p.band_id, share))
+  const held = ranked.filter((p) => !welcome.has(p.band_id) && inHoldout(seed, t.quest_id, p.band_id, share))
   const rest = ranked.filter((p) => !held.includes(p))
   const n = Math.max(0, Math.floor(slots))
   const offered = rest.slice(0, n)
@@ -171,6 +181,7 @@ export function reasonText(reasons: string[], place: string): string {
       if (code === 'just_joined') return 'just joined the queue'
       if (code === 'walk') return `${arg} min walk`
       if (code === 'first_tonight') return 'first offer tonight'
+      if (code === 'welcome') return 'first quest since linking'
       return r
     })
     .join(' · ')
@@ -198,7 +209,8 @@ export interface Lift {
   lift_pts: number | null
 }
 
-export function lift(rows: { group: 'offered' | 'holdout'; would_offer?: boolean; arrived_at?: number | null }[]): Lift {
+export function lift(all: { group: 'offered' | 'holdout'; would_offer?: boolean; arrived_at?: number | null; reasons?: string[] }[]): Lift {
+  const rows = all.filter((r) => !r.reasons?.includes('welcome')) // a welcome quest could not be held out: not comparable
   const g = (rs: typeof rows): LiftGroup => ({ fans: rs.length, arrived: rs.filter((r) => r.arrived_at != null).length })
   const offered = g(rows.filter((r) => r.group === 'offered'))
   const holdout = g(rows.filter((r) => r.group === 'holdout' && r.would_offer !== false))
