@@ -1,4 +1,5 @@
 // Fan-facing words for missions. "Walk", never "run". Rewards are real items from partners, never points or money.
+import type { EndedReason } from '@vendor/lib/types'
 import type { QuestCard, RejectReason } from '@vendor/lib/types'
 import { REWARD_LABEL } from '@vendor/lib/partnerLabels'
 import type { Reward } from '@vendor/lib/partnerRules'
@@ -40,7 +41,8 @@ export function closedText(c: { reason: keyof typeof CLOSED; why?: string }): st
   return why ? `This offer ended: ${why[0].toLowerCase()}${why.slice(1)}.` : CLOSED[c.reason]
 }
 /** Why Targeting ended an offer early (QuestOffer.ended, src/lib/types.ts EndedReason); the words are the app's. */
-export type EndedCode = 'filled' | 'dest_full' | 'ops' | 'partner' | 'profile' | 'window' | 'cleared' | 'replaced'
+/** Why an offer ended early: Targeting's QuestOffer.ended (vendored lib/types.ts). */
+export type EndedCode = EndedReason
 export const ENDED: Record<EndedCode, string> = {
   cleared: 'the queue went back to normal',
   replaced: 'a better spot opened up',
