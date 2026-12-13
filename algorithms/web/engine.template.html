@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f1efe8">
-<title>QUESTLINE · The crowd-ops engine</title>
-<meta name="description" content="How the QUESTLINE planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
+<title>SideQuest · The crowd-ops engine</title>
+<meta name="description" content="How the SideQuest planner decides which quest to send, to whom, with which reward and when, and how it was tested.">
 <style>
 :root{--land:#f1efe8;--panel:#fff;--ink:#1c1824;--soft:#6c6677;--hair:rgba(28,24,36,.10);--accent:#ff2fa8;--accent-text:#c2187f;--busy:#f59e0b;--free:#38bdf8;--bad:#dc2626;--shadow:0 1px 2px rgba(20,10,30,.06),0 10px 30px rgba(20,10,30,.10);--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -75,7 +75,7 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 </head>
 <body>
 <header><div class="wrap">
-<p class="kick">QUESTLINE · crowd-ops engine</p>
+<p class="kick">SideQuest · crowd-ops engine</p>
 <h1>The engine behind <span>the quests</span></h1>
 <p class="lede">When a headliner ends, thousands of people head for the nearest bar at once. The engine watches the queues, predicts where they will jam, and sends a small, timed quest to just enough people to keep the lines short. Here is what it decides, what it reads, and how we tested it.</p>
 </div></header>
@@ -83,11 +83,39 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <section><div class="wrap">
 <h2>The result, on nights it never saw</h2>
 <p class="claim">{{CLAIM}}</p>
-<p class="sub">Queue time saved is measured against sending no quests at all. Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50, compared with the rule-based engine the app uses today, over {{NSEEDS}} simulated nights the tuning never saw (seeds {{SEED_RANGE}}). All figures are model output.</p>
+<p class="sub">Queue time saved is measured against sending no quests at all. Beach, Please! Saturday (155,000 on site), the Main Stage changeover at 02:50, compared with the simple rule the app used before. {{NSEEDS}} simulated nights per scenario that the tuning never saw (seeds {{SEED_RANGE}}). Every figure is a mean over those nights, with the range that covers the middle 80% of them (10th to 90th percentile). All figures are model output.</p>
 <div class="cards">
- <div class="card"><div class="big"><em>{{SAVED_V2}}</em> <small>vs {{SAVED_CUR}}</small></div><p>less time queueing than with no quests: planner against current rule. {{RELIEF_NOTE}}</p></div>
- <div class="card"><div class="big"><em>{{LEI_BIG}}</em> <small>{{LEI_WORD}}</small></div><p>reward cost for that relief: {{LEI_V2}} against {{LEI_CUR}} lei a night.</p><div class="vs">Lei is the modelled value of the free items that partners give away as quest rewards, paid by partners or the organiser. Fans earn no money, and the fan app shows no lei.</div></div>
- <div class="card"><div class="big"><em>{{FLIPS_V2}}</em> <small>vs {{FLIPS_CUR}} flips</small></div><p>busy/quiet flag changes per night, so the signal stays steady. {{BREACH_LINE}}.</p><div class="vs">A breach means a quest pushed a bar area past its safe density. Current rule: breaches in {{BREACH_CUR}} scenarios.</div></div>
+ <div class="card"><div class="big"><em>{{SAVED_V2}}</em> <small>vs {{SAVED_CUR}}</small></div><p>less time queueing, planner against the simple rule. Middle 80% of nights: {{RANGE_V2}} against {{RANGE_CUR}}.</p><div class="vs">The planner is the better of the two on {{BETTER}} of {{NSEEDS}} nights. Gap {{GAP}} points.</div></div>
+ <div class="card"><div class="big"><em>{{LEI_BIG}}</em> <small>{{LEI_WORD}} reward cost</small></div><p>{{LEI_V2}} against {{LEI_CUR}} lei a night, and {{Q_V2}} quests against {{Q_CUR}}. The gain comes with rewards.</p><div class="vs">Lei is the modelled value of the free items that partners give away as quest rewards, paid by partners or the organiser. Fans earn no money, and the fan app shows no lei.</div></div>
+ <div class="card"><div class="big"><em>{{FLIPS_V2}}</em> <small>vs {{FLIPS_CUR}} flips</small></div><p>busy/quiet flag changes per night, so the signal stays steady. {{BREACH_LINE}}</p><div class="vs">A breach means a quest sent people to an area that was already over 80% of its capacity. The simple rule breached on {{BREACH_CUR}} nights.</div></div>
+</div>
+<h4>Queue time saved, every scenario (mean and middle 80%)</h4>
+<div class="chart">{{RANGE_BP0}}</div>
+<div class="chart" style="margin-top:12px">{{RANGE_NB0}}</div>
+<div class="legend"><span><i style="background:#f59e0b"></i>Simple rule</span><span><i style="background:#ff2fa8"></i>Planner</span><span><b>Bar = middle 80% of nights, dot = mean</b></span></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">The planner wins five of the six scenarios. It loses on noisy sensors: the simple rule reacts to the queue it sees, so it copes better when the planner's forecast is fed noisy readings.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>If sets do not end on time</h2>
+<p class="sub">The planner starts from the published set time. Real sets overrun and finish early, so in this second run every night's set ends up to 5 minutes off the published time, and the planner is told only the published one.</p>
+<div class="cards">
+ <div class="card"><div class="big"><em>{{J_SAVED_V2}}</em> <small>vs {{J_SAVED_CUR}}</small></div><p>Beach, Please! nominal night: gap {{J_GAP}} points, planner better on {{J_BETTER}} of {{NSEEDS}} nights.</p></div>
+ <div class="card"><div class="big"><em>{{J_NB_GAP}}</em> <small>points, NIBIRU</small></div><p>NIBIRU nominal night: {{J_NB_V2}} against {{J_NB_CUR}}. On NIBIRU the edge over the simple rule is gone when the set time is wrong.</p></div>
+ <div class="card"><div class="big"><em>{{J_BREACH}}</em> <small>breach nights</small></div><p>of {{J_NIGHTS}} planner nights. Safety does not depend on the timetable being right.</p></div>
+</div>
+<div class="chart" style="margin-top:14px">{{RANGE_BP5}}</div>
+<div class="chart" style="margin-top:12px">{{RANGE_NB5}}</div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">So the schedule-driven edge is real but modest: the planner keeps a lead of about one point on Beach, Please! and loses it on a NIBIRU night when the set time is wrong.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>What the gain depends on</h2>
+<p class="sub">The planner's relief comes from the partner items. Without a reward, a notification alone persuades only about one person in twenty.</p>
+<div class="cards">
+ <div class="card"><div class="big"><em>{{INFO_SAVED}}</em> <small>information only</small></div><p>Beach, Please! nominal: the same planner allowed to send information and no reward saves {{INFO_SAVED}} of queue time, against {{SAVED_V2}} with partner items.</p></div>
+ <div class="card"><div class="big"><em>{{INFO_NB_SAVED}}</em> <small>NIBIRU</small></div><p>NIBIRU nominal: {{INFO_NB_SAVED}} with information only, {{NB_SAVED_V2}} with partner items.</p></div>
+ <div class="card"><div class="big"><em>{{LEI_PER_MIN}}</em> <small>lei per queue-minute</small></div><p>Partner items given per queue-minute saved, Beach, Please! nominal ({{QMIN_SAVED}} queue-minutes saved a night, {{MOVED}} people moved).</p></div>
 </div>
 </div></section>
 
@@ -95,8 +123,9 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <h2>What the planner decides</h2>
 <p class="sub">Every minute, for every bar, it answers four questions. Nobody scripts the answers: they come from the numbers below.</p>
 <div class="grid2">
- <div class="item"><h3>Which quest</h3><p>Go to a quieter bar now (<b>substitute</b>), or do an activation first and come back after the surge (<b>time-shift</b>). After a set ends, time-shift turns out to be the stronger lever.</p></div>
- <div class="item"><h3>To whom</h3><p>Only people who are about to join a long queue, and only as many as it takes to even the lines out. It counts quests already in flight so it never sends the same crowd twice.</p></div>
+ <div class="item"><h3>Which quest</h3><p>Do an activation first and come back after the surge (<b>time-shift</b>). The planner waits until people sent now would return to a short queue, so it acts on the falling side of the peak. Sending people to a quieter bar (<b>substitute</b>) is switched off: on more nights than we would accept it filled the quieter bar.</p></div>
+ <div class="item"><h3>To whom</h3><p>The planner decides how many people, from which queue, to where, and for what. The next eligible fans who tap that queue's reader get the offer, once per quest. It counts quests already in flight so it never sends the same crowd twice.</p></div>
+
  <div class="item"><h3>Which reward</h3><p>Information only, or a free item from a partner, sized to how much waiting the move saves for everyone behind. The tuned sizes, in lei of item value: {{REWARDS}}.</p></div>
  <div class="item"><h3>When</h3><p>It forecasts each queue from the stage schedule, starting when the forecast wait passes {{T_ON}} min and stopping well below that, so quests do not flicker on and off.</p></div>
 </div>
@@ -118,10 +147,10 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <p class="sub">There is no tap history from this festival yet, so the engine was built and judged in a simulator that runs on the real site geometry.</p>
 <ol class="steps">
  <li><b>A simulated night.</b> Crowds leave the stage, choose bars by walking time and the queues they can see, and accept or ignore quests like real people.</li>
- <li><b>The simulator does not trust the engine.</b> Each night it draws its own crowd size (±20%), drink share (±30%) and how strongly people prefer short walks, so the engine's assumptions are always a little wrong.</li>
+ <li><b>The crowd is drawn at random each night.</b> Each night it draws its own crowd size (±20%), drink share (±30%), how strongly people prefer short walks and how willing they are to accept a quest, so the engine's assumptions are always a little wrong. The simulator and the planner do share some structure: the shape of the exit curve, and the choice and acceptance formulas (only their numbers are drawn). The set time is known to the planner; the second run above takes that away.</li>
  <li><b>Six stress scenarios:</b> nominal, a crowd 1.3 and 1.5 times the expected size, fewer people accepting quests, noisy sensors, fewer people tapping.</li>
- <li><b>Tuning with a safety rule.</b> The settings were searched over 80 candidates. Any density breach in any scenario disqualifies a candidate, including at 1.5 times the expected crowd. The first tuned setting that only just avoided breaches at 1.3 times breached on held-out nights, so we added the margin and re-tuned.</li>
- <li><b>Held-out nights.</b> The numbers on this page come from {{NSEEDS}} nights per scenario that were never used for tuning.</li>
+ <li><b>Tuning with a safety rule.</b> The settings were searched over 120 candidates on 8 nights each, with the set time up to 5 minutes off. A candidate is only kept if it has no density breach on {{NSEEDS}} held-out nights in every scenario. An earlier tuned setting passed on 12 nights and then breached on 15 of 1,200 when we checked more. All of those were quests that sent people to a quieter bar, so that kind of quest is switched off: the planner now only sends people to an activation and asks them to come back after the queue has gone.</li>
+ <li><b>Held-out nights.</b> The numbers on this page come from {{NSEEDS}} nights per scenario that were never used for tuning, 2,400 planner nights in all (12 scenarios, two timetable settings).</li>
 </ol>
 </div></section>
 
@@ -134,16 +163,15 @@ code{background:#e9e5da;padding:1px 6px;border-radius:5px;font-size:.9em}
 <figcaption>The peak barely moves: the surge arrives within about ten minutes, and a quest can only reach people as they join a queue. The gain is in the tail, which comes down faster.</figcaption>
 </figure>
 
-<h4>Every scenario, Beach, Please!</h4>
-<div class="tablewrap"><table>
-<thead><tr><th></th><th colspan="2" style="text-align:center">Queue time saved</th><th colspan="2" style="text-align:center">Reward cost (lei)</th><th colspan="2" style="text-align:center">Breach (min)</th></tr>
-<tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
-<tbody>{{BP_ROWS}}</tbody></table></div>
+<h4>Every scenario, Beach, Please!, sets end on time</h4>
+<div class="tablewrap"><table>{{TABLE_BP0}}</table></div>
 <h4>The same, NIBIRU</h4>
-<div class="tablewrap"><table>
-<thead><tr><th></th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th><th>Current</th><th>Planner</th></tr></thead>
-<tbody>{{NB_ROWS}}</tbody></table></div>
-<p class="sub" style="margin-top:12px;font-size:13.5px">Saved is measured against sending no quests at all. On the noisy-sensors night the current rule can save more, but only by firing many more quests and flipping flags constantly; it is not a better policy.</p>
+<div class="tablewrap"><table>{{TABLE_NB0}}</table></div>
+<h4>Sets end up to 5 minutes off: Beach, Please!</h4>
+<div class="tablewrap"><table>{{TABLE_BP5}}</table></div>
+<h4>The same, NIBIRU</h4>
+<div class="tablewrap"><table>{{TABLE_NB5}}</table></div>
+<p class="sub" style="margin-top:12px;font-size:13.5px">Saved is measured against sending no quests at all, as mean (10th to 90th percentile) over {{NSEEDS}} nights. Gap is the planner minus the simple rule on the same night, with its 95% margin. Breach nights count nights on which any quest sent people into an area over 80% of its capacity.</p>
 </div></section>
 
 <section><div class="wrap">

@@ -14,7 +14,7 @@ A drop-in replacement for `propose()` in `src/engine/engine.ts`. It is a port of
 
 ## Verified
 
-- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `npx tsx algorithms/engine/parity.test.ts`. The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/entity-walk.json`, per edition: `WALK[profile.name]`). Last checked with Node 24 (type stripping), not `tsc`.
+- **Parity with the tuned Python policy:** 320 minute-steps across both events, 0 mismatches. Flags, quests closed, and quests created (destination, kind, reward, cap, window) all match exactly. Run: `cd app && npm ci && npm test` (vitest picks up `algorithms/engine/*.test.ts`). The fixtures are recorded with the tuned parameters in `tuned.ts` and the walk matrix from the rebuilt map (`data/entity-walk.json`, per edition: `WALK[profile.name]`). Last checked with Node 24 (type stripping), not `tsc`.
 - **Syntax:** all files parse (Node 24 type stripping).
 - **Not verified here:** `tsc` type-checking against `src/` (no `node_modules` on this machine). Run `npm run build` after wiring it in.
 

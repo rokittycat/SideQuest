@@ -1,9 +1,9 @@
 // Connects the v2 planner to the sim host (mock and Supabase). Same Proposal shape the server
 // expects, plus the quests to close. The planner also sets forecast / flag / confidence on the bars.
-import type { Proposal } from '../engine'
+import { SET_END_MIN, type Proposal } from '../engine'
 import { isOpenQuest, type LiveState } from '../../lib/types'
 import { SCENARIO, ENTITY_BY_ID, entityId, entityName } from '../../lib/entities'
-import { newMemory, plan, type NewQuest, type PlannerMemory, type PlannerObs, type PlannerParams } from './planner'
+import { newMemory, plan, type HoldReason, type NewQuest, type PlannerMemory, type PlannerObs, type PlannerParams } from './planner'
 import { PROFILES, type EventProfile } from './profiles'
 import { TUNED_PARAMS } from './tuned'
 
@@ -16,14 +16,30 @@ export interface V2State {
   lastQueue: Record<string, { clock: number; L: number }>
   planned: Record<string, number> // "from->to" -> planned life in sim minutes
   liveSince: Record<string, number> // quest_id -> sim clock when first seen approved
-  bars: Record<string, { forecast_wait_10: number; flag: 'bottleneck' | 'none'; confidence: number }>
+  holdSent: Record<string, number> // bar -> return wait in the last 'holding' alert (alerts once per hold, again on a material change)
+  bars: Record<string, { forecast_wait_10: number; flag: 'bottleneck' | 'none'; confidence: number; hold: string | null }>
 }
 
-// The app gives no money rewards, so the planner may only choose "information only".
-const PARAMS: Partial<PlannerParams> = { ...TUNED_PARAMS, rewards: [0] }
+// The planner sizes the reward in lei (its model of what a partner's free item is worth). Fans never see lei:
+// the reward on the card is the partner's own item at the destination (ACTIVATION_ITEM), funded by that partner.
+const PARAMS: Partial<PlannerParams> = { ...TUNED_PARAMS }
+
+// Scripted /admin night: the set ends SET_END_MIN minutes after the night starts (engine.ts). The planner is given that published time.
+const SCRIPTED_SET_END = SCENARIO.start_clock + SET_END_MIN
+
+// Crowd quests always wait for an operator. They stay open at least this long (sim minutes) before the planner may close them.
+const MIN_LIFE_MIN = 6
+
+type Item = { name: string; reward: 'sample' | 'merch' | 'fast_lane' | 'ride_pass'; en: string; ro: string }
+const ACTIVATION_ITEM: Record<string, Item> = {
+  'aryo-gaming': { name: 'Aryo Gaming', reward: 'ride_pass', en: 'a free 15-minute gaming session', ro: 'o sesiune gratuită de gaming de 15 minute' },
+  'hype-play': { name: 'Hype Play', reward: 'ride_pass', en: 'a free play-zone token', ro: 'un jeton gratuit pentru zona de joacă' },
+  'energy-games-roller-rink': { name: 'Energy Games Roller Rink', reward: 'ride_pass', en: 'a free skate rental', ro: 'închiriere gratuită de patine' },
+  'ferris-wheel': { name: 'Ferris wheel', reward: 'ride_pass', en: 'a free ride', ro: 'o tură gratuită' },
+}
 
 export function createV2State(): V2State {
-  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCENARIO.headliner_end_clock, lastQueue: {}, planned: {}, liveSince: {}, bars: {} }
+  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, holdSent: {}, bars: {} }
 }
 
 /** Join rate from consecutive queue lengths (fluid queue: lambda = mu + dL/dt). With real
@@ -37,23 +53,39 @@ function joinRate(st: V2State, b: string, clock: number, L: number, mu: number) 
   return Math.max(0, rate)
 }
 
-function copy(q: NewQuest, waitNow: number) {
+const hhmm = (clock: number) => {
+  const m = Math.round(clock) % 1440
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+/** Why the planner has not sent anyone yet, grounded only in its own forecast. */
+function holdText(h: HoldReason, clock: number) {
+  const back = Math.round(h.return_in_min)
+  const when = h.act_in_min === null ? 'not within the next 45 min' : h.act_in_min < 1 ? 'now' : `at about ${hhmm(clock + h.act_in_min)}`
+  return `Holding: people sent now would be back in about ${back} min (${hhmm(clock + back)}) to a ${Math.round(h.return_wait)}-min queue. ` +
+    `A time-shift is only sent when returns land on a queue under ${Math.round(h.limit)} min: ${when}.`
+}
+
+function copy(q: NewQuest, waitNow: number, item: Item | undefined) {
   const f = entityName(q.from_entity)
   const t = entityName(q.to_entity)
   const walk = Math.max(1, Math.round(q.walk_min))
   const bar = q.kind === 'bar'
+  const gift = q.reward_lei > 0 && item ? item : null
+  const en = gift ? ` ${item!.name} gives you ${gift.en}.` : ''
+  const ro = gift ? ` ${item!.name} îți oferă ${gift.ro}.` : ''
   return {
     en: {
       title: bar ? `Skip the queue: ${t}` : `Side quest: ${t}`,
       body: bar
-        ? `${f}: ~${waitNow} min wait. ${t} is ${walk} min away and much shorter: tap there within ${q.window_min} min.`
-        : `${f} is packed right now (~${waitNow} min). Go to ${t} (${walk} min) and tap within ${q.window_min} min. The bar will be quieter when you're back.`,
+        ? `${f}: ~${waitNow} min wait. ${t} is ${walk} min away and much shorter: tap there within ${q.window_min} min.${en}`
+        : `${f} is packed right now (~${waitNow} min). Go to ${t} (${walk} min) and tap within ${q.window_min} min.${en} The bar will be quieter when you're back.`,
     },
     ro: {
       title: bar ? `Sari peste coadă: ${t}` : `Misiune: ${t}`,
       body: bar
-        ? `${f}: ~${waitNow} min de așteptare. ${t} e la ${walk} min și are coadă mult mai mică: atinge brățara acolo în ${q.window_min} min.`
-        : `${f} e plin acum (~${waitNow} min). Mergi la ${t} (${walk} min) și atinge brățara în ${q.window_min} min. Barul va fi mai liber când te întorci.`,
+        ? `${f}: ~${waitNow} min de așteptare. ${t} e la ${walk} min și are coadă mult mai mică: atinge brățara acolo în ${q.window_min} min.${ro}`
+        : `${f} e plin acum (~${waitNow} min). Mergi la ${t} (${walk} min) și atinge brățara în ${q.window_min} min.${ro} Barul va fi mai liber când te întorci.`,
     },
   }
 }
@@ -74,7 +106,7 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
   for (const q of d.quests) {
     if (q.campaign_id || q.status !== 'approved' || !p.bars.includes(publicId(q.from_entity))) continue
     const since = (st.liveSince[q.quest_id] ??= clock)
-    if (clock - since >= (st.planned[`${q.from_entity}->${q.to_entity}`] ?? 5)) close.push({ quest_id: q.quest_id, reason: 'planned window done' })
+    if (clock - since >= Math.max(MIN_LIFE_MIN, st.planned[`${q.from_entity}->${q.to_entity}`] ?? 5)) close.push({ quest_id: q.quest_id, reason: 'planned window done' })
   }
   // the simulation rewrites every entity each tick, so put the last forecast back
   for (const [id, v] of Object.entries(st.bars)) Object.assign(d.entities[id], v)
@@ -107,27 +139,40 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       flag: res.flags[b] ? 'bottleneck' : 'none',
       // how far over the threshold, not a probability
       confidence: res.flags[b] ? Math.min(0.95, 0.5 + (res.peak[b] - (st.params.T_on ?? 12)) / 20) : 0,
+      hold: res.hold[b] ? holdText(res.hold[b], clock) : null,
+    }
+    const h = res.hold[b]
+    if (!h) delete st.holdSent[id]
+    else if (st.holdSent[id] === undefined || Math.abs(st.holdSent[id] - h.return_wait) >= 4) {
+      st.holdSent[id] = h.return_wait
+      alerts.push(`${entityName(id)}: holding, people sent now would return to a ${Math.round(h.return_wait)}-min queue. ${holdText(h, clock).replace(/^Holding: /, '')}`)
     }
     Object.assign(d.entities[id], st.bars[id])
   }
-  for (const c of res.close) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
+  for (const c of res.close) if (clock - (st.liveSince[c.id] ?? -Infinity) >= MIN_LIFE_MIN || !st.liveSince[c.id]) close.push({ quest_id: c.id, reason: c.reason === 'source_cleared' ? 'queue back to normal' : 'better destination found' })
 
   for (const q of res.create) {
     const ids = { ...q, from_entity: entityId(q.from_entity), to_entity: entityId(q.to_entity) }
     const waitNow = Math.round(d.entities[ids.from_entity].wait_min)
-    const c = copy(ids, waitNow)
+    const item = ACTIVATION_ITEM[q.to_entity]
+    const c = copy(ids, waitNow, item)
+    const reward = q.reward_lei > 0 && item
     proposals.push({
       from_entity: ids.from_entity,
       to_entity: ids.to_entity,
       title: c.en.title,
       body: c.en.body,
       copy: c,
-      risk_tier: q.risk_tier,
+      risk_tier: 'medium', // a crowd quest always waits for one operator click; the planner's own tier is not used for approval
       window_min: q.window_min,
       cap: q.cap,
+      reward_lei: q.reward_lei,
+      partner: reward
+        ? { demo: true, name: item.name, reward: item.reward, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
+        : null,
       alert: `${entityName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
         `Move ${q.cap} people → ${entityName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
-        `${q.risk_tier} risk.`,
+        `${q.reward_lei > 0 && item ? `reward: ${item.en} (partner item, planner value ${q.reward_lei} lei)` : 'information only'}.`,
     })
     st.planned[`${ids.from_entity}->${ids.to_entity}`] = q.life_min
   }

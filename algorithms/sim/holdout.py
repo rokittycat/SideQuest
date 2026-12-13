@@ -23,7 +23,9 @@ def main():
     jitters = [float(x) for x in sys.argv[2:]] or [0.0, 5.0]
     seeds = list(range(HOLDOUT_START, HOLDOUT_START + n))
     tuned = json.loads((DATA / "tuning-results.json").read_text(encoding="utf8"))["best_config"]
-    kinds = {"rule": ("rule", None), "v2 default": ("v2", None), "v2 tuned": ("v2", tuned)}
+    kinds = {"rule": ("rule", None), "v2 default": ("v2", None), "v2 tuned": ("v2", tuned),
+             # same planner, but it may only send information (reward 0): what the gain is without partner items
+             "v2 tuned, info only": ("v2", dict(tuned, rewards=[0]))}
     out = {"seeds": [seeds[0], seeds[-1]], "n_seeds": n, "tuned": tuned, "v2_default": V2Policy.DEFAULTS,
            "scenarios": SCENARIOS, "by_jitter": {}, "nights": {}}
     for jit in jitters:
