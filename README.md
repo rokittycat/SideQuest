@@ -102,16 +102,18 @@ One NIBIRU night in 2027.
 
 QUESTLINE is the internal code name for the ops side; you'll see it in code and docs.
 
-| Folder | What's in it |
-| --- | --- |
-| `app/` | The fan app (served at `/nibiru/`), the main menu (`/`), the project intro (`/intro/`) and the presenter view (`/demo/`). See [app/README.md](app/README.md). |
-| `src/` | The ops room, LED wall, tap point, partner panel, profile and the simulated night (React). Includes the engine (`src/engine/`), the in-browser mock (`src/mock/`) and Overwatch (`src/overwatch/`). |
-| `algorithms/` | The planner, the simulator, the tuning runs and the results page. See [algorithms/README.md](algorithms/README.md). |
-| `map/` | Site data for NIBIRU and Beach, Please!, the build tools and the 2D/3D renderer. |
-| `supabase/` | Database migrations and SQL tests. The same rules as the mock. |
-| `api/`, `worker/` | The night host for Supabase mode (`api/host.js`, `worker/host.ts`). Overwatch's Gemini call goes through an nginx proxy at `/api/overwatch` ([app/deploy/overwatch-nginx.md](app/deploy/overwatch-nginx.md)); its code is in `src/overwatch/`. |
-| `docs/` | The product plan, the tap contract, the campaign flow and the database notes. |
-| `docs/superpowers/`, `docs/rebuild/`, `CLAUDE.md` | The specs and plans we gave our AI coding agents. |
+| Folder | What's in it | Built by |
+| --- | --- | --- |
+| `app/` | The fan app (served at `/nibiru/`), the main menu (`/`), the project intro (`/intro/`) and the presenter view (`/demo/`). See [app/README.md](app/README.md). | David |
+| `src/` | The ops room, LED wall, tap point, partner panel, profile and the simulated night (React). Includes the engine (`src/engine/`), the in-browser mock (`src/mock/`) and Overwatch (`src/overwatch/`). | Alexandra (Alexa) |
+| `algorithms/` | The planner, the simulator, the tuning runs and the results page. See [algorithms/README.md](algorithms/README.md). | David |
+| `map/` | Site data for NIBIRU and Beach, Please!, the build tools and the 2D/3D renderer. | David |
+| `supabase/` | Database migrations and SQL tests. The same rules as the mock. | Alexandra (Alexa) |
+| `api/`, `worker/` | The night host for Supabase mode (`api/host.js`, `worker/host.ts`). Overwatch's Gemini call goes through an nginx proxy at `/api/overwatch` ([app/deploy/overwatch-nginx.md](app/deploy/overwatch-nginx.md)); its code is in `src/overwatch/`. | Alexandra (Alexa) |
+| `docs/` | The product plan, the tap contract, the campaign flow and the database notes, plus how it works, the decisions, the review log and the demo script. | Alexandra (Alexa) |
+| `scripts/`, `nibiru-data/`, `demo-data/` | The data pipeline (raw NIBIRU data → demo data → seed) and the unit tests. | Alexandra (Alexa) |
+| `docs/superpowers/`, `docs/rebuild/`, `CLAUDE.md` | The specs and plans we gave our AI coding agents. | Both |
+| `nibiru-map.html` | Legacy: an early generated site map, superseded by `map/web`. Kept for reference. | |
 
 ## Docs
 
@@ -132,8 +134,10 @@ Two people, in 24 hours. We wrote the product plan, the contracts and the accept
 
 ## Team
 
-- **David Petrea**, captain
-- **Alexandra Petrea**
+- **David Petrea**, captain: the fan app, the site maps, the planner and simulator, the deploy.
+- **Alexandra (Alexa) Petrea**: the ops side (SideQuest Ops, LED wall, partner panel), the database and its rules, the data pipeline.
+
+AI coding agents (Claude Code, orchestrated with Orca) did much of the work, under our specs and review. The record of what they did and how it was checked is in the docs, especially [docs/review-log.md](docs/review-log.md).
 
 ## Developer notes
 
