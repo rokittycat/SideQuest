@@ -99,7 +99,7 @@ The same seed is used every time, so every machine gets the same numbers.
 | `partner_offers` | Opted in to brand offers: 97 fans, all 18+ |
 | `entity_id` | UUID of the entity where the fan is (never a stage) |
 
-**`campaigns.json`:** two or three per brand, with English and Romanian copy. All target every interest and language.
+**`campaigns.json`:** two or three per brand, with English and Romanian copy. Every language. The three the scripted night promotes have an audience: KAF sample for anyone, Enterprise challenge for gaming, rides or sports, Burgr Factory merch for EDM, hip-hop or trap; the others are for anyone. Brand categories and alcohol are in `src/lib/sponsors.ts`.
 
 | Type | Count | Reward | Cap |
 | --- | --- | --- | --- |

@@ -7,9 +7,9 @@ import { INTEREST_LABEL, SWITCH_LABEL } from '../lib/partnerLabels'
 import { INTERESTS, allowedSwitches, type AgeBand, type Interest, type SwitchName } from '../lib/partnerRules'
 
 const SWITCH_NOTE: Record<SwitchName, string> = {
-  personalised_quests: 'Stored only, not used in this demo yet.',
-  location: 'Stored only, not used in this demo yet.',
-  partner_offers: 'Partner quests that fit your profile, near your last tap.',
+  personalised_quests: 'Your interests help pick which quests you get first. Off: they are not used.',
+  location: 'Your phone\'s position while the app is open counts you near a queue (within 40 m) and in the crowd count per place. Only the latest is kept. Off: deleted.',
+  partner_offers: 'Partner quests that fit your profile, when you are near the queue they start from. Brands only see totals.',
 }
 const NO_SWITCHES = { personalised_quests: false, location: false, partner_offers: false }
 type Draft = Omit<ProfileInput, 'age_band'> & { age_band: AgeBand | '' }
