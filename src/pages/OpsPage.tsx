@@ -25,6 +25,7 @@ import type { Alert, HistoryPoint, LiveState, Quest } from '../lib/types'
 import { formatCountdown, useNow } from '../lib/useNow'
 import { LEVEL_COLOR, SCENARIO, ENTITIES, formatClock, entityLevel, entityName, walkMinutes } from '../lib/entities'
 import { questReward, questWalk } from '../lib/ledQuests'
+import { fillText, isOverCapacity } from '../lib/capacity'
 
 const useDemoRole = demo ? demo.useRole : () => null
 
@@ -105,8 +106,9 @@ function OpsConsole() {
   const serverLive = !!state.host && now - state.host.heartbeat < 10_000
   // in-browser demo: one tab (the demo director) runs the night; this badge says whether it is this one
   const role = useDemoRole()
+  const embedded = typeof window !== 'undefined' && window.self !== window.top // inside /demo/: tabs mean nothing there
   const badge = role
-    ? role === 'leader' || role === 'solo' ? 'NIGHT RUNS HERE' : 'NIGHT RUNS IN ANOTHER TAB'
+    ? embedded ? 'SIMULATED NIGHT LIVE' : role === 'leader' || role === 'solo' ? 'NIGHT RUNS HERE' : 'NIGHT RUNS IN ANOTHER TAB'
     : hostsInBrowser
       ? isHost ? 'SIM HOST' : 'READ-ONLY'
       : serverLive ? 'HOST LIVE' : state.sim.running ? 'HOST DOWN' : 'HOST IDLE'
@@ -294,6 +296,9 @@ function EntityTable({ state }: { state: LiveState }) {
                       style={{ width: `${Math.round(s.fill * 100)}%`, background: LEVEL_COLOR[entityLevel(s)] }}
                     />
                   </div>
+                  <p className={`mt-1 text-[11px] tabular-nums ${isOverCapacity(s.occupancy, z.capacity) ? 'font-bold text-bad' : 'text-white/50'}`}>
+                    {fillText(s.occupancy, z.capacity)}
+                  </p>
                 </td>
                 <td className="px-3 py-2 tabular-nums">{s.audience_taps}</td>
                 <td className="px-3 py-2 tabular-nums">{phones?.[z.id] ?? 0}</td>
@@ -332,7 +337,7 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
       </div>
       <p className="mt-1 text-sm text-white/80">
         {entityName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
-        {entityName(quest.to_entity)} is {Math.round(destFill * 100)}% full.
+        {entityName(quest.to_entity)}: {fillText(state.entities[quest.to_entity]?.occupancy ?? 0, ENTITIES.find((z) => z.id === quest.to_entity)?.capacity ?? 0)}.
       </p>
       <p className="mt-1 text-sm text-white/80">
         {questWalk(quest, walkMinutes(quest.from_entity, quest.to_entity))} min walk · reward: {questReward(quest) ?? 'none (information only)'}
