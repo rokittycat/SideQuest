@@ -269,7 +269,7 @@ export function buildSnapshot(
 
   const zones: ZoneRow[] = ENTITIES.map((z) => {
     const s = state.entities[z.id]
-    return { place: placeName(z.id), kind: z.kind, fill_pct: pct(s.fill), people: s.occupancy, capacity: z.capacity }
+    return { place: placeName(z.id), kind: z.kind, fill_pct: z.capacity ? Math.round((s.occupancy / z.capacity) * 100) : pct(s.fill), people: s.occupancy, capacity: z.capacity }
   }).sort((a, b) => b.fill_pct - a.fill_pct)
 
   const sets = SETS.map((e) => {
@@ -374,7 +374,11 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
     const s = state.entities[z.id]
     if (!s) continue
     const people = `${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')}`
-    if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
+    // from occupancy and capacity, not the engine's fill (clamped at 100%): over capacity is the safety story
+    const ratio = z.capacity ? s.occupancy / z.capacity : 0
+    if (ratio > 1) {
+      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is over capacity: ${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')} (${Math.round(ratio * 100)}%).` })
+    } else if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
       risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
     } else if (s.fill >= RULES.FULL_FILL) {
       risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })

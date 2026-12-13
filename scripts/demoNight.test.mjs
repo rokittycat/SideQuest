@@ -257,3 +257,14 @@ test('an ops approval marks the night as driven; a night nobody drives is not', 
   await B.backend.opsApprove('qd')
   assert.equal(s.getState().sim.driven, true)
 })
+
+test('a burst of director writes costs a follower one read and one render, and it ends on the last write', async () => {
+  // B leads now; A's store is a follower's
+  let renders = 0
+  const stop = A.store.subscribe(() => renders++)
+  for (let i = 0; i < 20; i++) B.store.update((d) => { d.sim.clock = 1400 + i })
+  await new Promise((r) => setTimeout(r, 700))
+  stop()
+  assert.ok(renders >= 1 && renders <= 2, `renders: ${renders}`)
+  assert.equal(A.store.getState().sim.clock, 1419)
+})

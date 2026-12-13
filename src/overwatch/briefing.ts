@@ -38,6 +38,7 @@ const RULES_TEXT = [
   'Quote numbers exactly as they appear in the facts (you may round to whole minutes or percent).',
   'Recommend only actions from ACTIONS, by their ref (A1, A2 ...). Never suggest anything else.',
   'Safety actions are staff tasks: say staff must do them.',
+  'A place above its capacity is said exactly as in FACTS.risks: "over capacity: N of M (P%)", never as 100%.',
   'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity, the crowd is simulated tonight.',
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
   'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',

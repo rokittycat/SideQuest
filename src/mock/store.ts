@@ -50,9 +50,12 @@ let cache: LiveState | null = null
 const listeners = new Set<() => void>()
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null
 
+let lastRaw: string | null = null
+
 function load(): LiveState {
   try {
     const raw = localStorage.getItem(KEY)
+    lastRaw = raw
     if (raw) {
       const saved = JSON.parse(raw) as LiveState
       return { ...saved, entities: withAllEntities(saved.entities).entities }
@@ -67,9 +70,21 @@ function notify() {
   for (const l of listeners) l()
 }
 
-function refresh() {
+// A follower re-reads the state when the director says it changed. The director writes several times a
+// second and the state is a few hundred KB: one parse and one render per write froze a follower /ops.
+// So a burst of changes costs one read, at most every REFRESH_MS, and an unchanged state costs none.
+const REFRESH_MS = 250
+let refreshTimer: ReturnType<typeof setTimeout> | null = null
+
+function refreshNow() {
+  refreshTimer = null
+  if (localStorage.getItem(KEY) === lastRaw && cache) return // the same revision: nothing to parse or render
   cache = load()
   notify()
+}
+
+function refresh() {
+  refreshTimer ??= setTimeout(refreshNow, REFRESH_MS)
 }
 
 channel?.addEventListener('message', refresh)
@@ -77,6 +92,21 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) refresh()
   })
+}
+
+// The director announces changes at most every ANNOUNCE_MS (the last write is always announced).
+const ANNOUNCE_MS = 300
+let announceTimer: ReturnType<typeof setTimeout> | null = null
+let lastAnnounce = 0
+
+function announce() {
+  if (!channel || announceTimer) return
+  const wait = Math.max(0, lastAnnounce + ANNOUNCE_MS - Date.now())
+  announceTimer = setTimeout(() => {
+    announceTimer = null
+    lastAnnounce = Date.now()
+    channel.postMessage('changed')
+  }, wait)
 }
 
 export function getState(): LiveState {
@@ -95,10 +125,12 @@ export function update<T>(fn: (draft: LiveState) => T): T {
   if (!isWriter()) console.warn('questline: a follower tab wrote the shared state; route it through the demo director')
   const draft = load()
   const result = fn(draft)
-  localStorage.setItem(KEY, JSON.stringify(draft))
+  const raw = JSON.stringify(draft)
+  localStorage.setItem(KEY, raw)
+  lastRaw = raw
   cache = draft
   notify()
-  channel?.postMessage('changed')
+  announce()
   return result
 }
 

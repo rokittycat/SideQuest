@@ -100,9 +100,19 @@ test('targeting counts per quest and the holdout comparison, by ref and in words
   assert.equal(buildSnapshot(busyNight(), []).targeting, null)
 })
 
+test('over capacity is read from occupancy and capacity, not the clamped fill, and goes to the safety officer', () => {
+  const d = busyNight()
+  Object.assign(d.entities[entityId('cartofisserie-2')], { fill: 1, occupancy: 170 })
+  const r = buildSnapshot(d, []).risks.find((x) => x.place === 'Cartofisserie')
+  assert.equal(r.level, 'safety')
+  assert.match(r.text, /over capacity: 170 of 120 \(142%\)/)
+  assert.ok(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.title === 'Flag for the safety officer: Cartofisserie'))
+})
+
 test('risk rules: safety only for big areas, full, bottleneck, quiet, sets', () => {
   const d = busyNight()
   d.entities[entityId('cartofisserie-2')].fill = 0.92 // a stand of 120: full, not a safety risk
+  d.entities[entityId('cartofisserie-2')].occupancy = 110
   const risks = buildSnapshot(d, []).risks
   const stage = risks.find((r) => r.place === 'Nibiru Central Stage')
   assert.equal(stage.level, 'safety') // 92% of 3,000
@@ -127,9 +137,15 @@ test('actions: the engine’s proposed quest, with effect and cost from the engi
   assert.match(quest.effect, /Up to 600 people/)
   assert.match(quest.cost, /No partner cost/)
   // a planner quest with the destination partner's item as the reward says who pays
-  d.quests[0].partner = { demo: true, name: 'Aryo Gaming', reward: 'ride_pass', disclaimer: { en: '', ro: '' } }
+  // reward and walk words come from the quest record (questReward, questWalk), as on the LED and the ops card
+  d.quests[0].partner = { demo: true, name: 'Aryo Gaming', reward: 'ride_pass', item: { en: 'a free 15-minute gaming session', ro: '' }, disclaimer: { en: '', ro: '' } }
   d.quests[0].reward_lei = 12
-  assert.match(buildActions(d, [], s.risks).find((a) => a.kind === 'approve_quest').cost, /One partner item per arrival, funded by Aryo Gaming \(demo data\)\. The planner values it at 12 lei/)
+  d.quests[0].walk_min = 7
+  const paid = buildActions(d, [], s.risks).find((a) => a.kind === 'approve_quest')
+  assert.match(paid.cost, /One free 15-minute gaming session per arrival, funded by Aryo Gaming \(demo data\)\. The planner values it at 12 lei/)
+  assert.match(paid.headline, /Reward: Free 15-minute gaming session, funded by Aryo Gaming/)
+  assert.match(paid.reason, /7 min walk/)
+  delete d.quests[0].walk_min
   delete d.quests[0].partner
   const safety = actions.find((a) => a.level === 'safety')
   assert.equal(safety.kind, 'staff_task')
