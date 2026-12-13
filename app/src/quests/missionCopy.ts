@@ -1,7 +1,7 @@
 // What a mission card says, in plain words: what to do, what you get, and only numbers that compare
 // like with like (a bar with a bar). A beer queue is never weighed against a ride. Each name is said
 // once: the title has the place, the pill has the reward, the numbers say "there".
-import type { QuestCard } from '@vendor/lib/types'
+import type { QuestCard, QuestPartner } from '@vendor/lib/types'
 import type { Reward } from '@vendor/lib/partnerRules'
 import type { Est } from './questFlow'
 
@@ -27,6 +27,15 @@ export const shortName = (name: string) => name.split(' / ')[0].trim()
 const ITEM: Record<Exclude<Reward, 'none'>, string> = { fast_lane: 'Fast Lane', sample: 'Free sample', merch: 'Free merch', ride_pass: 'Ride pass' }
 export const rewardAt = (r: Reward, place: string) => (r === 'none' ? '' : `${ITEM[r]} at ${place}`)
 export const rewardItem = (r: Reward) => (r === 'none' ? '' : ITEM[r])
+/**
+ * The reward as the quest names it (partner.item, e.g. "Free 15-minute gaming session"), the same words the
+ * ops card, LED and Overwatch show (questReward in src/lib/ledQuests.ts); the kind's label when it has none.
+ */
+export function partnerItem(p: Pick<QuestPartner, 'reward' | 'item'> | null | undefined): string | null {
+  if (!p || p.reward === 'none') return null
+  const item = p.item?.en?.trim().replace(/^(a|an|the)\s+/i, '')
+  return item ? item[0].toUpperCase() + item.slice(1) : ITEM[p.reward]
+}
 
 const ACTION: Record<string, (to: string) => string> = {
   ride: (t) => `Ride ${t}`, bar: (t) => `Get a drink at ${t}`, coffee: (t) => `Get a coffee at ${t}`, food: (t) => `Eat at ${t}`,
@@ -56,7 +65,7 @@ export function missionText(card: QuestCard, from: Spot, to: Spot, est: Partial<
       lead,
       title: action(to.cat, t),
       why: p.reward !== 'none' ? GAIN_NOTE[p.reward] ?? '' : '',
-      reward: p.reward !== 'none' ? ITEM[p.reward] : null,
+      reward: partnerItem(p),
       numbers: [{ label: 'Queue there', value: min(est.waitTo) }, walk],
       likeForLike: false,
     }

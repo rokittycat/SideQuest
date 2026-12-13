@@ -49,3 +49,16 @@ describe('mission wording', () => {
     expect(missionText(base, ursus, bar09, {}).numbers[0].value).toBe('—')
   })
 })
+
+describe('the reward reads the same on every screen', () => {
+  it('uses the quest\'s own item name (partner.item), the way questReward does, else the kind', async () => {
+    const { partnerItem } = await import('./missionCopy')
+    const { questReward } = await import('@vendor/lib/ledQuests')
+    const p = { name: 'Aryo Gaming', reward: 'sample' as const, disclaimer: { en: '', ro: '' }, item: { en: 'a free 15-minute gaming session', ro: 'o sesiune gratuită' } }
+    const t = missionText({ ...base, partner: p }, ursus, aryo, {})
+    expect(t.reward).toBe('Free 15-minute gaming session')
+    expect(t.reward).toBe(questReward({ partner: p } as Parameters<typeof questReward>[0])) // the ops card, LED and Overwatch say this
+    expect(partnerItem({ reward: 'sample' })).toBe('Free sample')
+    expect(partnerItem({ reward: 'none', item: p.item })).toBeNull()
+  })
+})
