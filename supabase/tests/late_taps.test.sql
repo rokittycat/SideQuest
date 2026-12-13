@@ -13,7 +13,7 @@ do $$
 declare
   pass text := 'test-passcode'; hot text; quiet text; r jsonb; qid uuid; oid uuid; n int;
   a text := gen_random_uuid()::text; b text := gen_random_uuid()::text; c text := gen_random_uuid()::text;
-  ev text;
+  ev text; d text := gen_random_uuid()::text; i int;
 begin
   perform set_ops_passcode(pass);
   select hot_bar_entity, quiet_entity into hot, quiet from scenario where id = 1;
@@ -67,10 +67,26 @@ begin
   update quests set completed = 0 where quest_id = qid;
   r := tap(pg_temp.new_event(), c, quiet, 'totem', pg_temp.iso(now() - interval '5 minutes'), 'audience', pg_temp.iso(now()));
   assert r ->> 'result' = 'ok', format('made after the deadline: no completion, got %s', r);
+  -- a tap made before the accept does not complete it (0026: 2 s of slack, not 10 minutes)
+  update quest_offers set state = 'expired', completed_at = null where offer_id = oid;
+  r := tap(pg_temp.new_event(), c, quiet, 'totem', pg_temp.iso(now() - interval '21 minutes'), 'audience', pg_temp.iso(now()));
+  assert r ->> 'result' = 'ok', format('made a minute before the accept: no completion, got %s', r);
   -- an offer that was never accepted cannot be completed
   update quest_offers set state = 'expired', accepted_at = null where offer_id = oid;
   r := tap(pg_temp.new_event(), c, quiet, 'totem', pg_temp.iso(now() - interval '16 minutes'), 'audience', pg_temp.iso(now()));
   assert r ->> 'result' = 'ok', 'an unaccepted offer is never completed';
+
+  -- ---- an offline backlog replayed at once is not cut by the rate limit (0026: counted by capture time)
+  for i in 1..8 loop
+    r := tap(pg_temp.new_event(), d, quiet, 'totem', pg_temp.iso(now() - make_interval(mins => 10 * i)), 'audience', pg_temp.iso(now()));
+    assert r ->> 'result' <> 'rejected', format('replayed tap %s of 8 (made %s min ago) is accepted: %s', i, 10 * i, r);
+  end loop;
+  -- but taps made within 10 seconds of each other are still limited, replayed or live
+  for i in 1..5 loop
+    perform tap(pg_temp.new_event(), d, quiet, 'totem', pg_temp.iso(now() - interval '3 hours' + make_interval(secs => i)), 'audience', pg_temp.iso(now()));
+  end loop;
+  r := tap(pg_temp.new_event(), d, quiet, 'totem', pg_temp.iso(now() - interval '3 hours' + interval '6 seconds'), 'audience', pg_temp.iso(now()));
+  assert r ->> 'reason' = 'rate_limited', format('a sixth tap made within 10 s is rate limited: %s', r);
 end $$;
 
 -- the browser may call the new signature; the old one is gone

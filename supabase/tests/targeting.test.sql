@@ -110,8 +110,12 @@ begin
   assert r ->> 'result' = 'quest', format('welcome quest: %s', r);
   assert (select reasons from target_decisions where quest_id = q and band_id = fresh::uuid) @> array['welcome'], 'marked welcome';
   assert target_lift(array[q]) -> 'offered' = '{"fans": 0, "arrived": 0}'::jsonb, 'left out of the lift';
-  assert (partner_campaign_json((select k from campaigns k where campaign_id = cid))) #> '{lift,holdout}'
-         = '{"fans": 1, "arrived": 1}'::jsonb, 'the partner sees the lift as counts';
+  assert target_lift(array[q]) -> 'holdout' = '{"fans": 1, "arrived": 1}'::jsonb, 'ops see exact counts';
+  assert (partner_campaign_json((select k from campaigns k where campaign_id = cid))) -> 'lift' = 'null'::jsonb,
+         'a partner sees no lift below 50 fans a group';
+  r := partner_lift('{"offered": {"fans": 120, "arrived": 60}, "holdout": {"fans": 55, "arrived": 6}, "lift_pts": 39.1}', 'seed');
+  assert (r #>> '{offered,fans}')::int % 10 = 0 and (r #>> '{holdout,fans}')::int >= 50 and (r ->> 'lift_pts')::numeric = 39,
+         format('rounded for a partner: %s', r);
   update quests set status = 'closed_by_ops' where quest_id = q;
 
   -- ---- /demo/ path: an ops-approved Ursus time-shift quest (a crowd quest with a partner item) reaches the demo

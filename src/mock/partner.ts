@@ -5,14 +5,14 @@ import mocks from '../data/mocks.json'
 import { uuid } from '../lib/band'
 import {
   ESTIMATE_GAP_MS, NEAR_MS, POLICY_VERSION, allowedSwitches, canLaunch, eligible, isCrowded, makeEstimate, nearEntities,
-  showCount, syntheticAudience, validateBrief, validateProfile,
+  partnerLift, showCount, syntheticAudience, validateBrief, validateProfile,
   type Campaign, type CampaignBrief, type ConsentEntry, type Profile, type SwitchName,
 } from '../lib/partnerRules'
 import { PARTNERS, STAND_BY_ID } from '../lib/partners'
 import type { LiveState, Quest } from '../lib/types'
 import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { alcoholAt, competes } from '../lib/sponsors'
-import { HOLDOUT_SHARE, lift, reasonCounts } from '../lib/targeting'
+import { HOLDOUT_SHARE, lift, reasonCounts, unit } from '../lib/targeting'
 import { getState, update as updateGame } from './store'
 import { routed } from './director'
 import { noteArrival, offerAtTap, phoneCounts, targetRound } from './targeting'
@@ -191,8 +191,9 @@ function launchOrPause(d: PartnerState, game: LiveState) {
   }
 }
 
-// A number from 0 to 9 that is always the same for the same text.
-const roll = (s: string) => Math.abs([...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % 10
+// A number from 0 to 9, evenly spread, that is always the same for the same text (FNV, as the holdout uses:
+// the old h*31+c mod 10 was uneven, so "6 in 10 accept" and "1 in 10 walks anyway" were not those rates).
+const roll = (s: string) => Math.min(9, Math.floor(unit(s) * 10))
 
 // Simulated fans: those standing at a launched quest's source are ranked like everyone else (targeting.ts),
 // at most five offers a tick. Six in ten accept, and seven in ten of those walk to the stand (10 real seconds per
@@ -231,6 +232,12 @@ function demoFans(d: PartnerState, game: LiveState) {
       noteArrival(game, o.band_id, q.to_entity, now)
     } else o.state = 'expired'
   }
+}
+
+// One in ten held-out simulated fans walks to the place anyway, whoever made the night (this tick or /admin's feed),
+// so the lift is measured against a base rate and not against zero. Simulated, and labelled so.
+function heldOutWalk(game: LiveState) {
+  const now = Date.now()
   for (const r of game.targeting?.rows ?? []) {
     if (r.group !== 'holdout' || r.arrived_at !== null || !DEMO_FANS.has(r.band_id) || rolled.has(r.quest_id + r.band_id)) continue
     const q = game.quests.find((x) => x.quest_id === r.quest_id)
@@ -249,7 +256,8 @@ function view(d: PartnerState, game: LiveState, c: Campaign) {
   return {
     ...c,
     launched: quests.some((q) => q.status === 'approved'),
-    lift: lift((game.targeting?.rows ?? []).filter((r) => quests.some((q) => q.quest_id === r.quest_id))),
+    // a partner sees it k-anonymised (ops see exact counts in opsTargeting)
+    lift: partnerLift(lift((game.targeting?.rows ?? []).filter((r) => quests.some((q) => q.quest_id === r.quest_id))), d.secret + c.campaign_id) ?? undefined,
     promoted: quests.some(promoting),
     trend: [...past]
       .sort((a, b) => a.day.localeCompare(b.day) || night(a.hour) - night(b.hour))
@@ -452,6 +460,7 @@ export const localPartner: PartnerBackend = {
         launchOrPause(d, game)
         if (game.feed) targetRound(game, d, Date.now()) // /admin's fans tap for real; this reaches phones near a source
         else demoFans(d, game)
+        heldOutWalk(game)
       }),
     )
   },
