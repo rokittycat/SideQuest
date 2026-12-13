@@ -22,6 +22,9 @@
 .pin.cat-stage .pin-label { font-size: 13px; font-weight: 700; letter-spacing: .01em; }
 .pin.labelled .pin-label { display: block; }
 .pin.label-left .pin-label { position: absolute; top: 0; right: calc(var(--size, 20px) + 5px); margin: calc(var(--size, 20px) / -2) 0 0 0; }
+.pin.label-below .pin-label, .pin.label-above .pin-label { position: absolute; left: 0; transform: translateX(-50%); margin: 0; line-height: 18px; }
+.pin.label-below .pin-label { top: calc(var(--size, 20px) / 2 + 2px); }
+.pin.label-above .pin-label { bottom: calc(var(--size, 20px) / 2 + 2px); }
 .pin:hover .pin-dot { transform: scale(1.12); }
 .pin.selected { z-index: 3; }
 .pin.selected .pin-dot { transform: scale(1.3); box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4.5px var(--accent-line, var(--accent)), 0 3px 10px rgba(0,0,0,.3); }

@@ -12,6 +12,7 @@ import { PARTNERS, STAND_BY_ID } from '../lib/partners'
 import type { LiveState, Quest, QuestOffer } from '../lib/types'
 import { ENTITIES, ENTITY_BY_ID, walkMinutes } from '../lib/entities'
 import { getState, update as updateGame } from './store'
+import { routed } from './director'
 
 const KEY = 'questline:partner:v4'
 const COOLDOWN_MS = 3 * 60_000
@@ -277,7 +278,8 @@ function view(d: PartnerState, game: LiveState, c: Campaign) {
 const estimateFor = (d: PartnerState, game: LiveState, t: Parameters<typeof audience>[2], cap: number, seed: string) =>
   makeEstimate({ audience: audience(d, game, t), fill: maxFill(game, t.stand_id), cap, seed: d.secret + seed })
 
-export const mockPartner: PartnerBackend = {
+/** The partner calls, run in this tab. Screens use `mockPartner`, which runs them on the demo director. */
+export const localPartner: PartnerBackend = {
   async getMine(band_id) {
     const d = load()
     return { profile: d.profiles[band_id] ?? null, log: d.log[band_id] ?? [] }
@@ -440,3 +442,5 @@ export const mockPartner: PartnerBackend = {
     )
   },
 }
+
+export const mockPartner: PartnerBackend = routed('partner', localPartner)
