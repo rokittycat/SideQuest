@@ -143,11 +143,14 @@ test('a retry with the same id is answered from memory, not run twice (a slow di
   const ch = new BroadcastChannel(A.director.RPC_CHANNEL)
   const replies = []
   ch.addEventListener('message', (e) => e.data.kind === 'res' && replies.push(e.data))
+  const replied = async (n) => {
+    for (let i = 0; i < 200 && replies.length < n; i++) await settle()
+  }
   ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
   ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
-  await settle()
+  await replied(2)
   ch.postMessage({ kind: 'req', id: 'same-id', name: 'test.count', args: [] })
-  await settle()
+  await replied(3)
   ch.close()
   assert.equal(runs, 1)
   assert.deepEqual(replies.map((r) => [r.id, r.ok, r.value]), [['same-id', true, 1], ['same-id', true, 1], ['same-id', true, 1]])
