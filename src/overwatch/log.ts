@@ -11,7 +11,7 @@ import { AHEAD } from './snapshot'
 const KEY = 'overwatch:log:v1'
 const MAX = 40
 
-export type Decision = 'approved' | 'dismissed' | 'flagged for the safety officer' | 'assigned to staff' | 'refused'
+export type Decision = 'approved' | 'dismissed' | 'flagged for the safety officer' | 'assigned to staff' | 'refused' | 'auto-approved (low risk)'
 
 export interface LogEntry {
   id: string
@@ -22,7 +22,7 @@ export interface LogEntry {
   decided: string
   decided_min: number
   decision: Decision
-  by: 'Ops'
+  by: 'Ops' | 'the engine'
   note?: string
   quest_id?: string
   expect?: Expect
@@ -43,8 +43,11 @@ function writeLog(entries: LogEntry[]) {
   localStorage.setItem(KEY, JSON.stringify(entries.slice(0, MAX)))
 }
 
-export function addEntry(entry: Omit<LogEntry, 'id' | 'by'>): LogEntry[] {
-  const next = [{ ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, by: 'Ops' as const }, ...readLog()]
+export function addEntry(entry: Omit<LogEntry, 'id' | 'by'> & { by?: LogEntry['by'] }): LogEntry[] {
+  const now = readLog()
+  // another /ops tab may have logged the same quest decision already
+  if (entry.quest_id && entry.decision !== 'dismissed' && now.some((x) => x.quest_id === entry.quest_id && x.decision === entry.decision)) return now
+  const next = [{ by: 'Ops' as const, ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }, ...now]
   writeLog(next)
   return next
 }
