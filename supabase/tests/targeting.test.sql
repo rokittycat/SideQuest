@@ -205,6 +205,41 @@ begin
   assert quest_accept((r ->> 'offer_id'), real_fan) ->> 'result' = 'accepted', 'the real fan can take it';
 end $$;
 
+-- ---- at the source of an approved crowd quest, the crowd quest wins over a partner campaign there,
+-- also over a partner card already waiting for the fan
+do $$
+declare pass text := 'test-passcode'; hot text; cid uuid; pq uuid; q uuid; fan text := gen_random_uuid()::text; r jsonb;
+begin
+  perform ops_reset(pass);
+  delete from campaigns; delete from profiles;
+  update game_config set holdout_share = 0 where id = 1;
+  update entity_state set occupancy = 0;
+  select hot_bar_entity into hot from scenario where id = 1;
+  perform pg_temp.person(fan); perform pg_temp.seen(fan);
+  cid := (partner_submit(gen_random_uuid()::text, jsonb_build_object('type', 'sample', 'partner_name', 'Girl Code',
+    'stand_id', pg_temp.eid('girl-code'), 'interests', '[]'::jsonb, 'language', 'any', 'reward', 'sample', 'cap', 50,
+    'copy', jsonb_build_object('en', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', ''),
+                               'ro', jsonb_build_object('title', 'T', 'body', 'B', 'disclaimer', '')))) ->> 'campaign_id')::uuid;
+  perform ops_campaign_decide(pass, cid, 'approve');
+  insert into quests (from_entity, to_entity, campaign_id, title, body, window_min, cap, status, risk_tier, expires_at)
+  values (hot, pg_temp.eid('girl-code'), cid, 'T', 'B', 5, 1000000, 'approved', 'low', now() + interval '1 day')
+  returning quest_id into pq;
+  -- a partner card the host's round already picked for this fan, not yet handed over
+  insert into quest_offers (quest_id, band_id, state, expires_at) values (pq, fan::uuid, 'shown', now() + interval '5 minutes');
+  insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at)
+  values (hot, pg_temp.eid('aryo-gaming'), 'Shorter queue', 'Go', 8, 8, 'proposed', 'medium', now() + interval '2 minutes')
+  returning quest_id into q;
+  assert ops_approve(pass, q) ->> 'result' = 'approved', 'approved';
+  r := pg_temp.tap_at(fan, hot);
+  assert r ->> 'result' = 'quest' and (r #>> '{quest,quest_id}')::uuid = q, format('the crowd quest wins: %s', r);
+  assert (partner_pop(fan) #>> '{quest,quest_id}')::uuid = q, 'the phone shows the crowd quest too';
+  -- an offer that ends early carries the real reason, not "the queue cleared"
+  perform close_quest(q, 'closed_full', 'cap reached');
+  assert (select ended from quest_offers where offer_id = (r ->> 'offer_id')::uuid) = 'filled', 'ended: filled';
+  perform close_quest(pq, 'closed_by_ops', 'ended by ops');
+  assert (select ended from quest_offers where quest_id = pq and band_id = fan::uuid) = 'ops', 'ended: ops';
+end $$;
+
 -- ---- the browser may call only the ops readers
 do $$
 begin

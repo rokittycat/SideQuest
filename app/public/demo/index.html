@@ -8,8 +8,10 @@
 <title>SideQuest · Presenter view</title>
 <link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
 <!--
-  Night timeline (Questline, 60 festival minutes from 22:00; 0.5x pace = 4 real s per festival minute): bars flagged at 0, set ends at 2,
-  queues build from 4 while the planner holds, first crowd quest proposed about 15 (up to 22), approval puts it on /led, night ends at 60 and loops.
+  Night timeline (Questline, 60 festival minutes from 22:00; 0.5x pace = 4 real s per festival minute, so the whole night is 4 real minutes):
+  bars flagged at 0, set ends at 2, queues build from 4 while the planner holds, first crowd quest proposed about 15 (up to 22), approval puts it on /led.
+  Script budget: 0:00-0:45 runs to about 22:11; Hold during the Overwatch read; Skip to about 22:15; Approve, then Hold through steps 4-5
+  (taps and offers keep working while held); Release at Proof (3:20), leaving about 100 s = 25 festival minutes, so the night ends near 22:40, before 23:00.
   Presenter view: the fan app, SideQuest Ops and SideQuest LED side by side, all same-origin, with the 5-minute script.
   Night controls talk to the tab that runs the night over BroadcastChannel 'questline-rpc-v1'
   (Questline's demo API, docs/demo-director.md: demo.start, demo.setPace, demo.hold, demo.skip, demo.reset, and a status broadcast about once a second).
@@ -139,16 +141,16 @@
           <button type="button"><span class="t">0:20–0:45</span><span class="h">A fan joins</span></button>
           <div class="say">
             <q>A fan links their wristband. Partner perks and location are separate switches, both off until the fan turns them on. Only the latest position is kept.</q>
-            <p class="do">On the phone: Tap wristband, pick 18+, turn on Partner perks and Share my location (both start off), then Save, I'll explore. Point at the phone's dot on Ops (Phones layer).</p>
+            <p class="do">On the phone: Tap wristband, pick 18+, turn on Partner perks and Share my location (both start off), then Save, I'll explore. (Not Try your first quest: that one is for the fan app on its own, and it holds the night.) Point at the phone's dot on Ops (Phones layer).</p>
           </div>
         </li>
         <li class="step" data-view="ops">
           <button type="button"><span class="t">0:45–1:45</span><span class="h">Ops sees it coming</span></button>
           <div class="say">
             <q>The Ursus bars were flagged at 22:00, before any queue. It holds for now: people sent away now would come back to a long queue.</q>
-            <p class="do">Point at the hold in Overwatch. Press Skip to next quest: it stops at the proposal, around 22:15.</p>
+            <p class="do">Press Hold while you read the Overwatch briefing and point at the hold. Then Release hold and press Skip to next quest: it stops at the proposal, around 22:15.</p>
             <q>Now it proposes a quest to a partner activation, sized so it never fills the place. Overwatch explains it from the engine's numbers. A person approves.</q>
-            <p class="do">Before approving: on the phone, open the quest's source bar (named on the card, often an Ursus bar), press Move me here, then Tap wristband. Close the sheet. Then Approve the card that is shown now.</p>
+            <p class="do">Before approving: on the phone, open the quest's source bar (named on the card, often an Ursus bar), press Move me here, then Tap wristband. Close the sheet. Then Approve the card that is shown now, and press Hold straight after: the clock stops, but taps, offers and the quest keep working. Release it at the end.</p>
           </div>
         </li>
         <li class="step" data-view="led">
@@ -170,11 +172,11 @@
           <button type="button"><span class="t">3:20–4:00</span><span class="h">Proof</span></button>
           <div class="say">
             <q>Every arrival is a tap at the stand. Ops sees people moved and queue minutes saved. Partners see verified arrivals against the holdout, counts only.</q>
-            <p class="do">Show the quest impact card.</p>
+            <p class="do">Release Hold now: the simulated crowd takes the quest too, and the quest impact card fills. About 25 festival minutes are left, which covers the rest of the script.</p>
           </div>
         </li>
         <li class="step" data-view="ops">
-          <!-- Figures: algorithms/RANGES.md (Beach, Please! nominal, 100 held-out nights; info-only 1.6%). -->
+          <!-- Figures: algorithms/RANGES.md, 'Beach, Please!, Main Stage changeover, nominal crowd' (ranges.json headline_beach_please_nominal), 100 held-out nights; info-only 1.6%. -->
           <button type="button"><span class="t">4:00–4:40</span><span class="h">Honest and real</span></button>
           <div class="say">
             <q>On 100 simulated nights it never saw, the planner cut bar queueing by 12.9% against 9.8% for a simple rule, and did better on 81 of them, for 14% more partner reward cost. No night sent people into a full area. Peak waits don't drop; the tail gets shorter. And it needs the partner rewards: information alone saves under 2%.</q>
@@ -305,12 +307,12 @@
   const waiting = new Map();
   let last = null, lastAt = 0, pace = 0.5;
 
-  function call(name, args = [], tries = 3) {
+  // One request id for every retry, so a slow director that answers late doesn't run the command twice.
+  function call(name, args = [], tries = 3, id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) {
     return new Promise((resolve, reject) => {
-      const id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
       const t = setTimeout(() => {
         waiting.delete(id);
-        if (tries > 1) setTimeout(() => call(name, args, tries - 1).then(resolve, reject), 1000);
+        if (tries > 1) setTimeout(() => call(name, args, tries - 1, id).then(resolve, reject), 1000);
         else reject(new Error('The night isn\'t answering yet. Wait for the ops screen to load, then try again.'));
       }, 3000);
       waiting.set(id, { resolve, reject, t });
@@ -337,7 +339,7 @@
     const state = s.held ? 'held' : s.running ? 'running' : 'stopped';
     statusEl.dataset.s = state;
     statusText.innerHTML = '<b>' + hhmm(s.clock) + '</b> · ' + (state === 'held' ? 'on hold' : state === 'running' ? 'running' : 'stopped') + ' · ' + s.pace + '×' + (s.night > 1 ? ' · night ' + s.night : '');
-    startBtn.textContent = s.running ? 'Night running' : (s.clock > s.start_clock ? 'Continue night' : 'Start night');
+    startBtn.textContent = s.held ? 'On hold' : s.running ? 'Night running' : (s.clock > s.start_clock ? 'Continue night' : 'Start night');
     startBtn.disabled = !!s.running;
     holdBtn.setAttribute('aria-pressed', String(!!s.held));
     holdBtn.textContent = s.held ? 'Release hold' : 'Hold';
