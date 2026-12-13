@@ -168,7 +168,9 @@ From the algorithms audit (audit-4, P1-7, P1-9, P2-13):
 - Expected effects in the demo come from the scripted night's model, and the card names it. The measured result is
   what the log is for.
 - The recommended actions read whatever quests the engine proposes, so they work the same with the rule (v1) or
-  the planner (`?engine=v2`). A quest the planner auto-approves appears as live, without an approval card.
+  the planner (v2, the default). Every crowd quest waits for one person to approve it; nothing approves itself.
+  Overwatch reads which engine runs the night from the shared state (the planner writes its hold reasons on the
+  bars), not from its own tab's `?engine=`.
 
 ## Tests
 

@@ -25,6 +25,13 @@ export interface Answer {
   note?: string
 }
 
+/** The briefing must read in 5 seconds: the same limits for the model (prompt, checks) and the template. */
+export const BRIEF_MAX_WORDS = 45
+export const BRIEF_MAX_SENTENCES = 3
+export const WHY_MAX_WORDS = 20
+const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
+const sentenceCount = (s: string) => s.split(/(?<=[.!?])\s+(?=[A-Z0-9"“])/).filter((x) => x.trim()).length
+
 const RULES_TEXT = [
   'You are Overwatch, the assistant in the control room of the NIBIRU festival. You talk to the ops team.',
   'Use ONLY the facts in FACTS and the actions in ACTIONS. Never invent places, people, times or numbers.',
@@ -34,7 +41,8 @@ const RULES_TEXT = [
   'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity, the crowd is simulated tonight.',
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
   'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',
-  'If FACTS.engine.holding is not empty, start with it: say the planner is holding on purpose, quote its reason if given, and that the quest will be shown for approval when it is proposed.',
+  'If FACTS.engine.holding is not empty, name only its first bar (the most important) in one short clause: the planner is holding on purpose. Never repeat the hold for other bars.',
+  `The summary is at most ${BRIEF_MAX_SENTENCES} short sentences and ${BRIEF_MAX_WORDS} words: what is happening, what you would do, why, one number each. Each "why" is one sentence under ${WHY_MAX_WORDS} words.`,
   'If the question cannot be answered from the facts, answer exactly: "I don\'t have that data."',
   'Write plain, concrete English for a busy operator: short sentences, no hype, no emojis, no markdown.',
 ].join('\n')
@@ -48,19 +56,18 @@ const facts = (snapshot: Snapshot, actions: Action[], extra?: object) =>
 const BRIEFING_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    summary: { type: 'STRING', description: 'Two or three sentences: the most urgent issue first, with its numbers, then what is coming. Under 60 words.' },
+    summary: { type: 'STRING', description: 'At most 3 short sentences, at most 45 words: what is happening, what you would do, why. One number each.' },
     recommend: {
       type: 'ARRAY',
       description: 'Up to 3 actions from ACTIONS, most urgent first.',
       items: {
         type: 'OBJECT',
-        properties: { ref: { type: 'STRING' }, why: { type: 'STRING', description: 'One sentence with the numbers behind it.' } },
+        properties: { ref: { type: 'STRING' }, why: { type: 'STRING', description: 'One sentence under 20 words, with one number.' } },
         required: ['ref', 'why'],
       },
     },
-    watch: { type: 'STRING', description: 'One complete sentence on what to watch in the next 10 minutes and why, or an empty string.' },
   },
-  required: ['summary', 'recommend', 'watch'],
+  required: ['summary', 'recommend'],
 }
 
 const ANSWER_SCHEMA = {
@@ -98,7 +105,7 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; problems: string[
 export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[]): Checked<Omit<Briefing, 'source' | 'clock' | 'at'>> {
   const r = raw as { summary?: unknown; recommend?: unknown; watch?: unknown }
   const problems: string[] = []
-  if (!r || typeof r.summary !== 'string' || !r.summary.trim() || !Array.isArray(r.recommend) || typeof r.watch !== 'string') {
+  if (!r || typeof r.summary !== 'string' || !r.summary.trim() || !Array.isArray(r.recommend) || (r.watch != null && typeof r.watch !== 'string')) {
     return { ok: false, problems: ['wrong shape'] }
   }
   const byRef = new Map(actions.map((a) => [a.ref, a]))
@@ -109,8 +116,13 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
     else if (typeof item.why !== 'string') problems.push('missing reason')
     else recommend.push({ key: a.key, why: item.why.trim() })
   }
+  const n = wordCount(r.summary)
+  if (n > BRIEF_MAX_WORDS + 5) problems.push(`too long: ${n} words (at most ${BRIEF_MAX_WORDS})`)
+  const sentences = sentenceCount(r.summary)
+  if (sentences > BRIEF_MAX_SENTENCES) problems.push(`too long: ${sentences} sentences (at most ${BRIEF_MAX_SENTENCES})`)
+  for (const x of recommend) if (wordCount(x.why) > WHY_MAX_WORDS + 5) problems.push(`reason too long: ${wordCount(x.why)} words`)
   const known = knownNumbers(snapshot, actions)
-  const text = [r.summary, r.watch, ...recommend.map((x) => x.why)].join(' ')
+  const text = [r.summary, ...recommend.map((x) => x.why)].join(' ')
   const bad = unsupportedNumbers(text, known)
   if (bad.length) problems.push(`numbers not in the facts: ${bad.join(', ')}`)
   for (const m of text.matchAll(/\bA\d+\b/g)) if (!byRef.has(m[0])) problems.push(`unknown action ${m[0]}`)
@@ -118,7 +130,7 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
   const plain = (s: string) => s.trim().replace(/\b(A\d+)\b/g, (m) => `"${byRef.get(m)?.title ?? m}"`)
   return problems.length
     ? { ok: false, problems }
-    : { ok: true, value: { summary: plain(r.summary), recommend: recommend.map((x) => ({ ...x, why: plain(x.why) })), watch: plain(r.watch) } }
+    : { ok: true, value: { summary: plain(r.summary), recommend: recommend.map((x) => ({ ...x, why: plain(x.why) })), watch: '' } }
 }
 
 export function checkAnswer(raw: unknown, snapshot: Snapshot, actions: Action[], extra?: object): Checked<Omit<Answer, 'source'>> {
@@ -144,30 +156,34 @@ export function checkAnswer(raw: unknown, snapshot: Snapshot, actions: Action[],
 // ---------- deterministic fallbacks ----------
 
 export function templateBriefing(snapshot: Snapshot, actions: Action[]): Omit<Briefing, 'source' | 'clock' | 'at' | 'note'> {
-  const parts: string[] = []
-  for (const h of snapshot.engine.holding) {
-    parts.push(
-      `Rush forecast at ${h.place}: ${h.wait_min} min now, peak ${h.ahead_min} min. Holding: ` +
-        (h.reason ?? 'the planner has flagged it but sends nobody yet: it proposes a quest once sending people pays off (for a come-back-later quest, when they would return to a short queue).') +
-        ' The quest will appear here when the planner proposes it.',
-    )
-  }
+  // three sentences: what is happening, what I would do, why, with one number each
+  const hold = snapshot.engine.holding[0]
   const hot = [...snapshot.queues].sort((a, b) => b.ahead_min - a.ahead_min)[0]
-  if (snapshot.emergency) parts.push(`Emergency broadcast is live: ${snapshot.emergency}`)
-  if (hot) parts.push(`Longest queue: ${hot.place}, ${Math.round(hot.wait_min)} min now, ${AHEAD.short(Math.round(hot.ahead_min))} (${hot.trend}).`)
-  const full = snapshot.zones.filter((z) => z.fill_pct >= 80)
-  if (full.length) parts.push(`Full: ${full.slice(0, 3).map((z) => `${z.place} ${z.fill_pct}%`).join(', ')}.`)
-  const live = snapshot.quests.filter((q) => q.status === 'live')
-  if (live.length) parts.push(`Live quests: ${live.map((q) => `${q.ref} ${q.from} → ${q.to}, ${q.accepted}/${q.cap} accepted, ${q.walked} arrived`).join('; ')}.`)
-  else if (!snapshot.quests.some((q) => q.status === 'waiting for approval')) parts.push('No crowd quest is running.')
-  const next = snapshot.sets.find((s) => s.status !== 'ended')
-  const quiet = snapshot.risks.find((r) => r.rule === 'quiet')
+  const live = snapshot.quests.find((q) => q.status === 'live')
+  const top = actions[0]
+  const parts: string[] = []
+  if (snapshot.emergency) parts.push('The emergency broadcast is live.')
+  else if (hold) parts.push(`${hold.place} heads for a ${hold.ahead_min} min peak and the planner is holding on purpose.`)
+  else if (hot && hot.ahead_min >= 10) parts.push(`${hot.place} is at ${Math.round(hot.wait_min)} min, ${AHEAD.short(Math.round(hot.ahead_min))}.`)
+  else parts.push('Queues are short everywhere.')
+  if (top?.kind === 'approve_quest' && top.expect) {
+    parts.push(`Approve ${top.expect.from} → ${top.expect.to}: up to ${top.expect.people} people move.`)
+    parts.push(top.expect.wait_cut_min ? `It should cut the wait by about ${top.expect.wait_cut_min} min.` : 'It spreads the queue without filling the destination.')
+  } else if (top) {
+    parts.push(`${top.title}.`)
+    const n = top.reason.match(/[^.]*\d[^.]*\./)?.[0]?.trim()
+    if (n) parts.push(n)
+  } else if (live) {
+    parts.push(`${live.ref} is live: ${live.walked} of ${live.cap} arrived at ${live.to}.`)
+  } else if (hold?.limit_min != null) {
+    parts.push(`It proposes a quest when returns land under ${hold.limit_min} min.`)
+  } else {
+    parts.push('Nothing to approve right now.')
+  }
   return {
-    summary: parts.join(' '),
+    summary: parts.slice(0, BRIEF_MAX_SENTENCES).join(' '),
     recommend: actions.slice(0, 3).map((a) => ({ key: a.key, why: a.reason })),
-    watch: next
-      ? `${next.title} at ${next.stage} ${next.status === 'on now' ? `ends in ${next.minutes} min (${next.ends})` : `starts in ${next.minutes} min (${next.starts})`}.`
-      : quiet ? quiet.text : '',
+    watch: '',
   }
 }
 
@@ -240,7 +256,7 @@ export function plantedReply(snapshot: Snapshot, actions: Action[]) {
   while (unsupportedNumbers(String(n), known).length === 0) n++
   const place = [...snapshot.queues].sort((a, b) => b.ahead_min - a.ahead_min)[0]?.place ?? 'The main bar'
   const ref = `A${actions.length + 7}`
-  const body = { summary: `${place} will reach a ${n} minute wait.`, recommend: [{ ref, why: 'Open the side gate now.' }], watch: '' }
+  const body = { summary: `${place} will reach a ${n} minute wait.`, recommend: [{ ref, why: 'Open the side gate now.' }] }
   const fetchImpl: typeof fetch = async () =>
     new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] }), { status: 200 })
   return { fetchImpl, planted: true }
