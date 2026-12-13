@@ -3,190 +3,142 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f5f4f1" />
+<meta name="theme-color" content="#121419" />
 <meta name="description" content="SideQuest: crowd operations and fan experience for NIBIRU and Beach, Please!. Forecast queues from wristband taps, move just enough people with opt-in partner offers, and measure who moved." />
 <title>SideQuest · Project intro</title>
 <link rel="icon" type="image/png" href="/nibiru/icon-192.png" />
+<link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/css/site.css" />
 <style>
-  :root {
-    --paper: #f5f4f1; --paper-2: #ecebe6; --card: #fff;
-    --ink: #1c1824; --ink-2: #565162; --ink-3: #8b8695; --line: rgba(28,24,36,.11);
-    --pink: #ff2fa8; --pink-ink: #c80d7d; --lime: #c6f24e; --lime-ink: #4d6b00;
-    --ok: #16a34a; --warn: #d97706; --sim: #d97706;
-    --night: #1c1824; --night-soft: rgba(255,255,255,.68); --night-line: rgba(255,255,255,.13);
-    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
-    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
-    --pad: clamp(20px, 5vw, 48px);
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
-  a { color: inherit; }
-  p, ul, ol { margin: 0; }
-  h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 700; letter-spacing: -.025em; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--pad); }
-  .mono { font-family: var(--mono); font-size: .88em; }
-  :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 4px; }
-  section { scroll-margin-top: 64px; }
-
-  /* bar */
-  .bar { position: sticky; top: 0; z-index: 5; background: rgba(245,244,241,.86); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); border-bottom: 1px solid var(--line); }
-  .bar .wrap { height: 56px; display: flex; align-items: center; gap: 24px; }
-  .brand { display: flex; align-items: center; gap: 10px; font: 700 17px/1 var(--display); text-decoration: none; letter-spacing: -.01em; }
-  .mark { width: 20px; height: 20px; border-radius: 6px; background: var(--ink); position: relative; }
-  .mark::after { content: ''; position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pink); }
-  .bar nav { display: none; gap: 22px; margin-left: auto; font-size: 14px; color: var(--ink-2); }
-  .bar nav a { text-decoration: none; }
-  .bar nav a:hover { color: var(--ink); }
-  .back { margin-left: auto; font-size: 14px; font-weight: 600; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap; }
-  @media (min-width: 920px) { .bar nav { display: flex; } .back { margin-left: 8px; } }
+  body { font-size: 17px; }
+  html { scroll-behavior: smooth; }
+  section { scroll-margin-top: 72px; }
+  .bar .back { margin-left: auto; }
+  @media (min-width: 940px) { .bar .back { margin-left: 8px; } }
 
   /* hero */
   .hero { padding: clamp(40px, 6vw, 80px) 0 clamp(56px, 7vw, 96px); }
   .hero .wrap { display: grid; gap: 44px; align-items: center; }
   @media (min-width: 980px) { .hero .wrap { grid-template-columns: 1.05fr .95fr; gap: 64px; } }
-  .over { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 20px; }
-  .over b { color: var(--ink); font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
-  .over i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  h1 { font-size: clamp(38px, 4.6vw, 58px); line-height: 1.02; letter-spacing: -.035em; }
-  .lead { margin-top: 22px; font-size: clamp(17.5px, 1.7vw, 20px); color: var(--ink-2); max-width: 33em; }
+  .over { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-soft); margin-bottom: 20px; }
+  .over b { color: var(--ink); font-weight: 600; }
+  h1 { font-size: clamp(36px, 4.6vw, 56px); line-height: 1.04; letter-spacing: -.03em; }
+  .lead { margin-top: 22px; font-size: clamp(17px, 1.6vw, 19px); color: var(--ink-soft); max-width: 33em; }
   .lead b { color: var(--ink); font-weight: 600; }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 999px; font: 600 15px/1 var(--ui); text-decoration: none; white-space: nowrap; }
-  .btn-ink { background: var(--ink); color: #fff; }
-  .btn-ink:hover { background: #2d2738; }
-  .btn-line { box-shadow: 0 0 0 1px var(--line) inset; background: rgba(255,255,255,.6); }
-  .btn-line:hover { background: #fff; }
   @media (max-width: 480px) { .cta .btn { flex: 1 1 100%; } }
 
-  /* decision record */
-  .rec { background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -30px rgba(28,24,36,.35); overflow: hidden; font-size: 14px; }
-  .rec-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
-  .rec-h b { color: var(--ink); font-weight: 600; font-size: 13.5px; }
-  .sim { display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); padding: 5px 8px; border-radius: 6px; background: rgba(217,119,6,.1); white-space: nowrap; }
+  /* decision record: a raised card, like a fan app sheet */
+  .rec { background: var(--raised); border-radius: var(--r-card); box-shadow: 0 0 0 .5px var(--hairline-2) inset, var(--shadow); overflow: hidden; font-size: 14.5px; }
+  .rec-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: .5px solid var(--hairline); font-size: 13px; color: var(--ink-soft); }
+  .rec-h b { color: var(--ink); font-weight: 600; font-size: 14px; }
+  .sim { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--raised-3); font: 600 12px/1 var(--ui); color: var(--ink); white-space: nowrap; }
+  .sim::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--st-busy); }
   .rec dl { margin: 0; }
-  .rec .r { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .rec .r { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 13px 18px; border-bottom: .5px solid var(--hairline); }
   .rec .r:last-child { border-bottom: 0; }
-  .rec dt { font: 600 11px/1.6 var(--ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+  .rec dt { font: 600 11px/1.7 var(--ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
   .rec dd { margin: 0; color: var(--ink); line-height: 1.45; }
-  .rec dd small { display: block; color: var(--ink-2); font-size: 13px; margin-top: 2px; }
-  .gauge { margin-top: 8px; height: 6px; border-radius: 3px; background: var(--paper-2); position: relative; }
+  .rec dd small { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 3px; }
+  .gauge { margin-top: 9px; height: 6px; border-radius: 3px; background: var(--raised-3); position: relative; }
   .gauge span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }
-  .gauge em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
-  .ok { color: var(--ok); font-weight: 600; }
-  .rec .act { background: var(--ink); color: #fff; }
-  .rec .act dt { color: var(--night-soft); }
-  .rec .act dd { color: #fff; }
-  .rec .act dd small { color: var(--night-soft); }
+  .gauge em { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--ink); }
+  .rec .act { background: var(--raised-2); box-shadow: inset 3px 0 0 var(--accent); }
 
   /* sections */
-  .sec { padding: clamp(60px, 8vw, 104px) 0; border-top: 1px solid var(--line); }
-  .label { font: 600 12.5px/1 var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--pink-ink); margin-bottom: 14px; }
-  h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.06; letter-spacing: -.03em; max-width: 18em; }
-  .intro { margin-top: 16px; font-size: 18px; color: var(--ink-2); max-width: 38em; }
+  .sec { padding: clamp(60px, 8vw, 104px) 0; border-top: .5px solid var(--hairline); }
+  .sec.alt { background: var(--raised); border-top: 0; }
+  .label { margin-bottom: 14px; }
+  h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.08; letter-spacing: -.028em; max-width: 19em; }
+  h2 a { text-decoration-color: var(--hairline-2); text-underline-offset: 4px; }
+  .intro { margin-top: 16px; font-size: 18px; color: var(--ink-soft); max-width: 38em; }
 
   /* problem facts */
-  .facts { display: grid; gap: 0; margin-top: 40px; border-top: 1px solid var(--line); }
+  .facts { display: grid; margin-top: 40px; border-top: .5px solid var(--hairline); }
   @media (min-width: 860px) { .facts { grid-template-columns: repeat(3, 1fr); border-top: 0; } }
-  .fact { padding: 22px 0; border-bottom: 1px solid var(--line); }
-  @media (min-width: 860px) { .fact { padding: 0 28px 0 0; border-bottom: 0; border-left: 1px solid var(--line); padding-left: 24px; } .fact:first-child { border-left: 0; padding-left: 0; } }
-  .fact b { display: block; font: 700 clamp(30px, 3.4vw, 40px)/1 var(--display); letter-spacing: -.03em; }
-  .fact p { margin-top: 10px; color: var(--ink-2); font-size: 15.5px; }
+  .fact { padding: 22px 0; border-bottom: .5px solid var(--hairline); }
+  @media (min-width: 860px) { .fact { padding: 0 28px 0 24px; border-bottom: 0; border-left: .5px solid var(--hairline); } .fact:first-child { border-left: 0; padding-left: 0; } }
+  .fact b { display: block; font: 700 clamp(28px, 3.2vw, 38px)/1.05 var(--display); letter-spacing: -.03em; }
+  .fact p { margin-top: 10px; color: var(--ink-soft); font-size: 15.5px; }
 
   /* loop */
-  .dark { background: var(--night); color: #fff; border-top: 0; }
-  .dark .label { color: var(--lime); }
-  .dark .intro { color: var(--night-soft); }
-  .loop { list-style: none; padding: 0; margin-top: 48px; display: grid; gap: 0; counter-reset: k; }
-  .loop li { counter-increment: k; position: relative; padding: 0 0 28px 54px; }
-  .loop li::before { content: counter(k, decimal-leading-zero); position: absolute; left: 0; top: 0; font: 600 13px/32px var(--mono); width: 36px; height: 32px; text-align: center; border-radius: 8px; box-shadow: 0 0 0 1px var(--night-line) inset; color: #fff; }
-  .loop li::after { content: ''; position: absolute; left: 17px; top: 40px; bottom: 6px; width: 2px; background: var(--night-line); }
-  .loop h3 { font-size: 21px; padding-top: 3px; }
-  .loop p { margin-top: 8px; color: var(--night-soft); font-size: 15.5px; }
-  .loop .st { margin-top: 12px; display: inline-flex; align-items: center; gap: 7px; font: 600 11px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--night-soft); }
+  .loop { list-style: none; padding: 0; margin-top: 48px; display: grid; counter-reset: k; }
+  .loop li { counter-increment: k; position: relative; padding: 0 0 30px 54px; }
+  .loop li::before { content: counter(k); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--raised-3); color: var(--ink); display: grid; place-items: center; font: 600 14px/1 var(--ui); }
+  .loop li::after { content: ''; position: absolute; left: 16px; top: 42px; bottom: 8px; width: 2px; border-radius: 1px; background: var(--hairline-2); }
+  .loop h3 { font-size: 20px; padding-top: 4px; }
+  .loop p { margin-top: 8px; color: var(--ink-soft); font-size: 15.5px; }
+  .loop .st { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--raised-2); font: 600 12px/1 var(--ui); color: var(--ink); }
   .loop .st::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-  .loopback { display: flex; gap: 14px; align-items: center; color: var(--night-soft); font-size: 14.5px; padding-left: 0; }
-  .loopback i { width: 36px; height: 2px; background: var(--lime); position: relative; flex: none; }
-  .loopback i::before { content: ''; position: absolute; left: -1px; top: -4px; width: 8px; height: 8px; border-left: 2px solid var(--lime); border-bottom: 2px solid var(--lime); transform: rotate(45deg); }
+  .loopback { display: flex; gap: 12px; align-items: center; color: var(--ink-soft); font-size: 15px; }
+  .loopback i { width: 34px; height: 2px; background: var(--hairline-2); flex: none; }
   @media (min-width: 980px) {
-    .loopwrap { position: relative; padding-bottom: 64px; }
+    .loopwrap { position: relative; padding-bottom: 68px; }
     .loop { grid-template-columns: repeat(4, 1fr); gap: 0 32px; }
-    .loop li { padding: 52px 0 0; }
-    .loop li::after { left: 48px; right: -20px; top: 15px; bottom: auto; width: auto; height: 2px; }
+    .loop li { padding: 54px 0 0; }
+    .loop li::after { left: 46px; right: -22px; top: 16px; bottom: auto; width: auto; height: 2px; }
     .loop li:nth-child(4)::after { display: none; }
-    .loopback { position: absolute; left: 18px; right: 18px; bottom: 0; height: 44px; border: 2px solid var(--night-line); border-top: 0; border-radius: 0 0 18px 18px; justify-content: center; }
+    .loopback { position: absolute; left: 17px; right: 17px; bottom: 0; height: 46px; border: 2px solid var(--hairline-2); border-top: 0; border-radius: 0 0 18px 18px; justify-content: center; }
     .loopback i { display: none; }
-    .loopback span { background: var(--night); padding: 0 14px; transform: translateY(22px); }
-    .loopback::before { content: ''; position: absolute; left: -7px; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--lime); border-top: 2px solid var(--lime); transform: rotate(45deg); }
+    .loopback span { background: var(--raised); padding: 0 14px; transform: translateY(23px); }
   }
 
-  /* differentiators */
-  .diff { margin-top: 44px; display: grid; gap: 0; border-top: 1px solid var(--line); }
-  @media (min-width: 860px) { .diff { grid-template-columns: 1fr 1fr; column-gap: 56px; } }
-  .d { padding: 24px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; }
-  .d .n { font: 600 13px/1.9 var(--mono); color: var(--ink-3); }
-  .d h3 { font-size: 19.5px; letter-spacing: -.015em; }
-  .d p { margin-top: 6px; color: var(--ink-2); font-size: 15.5px; grid-column: 2; }
-  .d p b { color: var(--ink); font-weight: 600; }
-
   /* numbers */
-  .nums { margin-top: 44px; display: grid; gap: 1px; background: var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+  .nums { margin-top: 44px; display: grid; gap: 12px; }
   @media (min-width: 860px) { .nums { grid-template-columns: repeat(4, 1fr); } }
   @media (min-width: 520px) and (max-width: 859px) { .nums { grid-template-columns: 1fr 1fr; } }
-  .num { background: var(--card); padding: 22px 22px 24px; }
+  .num { background: var(--raised); border-radius: var(--r-card); box-shadow: 0 0 0 .5px var(--hairline) inset; padding: 22px 22px 24px; }
   .num b { display: block; font: 700 clamp(30px, 3.2vw, 38px)/1 var(--display); letter-spacing: -.03em; }
-  .num b small { font-size: .5em; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
-  .num p { margin-top: 10px; font-size: 14.5px; color: var(--ink-2); }
-  .caveat { margin-top: 24px; display: grid; gap: 10px; font-size: 15px; color: var(--ink-2); max-width: 52em; }
-  .caveat li { list-style: none; padding-left: 20px; position: relative; }
-  .caveat li::before { content: ''; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--warn); }
+  .num b small { font-size: .5em; font-weight: 500; color: var(--ink-soft); letter-spacing: 0; }
+  .num p { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); }
+  .caveat { margin-top: 28px; padding: 0; display: grid; gap: 12px; font-size: 15.5px; color: var(--ink-soft); max-width: 54em; }
+  .caveat li { list-style: none; padding-left: 22px; position: relative; }
+  .caveat li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--st-busy); }
   .caveat b { color: var(--ink); font-weight: 600; }
-  .src { margin-top: 18px; font-size: 14px; color: var(--ink-3); }
-  .src a { color: var(--ink-2); }
+  .src { margin-top: 20px; font-size: 14px; color: var(--ink-3); }
+  .src a, .src code { color: var(--ink-soft); }
 
   /* three sides */
-  .sides { margin-top: 44px; display: grid; gap: 14px; }
+  .sides-head { display: grid; gap: 36px; align-items: center; }
+  @media (min-width: 980px) { .sides-head { grid-template-columns: 1fr 1fr; gap: 56px; } }
+  .shot { position: relative; padding-bottom: 8%; }
+  .shot .laptop { width: 86%; margin-left: auto; }
+  .shot .phone { position: absolute; left: 0; bottom: 0; width: 30%; border-radius: 32px; padding: 7px; }
+  .shot .phone img { border-radius: 26px; }
+  .sides { margin-top: 44px; display: grid; gap: 12px; }
   @media (min-width: 980px) { .sides { grid-template-columns: repeat(3, 1fr); } }
-  .side { background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--line); padding: 24px 24px 8px; display: flex; flex-direction: column; }
-  .side .who { font: 600 12px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); display: flex; align-items: center; gap: 8px; }
-  .side .who i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
-  .side h3 { margin-top: 12px; font-size: 21px; letter-spacing: -.02em; }
-  .side > p { margin-top: 8px; color: var(--ink-2); font-size: 15.5px; }
-  .links { margin-top: 18px; border-top: 1px solid var(--line); }
-  .links a { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); text-decoration: none; font-size: 15px; font-weight: 500; }
-  .links a:last-child { border-bottom: 0; }
+  .side { background: var(--raised-2); border-radius: var(--r-card); padding: 24px 24px 6px; display: flex; flex-direction: column; }
+  .side .who { margin: 0; }
+  .side h3 { margin-top: 10px; font-size: 21px; letter-spacing: -.02em; }
+  .side > p:not(.who) { margin-top: 8px; color: var(--ink-soft); font-size: 15.5px; }
+  .links { margin-top: auto; padding-top: 18px; }
+  .links a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; border-top: .5px solid var(--hairline); text-decoration: none; font-size: 15.5px; font-weight: 500; }
   .links a span { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
-  .links a:hover { color: var(--pink-ink); }
+  .links a:hover { color: var(--accent-text); }
 
   /* status */
-  .status { margin-top: 44px; display: grid; gap: 14px; }
-  .ask { margin-top: 14px; border-radius: 18px; padding: 22px 24px; background: var(--ink); color: #fff; }
-  .ask h3 { font-size: 18px; }
-  .ask p { margin: 8px 0 0; color: rgba(255,255,255,.78); font-size: 15.5px; max-width: 60em; }
+  .status { margin-top: 44px; display: grid; gap: 12px; }
   @media (min-width: 860px) { .status { grid-template-columns: repeat(3, 1fr); } }
-  .col { border-radius: 18px; padding: 22px 22px 8px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+  .col { border-radius: var(--r-card); padding: 22px 22px 8px; background: var(--raised); box-shadow: 0 0 0 .5px var(--hairline) inset; }
   .col h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
   .col h3::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
   .col ul { list-style: none; padding: 0; margin-top: 12px; }
-  .col li { padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+  .col li { padding: 11px 0; border-top: .5px solid var(--hairline); font-size: 15px; color: var(--ink-soft); }
   .col li b { color: var(--ink); font-weight: 600; }
-  .col.next { background: var(--night); color: #fff; box-shadow: none; }
-  .col.next li { color: var(--night-soft); border-color: var(--night-line); }
-  .col.next li b { color: #fff; }
+  .ask { margin-top: 12px; border-radius: var(--r-card); padding: 24px; background: var(--raised-2); }
+  .ask h3 { font-size: 19px; }
+  .ask p { margin-top: 8px; color: var(--ink-soft); font-size: 15.5px; max-width: 60em; }
 
   /* team */
   .team { display: grid; gap: 32px; }
   @media (min-width: 860px) { .team { grid-template-columns: 1fr 1fr; align-items: end; } }
-  .people div { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .people div:first-child { border-top: 1px solid var(--line); }
-  .people span { color: var(--ink-2); }
+  .people div { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: .5px solid var(--hairline); }
+  .people div:first-child { border-top: .5px solid var(--hairline); }
+  .people span { color: var(--ink-soft); }
   .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-  .tags span { font-size: 14px; padding: 8px 12px; border-radius: 999px; box-shadow: 0 0 0 1px var(--line) inset; color: var(--ink-2); }
+  .tags span { font-size: 14px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--raised-2); color: var(--ink-soft); }
   .tags b { color: var(--ink); font-weight: 600; }
-  footer { border-top: 1px solid var(--line); padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--ink-3); }
-  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -200,7 +152,7 @@
       <a href="#sides">Demo screens</a>
       <a href="#status">Status</a>
     </nav>
-    <a class="back" href="/">Control panel</a>
+    <div class="end back"><a class="btn small" href="/">Control panel</a></div>
   </div>
 </header>
 
@@ -210,15 +162,14 @@
   <div class="wrap">
     <div>
       <p class="over">
-        <b><i style="background:var(--pink)"></i>NIBIRU</b>
-        <b><i style="background:var(--lime);box-shadow:0 0 0 1px rgba(28,24,36,.3) inset"></i>Beach, Please!</b>
+        <span><b>NIBIRU</b> and <b>Beach, Please!</b></span>
         <span>HACKSTAGE 2026 · Live &amp; Festivals</span>
       </p>
       <h1>Crowd operations for festivals, built for the moment the network fails.</h1>
       <p class="lead">SideQuest reads the line-up, the wristband taps and the phones whose owners said yes, and forecasts each queue before it forms. A person approves a small, sized plan. Then a partner-funded quest goes to <b>the right fans</b>, picked one by one, and a capped quest goes on the bar screens. The next taps show who moved. Partner campaigns are measured against a holdout that got nothing.</p>
       <div class="cta">
-        <a class="btn btn-ink" href="/">Open the demo screens</a>
-        <a class="btn btn-line" href="/demo/">Watch the loop run</a>
+        <a class="btn primary" href="/">Open the demo screens</a>
+        <a class="btn" href="/demo/">Watch the loop run</a>
       </div>
     </div>
 
@@ -229,7 +180,7 @@
     <figure class="rec" style="margin:0" aria-label="One real decision by the planner, from a simulated night">
       <div class="rec-h"><span><b>Night 501</b> · 03:12 · Beach, Please!</span><span class="sim">Simulated night</span></div>
       <dl>
-        <div class="r"><dt>Context</dt><dd>The Main Stage set ended 22 min ago. Bar · Zipline: 10.0 min wait now.<div class="gauge"><span style="width:73%;--c:var(--warn)"></span><em style="left:62%"></em></div><small>Flagged at 02:56, when the wait was 2.0 min: forecast 14.6 min against the 12.4-min threshold</small></dd></div>
+        <div class="r"><dt>Context</dt><dd>The Main Stage set ended 22 min ago. Bar · Zipline: 10.0 min wait now.<div class="gauge"><span style="width:73%;--c:var(--st-busy)"></span><em style="left:62%"></em></div><small>Flagged at 02:56, when the wait was 2.0 min: forecast 14.6 min against the 12.4-min threshold</small></dd></div>
         <div class="r"><dt>Question</dt><dd>Who can step away now and come back to a short queue?<small>Funfair: 5.3 min walk, 51% full</small></dd></div>
         <div class="r act"><dt>Action</dt><dd>Offer up to 33 people a partner item at the Funfair<small>Worth about 15 lei. Tap there within 10 min, then come back.</small></dd></div>
         <div class="r"><dt>Measure</dt><dd>Taps at the Funfair within 10 min<small>Counts only, no names</small></dd></div>
@@ -250,16 +201,16 @@
   </div>
 </section>
 
-<section class="sec dark" id="loop">
+<section class="sec alt" id="loop">
   <div class="wrap">
     <p class="label">How it works</p>
     <h2>A closed loop. Every number comes from the last step.</h2>
     <p class="intro">In the demo the crowd follows a script, so every run is the same. The engine decides from the taps, and nothing tells it what to pick. Quests are nudges: stewards and the safety officer stay in charge, and the emergency message from ops overrides every screen.</p>
     <div class="loopwrap"><ol class="loop">
-      <li style="--c:var(--warn)"><h3>See it coming</h3><p>The line-up, wristband taps at bars and gates, and phone positions shared with consent. Readers and phones store taps and forward them when they have a connection.</p><span class="st">Crowd and taps simulated</span></li>
-      <li style="--c:var(--lime)"><h3>Plan</h3><p>The planner forecasts each queue. It picks how many people to move, where to and for which partner reward, and never sends anyone into a full area.</p><span class="st">Built · tuned in simulation</span></li>
-      <li style="--c:var(--lime)"><h3>Approve</h3><p>Overwatch, a copilot, explains the plan in plain words using only the engine's numbers. A person in the ops room approves or dismisses it.</p><span class="st">Built</span></li>
-      <li style="--c:var(--lime)"><h3>Reach the right fans</h3><p>Picked one by one: near the queue, a fit for the partner, most to gain, not offered anything recently. For partner campaigns, about one in ten is held back at random. The bar screens get a quest capped at a set number of spots.</p><span class="st">Built</span></li>
+      <li style="--c:var(--st-busy)"><h3>See it coming</h3><p>The line-up, wristband taps at bars and gates, and phone positions shared with consent. Readers and phones store taps and forward them when they have a connection.</p><span class="st">Crowd and taps simulated</span></li>
+      <li style="--c:var(--st-ok)"><h3>Plan</h3><p>The planner forecasts each queue. It picks how many people to move, where to and for which partner reward, and never sends anyone into a full area.</p><span class="st">Built · tuned in simulation</span></li>
+      <li style="--c:var(--st-ok)"><h3>Approve</h3><p>Overwatch, a copilot, explains the plan in plain words using only the engine's numbers. A person in the ops room approves or dismisses it.</p><span class="st">Built</span></li>
+      <li style="--c:var(--st-ok)"><h3>Reach the right fans</h3><p>Picked one by one: near the queue, a fit for the partner, most to gain, not offered anything recently. For partner campaigns, about one in ten is held back at random. The bar screens get a quest capped at a set number of spots.</p><span class="st">Built</span></li>
     </ol>
     <div class="loopback" aria-hidden="true"><i></i><span>Arrival taps measure it and feed the next forecast</span></div></div>
   </div>
@@ -299,25 +250,33 @@
   </div>
 </section>
 
-<section class="sec" id="sides" style="background:var(--paper-2)">
+<section class="sec alt" id="sides">
   <div class="wrap">
-    <p class="label">Fans, organizers, partners</p>
-    <h2>One state, three views. See them side by side in the <a href="/demo/" style="color:inherit">presenter view</a>.</h2>
+    <div class="sides-head">
+      <div>
+        <p class="label">Fans, organizers, partners</p>
+        <h2>One state, three views. See them side by side in the <a href="/demo/" style="color:inherit">presenter view</a>.</h2>
+      </div>
+      <figure class="shot" aria-label="SideQuest Ops and the fan app, on a simulated night">
+        <div class="laptop"><img src="/img/ops.webp" width="1440" height="900" alt="SideQuest Ops: the live heatmap and a quest waiting for approval" /></div>
+        <div class="phone"><img src="img/fan-quest.png" width="520" height="1125" alt="The fan app: a partner quest offering a shorter queue at Aryo Gaming" /></div>
+      </figure>
+    </div>
     <div class="sides">
-      <div class="side" style="--c:var(--pink)">
-        <p class="who"><i></i>Fans</p>
+      <div class="side">
+        <p class="who label">Fans</p>
         <h3>The festival app</h3>
         <p>Live map of quiet and busy places, walking routes around the crowd, and quests with partner perks, such as Fast Lane on the partner's own ride or activation queue. Link a wristband, choose what to share, and it works offline.</p>
         <div class="links"><a href="/nibiru/">Fan app <span>/nibiru</span></a><a href="/profile">Fan profile and consent <span>/profile</span></a></div>
       </div>
-      <div class="side" style="--c:var(--ink)">
-        <p class="who"><i></i>Organizers</p>
+      <div class="side">
+        <p class="who label">Organizers</p>
         <h3>The control room</h3>
         <p>Crowd heat, queue forecasts, the quests the engine proposes with the Overwatch briefing, and the impact of each one. The LED page is a browser page the video team routes to the bar and plaza screens between sets.</p>
         <div class="links"><a href="/ops">SideQuest Ops <span>/ops</span></a><a href="/led">SideQuest LED <span>/led</span></a><a href="/tap">Tap point <span>/tap</span></a><a href="/map/web/app.html">Site map 2D/3D <span>/map</span></a></div>
       </div>
-      <div class="side" style="--c:var(--lime)">
-        <p class="who"><i></i>Brand partners</p>
+      <div class="side">
+        <p class="who label">Brand partners</p>
         <h3>The partner panel</h3>
         <p>Campaign briefs for an activation, the crowd near the stand, and arrivals verified by a wristband tap. Counts only, never names.</p>
         <div class="links"><a href="/partner">Partner panel <span>/partner</span></a><a href="/engine/">How quests are planned <span>/engine</span></a></div>
@@ -331,7 +290,7 @@
     <p class="label">Status</p>
     <h2>What runs today, what is simulated, what comes next.</h2>
     <div class="status">
-      <div class="col" style="--c:var(--ok)">
+      <div class="col" style="--c:var(--st-ok)">
         <h3>Built and deployed</h3>
         <ul>
           <li><b>Fan app</b> with wristband linking, consent switches, quests, routes and the offline outbox</li>
@@ -343,7 +302,7 @@
           <li><b>Phone location</b>, off until the fan turns it on; latest position only</li>
         </ul>
       </div>
-      <div class="col" style="--c:var(--warn)">
+      <div class="col" style="--c:var(--st-busy)">
         <h3>Simulated</h3>
         <ul>
           <li><b>The crowd.</b> Every person on the map is simulated.</li>
@@ -353,7 +312,7 @@
           <li><b>Planner results.</b> From simulated nights.</li>
         </ul>
       </div>
-      <div class="col next" style="--c:var(--lime)">
+      <div class="col next" style="--c:var(--ink-3)">
         <h3>Next</h3>
         <ul>
           <li><b>Live holdout test</b> on a real night</li>
@@ -380,14 +339,14 @@
     </div>
     <div>
       <div class="people"><div><b>David Petrea</b><span>Captain</span></div><div><b>Alexandra Petrea</b><span>Team</span></div></div>
-      <div class="cta"><a class="btn btn-ink" href="/">Open the demo screens</a><a class="btn btn-line" href="https://github.com/rokittycat/SideQuest" rel="noopener">Code on GitHub ↗</a></div>
+      <div class="cta"><a class="btn primary" href="/">Open the demo screens</a><a class="btn" href="https://github.com/rokittycat/SideQuest" rel="noopener">Code on GitHub ↗</a></div>
     </div>
   </div>
 </section>
 
 </main>
 
-<footer><div class="wrap"><span>SideQuest · HACKSTAGE, București, 12–13 December 2026</span><span>Simulated data is marked as simulated.</span></div></footer>
+<footer class="site"><div class="wrap"><span>SideQuest · HACKSTAGE, București, 12–13 December 2026</span><span>Simulated data is marked as simulated.</span></div></footer>
 
 </body>
 </html>
