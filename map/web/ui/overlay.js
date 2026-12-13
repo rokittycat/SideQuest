@@ -52,7 +52,7 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
       p, el, size, tier: meta.tier,
       prio: (PRIORITY[p.cat] ?? 15) + (p.legend ? 1 : 0),
       generic: GENERIC.test(name.trim()),
-      labelW: Math.ceil(measure.measureText(name).width) + 8,
+      labelW: Math.min(244, Math.ceil(measure.measureText(name).width) + 8),   // the CSS caps a label at 240 px
       labelAt: stage ? LABEL_AT.stage : LABEL_AT[meta.tier],
       lift: stage ? 6 : 0,
     })
