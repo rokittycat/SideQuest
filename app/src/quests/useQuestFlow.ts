@@ -13,6 +13,7 @@ import { MIN_GAP_MS, addDone, gateOffer, loadMissions, markShown, notNow as snoo
 
 export interface Toast { id: number; text: string; tone: 'info' | 'good' | 'warn' }
 const RETRY_MS = 2000
+const doneClock = (c: number | null | undefined) => (c == null ? {} : { clock: c })
 export const POPUP_MS = 4000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -24,7 +25,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * opts.popup(): the server's open offer for this band without a tap (partner.popup: ops approved a quest and this fan was
  *   picked, or a partner quest near the phone), polled every POPUP_MS like Alexa's /tap.
  */
-export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number; quests?: () => Quest[]; night?: number; popup?: () => Promise<Popup | null> } = {}) {
+export function useQuestFlow(band: string, placeName: (id: string) => string, offers: () => QuestOffer[], opts: { busy?: (fromPlaceId: string) => boolean; gapMs?: number; quests?: () => Quest[]; night?: number; popup?: () => Promise<Popup | null>; festivalClock?: () => number | null } = {}) {
   const online = useOnline()
   const [flow, setFlow] = useState<Flow>(() => loadFlow())
   const flowRef = useRef(flow)
@@ -67,7 +68,7 @@ export function useQuestFlow(band: string, placeName: (id: string) => string, of
     else if (reply.result === 'quest_complete') {
       if (after.s === 'complete') {
         const m = missionsRef.current
-        setMissions({ ...m, done: addDone(m.done, { quest_id: reply.quest_id, title: after.title ?? 'Quest', partner: after.partner, reward: after.reward, item: after.item, place: after.place, saved: after.saved, at: Date.now() }) })
+        setMissions({ ...m, done: addDone(m.done, { quest_id: reply.quest_id, title: after.title ?? 'Quest', partner: after.partner, reward: after.reward, item: after.item, place: after.place, saved: after.saved, at: Date.now(), ...doneClock(optsRef.current.festivalClock?.()) }) })
       }
     } else if (reply.result === 'ok' && !(after.s === 'pending' && before.s !== 'pending')) {
       say(`Tapped at ${placeName(placeIdOf(event.entity_id))}. Queue here: about ${Math.round(reply.entity.wait_min)} min.`)

@@ -69,3 +69,11 @@ describe('done list and saving', () => {
     expect(loadMissions()).toEqual({ prefs: fresh, done: [] })
   })
 })
+
+describe('done time', () => {
+  it('shows the festival clock the quest finished at (Local), else the phone\'s time', async () => {
+    const { doneTime } = await import('./missions')
+    expect(doneTime({ at: Date.UTC(2026, 11, 13, 4, 1), clock: 22 * 60 + 16.4 })).toBe('22:16')
+    expect(doneTime({ at: new Date(2026, 11, 13, 6, 1).getTime() })).toBe('06:01')
+  })
+})

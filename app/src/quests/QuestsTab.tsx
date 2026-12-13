@@ -4,6 +4,7 @@ import type { useQuestFlow } from './useQuestFlow'
 import { estimate, fullEst, textFor, type MissionCtx } from './QuestLayer'
 import { closedText, countdown } from './copy'
 import { rewardItem } from './missionCopy'
+import { doneTime } from './missions'
 
 type Quest = ReturnType<typeof useQuestFlow>
 
@@ -67,7 +68,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
                 <span className="muted">
                   {d.reward ? d.item ?? rewardItem(d.reward) : 'Crowd quest'}
                   {d.saved ? ` · ~${d.saved} min saved` : ''}
-                  {' · '}{new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  {' · '}{doneTime(d)}
                 </span>
               </li>
             ))}
