@@ -1,12 +1,13 @@
 // Overwatch, step 1: the situation snapshot. A pure function of what /ops already shows (the
 // LiveState and the ops view of partner campaigns). Counts only: no wristband ids, no profiles.
 // The same object is shown to ops ("What Overwatch sees") and sent to the language model.
-import type { OpsCampaignView } from '../backend/partnerTypes'
-import { RUN_MIN } from '../engine/engine'
+import type { OpsCampaignView, TargetingSummary } from '../backend/partnerTypes'
+import { RUN_MIN, SIM_MIN_PER_SEC } from '../engine/engine'
 import { ENGINE } from '../engine/pick'
 import { ENTITIES, ENTITY_BY_ID, SCENARIO, entityId, formatClock } from '../lib/entities'
 import type { EntityKind, LiveState } from '../lib/types'
 import { simPhones } from '../lib/phones'
+import { reasonText, type Lift } from '../lib/targeting'
 import { SETS } from './sets'
 
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
@@ -79,6 +80,31 @@ export interface CampaignRow {
   stock_left: number | null
 }
 
+/** How one quest's offers were targeted (Targeting's fixed rules): counts and reasons, never who. */
+export interface TargetingRow {
+  quest: string
+  offered: number
+  held_out: number
+  /** From the latest decision: fans near the source who passed the rules, and those ranked below the free slots. */
+  eligible: number
+  ranked_out: number
+  /** Why other fans near the source could not get it, counted. */
+  excluded: Record<string, number>
+  /** Why the offered fans were picked, counted (several reasons per fan). */
+  why_offered: Record<string, number>
+  arrived: LiftRow
+}
+export interface LiftRow {
+  offered: string
+  held_out: string
+  /** Percentage points; null while fewer than LIFT_MIN_HELD_OUT are held out ("too few to say"). */
+  lift_pts: number | null
+  note?: string
+}
+
+/** Below this many held-out fans a difference in arrival rates is noise: say "too few to say", not a number. */
+export const LIFT_MIN_HELD_OUT = 30
+
 export interface Holding {
   place: string
   wait_min: number
@@ -105,6 +131,8 @@ export interface Snapshot {
   engine: { picker: string; holding: Holding[] }
   /** Counts only: Overwatch never sees a position. */
   phones: { sharing_location: number | null; simulated_on_map: number }
+  /** Targeting's per-quest counts and the holdout comparison; null while not loaded. */
+  targeting: { quests: TargetingRow[]; all_quests: LiftRow } | null
   risks: Risk[]
 }
 
@@ -114,7 +142,7 @@ export const AHEAD =
     ? {
         says: (n: number) => `the planner forecasts a ${n} min peak`,
         short: (n: number) => `${n} min forecast peak`,
-        atApproval: 'The planner forecast at approval',
+        atApproval: "The planner's forecast at approval was",
       }
     : {
         says: (n: number) => `trend says ${n} min in 10 min`,
@@ -137,6 +165,41 @@ export const DEFINITIONS = {
       : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations',
   phones: 'sharing_location: real phones whose owners turned location on (a count; positions are never sent here). simulated_on_map: simulated phones drawn on the ops map',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
+  targeting:
+    'who gets an offer is decided by fixed rules (near the source reader or phone, interests, walking minutes), not by the language model. About 10% of the fans who qualify are held out as a comparison group and get no offer. arrived: how many of each group tapped in at the destination; lift_pts: the arrival rate of the offered minus that of the held out, in percentage points, given only from 30 held-out fans (else "too few to say"). Tonight both groups are simulated demo fans. A fan\'s first quest since linking (welcome) is never held out and is left out of the comparison',
+}
+
+export function liftRow(l: Lift): LiftRow {
+  const enough = l.holdout.fans >= LIFT_MIN_HELD_OUT && l.offered.fans > 0
+  return {
+    offered: `${l.offered.arrived} of ${l.offered.fans}`,
+    held_out: `${l.holdout.arrived} of ${l.holdout.fans}`,
+    lift_pts: enough ? l.lift_pts : null,
+    ...(enough ? {} : { note: `too few held out to say (under ${LIFT_MIN_HELD_OUT})` }),
+  }
+}
+
+const EXCLUDED_WORD: Record<string, string> = {
+  not_near: 'not near the source',
+  decided: 'already offered or held out',
+  cooldown: 'had an offer in the last 3 minutes',
+  no_profile: 'no profile',
+  not_opted_in: 'not opted in',
+  under_18: 'under 18',
+  alcohol_under_18: 'under 18 (alcohol)',
+  language: 'language',
+  audience: "outside the partner's audience",
+}
+function targetingRows(t: TargetingSummary, state: LiveState, refs: Map<string, string>, name: (id: string) => string) {
+  return t.quests
+    .filter((q) => !q.campaign_id && refs.has(q.quest_id) && state.quests.some((x) => x.quest_id === q.quest_id))
+    .map((q): TargetingRow => {
+      const why: Record<string, number> = {}
+      for (const [code, n] of Object.entries(q.reasons)) why[code === 'walk' ? 'a short walk' : reasonText([code], name(q.from_entity))] = n
+      const excluded: Record<string, number> = {}
+      for (const [code, n] of Object.entries(q.excluded)) excluded[EXCLUDED_WORD[code] ?? code.replace(/_/g, ' ')] = n
+      return { quest: refs.get(q.quest_id)!, offered: q.offered, held_out: q.holdout, eligible: q.eligible, ranked_out: q.ranked_out, excluded, why_offered: why, arrived: liftRow(q.lift) }
+    })
 }
 
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d
@@ -150,7 +213,12 @@ export function questRefs(state: LiveState): Map<string, string> {
 
 const STATUS: Record<string, QuestRow['status']> = { proposed: 'waiting for approval', approved: 'live' }
 
-export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | undefined, sharedPhones?: number | null): Snapshot {
+export function buildSnapshot(
+  state: LiveState,
+  campaigns: OpsCampaignView[] | undefined,
+  sharedPhones?: number | null,
+  targeting?: TargetingSummary | null,
+): Snapshot {
   const clock = state.sim.clock
   const refs = questRefs(state)
   const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
@@ -215,7 +283,10 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
     }))
 
   return {
-    data: state.feed || state.sim.running ? 'simulated crowd: the scripted demo night (22:00 to 22:30), plus any phones tapping' : 'live state, simulation not running',
+    data:
+      state.feed || state.sim.running
+        ? `simulated crowd: the scripted demo night (${formatClock(SCENARIO.start_clock)} to ${formatClock(SCENARIO.start_clock + RUN_MIN)}${(state.sim.night ?? 1) > 1 ? `, run ${state.sim.night}` : ''}), plus any phones tapping`
+        : 'live state, simulation not running',
     definitions: DEFINITIONS,
     clock: formatClock(clock),
     clock_min: round(clock, 2),
@@ -229,14 +300,15 @@ export function buildSnapshot(state: LiveState, campaigns: OpsCampaignView[] | u
     impact: { people_moved: state.impact.people_moved },
     engine: { picker: ENGINE === 'v2' ? 'planner (v2)' : 'rule (v1)', holding: findHolding(state) },
     phones: { sharing_location: sharedPhones ?? null, simulated_on_map: simPhones(ENTITIES, state).length },
+    targeting: targeting ? { quests: targetingRows(targeting, state, refs, name), all_quests: liftRow(targeting.lift) } : null,
     risks: findRisks(state, sets),
   }
 }
 
-/** Festival clock at a wall-clock moment, from the current sim speed (1 real second = 0.5 festival min at 1x). */
+/** Festival clock at a wall-clock moment, from the current sim speed and presenter pace. */
 function clockAt(state: LiveState, at: number): number {
   const secs = (Date.now() - at) / 1000
-  return state.sim.running ? state.sim.clock - secs * 0.5 * state.sim.speed : state.sim.clock
+  return state.sim.running ? state.sim.clock - secs * SIM_MIN_PER_SEC * state.sim.speed * (state.sim.pace ?? 1) : state.sim.clock
 }
 
 /** v2 only: flagged bars with no quest open from them. v1 proposes at once, so it never holds. */
@@ -246,9 +318,9 @@ export function findHolding(state: LiveState, engine: 'v1' | 'v2' = ENGINE): Hol
     .filter((z) => !state.quests.some((q) => !q.campaign_id && q.from_entity === z.id && (q.status === 'proposed' || q.status === 'approved')))
     .map((z) => {
       const s = state.entities[z.id]
-      // the planner's hold reason arrives as an alert naming the bar (newest first)
-      const said = state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))
-      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said?.text ?? null }
+      // the planner's own words (EntityState.hold); older states only had its alert naming the bar
+      const said = s.hold ?? state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))?.text
+      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null }
     })
 }
 
