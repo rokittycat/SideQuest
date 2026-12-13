@@ -180,9 +180,9 @@ function OpsConsole() {
       )}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
           <div className="rounded-2xl border border-edge bg-panel p-3">
-            <div className="mb-2 flex items-center gap-4 text-sm">
+            <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <p className="mr-auto font-semibold">Live heatmap</p>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
@@ -205,10 +205,13 @@ function OpsConsole() {
           <EntityTable state={state} />
         </section>
 
-        <aside className="space-y-4">
-          <OverwatchPanel state={state} />
+        {/* on a phone the decisions come first: approvals, active quests and the kill switch */}
+        <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-none">
+          <div className="order-4 xl:order-1">
+            <OverwatchPanel state={state} />
+          </div>
 
-          <section className="rounded-2xl border border-edge bg-panel p-4">
+          <section className="order-1 rounded-2xl border border-edge bg-panel p-4 xl:order-2">
             <h2 className="mb-3 font-semibold">Needs approval</h2>
             {proposed.length === 0 && <p className="text-sm text-white/50">No quests waiting.</p>}
             {proposed.map((q) => (
@@ -216,19 +219,23 @@ function OpsConsole() {
             ))}
           </section>
 
-          <section className="rounded-2xl border border-edge bg-panel p-4">
-            <h2 className="mb-3 font-semibold">Active Crowd-Control Quests</h2>
+          <section className="order-2 rounded-2xl border border-edge bg-panel p-4 xl:order-3">
+            <h2 className="mb-3 font-semibold">Active crowd quests</h2>
             {active.length === 0 && <p className="text-sm text-white/50">None running.</p>}
             {active.map((q) => (
               <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />
             ))}
           </section>
 
-          <PartnerCampaigns />
+          <div className="order-5 xl:order-4">
+            <PartnerCampaigns />
+          </div>
 
-          <ImpactCard state={state} />
+          <div className="order-6 xl:order-5">
+            <ImpactCard state={state} />
+          </div>
 
-          <section className="rounded-2xl border border-edge bg-panel p-4">
+          <section className="order-7 rounded-2xl border border-edge bg-panel p-4 xl:order-6">
             <h2 className="mb-3 font-semibold">Alert feed</h2>
             <ul className="max-h-72 space-y-2 overflow-y-auto pr-1 text-sm">
               {state.alerts.length === 0 && <li className="text-white/50">Quiet so far.</li>}
@@ -238,7 +245,9 @@ function OpsConsole() {
             </ul>
           </section>
 
-          <KillSwitch active={!!state.emergency} />
+          <div className="order-3 xl:order-7">
+            <KillSwitch active={!!state.emergency} />
+          </div>
         </aside>
       </div>
     </main>
@@ -251,7 +260,7 @@ function EntityTable({ state }: { state: LiveState }) {
       <table className="w-full text-sm">
         <thead className="text-left text-xs uppercase tracking-wider text-white/50">
           <tr>
-            <th className="px-3 py-2">Entity</th>
+            <th className="px-3 py-2">Place</th>
             <th className="px-3 py-2">Wait</th>
             <th className="px-3 py-2">Forecast 10′</th>
             <th className="px-3 py-2">Fill</th>
@@ -289,7 +298,7 @@ function EntityTable({ state }: { state: LiveState }) {
                         s.flag === 'bottleneck' ? 'bg-bad/20 text-bad' : 'bg-sea/20 text-sea'
                       }`}
                     >
-                      {s.flag} {s.confidence.toFixed(2)}
+                      {s.flag === 'bottleneck' ? `queue forecast ${Math.round(s.forecast_wait_10)} min` : `quiet · ${Math.round(s.fill * 100)}% full`}
                     </span>
                   )}
                 </td>
@@ -372,23 +381,30 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
 }
 
 function ImpactCard({ state }: { state: LiveState }) {
-  const completed = state.quests.reduce((n, q) => n + (q.campaign_id ? 0 : q.completed), 0)
+  // People moved = completed quests. The app's share is counted from taps; the rest is the simulated crowd
+  // the engine models following a crowd quest (it has no phones).
+  const moved = state.quests.reduce((n, q) => n + q.completed, 0)
+  const withApp = Math.min(moved, state.impact.people_moved)
   const last = state.history[state.history.length - 1]
   return (
     <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">Activation impact · {entityName(SCENARIO.quiet_entity)}</h2>
+      <h2 className="font-semibold">Impact · {entityName(SCENARIO.hot_bar_entity)} queue</h2>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <Stat label="People moved" value={state.impact.people_moved.toLocaleString()} />
-        <Stat label="Queue min saved" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
-        <Stat label="Completions" value={completed.toLocaleString()} />
+        <Stat label="People moved" value={moved.toLocaleString()} />
+        <Stat label="With the app" value={withApp.toLocaleString()} />
+        <Stat label="Queue min saved (est.)" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
       </div>
+      <p className="mt-2 text-xs text-white/50">
+        People moved counts completed quests: {withApp.toLocaleString()} tapped in with the app, {(moved - withApp).toLocaleString()} in the
+        simulated crowd. Queue minutes saved is an estimate for the app fans: the wait they left minus the wait where they went.
+      </p>
       <div className="mt-3">
-        <div className="mb-1 flex justify-between text-xs text-white/60">
+        <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs text-white/60">
           <span>{entityName(SCENARIO.hot_bar_entity)} wait</span>
           <span>
-            <span className="text-bad">- - forecast without quest {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
+            <span className="text-bad">- - without quests (model) {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
             {' · '}
-            <span className="text-ok">— actual {last ? `${last.actual.toFixed(0)}′` : ''}</span>
+            <span className="text-ok">— now {last ? `${last.actual.toFixed(0)}′` : ''}</span>
           </span>
         </div>
         <Sparkline points={state.history} />
