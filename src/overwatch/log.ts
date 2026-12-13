@@ -6,6 +6,7 @@ import { RUN_MIN } from '../engine/engine'
 import { SCENARIO, formatClock } from '../lib/entities'
 import type { LiveState } from '../lib/types'
 import type { Action, Expect } from './actions'
+import { AHEAD } from './snapshot'
 
 const KEY = 'overwatch:log:v1'
 const MAX = 40
@@ -72,7 +73,7 @@ export function measure(entry: LogEntry, state: LiveState): Measured | null {
   const text =
     `Simulated night: ${q.completed} of ${e.people} expected arrived at ${e.to} (${q.accepts} accepted). ` +
     `${e.from} wait ${wait} min at ${formatClock(state.sim.clock)} (${e.wait_now_min} min at approval). ` +
-    `The trend at approval said ${e.forecast_min} min by ${by}` +
+    `${AHEAD.atApproval} ${e.forecast_min} min by ${by}` +
     // the trend is a rough baseline, not a counterfactual: only credit the quest when people actually moved
     (!due ? '.' : q.completed === 0 ? '. Nobody arrived, so the quest did not cause any change.' : e.forecast_min - wait > 0 ? `: ${e.forecast_min - wait} min below it.` : '.')
   return { final, text }
