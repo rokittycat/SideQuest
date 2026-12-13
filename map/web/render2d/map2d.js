@@ -277,15 +277,16 @@ function drawBase(svg, ed, t) {
   el('path', { d: open.join(''), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   el('path', { d: roofs.join(''), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
   if (tiers.length) el('path', { d: tiers.join(''), fill: 'none', stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
-  // Stages, drawn like the 3D view from above: a dark deck (the footprint, tracing noise smoothed),
-  // the stage house roof in the canopy colour, two PA towers, and one accent line along its front.
+  // Stages from above, in the same family as the other roofs (no dark slab): the deck in the open-floor
+  // tone, the stage house roof in the roof colour, two PA towers in the edge tone, and one accent line
+  // along its front, which is what says "stage" (with the pin).
   for (const b of ed.buildings.filter((b) => b.model === 'stage')) {
     const { deck, house } = stageSymbol(ed, b)
-    el('path', { d: d(deck.map(([x, y]) => [x + 0.8, y - 1.2])), fill: t.building.shadow, 'fill-opacity': dark ? 0.6 : 0.18 }, B)
-    el('path', { d: d(deck), fill: t.stage.deck, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE, 'data-id': b.id }, B)
+    el('path', { d: d(deck.map(([x, y]) => [x + 0.6, y - 0.9])), fill: t.building.shadow, 'fill-opacity': dark ? 0.55 : 0.14 }, B)
+    el('path', { d: d(deck), fill: t.building.open, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE, 'data-id': b.id }, B)
     if (!house) continue
-    el('path', { d: d(house.roof), fill: t.stage.canopy, stroke: t.stage.structure, 'stroke-width': 1, ...NS_STROKE }, B)
-    el('path', { d: house.towers.map((q) => d(q)).join(''), fill: t.stage.structure }, B)
+    el('path', { d: d(house.roof), fill: t.building.roof, stroke: t.building.edge, 'stroke-width': 0.75, ...NS_STROKE }, B)
+    el('path', { d: house.towers.map((q) => d(q)).join(''), fill: t.building.edge }, B)
     el('path', { d: d(house.frontLine, false), fill: 'none', stroke: t.stage.trim, 'stroke-width': 3.5, 'stroke-linecap': 'round', ...NS_STROKE }, B)
   }
   // Trees, and the planet sculptures as quiet landmarks (one muted tone, not a box of coloured balls).
