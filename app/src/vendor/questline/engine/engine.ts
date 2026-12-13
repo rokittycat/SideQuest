@@ -54,6 +54,7 @@ export interface Proposal {
   /** v2: the reward is the partner's own item at the destination, sized by the planner. Not set on v1 quests. */
   partner?: Quest['partner']
   reward_lei?: number
+  walk_min?: number
 }
 
 export interface CarryRef {

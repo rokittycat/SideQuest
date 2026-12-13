@@ -9,7 +9,7 @@ import type { LiveState } from '../lib/types'
 import type { Lift } from '../lib/targeting'
 import { FAILURE_TEXT, ModelError, callModel } from './gemini'
 import { unsupportedNumbers } from './briefing'
-import { factNumbers } from './snapshot'
+import { factNumbers, placeName } from './snapshot'
 
 export const REWARD_FOR: Record<CampaignType, Reward> = { sample: 'sample', merch: 'merch', challenge: 'fast_lane' }
 
@@ -51,7 +51,7 @@ const GAME = ENTITIES.filter((z) => z.kind !== 'stand')
 export function footprint(partnerName: string, stand: Stand, state: LiveState): Footprint {
   const s = state.entities[stand.id]
   const nearby = nearEntities(stand, GAME).map((z) => ({
-    place: z.name,
+    place: placeName(z.id),
     fill_pct: Math.round((state.entities[z.id]?.fill ?? 0) * 100),
     wait_min: Math.round(state.entities[z.id]?.wait_min ?? 0),
     walk_min: walkMinutes(z.id, stand.id),
@@ -79,7 +79,7 @@ export function footprint(partnerName: string, stand: Stand, state: LiveState): 
 
   return {
     partner: partnerName,
-    stand: ENTITY_BY_ID[stand.id]?.name ?? stand.label,
+    stand: ENTITY_BY_ID[stand.id] ? placeName(stand.id) : stand.label,
     now: { fill_pct: Math.round((s?.fill ?? 0) * 100), people: s?.occupancy ?? 0, nearby },
     past: {
       nights,
@@ -89,7 +89,7 @@ export function footprint(partnerName: string, stand: Stand, state: LiveState): 
       best_hours: best.map(([h, n]) => ({ hours: hourLabel(h), visits_per_night: Math.round(n / nights) })),
     },
     source: ranked
-      ? { place: ranked.z.name, walk_min: walkMinutes(ranked.z.id, stand.id), past_fill_pct: pastFill(ranked.z.id) == null ? null : Math.round(pastFill(ranked.z.id)! * 100) }
+      ? { place: placeName(ranked.z.id), walk_min: walkMinutes(ranked.z.id, stand.id), past_fill_pct: pastFill(ranked.z.id) == null ? null : Math.round(pastFill(ranked.z.id)! * 100) }
       : null,
   }
 }

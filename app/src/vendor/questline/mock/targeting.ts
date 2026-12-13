@@ -142,7 +142,10 @@ export function makeOffer(game: LiveState, q: Quest, band_id: string, reasons: s
   return offer
 }
 
-/** The quests a fan at this source may be offered: partner activations first (fewest arrivals), then crowd quests. */
+/**
+ * The quests a fan at this source may be offered: the crowd quests ops approved first (they move the queue this reader
+ * is at), then partner activations (fewest arrivals first).
+ */
 function questsFrom(game: LiveState, p: PartnerState, entity_id: string, now: number): { q: Quest; c?: Campaign }[] {
   const live = (q: Quest) => q.status === 'approved' && q.expires_at > now && q.from_entity === entity_id && !competes(q.from_entity, q.to_entity)
   const partner = game.quests
@@ -151,7 +154,7 @@ function questsFrom(game: LiveState, p: PartnerState, entity_id: string, now: nu
     .filter((x) => !!x.c)
     .sort((a, b) => arrivals(game, a.q.campaign_id!) - arrivals(game, b.q.campaign_id!))
   const crowd = game.quests.filter((q) => !q.campaign_id && live(q)).sort((a, b) => a.created_at - b.created_at).map((q) => ({ q }))
-  return [...partner, ...crowd]
+  return [...crowd, ...partner]
 }
 
 /** A crowd quest that can no longer send anyone is closed, as the tap rules always did. */
@@ -180,10 +183,15 @@ export function offerAtTap(game: LiveState, p: PartnerState, band_id: string, en
   }
   // picked by the host's round and not yet handed over by a tap (a card already handed over is not shown again)
   const handed = (offer_id: string) => game.tap_log.some((t) => t.band_id === band_id && t.reply.result === 'quest' && t.reply.offer_id === offer_id)
-  const waiting = game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now && !handed(o.offer_id) &&
-    game.quests.some((q) => q.quest_id === o.quest_id && q.status === 'approved' && q.from_entity === entity_id && fits(q)))
-  if (waiting) return { offer_id: waiting.offer_id, quest: card(game.quests.find((q) => q.quest_id === waiting.quest_id)!, waiting.expires_at) }
-  for (const { q, c } of questsFrom(game, p, entity_id, now)) {
+  const waitingFor = (crowd: boolean) => game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now && !handed(o.offer_id) &&
+    game.quests.some((q) => q.quest_id === o.quest_id && q.status === 'approved' && q.from_entity === entity_id && !q.campaign_id === crowd && fits(q)))
+  const hand = (o: QuestOffer): Popup => ({ offer_id: o.offer_id, quest: card(game.quests.find((q) => q.quest_id === o.quest_id)!, o.expires_at) })
+  // an approved crowd quest from this reader comes first, before any partner card waiting here
+  const crowdWaiting = waitingFor(true)
+  if (crowdWaiting) return hand(crowdWaiting)
+  const quests = questsFrom(game, p, entity_id, now)
+  const partnerWaiting = waitingFor(false)
+  for (const { q, c } of partnerWaiting ? quests.filter((x) => !x.q.campaign_id) : quests) {
     if (!crowdStillOpen(game, q)) continue
     const d = decide(targetFor(game, q, c), candidates(game, p, q, now), slotsFor(game, q, c, now), p.secret, p.holdout)
     const mine = d.offered.find((x) => x.band_id === band_id)
@@ -194,7 +202,7 @@ export function offerAtTap(game: LiveState, p: PartnerState, band_id: string, en
       return { offer_id: offer.offer_id, quest: card(q, offer.expires_at) }
     }
   }
-  return null
+  return partnerWaiting ? hand(partnerWaiting) : null
 }
 
 /**
@@ -239,7 +247,8 @@ export function noteArrival(game: LiveState, band_id: string, entity_id: string,
   for (const r of game.targeting?.rows ?? []) {
     if (r.band_id !== band_id || r.arrived_at !== null) continue
     const q = game.quests.find((x) => x.quest_id === r.quest_id)
-    if (q?.to_entity === entity_id && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
+    // as in SQL: from a minute before the decision (a tap's capture time can be a little early) to the window plus grace
+    if (q?.to_entity === entity_id && now >= r.at - 60_000 && now - r.at <= q.window_min * 60_000 + ARRIVAL_GRACE_MS) r.arrived_at = now
   }
 }
 

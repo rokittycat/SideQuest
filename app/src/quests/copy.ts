@@ -39,6 +39,18 @@ export function closedText(c: { reason: keyof typeof CLOSED; why?: string }): st
   const why = c.why?.trim().replace(/[.!]+$/, '')
   return why ? `This offer ended: ${why[0].toLowerCase()}${why.slice(1)}.` : CLOSED[c.reason]
 }
+/** Why Targeting ended an offer early (QuestOffer.ended, src/lib/types.ts EndedReason); the words are the app's. */
+export type EndedCode = 'filled' | 'dest_full' | 'ops' | 'partner' | 'profile' | 'window' | 'cleared' | 'replaced'
+export const ENDED: Record<EndedCode, string> = {
+  cleared: 'the queue went back to normal',
+  replaced: 'a better spot opened up',
+  dest_full: 'the place is full',
+  filled: 'all spots were taken',
+  ops: 'ended by the organisers',
+  partner: 'the partner ended it',
+  profile: 'your settings changed',
+  window: 'the time ran out',
+}
 /** How long the closed note stays before it clears by itself. */
 export const CLOSED_SHOW_MS = 8000
 export const SAVED_OFFLINE = "Saved on your phone. It syncs when you're back online."

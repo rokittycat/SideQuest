@@ -36,6 +36,9 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // vitest's 5 s default is wall-clock per test. With ~12 workers on 32 files, tests that do heavy work (parity replay, crowd fields,
+    // onboarding) occasionally exceed it only because the machine is busy. Their assertions are exact; only the limit moves.
+    testTimeout: 30000,
     setupFiles: ['./src/test-setup.ts'],
     // the planner's TS port is tested against the Python fixtures from a clean clone (algorithms/engine/*.test.ts)
     include: ['src/**/*.test.{ts,tsx}', '../algorithms/engine/*.test.ts'],

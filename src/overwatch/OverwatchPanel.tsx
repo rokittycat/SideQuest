@@ -1,12 +1,12 @@
 // Overwatch on /ops: the snapshot, the recommended actions with Approve and Dismiss, the briefing,
 // "Ask Overwatch" and the decisions log with measured results.
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
 import { ask, getBriefing, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
-import { addEntry, logFacts, measure, readLog, settle, type Decision, type LogEntry } from './log'
+import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
 /** The model is asked again at most this often by itself; Refresh asks at once. */
@@ -18,7 +18,33 @@ const STRIPE: Record<Level, string> = { safety: 'border-l-bad', warn: 'border-l-
 const LEVEL_TEXT: Record<Level, string> = { safety: 'text-bad', warn: 'text-warn', info: 'text-sea' }
 const LEVEL_LABEL: Record<Level, string> = { safety: 'Safety', warn: 'Act', info: 'Info' }
 
-export default function OverwatchPanel({ state }: { state: LiveState }) {
+/** The panel reads the night at most this often: in a follower tab the state changes several times a second. */
+const VIEW_MS = 1000
+
+/**
+ * The live state, at most once every VIEW_MS. A follower tab re-reads the shared state on every write the
+ * director makes (several a second) and re-renders /ops synchronously each time; the panel's numbers only
+ * need a second's resolution, so it recomputes once a second instead of on every write.
+ */
+function useThrottled<T>(value: T, ms: number): T {
+  const [view, setView] = useState(value)
+  const last = useRef(0)
+  useEffect(() => {
+    const wait = last.current + ms - Date.now()
+    const t = setTimeout(() => {
+      last.current = Date.now()
+      setView(value)
+    }, Math.max(0, wait))
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return view
+}
+
+export default function OverwatchPanelThrottled({ state }: { state: LiveState }) {
+  return <OverwatchPanel state={useThrottled(state, VIEW_MS)} />
+}
+
+const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveState }) {
   const [campaigns, refreshCampaigns] = usePolled(() => partner.opsCampaigns(), 3000)
   const [shared] = usePolled(() => partner.opsLocations(), 5000)
   const [targeting] = usePolled(() => partner.opsTargeting(), 5000)
@@ -28,7 +54,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   const refOf = useMemo(() => questRefs(state), [state])
   const allActions = useMemo(() => buildActions(state, campaigns, snapshot.risks), [state, campaigns, snapshot.risks])
 
-  // staff tasks handled here stay hidden while they last
+  // staff tasks handled here stay hidden while they last, and so do decided cards until the next state shows it
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const actions = allActions.filter((a) => !hidden.has(a.key))
 
@@ -38,11 +64,11 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     for (const a of allActions) if (!firstSeen.current.has(a.key)) firstSeen.current.set(a.key, snapshot.clock)
   }, [allActions, snapshot.clock])
 
-  const [log, setLog] = useState<LogEntry[]>(readLog)
-  useEffect(() => {
-    const next = settle(log, state)
-    if (next) setLog(next)
-  }, [log, state])
+  const [stored, setLog] = useState<LogEntry[]>(readLog)
+  // results freeze as quests end; derived here, written back to localStorage by the effect
+  const view = useMemo(() => settled(stored, state), [stored, state])
+  const log = view.entries
+  useEffect(() => persist(view), [view])
   // a new run of the night (the demo loops) or a reset: suggestions start fresh
   const night = state.sim.night ?? 1
   const lastNight = useRef(night)
@@ -51,8 +77,8 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     lastNight.current = night
   }, [night])
 
-  // Quests approved outside Overwatch (the Needs approval card) or by the engine itself (v2, low risk) are
-  // logged too, so every quest gets a measured result. The expectation is the one from while it waited.
+  // Quests approved outside Overwatch (the Needs approval card) are logged too, so every quest gets a measured
+  // result. The expectation is the one from while it waited. Every crowd quest waits for a person: none approves itself.
   const waiting = useRef(new Map<string, { expect: Expect; seen: string }>())
   const mine = useRef(new Set<string>())
   useEffect(() => {
@@ -65,28 +91,28 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
       }
       if (q.status !== 'approved' || log.some((x) => x.quest_id === q.quest_id)) continue
       const before = waiting.current.get(q.quest_id)
-      const auto = !before && Date.now() - q.created_at < 10_000
-      if (!before && !auto) continue
+      if (!before) continue
       if (mine.current.has(q.quest_id)) continue // approved through Overwatch: decide() logs it
-      const e = before?.expect ?? expectQuest(state, q)
+      const e = before.expect
       const title = `Approve quest ${questRefs(state).get(q.quest_id) ?? ''}: ${e.from} → ${e.to}`
       setLog(
         addEntry({
-          key: `quest:${q.quest_id}`, title, kind: 'approve_quest', suggested: before?.seen ?? snapshot.clock, decided: snapshot.clock,
+          key: `quest:${q.quest_id}`, title, kind: 'approve_quest', suggested: before.seen, decided: snapshot.clock,
           decided_min: state.sim.clock, night: state.sim.night ?? 1, quest_id: q.quest_id, expect: e,
-          decision: auto ? 'auto-approved (low risk)' : 'approved', by: auto ? 'the engine' : 'Ops',
-          note: auto ? undefined : 'on the Needs approval card',
+          decision: 'approved', by: 'Ops', note: 'on the Needs approval card',
         }),
       )
     }
   }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- briefing ----
-  const [briefing, setBriefing] = useState<Briefing | null>(null)
+  // with the run and festival minute it was written for: a reset or the night's loop makes it stale
+  const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number }) | null>(null)
   const [loading, setLoading] = useState(false)
-  const latest = useRef({ snapshot, actions })
+  // (night: the run of the night, from above)
+  const latest = useRef({ snapshot, actions, night })
   useEffect(() => {
-    latest.current = { snapshot, actions }
+    latest.current = { snapshot, actions, night }
   })
   const asked = useRef({ at: 0, sig: '' })
   const sig = [...actions.map((a) => a.key), ...snapshot.engine.holding.map((h) => `hold:${h.place}`)].join("|")
@@ -97,22 +123,31 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     setLoading(true)
     asked.current = { at: Date.now(), sig }
     try {
-      const { snapshot: s, actions: list } = latest.current
+      const { snapshot: s, actions: list, night: n } = latest.current
       const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
       if (b.rejected) setRejected({ ...b.rejected, clock: b.clock })
-      setBriefing(b)
+      setBriefing({ ...b, night: n, clock_min: s.clock_min })
     } finally {
       setLoading(false)
     }
   }
+  // a briefing written for another run, or for a later minute than now (a reset), no longer applies
+  // ...and so does one that recommends a card that has since been decided or closed
+  const keys = new Set(actions.map((a) => a.key))
+  const outdated =
+    !!briefing &&
+    (briefing.night !== night || briefing.clock_min > snapshot.clock_min + 0.5 || (briefing.source === 'model' && briefing.recommend.some((r) => !keys.has(r.key))))
   useEffect(() => {
     const since = Date.now() - asked.current.at
     const retry = briefing?.source === 'template' && since > RETRY_MS // the model was out: try again sooner
-    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry) void refresh()
-  }, [sig, snapshot.clock]) // eslint-disable-line react-hooks/exhaustive-deps
+    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry || (outdated && since > RETRY_MS / 2)) void refresh()
+  }, [sig, snapshot.clock, outdated]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The template never goes stale: while the model is out it follows every tick.
-  const shown: Briefing | null = briefing?.source === 'template' ? { ...briefing, ...templateBriefing(snapshot, actions), clock: snapshot.clock } : briefing
+  // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
+  const shown: Briefing | null =
+    briefing && (briefing.source === 'template' || outdated)
+      ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: outdated ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
+      : briefing
   const why = new Map((shown?.recommend ?? []).map((r) => [r.key, r.why]))
 
   // ---- decisions ----
@@ -133,10 +168,13 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         record(a, approve ? (a.level === 'safety' ? 'flagged for the safety officer' : 'assigned to staff') : 'dismissed')
         setHidden((h) => new Set(h).add(a.key))
       } else if (a.kind === 'approve_quest' && a.quest_id) {
+        setHidden((h) => new Set(h).add(a.key))
         if (approve) {
           mine.current.add(a.quest_id)
           const r = await opsApprove(a.quest_id)
-          record(a, r.result === 'approved' ? 'approved' : 'refused', r.result === 'refused' ? `refused: ${r.reason}` : undefined)
+          // already approved (a second click, or on the Needs approval card): nothing new to log
+          const already = r.result === 'refused' && r.reason === 'not_proposed' && log.some((x) => x.quest_id === a.quest_id && x.decision === 'approved')
+          if (!already) record(a, r.result === 'approved' ? 'approved' : 'refused', r.result === 'refused' ? `refused: ${r.reason}` : undefined)
         } else {
           await opsCloseQuest(a.quest_id, 'rejected by ops (Overwatch)')
           record(a, 'dismissed')
@@ -158,6 +196,8 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   }
 
   const [grounded, setGrounded] = useState(false)
+  const [moreActions, setMoreActions] = useState(false)
+  const [moreHolds, setMoreHolds] = useState(false)
 
   // ---- ask ----
   const [question, setQuestion] = useState('')
@@ -176,6 +216,17 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   }
 
   const risks = snapshot.risks
+  const holding = snapshot.engine.holding
+  // the newest measured result, one line in the collapsed decisions header
+  const lastResult = useMemo(() => {
+    for (const x of log) {
+      if ((x.night ?? 1) !== (state.sim.night ?? 1)) continue
+      const m = x.result ? { final: true, text: x.result } : measure(x, state)
+      const hit = m?.text.match(/(\d+) of (\d+) expected arrived at ([^(]+?) \(/)
+      if (hit) return `${m!.final ? 'Result' : 'So far'}: ${hit[1]} of ${hit[2]} expected arrived at ${hit[3]}`
+    }
+    return ''
+  }, [log, state])
   return (
     <section aria-label="Overwatch" className="rounded-2xl border border-edge bg-panel p-4">
       <div className="flex items-center gap-2">
@@ -187,26 +238,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         </button>
       </div>
 
-      <div className="mt-2 text-sm leading-relaxed">
-        {shown ? (
-          <>
-            <p className="text-white/90">{shown.summary}</p>
-            {shown.watch && <p className="mt-1 text-white/60">Next: {shown.watch}</p>}
-          </>
-        ) : (
-          <p className="text-white/50">Reading the situation…</p>
-        )}
-      </div>
-
-      {snapshot.engine.holding.map((h) => (
-        <div key={h.place} className="mt-2 rounded-lg border border-sea/40 bg-sea/5 p-2 text-xs">
-          <p className="font-semibold text-sea">Holding · {h.place}</p>
-          <p className="mt-0.5 text-white/70">
-            {h.wait_min} min now, planner forecasts a {h.ahead_min} min peak. {h.reason ?? 'The planner has flagged it but sends nobody yet: it proposes a quest once sending people pays off (for a come-back-later quest, when they would return to a short queue).'}{' '}
-            The quest appears here for approval when the planner proposes it.
-          </p>
-        </div>
-      ))}
+      <p className="mt-2 text-[15px] leading-snug text-white/90">{shown ? shown.summary : <span className="text-white/50">Reading the situation…</span>}</p>
 
       {rejected && (
         <div role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/5 p-2 text-xs">
@@ -219,24 +251,46 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         </div>
       )}
 
-      <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/50">Recommended · you approve</h3>
-      {actions.length === 0 && <p className="mt-2 text-sm text-white/50">Nothing to do right now.</p>}
-      <ul className="mt-2 space-y-2">
-        {actions.map((a) => (
-          <ActionCard key={a.key} action={a} why={why.get(a.key)} whyAt={shown?.source === 'model' ? shown.clock : undefined} busy={busy === a.key} onDecide={(ok) => decide(a, ok)} />
-        ))}
-      </ul>
-
-      {risks.length > 0 && (
+      {actions.length > 0 && (
         <>
-          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/50">Watching · {risks.length} rule{risks.length > 1 ? 's' : ''} triggered</h3>
-          <ul className="mt-1 space-y-1 text-xs">
-            {risks.map((r) => <RiskRow key={r.key} risk={r} />)}
+          <h3 className="mt-3 text-xs font-semibold uppercase tracking-wider text-white/50">Recommended · you approve</h3>
+          <ul className="mt-1.5 space-y-2">
+            {(moreActions ? actions : actions.slice(0, 1)).map((a) => (
+              <ActionCard key={a.key} action={a} why={why.get(a.key)} whyAt={shown?.source === 'model' ? shown.clock : undefined} busy={busy === a.key} onDecide={(ok) => decide(a, ok)} />
+            ))}
           </ul>
+          {actions.length > 1 && (
+            <button onClick={() => setMoreActions((v) => !v)} className="mt-1 text-xs text-sea">
+              {moreActions ? 'Show less' : `+${actions.length - 1} more`}
+            </button>
+          )}
         </>
       )}
 
-      <form onSubmit={submit} className="mt-4 flex gap-2">
+      {holding.length > 0 && (
+        <div className="mt-2 rounded-lg border border-sea/40 bg-sea/5 px-2.5 py-1.5 text-xs text-white/80">
+          {(moreHolds ? holding : holding.slice(0, 1)).map((h) => <p key={h.place} className="py-0.5">{h.short}</p>)}
+          {holding.length > 1 && (
+            <button onClick={() => setMoreHolds((v) => !v)} className="text-sea">
+              {moreHolds ? 'Show less' : `+${holding.length - 1} more`}
+            </button>
+          )}
+        </div>
+      )}
+      {actions.length === 0 && holding.length === 0 && <p className="mt-2 text-sm text-white/50">Nothing to approve right now.</p>}
+
+      {risks.length > 0 && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer font-semibold uppercase tracking-wider text-white/50">
+            Watching · {risks.length} rule{risks.length > 1 ? 's' : ''} triggered
+          </summary>
+          <ul className="mt-1 space-y-1">
+            {risks.map((r) => <RiskRow key={r.key} risk={r} />)}
+          </ul>
+        </details>
+      )}
+
+      <form onSubmit={submit} className="mt-3 flex gap-2">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -257,15 +311,20 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
         </div>
       )}
 
-      <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/50">Decisions</h3>
-      {log.length === 0 && <p className="mt-1 text-sm text-white/50">No decisions yet.</p>}
-      <ul className="mt-1 max-h-56 space-y-2 overflow-y-auto pr-1 text-xs">
-        {log.slice(0, 10).map((x) => (
-          <LogRow key={x.id} entry={x} state={state} targeting={x.quest_id ? targetingByRef.get(refOf.get(x.quest_id) ?? '') : undefined} />
-        ))}
-      </ul>
+      <details className="mt-3 text-xs">
+        <summary className="cursor-pointer">
+          <span className="font-semibold uppercase tracking-wider text-white/50">Decisions · {log.length}</span>
+          {lastResult && <span className="ml-2 text-white/70">{lastResult}</span>}
+        </summary>
+        {log.length === 0 && <p className="mt-1 text-white/50">No decisions yet.</p>}
+        <ul className="mt-1 max-h-56 space-y-2 overflow-y-auto pr-1">
+          {log.slice(0, 10).map((x) => (
+            <LogRow key={x.id} entry={x} state={state} targeting={x.quest_id ? targetingByRef.get(refOf.get(x.quest_id) ?? '') : undefined} />
+          ))}
+        </ul>
+      </details>
 
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <button onClick={() => setGrounded(true)} className="text-sea underline">Grounded in these numbers</button>
         <button onClick={() => refresh(true)} disabled={loading} className="text-white/50 underline disabled:opacity-50" title="Sends a planted bad reply through the same checks as a real one">
           Test the checks (demo)
@@ -290,7 +349,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
       )}
     </section>
   )
-}
+})
 
 function SourceBadge({ briefing, loading }: { briefing: Briefing | null; loading: boolean }) {
   if (loading && !briefing) return <span className="text-xs text-white/50">Thinking…</span>
@@ -314,20 +373,7 @@ function ActionCard({ action: a, why, whyAt, busy, onDecide }: { action: Action;
         <span className={`mr-2 text-[11px] font-bold uppercase ${LEVEL_TEXT[a.level]}`}>{LEVEL_LABEL[a.level]}</span>
         {a.title}
       </p>
-      <p className="mt-1 text-white/80">{a.reason}</p>
-      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-white/60">
-        <dt className="text-white/40">Effect</dt>
-        <dd>{a.effect}</dd>
-        <dt className="text-white/40">Cost</dt>
-        <dd>{a.cost}</dd>
-        {a.expect && (
-          <>
-            <dt className="text-white/40">Basis</dt>
-            <dd className="text-white/50">{a.expect.model}</dd>
-          </>
-        )}
-      </dl>
-      {why && whyAt && <p className="mt-1 text-xs text-white/60">Overwatch at {whyAt}: {why}</p>}
+      <p className="mt-1 text-white/80">{a.headline}</p>
       <div className="mt-2 flex gap-2">
         <button onClick={() => onDecide(true)} disabled={busy} className="flex-1 rounded-lg bg-ok py-1.5 text-sm font-bold text-night disabled:opacity-50">
           {staff ? (a.level === 'safety' ? 'Flag for the safety officer' : 'Assign to staff') : a.kind === 'end_quest' ? 'End quest' : 'Approve'}
@@ -336,6 +382,24 @@ function ActionCard({ action: a, why, whyAt, busy, onDecide }: { action: Action;
           Dismiss
         </button>
       </div>
+      <details className="mt-1.5 text-xs text-white/60">
+        <summary className="cursor-pointer text-white/50">Why, effect and cost</summary>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+          <dt className="text-white/40">Why</dt>
+          <dd>{a.reason}</dd>
+          <dt className="text-white/40">Effect</dt>
+          <dd>{a.effect}</dd>
+          <dt className="text-white/40">Cost</dt>
+          <dd>{a.cost}</dd>
+          {a.expect && (
+            <>
+              <dt className="text-white/40">Basis</dt>
+              <dd className="text-white/50">{a.expect.model}</dd>
+            </>
+          )}
+        </dl>
+        {why && whyAt && <p className="mt-1">Overwatch at {whyAt}: {why}</p>}
+      </details>
     </li>
   )
 }
@@ -357,7 +421,7 @@ function LogRow({ entry: x, state, targeting: t }: { entry: LogEntry; state: Liv
       <p className="text-white/80">
         {earlier && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] uppercase text-white/60">Previous run</span>}
         <span className="font-mono text-white/50">{x.suggested}</span> Overwatch suggested “{x.title}” ·{' '}
-        <span className={x.decision === 'approved' || x.decision === 'auto-approved (low risk)' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
+        <span className={x.decision === 'approved' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
           {x.decision} by {x.by}
         </span>{' '}
         <span className="font-mono text-white/50">{x.decided}</span>

@@ -145,7 +145,13 @@ describe('an offer that ended early', () => {
     const { closedText } = await import('./copy')
     const o = { offer_id: 'o1', quest_id: 'q1', band_id: 'b', state: 'expired' as const, shown_at: 0, accepted_at: null, completed_at: null, deadline_at: null, expires_at: 1 }
     const say = (ev: ReturnType<typeof goneEvent>) => { const f = step(offer, ev, 0); return f.s === 'closed' ? closedText(f) : '' }
-    expect(say(goneEvent({ ...o, end_reason: 'This offer was for someone else.' }))).toBe('This offer ended: this offer was for someone else.')
+    const { ENDED } = await import('./copy')
+    expect(say(goneEvent({ ...o, ended: 'cleared' }))).toBe('This offer ended: the queue went back to normal.')
+    expect(say(goneEvent({ ...o, ended: 'replaced' }, { status: 'closed_expired', closed_reason: 'the night ended' }))).toBe('This offer ended: a better spot opened up.') // the code wins
+    for (const code of ['filled', 'dest_full', 'ops', 'partner', 'profile', 'window', 'cleared', 'replaced'] as const) {
+      expect(say(goneEvent({ ...o, ended: code }))).toBe(`This offer ended: ${ENDED[code]}.`)
+      expect(ENDED[code]).not.toMatch(/[!A-Z]/)
+    }
     expect(say(goneEvent(o, { status: 'closed_expired', closed_reason: 'the night ended' }))).toBe('This offer ended: the night ended.')
     expect(say(goneEvent(o, { status: 'closed_by_ops', closed_reason: null }))).toBe('The festival closed this quest.')
     expect(say(goneEvent(o, { status: 'approved', closed_reason: null }))).toBe('This offer has ended.')

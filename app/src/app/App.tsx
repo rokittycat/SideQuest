@@ -106,6 +106,7 @@ function Shell({ data }: { data: EditionData }) {
     // No mission pop-ups while you're walking, or getting directions to somewhere other than where the offer came from.
     busy: (from) => position.get().walking || (!!navRef.current && navRef.current.placeId !== from),
     gapMs: mode === 'local' ? DEMO_GAP_MS : MIN_GAP_MS,
+    popup: () => profiles.popup(live.band), // an offer sent at Approve, or near a partner quest, pops up without a tap
     quests: () => questsRef.current,
     night: live.state.sim.night ?? live.state.sim.epoch,
   })

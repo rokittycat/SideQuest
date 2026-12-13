@@ -10,6 +10,14 @@ import { simPhones } from '../lib/phones'
 import { reasonText, type Lift } from '../lib/targeting'
 import { SETS } from './sets'
 
+/** English names for places whose own name is Romanian, as the LED's English lines use them. */
+const ENGLISH: Record<string, string> = { 'ferris-wheel': 'Ferris wheel' }
+/** A place as Overwatch names it: the English name when there is one. */
+export const placeName = (id: string) => {
+  const z = ENTITY_BY_ID[id]
+  return (z && ENGLISH[z.public_id]) ?? z?.name ?? 'unknown place'
+}
+
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
 export const RULES = {
   /** At or above this share of capacity a large area gets a staff safety check. */
@@ -109,8 +117,13 @@ export interface Holding {
   place: string
   wait_min: number
   ahead_min: number
-  /** The planner's own reason when it gives one (its alert), otherwise null. */
+  /** The planner's own reason when it gives one (EntityState.hold), otherwise null. */
   reason: string | null
+  /** From the reason: the queue people sent now would return to, and the planner's limit for returns (min). */
+  return_queue_min: number | null
+  limit_min: number | null
+  /** One line for the panel. */
+  short: string
 }
 
 export interface Snapshot {
@@ -136,33 +149,50 @@ export interface Snapshot {
   risks: Risk[]
 }
 
+/**
+ * Which engine runs the night. The director tab decides, by its own ?engine=, so this tab's URL may differ:
+ * read it from the shared state when it shows (the v2 planner writes EntityState.hold on the bars, null when
+ * not holding; the v1 rule never does), else from this tab.
+ */
+export function engineOf(state: LiveState): 'v1' | 'v2' {
+  const bars = ENTITIES.filter((z) => z.kind === 'bar').map((z) => state.entities[z.id]).filter(Boolean)
+  if (bars.some((b) => b.hold !== undefined)) return 'v2'
+  if (bars.some((b) => b.flag === 'bottleneck')) return 'v1'
+  return ENGINE
+}
+
+let running: 'v1' | 'v2' = ENGINE
+/** Called by buildSnapshot: the wording below follows the engine that runs the night. */
+export function setRunningEngine(e: 'v1' | 'v2') {
+  running = e
+}
+export const runningEngine = () => running
+
 /** How to name the "wait ahead" figure: it is a trend line under the v1 rule and a forecast under the v2 planner. */
-export const AHEAD =
-  ENGINE === 'v2'
-    ? {
-        says: (n: number) => `the planner forecasts a ${n} min peak`,
-        short: (n: number) => `${n} min forecast peak`,
-        atApproval: "The planner's forecast at approval was",
-      }
-    : {
-        says: (n: number) => `trend says ${n} min in 10 min`,
-        short: (n: number) => `${n} min on the 10 minute trend`,
-        atApproval: 'The trend at approval said',
-      }
-const AHEAD_DEFINITION =
-  ENGINE === 'v2'
-    ? "the planner's forecast of the peak wait over the next minutes (a queue model with the join rate estimated from the taps); a model forecast, not a guarantee"
-    : "a trend line, the wait now plus the last minute's rise carried 10 minutes on; not a probabilistic forecast"
+export const AHEAD = {
+  says: (n: number) => (running === 'v2' ? `the planner forecasts a ${n} min peak` : `trend says ${n} min in 10 min`),
+  short: (n: number) => (running === 'v2' ? `${n} min forecast peak` : `${n} min on the 10 minute trend`),
+  get atApproval() {
+    return running === 'v2' ? "The planner's forecast at approval was" : 'The trend at approval said'
+  },
+}
 
 // Said to the model with every snapshot, so it names each figure for what it is.
 export const DEFINITIONS = {
-  ahead_min: AHEAD_DEFINITION,
+  get ahead_min() {
+    return running === 'v2'
+      ? "the planner's forecast of the peak wait over the next minutes (a queue model with the join rate estimated from the taps); a model forecast, not a guarantee"
+      : "a trend line, the wait now plus the last minute's rise carried 10 minutes on; not a probabilistic forecast"
+  },
   fill_pct: 'people against the set capacity of the place, not people per square metre',
-  bottleneck: ENGINE === 'v2' ? "a bar the planner flags: its forecast peak is above the planner's threshold" : 'a bar whose 10 minute trend is at or above 17 min',
-  destination:
-    ENGINE === 'v2'
-      ? "the planner (?engine=v2) picks the destination that saves the most expected queue-minutes without passing the density cap"
-      : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations',
+  get bottleneck() {
+    return running === 'v2' ? "a bar the planner flags: its forecast peak is above the planner's threshold" : 'a bar whose 10 minute trend is at or above 17 min'
+  },
+  get destination() {
+    return running === 'v2'
+      ? 'the planner picks the destination that saves the most expected queue-minutes without passing the density cap'
+      : 'the quest engine (rule v1) sends people to the emptiest activation (a game place) under 50% full; stages, bars and brand stands are never destinations'
+  },
   phones: 'sharing_location: real phones whose owners turned location on (a count; positions are never sent here). simulated_on_map: simulated phones drawn on the ops map',
   offers: 'a quest is offered to the next eligible fans who tap the source reader: opted in, 18+ for partner items, never twice in 3 minutes',
   targeting:
@@ -219,15 +249,16 @@ export function buildSnapshot(
   sharedPhones?: number | null,
   targeting?: TargetingSummary | null,
 ): Snapshot {
+  setRunningEngine(engineOf(state))
   const clock = state.sim.clock
   const refs = questRefs(state)
-  const name = (id: string) => ENTITY_BY_ID[id]?.name ?? 'unknown place'
+  const name = placeName
 
   const queues: QueueRow[] = ENTITIES.filter((z) => z.service_rate).map((z) => {
     const s = state.entities[z.id]
     const gap = s.forecast_wait_10 - s.wait_min
     return {
-      place: z.name,
+      place: placeName(z.id),
       kind: z.kind,
       wait_min: round(s.wait_min),
       ahead_min: round(s.forecast_wait_10),
@@ -238,7 +269,7 @@ export function buildSnapshot(
 
   const zones: ZoneRow[] = ENTITIES.map((z) => {
     const s = state.entities[z.id]
-    return { place: z.name, kind: z.kind, fill_pct: pct(s.fill), people: s.occupancy, capacity: z.capacity }
+    return { place: placeName(z.id), kind: z.kind, fill_pct: z.capacity ? Math.round((s.occupancy / z.capacity) * 100) : pct(s.fill), people: s.occupancy, capacity: z.capacity }
   }).sort((a, b) => b.fill_pct - a.fill_pct)
 
   const sets = SETS.map((e) => {
@@ -287,7 +318,7 @@ export function buildSnapshot(
       state.feed || state.sim.running
         ? `simulated crowd: the scripted demo night (${formatClock(SCENARIO.start_clock)} to ${formatClock(SCENARIO.start_clock + RUN_MIN)}${(state.sim.night ?? 1) > 1 ? `, run ${state.sim.night}` : ''}), plus any phones tapping`
         : 'live state, simulation not running',
-    definitions: DEFINITIONS,
+    definitions: { ...DEFINITIONS },
     clock: formatClock(clock),
     clock_min: round(clock, 2),
     run: { running: state.sim.running, minutes_left: Math.max(0, round(SCENARIO.start_clock + RUN_MIN - clock)) },
@@ -298,7 +329,7 @@ export function buildSnapshot(
     quests,
     partner_campaigns,
     impact: { people_moved: state.impact.people_moved },
-    engine: { picker: ENGINE === 'v2' ? 'planner (v2)' : 'rule (v1)', holding: findHolding(state) },
+    engine: { picker: running === 'v2' ? 'planner (v2)' : 'rule (v1)', holding: findHolding(state) },
     phones: { sharing_location: sharedPhones ?? null, simulated_on_map: simPhones(ENTITIES, state).length },
     targeting: targeting ? { quests: targetingRows(targeting, state, refs, name), all_quests: liftRow(targeting.lift) } : null,
     risks: findRisks(state, sets),
@@ -312,7 +343,7 @@ function clockAt(state: LiveState, at: number): number {
 }
 
 /** v2 only: flagged bars with no quest open from them. v1 proposes at once, so it never holds. */
-export function findHolding(state: LiveState, engine: 'v1' | 'v2' = ENGINE): Holding[] {
+export function findHolding(state: LiveState, engine: 'v1' | 'v2' = engineOf(state)): Holding[] {
   if (engine !== 'v2' || state.emergency) return []
   return ENTITIES.filter((z) => z.kind === 'bar' && state.entities[z.id]?.flag === 'bottleneck')
     .filter((z) => !state.quests.some((q) => !q.campaign_id && q.from_entity === z.id && (q.status === 'proposed' || q.status === 'approved')))
@@ -320,8 +351,21 @@ export function findHolding(state: LiveState, engine: 'v1' | 'v2' = ENGINE): Hol
       const s = state.entities[z.id]
       // the planner's own words (EntityState.hold); older states only had its alert naming the bar
       const said = s.hold ?? state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))?.text
-      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null }
+      const back = said?.match(/to an? (\d+)-min queue/)?.[1]
+      const limit = said?.match(/under (\d+) min/)?.[1]
+      const h = {
+        place: placeName(z.id), wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null,
+        return_queue_min: back ? Number(back) : null, limit_min: limit ? Number(limit) : null,
+      }
+      return { ...h, short: holdLine(h) }
     })
+    .sort((a, b) => b.ahead_min - a.ahead_min)
+}
+
+function holdLine(h: Omit<Holding, 'short'>): string {
+  if (h.return_queue_min != null && h.limit_min != null)
+    return `Holding ${h.place}: people sent now would return to a ${h.return_queue_min}-min queue. The planner proposes when returns land under ${h.limit_min} min.`
+  return `Holding ${h.place}: flagged for a ${h.ahead_min} min peak; the planner proposes once sending people pays off.`
 }
 
 export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
@@ -330,26 +374,30 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
     const s = state.entities[z.id]
     if (!s) continue
     const people = `${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')}`
-    if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
-      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: z.name, text: `${z.name} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
+    // from occupancy and capacity, not the engine's fill (clamped at 100%): over capacity is the safety story
+    const ratio = z.capacity ? s.occupancy / z.capacity : 0
+    if (ratio > 1) {
+      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is over capacity: ${s.occupancy.toLocaleString('en-US')} of ${z.capacity.toLocaleString('en-US')} (${Math.round(ratio * 100)}%).` })
+    } else if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
+      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
     } else if (s.fill >= RULES.FULL_FILL) {
-      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: z.name, text: `${z.name} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })
+      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })
     }
     if (s.flag === 'bottleneck') {
       risks.push({
-        key: `bottleneck:${z.id}`, level: 'warn', rule: 'queue_bottleneck', place: z.name,
-        text: `${z.name}: ${Math.round(s.wait_min)} min wait now, ${AHEAD.says(Math.round(s.forecast_wait_10))}.`,
+        key: `bottleneck:${z.id}`, level: 'warn', rule: 'queue_bottleneck', place: placeName(z.id),
+        text: `${placeName(z.id)}: ${Math.round(s.wait_min)} min wait now, ${AHEAD.says(Math.round(s.forecast_wait_10))}.`,
       })
     } else if (z.service_rate && s.forecast_wait_10 - s.wait_min >= RULES.RISING_MIN) {
       risks.push({
-        key: `rising:${z.id}`, level: 'warn', rule: 'queue_rising', place: z.name,
-        text: `${z.name} queue is growing: ${Math.round(s.wait_min)} min now, ${AHEAD.short(Math.round(s.forecast_wait_10))}.`,
+        key: `rising:${z.id}`, level: 'warn', rule: 'queue_rising', place: placeName(z.id),
+        text: `${placeName(z.id)} queue is growing: ${Math.round(s.wait_min)} min now, ${AHEAD.short(Math.round(s.forecast_wait_10))}.`,
       })
     }
     if (s.flag === 'quiet' && z.quest_allowed) {
       risks.push({
-        key: `quiet:${z.id}`, level: 'info', rule: 'quiet', place: z.name,
-        text: `${z.name} is quiet: ${pct(s.fill)}% full, room for ${Math.max(0, Math.round(RULES.FULL_FILL * z.capacity) - s.occupancy)} people.`,
+        key: `quiet:${z.id}`, level: 'info', rule: 'quiet', place: placeName(z.id),
+        text: `${placeName(z.id)} is quiet: ${pct(s.fill)}% full, room for ${Math.max(0, Math.round(RULES.FULL_FILL * z.capacity) - s.occupancy)} people.`,
       })
     }
   }
