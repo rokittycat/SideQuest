@@ -19,6 +19,10 @@ const load = (m) => vite.ssrLoadModule(m)
 const { initialState } = await load('/src/mock/store.ts')
 const { entityId, SCENARIO } = await load('/src/lib/entities.ts')
 const { buildSnapshot, RULES, findHolding } = await load('/src/overwatch/snapshot.ts')
+const { ENGINE } = await load('/src/engine/pick.ts')
+// the wait-ahead figure is a trend under the v1 rule and a forecast peak under the v2 planner (the default)
+const AHEAD_SHORT = ENGINE === 'v2' ? 'forecast peak' : 'on the 10 minute trend'
+const AT_APPROVAL = ENGINE === 'v2' ? "The planner's forecast at approval was" : 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
 const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
@@ -118,10 +122,10 @@ test('actions: the engine’s proposed quest, with effect and cost from the engi
   assert.ok(actions.indexOf(safety) < actions.indexOf(quest), 'safety comes first')
   assert.ok(actions.some((a) => a.kind === 'approve_campaign' && a.campaign_id === 'c-1'))
   assert.deepEqual(actions.map((a) => a.ref), actions.map((_, i) => `A${i + 1}`))
-  // a bottleneck with an open quest gets no extra till task; without one it does
+  // a bottleneck with an open quest gets no extra till task; without one the v1 rule suggests one (v2 holds instead)
   assert.ok(!actions.some((a) => a.key.startsWith('staff:bottleneck')))
   d.quests[0].status = 'closed_by_ops'
-  assert.ok(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.key.startsWith('staff:bottleneck')))
+  assert.equal(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.key.startsWith('staff:bottleneck')), ENGINE === 'v1')
 })
 
 test('actions: no quest approvals during an emergency; suggests ending a quest into a filling place', () => {
@@ -173,7 +177,7 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
     const b = await getBriefing(s, actions, { fetchImpl, timeoutMs: 50 })
     assert.equal(b.source, 'template')
     assert.match(b.note, new RegExp(note))
-    assert.match(b.summary, /Ursus Beer Station, 7 min now, 21 min on the 10 minute trend/)
+    assert.match(b.summary, new RegExp(`Ursus Beer Station, 7 min now, 21 min ${AHEAD_SHORT}`))
   }
   const good = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station: 7 min now, 21 min forecast.', recommend: [{ ref: actions[0].ref, why: '92% of capacity.' }], watch: '' }) })
   assert.equal(good.source, 'model')
@@ -192,7 +196,7 @@ test('Ask Overwatch offline answers from the snapshot for a named place', async 
   const actions = buildActions(d, [], s.risks)
   const a = await ask('Why Ursus Beer Station?', s, actions, [], { fetchImpl: async () => new Response('', { status: 503 }) })
   assert.equal(a.source, 'template')
-  assert.match(a.text, /Ursus Beer Station: 32% full .* 7 min wait, 21 min on the 10 minute trend/)
+  assert.match(a.text, new RegExp(`Ursus Beer Station: 32% full .* 7 min wait, 21 min ${AHEAD_SHORT}`))
   const none = await ask('What is the weather?', s, actions, [], { fetchImpl: async () => new Response('', { status: 503 }) })
   assert.match(none.text, /I don't have that data/)
   assert.ok(templateBriefing(s, actions).recommend.length > 0)
@@ -213,7 +217,7 @@ test('closed loop: an approved quest is measured against what was expected', () 
   d.sim.clock = SCENARIO.start_clock + RUN_MIN // the run is over
   const m = measure(entries[0], d)
   assert.equal(m.final, true)
-  assert.match(m.text, /The trend at approval said 21 min by 22:30: 13 min below it/)
+  assert.match(m.text, new RegExp(`${AT_APPROVAL} 21 min by 22:30: 13 min below it`))
   const settled = settle(entries, d)
   assert.equal(settled[0].result, m.text)
   // the demo loops: the next run keeps the last run's frozen result, even though its quests are gone

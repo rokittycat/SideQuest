@@ -138,7 +138,7 @@ export const AHEAD =
     ? {
         says: (n: number) => `the planner forecasts a ${n} min peak`,
         short: (n: number) => `${n} min forecast peak`,
-        atApproval: 'The planner forecast at approval',
+        atApproval: "The planner's forecast at approval was",
       }
     : {
         says: (n: number) => `trend says ${n} min in 10 min`,
@@ -312,9 +312,9 @@ export function findHolding(state: LiveState, engine: 'v1' | 'v2' = ENGINE): Hol
     .filter((z) => !state.quests.some((q) => !q.campaign_id && q.from_entity === z.id && (q.status === 'proposed' || q.status === 'approved')))
     .map((z) => {
       const s = state.entities[z.id]
-      // the planner's hold reason arrives as an alert naming the bar (newest first)
-      const said = state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))
-      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said?.text ?? null }
+      // the planner's own words (EntityState.hold); older states only had its alert naming the bar
+      const said = s.hold ?? state.alerts.find((a) => Date.now() - a.ts < 120_000 && a.text.includes(z.name) && /hold|wait|return|come back/i.test(a.text))?.text
+      return { place: z.name, wait_min: Math.round(s.wait_min), ahead_min: Math.round(s.forecast_wait_10), reason: said ?? null }
     })
 }
 
