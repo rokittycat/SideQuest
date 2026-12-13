@@ -1,0 +1,151 @@
+-- SQL tests for per-person targeting (0025, docs/targeting.md). Everything is rolled back.
+begin;
+
+create function pg_temp.eid(p_public text) returns text language sql as $$ select id from entities where public_id = p_public $$;
+create function pg_temp.person(p_band text, p_age text default '18+', p_interests jsonb default '[]')
+returns void language sql as $$
+  select profile_save(p_band, jsonb_build_object('age_band', p_age, 'interests', p_interests, 'language', 'en',
+    'switches', jsonb_build_object('personalised_quests', p_age <> '14-15', 'location', p_age <> '14-15', 'partner_offers', p_age = '18+')))
+$$;
+create function pg_temp.tap_at(p_band text, p_entity text) returns jsonb language sql as $$
+  select tap(gen_random_uuid()::text, p_band, p_entity, 'totem', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'audience')
+$$;
+create function pg_temp.crowd_quest(p_to text, p_cap int default 10) returns uuid language sql as $$
+  insert into quests (from_entity, to_entity, title, body, window_min, cap, status, risk_tier, expires_at)
+  values ((select hot_bar_entity from scenario where id = 1), p_to, 'Shorter queue', 'Go', 8, p_cap, 'approved', 'low',
+          now() + interval '10 minutes')
+  returning quest_id
+$$;
+-- someone who already had a quest tonight, so their next one is not a welcome quest
+create function pg_temp.seen(p_band text) returns void language sql as $$
+  insert into target_decisions (quest_id, band_id, grp, reasons)
+  values (pg_temp.crowd_quest(pg_temp.eid('hype-play'), 0), p_band::uuid, 'offered', '{}')
+$$;
+
+do $$
+declare
+  pass text := 'test-passcode'; hot text; q uuid; r jsonb; n int;
+  adult text := gen_random_uuid()::text; teen text := gen_random_uuid()::text; stranger text := gen_random_uuid()::text;
+  gamer text := gen_random_uuid()::text; rocker text := gen_random_uuid()::text; held text := gen_random_uuid()::text;
+  fresh text := gen_random_uuid()::text; phone text := gen_random_uuid()::text;
+begin
+  perform set_ops_passcode(pass);
+  perform ops_reset(pass);
+  delete from campaigns; delete from profiles;
+  update game_config set holdout_share = 0 where id = 1;
+  update entity_state set occupancy = 0;
+  select hot_bar_entity into hot from scenario where id = 1;
+  assert hot = pg_temp.eid('ursus-beer-station'), 'the hot bar is Ursus Beer Station';
+
+  -- ---- sponsors: categories and alcohol
+  assert sponsor_competes(hot, pg_temp.eid('beer-garden')), 'beer to another beer brand';
+  assert not sponsor_competes(hot, pg_temp.eid('ursus-remix')), 'same brand';
+  assert sponsor_competes(pg_temp.eid('burgr-factory'), pg_temp.eid('cartofisserie-2')), 'food to food';
+  assert not sponsor_competes(hot, pg_temp.eid('aryo-gaming')), 'beer to gaming';
+  assert not sponsor_competes(hot, pg_temp.eid('center-stage')), 'a stage has no sponsor';
+  assert sponsor_alcohol(pg_temp.eid('nuba-2')) and sponsor_alcohol(hot) and not sponsor_alcohol(pg_temp.eid('kaf')), 'alcohol';
+  assert (select count(*) from sponsors) = 22, 'every brand has a sponsor row';
+
+  -- ---- alcohol never goes to an under-18 or an unknown age
+  perform pg_temp.person(adult); perform pg_temp.person(teen, '16-17');
+  q := pg_temp.crowd_quest(pg_temp.eid('nuba-2'));
+  assert pg_temp.tap_at(teen, hot) ->> 'result' = 'ok', 'no alcohol quest for a 16-17';
+  assert pg_temp.tap_at(stranger, hot) ->> 'result' = 'ok', 'no alcohol quest without a known age';
+  r := pg_temp.tap_at(adult, hot);
+  assert r ->> 'result' = 'quest', format('an adult gets it: %s', r);
+  assert (select reasons from quest_offers where offer_id = (r ->> 'offer_id')::uuid) @> array['near_tap', 'just_joined'],
+    'the offer carries its reasons';
+  assert (select excluded from target_last where quest_id = q) = '{"alcohol_under_18": 1, "no_profile": 1}'::jsonb,
+    format('excluded counted: %s', (select excluded from target_last where quest_id = q));
+  update quests set status = 'closed_by_ops' where quest_id = q;
+
+  -- ---- a crowd quest needs no profile at the reader; once per quest
+  update bands set last_interrupt_at = null;
+  q := pg_temp.crowd_quest(pg_temp.eid('aryo-gaming'));
+  r := pg_temp.tap_at(stranger, hot);
+  assert r ->> 'result' = 'quest', format('a crowd quest at the reader needs no profile: %s', r);
+  perform quest_decline(r ->> 'offer_id', stranger);
+  update bands set last_interrupt_at = null;
+  assert pg_temp.tap_at(stranger, hot) ->> 'result' = 'ok', 'one offer per quest';
+  update quests set status = 'closed_by_ops' where quest_id = q;
+
+  -- ---- the engine's cap is the number of slots; the round gives them to the best ranked
+  update bands set last_interrupt_at = null;
+  perform pg_temp.person(gamer, '18+', '["gaming"]'); perform pg_temp.person(rocker, '18+', '["rock"]');
+  perform pg_temp.seen(gamer); perform pg_temp.seen(rocker);
+  delete from taps where true;  -- only these two are at the bar
+  insert into taps (event_id, band_id, entity_id, type, source, ts_client, received_at) values
+    (gen_random_uuid(), gamer::uuid, hot, 'totem', 'audience', now() - interval '1 minute', now() - interval '1 minute'),
+    (gen_random_uuid(), rocker::uuid, hot, 'totem', 'audience', now() - interval '4 minutes', now() - interval '4 minutes');
+  q := pg_temp.crowd_quest(pg_temp.eid('aryo-gaming'), 1);
+  assert target_round(false, 50) >= 1, 'the round made an offer';
+  assert (select array_agg(band_id::text) from quest_offers where quest_id = q) = array[gamer],
+    'one slot: the fan who just joined the queue';
+  assert (select ranked_out from target_last where quest_id = q) >= 1, 'the others near the bar are ranked out';
+  update quests set status = 'closed_by_ops' where quest_id = q;
+
+  -- ---- holdout: held-out fans get nothing, are logged at decision time, and their arrivals count
+  update game_config set holdout_share = 1 where id = 1;
+  update bands set last_interrupt_at = null;
+  perform pg_temp.person(held); perform pg_temp.seen(held);
+  q := pg_temp.crowd_quest(pg_temp.eid('aryo-gaming'));
+  assert pg_temp.tap_at(held, hot) ->> 'result' = 'ok', 'held out';
+  assert (select grp from target_decisions where quest_id = q and band_id = held::uuid) = 'holdout', 'logged';
+  perform pg_temp.tap_at(held, pg_temp.eid('aryo-gaming'));  -- went there anyway
+  assert (select arrived_at from target_decisions where quest_id = q and band_id = held::uuid) is not null, 'arrival noted';
+  r := target_lift(array[q]);
+  assert r -> 'holdout' = '{"fans": 1, "arrived": 1}'::jsonb, format('lift: %s', r);
+
+  -- a real fan's first quest since linking is never held out, and is left out of the lift
+  perform pg_temp.person(fresh);
+  r := pg_temp.tap_at(fresh, hot);
+  assert r ->> 'result' = 'quest', format('welcome quest: %s', r);
+  assert (select reasons from target_decisions where quest_id = q and band_id = fresh::uuid) @> array['welcome'], 'marked welcome';
+  assert target_lift(array[q]) -> 'offered' = '{"fans": 0, "arrived": 0}'::jsonb, 'left out of the lift';
+  update game_config set holdout_share = 0 where id = 1;
+  update quests set status = 'closed_by_ops' where quest_id = q;
+
+  -- ---- a consented phone within 40 m counts as near, and in the phone counts
+  perform pg_temp.person(phone); perform pg_temp.seen(phone);
+  r := location_share(phone, (select lat from entities where id = hot), (select lng from entities where id = hot) + 0.00003, 5,
+                      to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+  assert r ->> 'result' = 'ok', format('shared: %s', r);
+  assert ops_phone_counts(pass) = jsonb_build_object(hot, 1), format('phones per place: %s', ops_phone_counts(pass));
+  q := pg_temp.crowd_quest(pg_temp.eid('aryo-gaming'));
+  perform target_round(false, 50);
+  assert exists (select 1 from quest_offers where quest_id = q and band_id = phone::uuid and reasons @> array['near_phone']),
+    'reached by phone';
+  r := ops_targeting(pass);
+  assert (select (x #>> '{reasons,near_phone}')::int from jsonb_array_elements(r -> 'quests') x where x ->> 'quest_id' = q::text) = 1,
+    format('ops targeting counts reasons: %s', r);
+  assert r -> 'phones' = jsonb_build_object(hot, 1), 'phones in the summary';
+  assert not r::text like '%' || phone || '%', 'no band ids in what ops sees';
+end $$;
+
+-- ---- no partner campaign launches from a competitor in the same category; launches carry the alcohol flag
+do $$
+declare pass text := 'test-passcode';
+begin
+  perform ops_reset(pass);  -- the demo set: every brand's campaigns on
+  update entity_state s set occupancy = round(z.capacity * 0.9), flag = 'bottleneck'
+    from entities z, sponsors sp where z.id = s.entity_id and sp.public_id = z.public_id;
+  update entity_state s set occupancy = round(z.capacity * 0.3)
+    from entities z, sponsors sp where z.id = s.entity_id and sp.public_id = z.public_id and sp.category in ('food', 'spirits');
+  assert ops_claim_host(pass, 'tabA', true);
+  perform partner_tick(pass, 'tabA');
+  assert exists (select 1 from quests where campaign_id is not null and status = 'approved'), 'something launched';
+  assert not exists (select 1 from quests where campaign_id is not null and status = 'approved'
+                      and sponsor_competes(from_entity, to_entity)), 'never from a competitor';
+  assert not exists (select 1 from quests where campaign_id is not null
+                      and (partner ->> 'alcohol')::boolean is distinct from sponsor_alcohol(to_entity)), 'alcohol flag set';
+end $$;
+
+-- ---- the browser may call only the ops readers
+do $$
+begin
+  assert not has_function_privilege('anon', 'target_decide(uuid, uuid, boolean, int)', 'execute'), 'target_decide is private';
+  assert not has_function_privilege('anon', 'target_round(boolean, int)', 'execute'), 'target_round is private';
+  assert has_function_privilege('anon', 'ops_targeting(text)', 'execute'), 'ops_targeting is callable (passcode checked)';
+end $$;
+
+rollback;

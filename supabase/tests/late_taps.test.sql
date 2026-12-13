@@ -1,6 +1,9 @@
 -- SQL tests for taps kept offline and sent late (0024_late_taps). Everything is rolled back.
 begin;
 
+-- the random 10% holdout (0025_targeting) is tested in targeting.test.sql; here every eligible fan is offered
+update game_config set holdout_share = 0 where id = 1;
+
 create function pg_temp.iso(p_at timestamptz) returns text language sql as $$
   select to_char(p_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
 $$;

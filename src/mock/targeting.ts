@@ -40,7 +40,7 @@ export function targetFor(game: LiveState, q: Quest, campaign?: Campaign): Targe
 const arrivals = (game: LiveState, campaign_id: string) =>
   game.quests.filter((q) => q.campaign_id === campaign_id).reduce((n, q) => n + q.completed, 0)
 
-/** How many more fans this quest may be offered to: the engine's cap, or the campaign's stock left. */
+/** How many more fans this quest may be offered to: the engine's cap less its accepts, or the campaign's stock left. */
 export function slotsFor(game: LiveState, q: Quest, campaign: Campaign | undefined, now: number): number {
   if (q.campaign_id) {
     if (!campaign) return 0
@@ -49,8 +49,7 @@ export function slotsFor(game: LiveState, q: Quest, campaign: Campaign | undefin
     const waiting = game.offers.filter((o) => mine.has(o.quest_id) && o.state === 'shown' && o.expires_at > now).length
     return Math.max(0, campaign.cap - arrivals(game, campaign.campaign_id) - waiting)
   }
-  const shown = game.offers.filter((o) => o.quest_id === q.quest_id && o.state === 'shown' && o.expires_at > now).length
-  return Math.max(0, q.cap - q.accepts - shown)
+  return Math.max(0, q.cap - q.accepts) // the engine's size; the cap counts accepts (docs/tap-contract.md)
 }
 
 /** A fan the mock places at a source without a real tap (the simulated demo fans). */
@@ -163,7 +162,9 @@ export function offerAtTap(game: LiveState, p: PartnerState, band_id: string, en
     const c = q.campaign_id ? p.campaigns.find((x) => x.campaign_id === q.campaign_id && x.status === 'live') : undefined
     return !q.campaign_id || (!!c && eligible(p.profiles[band_id], c))
   }
-  const waiting = game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now &&
+  // picked by the host's round and not yet handed over by a tap (a card already handed over is not shown again)
+  const handed = (offer_id: string) => game.tap_log.some((t) => t.band_id === band_id && t.reply.result === 'quest' && t.reply.offer_id === offer_id)
+  const waiting = game.offers.find((o) => o.band_id === band_id && o.state === 'shown' && o.expires_at > now && !handed(o.offer_id) &&
     game.quests.some((q) => q.quest_id === o.quest_id && q.status === 'approved' && q.from_entity === entity_id && fits(q)))
   if (waiting) return { offer_id: waiting.offer_id, quest: card(game.quests.find((q) => q.quest_id === waiting.quest_id)!, waiting.expires_at) }
   for (const { q, c } of questsFrom(game, p, entity_id, now)) {
