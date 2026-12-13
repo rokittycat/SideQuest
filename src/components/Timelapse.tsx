@@ -7,7 +7,7 @@ export default function Timelapse({ clock, speed }: { clock: number; speed: numb
   const passed = Math.max(0, Math.floor(clock - SCENARIO.start_clock))
   return (
     <p className="text-xs text-white/60">
-      Timelapse {speed}×: 1 festival min = {seconds} s · {passed} festival min since {formatClock(SCENARIO.start_clock)}
+      Presenter pace: 1 festival minute every {seconds} s · {passed} festival min since {formatClock(SCENARIO.start_clock)}
     </p>
   )
 }

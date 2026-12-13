@@ -14,9 +14,9 @@ import { ENTITIES, displayName, formatClock, entityName, walkMinutes } from '../
 const RECENTLY_CLOSED_MS = 20_000
 
 function joinUrl(): string {
-  // ?url= lets a projector on localhost advertise the deployed /tap address
+  // ?url= lets a projector on localhost advertise the deployed address; the QR opens the fan app
   const override = new URLSearchParams(window.location.search).get('url')
-  return override ?? `${window.location.origin}/tap`
+  return override ?? `${window.location.origin}/nibiru/`
 }
 
 /** English lines use the English name (Roata Panoramică is "Ferris wheel"); Romanian lines keep its own name. */

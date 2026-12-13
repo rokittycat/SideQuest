@@ -363,8 +363,8 @@ export function findHolding(state: LiveState, engine: 'v1' | 'v2' = engineOf(sta
 
 function holdLine(h: Omit<Holding, 'short'>): string {
   if (h.return_queue_min != null && h.limit_min != null)
-    return `Holding ${h.place}: people sent now would return to a ${h.return_queue_min}-min queue. The planner proposes when returns land under ${h.limit_min} min.`
-  return `Holding ${h.place}: flagged for a ${h.ahead_min} min peak; the planner proposes once sending people pays off.`
+    return `Holding ${h.place}: anyone sent away now would come back to a ${h.return_queue_min}-min queue. A quest goes out when the line will be under ${h.limit_min} min on their return.`
+  return `Holding ${h.place}: a ${h.ahead_min} min peak is coming; a quest goes out once sending people away pays off.`
 }
 
 export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
