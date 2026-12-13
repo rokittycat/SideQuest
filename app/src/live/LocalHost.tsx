@@ -1,20 +1,21 @@
-// In Local mode this tab is the whole demo backend: Alexa's in-browser mock, fed and hosted here.
-// It ticks once a second (her /ops ticks twice), and not at all while the tab is hidden.
+// Local mode: this tab is one more candidate to run the demo night (Alexa's demo director, docs/demo-director.md).
+// One tab of the site leads and runs the whole night (feed, host, partner tick, loop); the others, this one
+// included when it does not lead, send their calls to it. Nothing here ticks the night by hand any more.
 import { useEffect } from 'react'
-import { uuid } from '@vendor/lib/band'
 import { backend, mode } from './mode'
-import { localTick, startNightIfNew } from './localTick'
+import { startNightIfNew } from './startNight'
 
-const TAB_ID = uuid()
-const TICK_MS = 1000
+type Role = 'solo' | 'pending' | 'leader' | 'follower'
+const useRole: () => Role = backend.demo?.useRole ?? (() => 'solo')
+/** /demo/ embeds the app with ?autostart=0: its own steps start the night. */
+const AUTOSTART = new URLSearchParams(location.search).get('autostart') !== '0'
 
 export function LocalHost() {
+  const role = useRole()
+  useEffect(() => { if (mode === 'local') backend.demo?.join() }, [])
+  // Leading (or alone, without Web Locks): start a night nobody has started yet.
   useEffect(() => {
-    if (mode !== 'local') return
-    // No takeover: an open /admin or /ops keeps its role; this tab steps in only when a role has no fresh owner.
-    void startNightIfNew()
-    const id = setInterval(() => { if (!document.hidden) void localTick(TAB_ID, TICK_MS / 1000) }, TICK_MS)
-    return () => clearInterval(id)
-  }, [])
+    if (mode === 'local' && AUTOSTART && (role === 'leader' || role === 'solo')) void startNightIfNew()
+  }, [role])
   return null
 }

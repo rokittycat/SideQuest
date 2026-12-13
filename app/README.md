@@ -1,7 +1,7 @@
 # SideQuest fan app (NIBIRU)
 
 The festival-goer's app: the map with live place statuses, a better option when a place is busy,
-walking routes around the crowd ("the river"), missions (a partner offers a free item
+walking routes around the crowd ("the river"), quests (a partner offers a free item
 for walking from a packed queue to a quieter place: see [`docs/missions.md`](docs/missions.md)) and taps that survive having no signal. Installable on iPhone from Safari (Add to Home Screen).
 
 Design: [`docs/2026-12-12-fan-app-design.md`](docs/2026-12-12-fan-app-design.md).
@@ -46,16 +46,25 @@ A first visit opens the **Link your wristband** sheet (`src/onboarding/`):
 1. **Tap wristband.** Simulated in the demo: a short tap animation, then the band's code (`NB-xxxx`,
    from the anonymous band id, which stays the same).
 2. **Make it yours.** Age (Under 16, 16–17, 18+), up to 5 interests, Partner perks on or off
-   (18+ only, off until the fan turns it on), language. Saved with the vendored `saveProfile`,
-   unchanged, to the same side as the rest of the app (Live: Supabase, Local: the mock).
-   Linking turns on personalised quests and location while the app is open; the backend turns
+   (18+ only), **Share my location** on or off (16+), and the language for offers. Both switches
+   are off until the fan turns them on. The location line says what is shared (the approximate
+   position, only while the app is open), why (queue and crowd estimates, quests nearby), that ops
+   sees a dot and not who you are, and that only the latest position is kept and turning it off
+   deletes it. Saved with the vendored `saveProfile`, unchanged (Live: Supabase, Local: the mock);
+   `switches.location` is the only flag `src/live/locationShare.ts` depends on. The backend turns
    off whatever the age band does not allow.
-3. **Try your first mission** (Local mode only; in Live the button reads Done). It saves, shows
-   "You're in", and calls `startDemoMission` (`src/quests/demoMission.ts`): the festival runs ahead
-   to a busy queue, your dot moves there and taps, and the mission card pops up on the map. Three
-   taps from a cold open (Tap wristband, 18+, Try your first mission); a fourth, Partner perks,
-   makes it a partner mission with a reward. If no mission turns up, the sheet stays open and says
-   so calmly. "Save, I'll explore" saves without a mission.
+3. **Try your first quest** (Local mode only; in Live the button reads Done). It saves, shows
+   "You're in", and calls `startDemoMission` (`src/quests/demoMission.ts`). It takes the quest that
+   is live right now (partner quest first when Partner perks are on, otherwise a crowd quest; any
+   queue length), moves your dot to where it starts and taps there, and the quest card pops up on
+   the map. It **never changes the night's pace**, because the night is shared with `/ops` and
+   `/led`. If no quest is live yet, the sheet waits calmly at normal pace ("Getting your first
+   quest…", with "Explore the map instead"). Three taps from a cold open (Tap wristband, 18+, Try
+   your first quest); a fourth, Partner perks, makes it a partner quest with a reward.
+   "Save, I'll explore" saves without a quest.
+
+In Local mode the top bar shows no "Paused" or "Stalled" note: the phone is its own host, so
+those would only be demo states. Live keeps them.
 
 "Not now" (or tapping outside, or Escape) skips it. Linked or skipped, it never opens by itself
 again (`localStorage` key `sq:onboarding`). The wristband button in the top bar reopens it, with
@@ -67,15 +76,15 @@ rehearsal and screenshots; `?onboarding=0` and `?select=` deep links keep it shu
 The third tab (`src/onboarding/WristbandTab.tsx`), like the wristband screen of a festival app:
 
 - **Band:** its code and whether it is linked, with a Link button that opens the sheet.
-- **My rewards:** completed partner missions of this band (`state.offers` joined to
-  `quests[].partner.reward`), plus rewards from missions this phone finished that the server does
+- **My rewards:** completed partner quests of this band (`state.offers` joined to
+  `quests[].partner.reward`), plus rewards from quests this phone finished that the server does
   not list yet (`useQuestFlow().done`). Tap one for a full-screen "Show this at {place}" pass for the stand
-  staff. **Redeemed at the stand** greys it out, with Undo for 5 s. The backend has no redeemed
+  staff, with the band code and the phone's time to the second. **Redeemed at the stand** greys it out, with Undo for 5 s. The backend has no redeemed
   state, so that mark lives on this phone only (`sq:rewards-used`).
-- **Taps:** the band's taps from the live state, newest first, with taps still in the offline
-  outbox (`useQuestFlow().pending`) marked "Waiting to sync". The state keeps taps for a few minutes only (the mock: 90 s), so the list
-  shows recent taps; a lasting history needs a tap list from the quest code.
-- **Profile:** age and interests, a Partner perks switch saved straight away, and Edit choices.
+- **Taps:** the phone's tap log (`useQuestFlow().taps`), newest first, with what each tap did
+  ("Quest offered", "Quest complete"), and taps still in the offline outbox marked "Waiting to sync".
+- **Profile:** age and interests, Partner perks and Share my location switches saved straight
+  away (turning location off deletes the stored position), and Edit choices.
 
 No balance or credit is shown: the backend has no wallet data.
 
@@ -109,17 +118,18 @@ It must be HTTPS for the offline cache to work. After an update, open the instal
   real phone) goes to Alexa's `shareLocation` (migration 0022) as latitude/longitude, once when the app opens and
   then at most every 5 s while it moves. Her backend keeps it only for a linked band with the location switch on;
   after a rejection or a failed call the app tries again 30 s later.
-- `src/live/`: Live/Local mode, the festival clock, `LocalHost.tsx` + `localTick.ts` (in Local this tab plays
-  Alexa's `/admin` and `/ops` roles: it feeds the night at a quarter of her pace, about 4 real minutes at 1x,
-  starts a new night by itself, ticks once a second, never while hidden, and never takes a role an open
-  `/admin` or `/ops` holds), and `entityIds.ts`: Alexa's backend names places
+- `src/live/`: Live/Local mode, the festival clock (the engine's rate × speed × presenter pace; Hold shows as
+  paused), `LocalHost.tsx` (in Local the app is one more candidate for the demo director,
+  [docs/demo-director.md](../docs/demo-director.md): one tab of the site leads and runs the whole night, and
+  the others send their calls to it; a never-started night starts by itself when this tab leads, unless the
+  page has `?autostart=0`, as inside `/demo/`), and `entityIds.ts`: Alexa's backend names places
   by entity UUID; the app and the map use the readable slug (the entity's `public_id`, which is the
   map place id). Convert there, at the boundary, and nowhere else.
 - `src/map/`: map view, crowd heat and statuses, routing and the river ([docs/routing.md](docs/routing.md)), your dot.
 - `src/places/`: the place sheet and the better option.
 - `src/onboarding/`: the first-run sheet, the top bar's wristband button and the Wristband tab.
-- `src/quests/`: missions: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
-  capsule, check-in, Mission passed and reward screen, the Missions tab, and `startDemoMission`.
+- `src/quests/`: quests: the flow reducer, the anti-annoyance rules (`missions.ts`), the offer card,
+  capsule, check-in, Quest complete and reward screen, the Quests tab, and `startDemoMission`.
 - `src/vendor/questline/`: Alexa's backend layer, copied unchanged (see its README for the commit).
   Do not edit; re-copy, then let `npx tsc -b` and the tests list what changed. Watch string values
   tsc can't check (tap reply notes such as `reward_pending_entity_full`).

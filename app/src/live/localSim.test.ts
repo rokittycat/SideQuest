@@ -6,9 +6,12 @@ import { entityIdOf } from './entityIds'
 import { getState } from '@vendor/mock/store'
 
 vi.mock('./mode', async () => ({ mode: 'local', backend: (await import('@vendor/backend/mock')).mockBackend }))
-import { localTick, startNightIfNew } from './localTick'
+import { startNightIfNew } from './startNight'
 
-describe('Local mode sim (vendored mock, fed and hosted by this tab)', () => {
+// Tests step the night by hand; in the browser the demo director runs it (LocalHost joins the election).
+const step = async (secs: number) => { await mockBackend.feedTick('t', secs); await mockBackend.hostTick('t') }
+
+describe('Local mode night (vendored mock)', () => {
   it('a new night starts by itself, runs at 10x to its end, and Ursus Beer Station gets a real queue', async () => {
     await mockBackend.resetState()
     await mockBackend.takeOverHost('t')
@@ -16,8 +19,8 @@ describe('Local mode sim (vendored mock, fed and hosted by this tab)', () => {
     expect(getState().sim.running).toBe(true)
     await mockBackend.setSpeed(10)
     let maxWait = 0
-    for (let i = 0; i < 400 && getState().sim.clock < SCENARIO.start_clock + RUN_MIN; i++) {
-      await localTick('t', 1)
+    for (let i = 0; i < 2000 && getState().sim.clock < SCENARIO.start_clock + RUN_MIN; i++) {
+      await step(1)
       maxWait = Math.max(maxWait, getState().entities[entityIdOf('ursus-beer-station')].wait_min)
     }
     expect(getState().sim.clock).toBe(SCENARIO.start_clock + RUN_MIN)
@@ -29,7 +32,7 @@ describe('Local mode sim (vendored mock, fed and hosted by this tab)', () => {
     await mockBackend.takeOverHost('t')
     await startNightIfNew()
     await mockBackend.setRunning(false)
-    await localTick('t', 1)
+    await step(1)
     await startNightIfNew() // the clock moved: not new any more
     expect(getState().sim.running).toBe(false)
   })

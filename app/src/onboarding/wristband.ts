@@ -21,7 +21,7 @@ export interface LoggedTap {
   result: string
 }
 
-const NOTE: Record<string, string> = { quest: 'Mission offered', quest_complete: 'Mission passed', rejected: "Didn't go through" }
+const NOTE: Record<string, string> = { quest: 'Quest offered', quest_complete: 'Quest complete', rejected: "Didn't go through" }
 
 /**
  * This band's taps, newest first: the ones waiting to sync, then the answered ones. The phone's

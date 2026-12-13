@@ -31,7 +31,8 @@ Idle in Local mode, CPU throttled 4x, main-thread task time per second over 10 s
 
 What changed: Alexa's new layer no longer runs the simulated fans' offers in Local (the feed's fans tap
 instead), so the offers list stays empty; `LocalHost.tsx` ticks once a second instead of her 500 ms and not
-while the tab is hidden. What still grows is her quest list (closed quests stay in the state, 112 at 0:30 and
+while the tab is hidden. (Since 13 Dec the demo director runs the night in one tab for the whole site, so the app no
+longer ticks it; these numbers are from before that change.) What still grows is her quest list (closed quests stay in the state, 112 at 0:30 and
 271 at 3:00), and every tick still serializes the whole state. It stops growing when the night ends
 (30 festival minutes, about 4 real minutes at 1x in Local). Pruning it would change what `/ops` shows, so
 it's Alexa's call (keep closed quests in memory only, or persist every few seconds).
