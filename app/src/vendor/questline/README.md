@@ -1,5 +1,5 @@
 # Vendored QUESTLINE backend layer
 
-Copied from Alexa's `src/` at commit `0e1cb11` (2026-12-13): `lib/`, `backend/`, `mock/`, `engine/` (v1, v2 and the picker), `data/*.json`.
+Copied from Alexa's `src/` at commit `59aac94` (2026-12-13): `lib/`, `backend/`, `mock/`, `engine/` (v1, v2 and the picker), `data/*.json`.
 Same folder layout, so no import paths changed. **Do not edit; re-copy to update.**
 It gives the fan app both modes behind her `Backend` interface: Supabase (Live) and the in-browser mock (Local).

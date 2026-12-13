@@ -12,7 +12,7 @@ const band = 'band-e2e'
 const tapEv = (placeId: string): TapEvent => ({ event_id: newEventId(), band_id: band, entity_id: entityIdOf(placeId), type: 'totem', ts: Date.now(), source: 'audience' })
 
 describe('quest loop in Local mode', () => {
-  it('busy Ursus → approve → quest → accept → tap at destination → complete or pending', async () => {
+  it('busy Ursus → approve → quest on the phone → accept → tap at destination → complete or pending', async () => {
     await mockBackend.resetState()
     // the planner's quest carries a partner's item, so the fan must be 18+ and have partner offers on (targeting rules)
     await mockPartner.saveProfile(band, { age_band: '18+', interests: [], language: 'en', switches: { personalised_quests: true, location: true, partner_offers: true } })
@@ -32,8 +32,12 @@ describe('quest loop in Local mode', () => {
 
     await mockBackend.opsApprove(proposed!.quest_id)
     await new Promise((r) => setTimeout(r, 0))
-    // A real fan's first quest is never held out, so the first tap may already carry an offer: keep it.
-    // Otherwise retry a few times (rate limit is 5 taps per 10 s, and the server may hold back an offer right after a tap).
+    // Approve sends the crowd quest to the fan at once (no tap) and withdraws a partner card they have not taken;
+    // the phone picks it up from partner.popup, as useQuestFlow's poll does.
+    const pushed = await mockPartner.popup(band)
+    if (pushed) flow = step(flow, { t: 'pushed', card: pushed.quest, offer_id: pushed.offer_id }, Date.now())
+    expect(flow.s === 'offer' && flow.card.quest_id, 'the approved quest is on the phone').toBe(proposed!.quest_id)
+    // Without a push, a tap at the source hands it over (rate limit is 5 taps per 10 s: a few retries at most).
     for (let i = 0; i < 4 && flow.s !== 'offer'; i++) {
       const reply = await mockBackend.tap(tapEv('ursus-beer-station'))
       flow = step(flow, { t: 'tapReply', reply, place_id: 'ursus-beer-station' }, Date.now())

@@ -256,6 +256,13 @@ begin
   update bands b set last_interrupt_at = now()
     from jsonb_to_recordset(v_rows) as x(band_id uuid, verdict text)
    where b.band_id = x.band_id and x.verdict = 'offer' and (p_band is null or x.band_id = p_band);
+  -- a crowd quest replaces a partner card the fan hasn't taken: that card is withdrawn (ended: replaced)
+  if q.campaign_id is null then
+    update quest_offers o set state = 'expired', ended = 'replaced'
+      from quests x, jsonb_to_recordset(v_rows) as y(band_id uuid, verdict text)
+     where x.quest_id = o.quest_id and x.campaign_id is not null and o.state = 'shown' and o.band_id = y.band_id
+       and y.verdict = 'offer' and (p_band is null or y.band_id = p_band);
+  end if;
   return query
   insert into quest_offers (quest_id, band_id, shown_at, expires_at, reasons)
   select p_quest, x.band_id, now(), least(now() + make_interval(mins => q.window_min), q.expires_at), x.reasons

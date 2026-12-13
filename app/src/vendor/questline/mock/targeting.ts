@@ -96,7 +96,10 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
   for (const o of game.offers) offers.set(o.band_id, (offers.get(o.band_id) ?? 0) + 1)
   return [...new Set([...tapMs.keys(), ...phones.keys()])].map((band_id): Candidate => {
     const phone = phones.get(band_id)
-    const last = game.bands[band_id]?.last_interrupt_at ?? null
+    let last = game.bands[band_id]?.last_interrupt_at ?? null
+    // a crowd quest isn't held back by a partner card the fan didn't take (the card that started the cooldown)
+    if (last !== null && !q.campaign_id && game.offers.some((o) => o.band_id === band_id && o.shown_at === last && !o.accepted_at &&
+      !!game.quests.find((x) => x.quest_id === o.quest_id)?.campaign_id)) last = null
     return {
       band_id,
       profile: p.profiles[band_id] ?? null,
@@ -132,6 +135,14 @@ const row = (q: Quest, x: Pick, group: TargetingRow['group'], now: number): Targ
 })
 
 export function makeOffer(game: LiveState, q: Quest, band_id: string, reasons: string[], now: number): QuestOffer {
+  // a crowd quest replaces a partner card the fan hasn't taken: that card is withdrawn (ended: replaced)
+  if (!q.campaign_id) {
+    for (const o of game.offers) {
+      if (o.band_id === band_id && o.state === 'shown' && game.quests.find((x) => x.quest_id === o.quest_id)?.campaign_id) {
+        Object.assign(o, { state: 'expired', ended: 'replaced' })
+      }
+    }
+  }
   const offer: QuestOffer = {
     offer_id: uid(), quest_id: q.quest_id, band_id, state: 'shown', shown_at: now,
     accepted_at: null, completed_at: null, deadline_at: null, expires_at: Math.min(now + q.window_min * 60_000, q.expires_at), reasons,

@@ -25,6 +25,9 @@ export interface Answer {
   note?: string
 }
 
+/** The quests waiting for approval, as a key: a briefing written under another set no longer applies (the panel shows the template until a fresh one comes). */
+export const pendingOf = (list: Action[]) => list.filter((a) => a.kind === 'approve_quest').map((a) => a.key).sort().join('|')
+
 /** The briefing must read in 5 seconds: the same limits for the model (prompt, checks) and the template. */
 export const BRIEF_MAX_WORDS = 45
 export const BRIEF_MAX_SENTENCES = 3
@@ -39,7 +42,9 @@ const RULES_TEXT = [
   'Recommend only actions from ACTIONS, by their ref (A1, A2 ...). Never suggest anything else.',
   'Safety actions are staff tasks: say staff must do them.',
   'A place above its capacity is said exactly as in FACTS.risks: "over capacity: N of M (P%)", never as 100%.',
-  'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity, the crowd is simulated tonight.',
+  'Name each figure for what it is (see FACTS.definitions): say trend or forecast as defined, fill is against set capacity.',
+  'Lead with what needs the person: if ACTIONS has an "approve_quest", the first sentence names it (from and to) and asks for approval. Never say no action is needed while ACTIONS is not empty.',
+  'Never open with the crowd being simulated: the panel header already says so.',
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
   'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',
   'If FACTS.engine.holding is not empty, name only its first bar (the most important) in one short clause: the planner is holding on purpose. Never repeat the hold for other bars.',
@@ -118,6 +123,12 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
     else if (typeof item.why !== 'string') problems.push('missing reason')
     else recommend.push({ key: a.key, why: item.why.trim() })
   }
+  const pending = actions.find((a) => a.kind === 'approve_quest' && a.expect)
+  if (pending?.expect && ![pending.expect.from, pending.expect.to, pending.ref].some((w) => r.summary!.toString().includes(w))) {
+    problems.push(`does not mention the quest waiting for approval (${pending.expect.from} → ${pending.expect.to})`)
+  }
+  if (/^\W*(tonight,?\s+)?(the\s+)?(crowd|night|numbers?|data)\b[^.]*\bsimulated/i.test(r.summary)) problems.push('opens with the crowd being simulated')
+  if (actions.length && /no action (is )?(needed|required)|nothing to (do|approve)/i.test(r.summary)) problems.push('says no action is needed while actions are waiting')
   const n = wordCount(r.summary)
   if (n > BRIEF_MAX_WORDS + 5) problems.push(`too long: ${n} words (at most ${BRIEF_MAX_WORDS})`)
   const sentences = sentenceCount(r.summary)
@@ -163,24 +174,29 @@ export function templateBriefing(snapshot: Snapshot, actions: Action[]): Omit<Br
   const hot = [...snapshot.queues].sort((a, b) => b.ahead_min - a.ahead_min)[0]
   const live = snapshot.quests.find((q) => q.status === 'live')
   const top = actions[0]
+  const situation = snapshot.emergency
+    ? 'The emergency broadcast is live.'
+    : hold
+      ? `${hold.place} heads for a ${hold.ahead_min} min peak and the planner is holding on purpose.`
+      : hot && hot.ahead_min >= 10
+        ? `${hot.place} is at ${Math.round(hot.wait_min)} min, ${AHEAD.short(Math.round(hot.ahead_min))}.`
+        : 'Queues are short everywhere.'
+  // lead with what needs the person: the action first, then why, then the situation
   const parts: string[] = []
-  if (snapshot.emergency) parts.push('The emergency broadcast is live.')
-  else if (hold) parts.push(`${hold.place} heads for a ${hold.ahead_min} min peak and the planner is holding on purpose.`)
-  else if (hot && hot.ahead_min >= 10) parts.push(`${hot.place} is at ${Math.round(hot.wait_min)} min, ${AHEAD.short(Math.round(hot.ahead_min))}.`)
-  else parts.push('Queues are short everywhere.')
   if (top?.kind === 'approve_quest' && top.expect) {
-    parts.push(`Approve ${top.expect.from} → ${top.expect.to}: up to ${top.expect.people} people move.`)
-    parts.push(top.expect.wait_cut_min ? `It should cut the wait by about ${top.expect.wait_cut_min} min.` : 'It spreads the queue without filling the destination.')
+    parts.push(`Approve the quest ${top.expect.from} → ${top.expect.to}: up to ${top.expect.people} people move.`)
+    parts.push(top.expect.wait_cut_min ? `It should cut the ${top.expect.from} wait by about ${top.expect.wait_cut_min} min.` : 'It spreads the queue without filling the destination.')
+    parts.push(situation)
   } else if (top) {
     parts.push(`${top.title}.`)
     const n = top.reason.match(/[^.]*\d[^.]*\./)?.[0]?.trim()
     if (n) parts.push(n)
-  } else if (live) {
-    parts.push(`${live.ref} is live: ${live.walked} of ${live.cap} arrived at ${live.to}.`)
-  } else if (hold?.limit_min != null) {
-    parts.push(`It proposes a quest when returns land under ${hold.limit_min} min.`)
+    parts.push(situation)
   } else {
-    parts.push('Nothing to approve right now.')
+    parts.push(situation)
+    if (live) parts.push(`${live.ref} is live: ${live.walked} of ${live.cap} arrived at ${live.to}.`)
+    else if (hold?.limit_min != null) parts.push(`It proposes a quest when returns land under ${hold.limit_min} min.`)
+    else parts.push('Nothing to approve right now.')
   }
   return {
     summary: parts.slice(0, BRIEF_MAX_SENTENCES).join(' '),

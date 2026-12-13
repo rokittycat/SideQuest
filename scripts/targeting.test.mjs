@@ -479,10 +479,17 @@ test('mock: the /demo/ step 5 path end to end: Approve at Ursus Remix, the phone
     d.quests.push(quest)
     return quest
   })
+  // the fan app's popup poll shows the welcome partner card first (near_phone, welcome)
+  const welcome = await p.popup('presenter')
+  assert.ok(welcome && welcome.quest.campaign_id === cid, JSON.stringify(welcome))
+  assert.ok(game.getState().offers.find((o) => o.offer_id === welcome.offer_id).reasons.includes('welcome'))
   assert.equal(rules.opsApprove(q.quest_id).result, 'approved')
-  // the phone's next poll shows the crowd card (no tap needed)
+  // the phone's next poll shows the crowd card (no tap needed): the cooldown doesn't block it, the partner card is withdrawn
   const pop = await p.popup('presenter')
   assert.equal(pop?.quest.quest_id, q.quest_id, 'the crowd card, not the partner campaign')
+  const old = game.getState().offers.find((o) => o.offer_id === welcome.offer_id)
+  assert.deepEqual([old.state, old.ended], ['expired', 'replaced'])
+  assert.deepEqual(game.getState().targeting.last[q.quest_id].excluded, {}, 'no cooldown exclusion')
   // DEMO Tap wristband at the bar hands over the same card
   const r = tapAt('presenter', REMIX)
   assert.equal(r.result, 'quest', JSON.stringify(r))

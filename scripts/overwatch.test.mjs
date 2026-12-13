@@ -25,7 +25,7 @@ const ENGINE = 'v1'
 const AHEAD_SHORT = 'on the 10 minute trend'
 const AT_APPROVAL = 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
-const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply } = await load('/src/overwatch/briefing.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
 const { RUN_MIN } = await load('/src/engine/engine.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
@@ -209,10 +209,32 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
     const b = await getBriefing(s, actions, { fetchImpl, timeoutMs: 50 })
     assert.equal(b.source, 'template')
     assert.match(b.note, new RegExp(note))
-    assert.match(b.summary, new RegExp(`Ursus Beer Station is at 7 min, 21 min ${AHEAD_SHORT}\\. Flag for the safety officer`))
+    // leads with what needs the person (the safety flag sorts first), then why, then the situation
+    assert.match(b.summary, new RegExp(`^Flag for the safety officer: Nibiru Central Stage\\. .* Ursus Beer Station is at 7 min, 21 min ${AHEAD_SHORT}\\.$`))
+    assert.doesNotMatch(b.summary, /simulated/i)
     // reads in 5 seconds: 3 sentences, about 45 words at most
     assert.ok(b.summary.split(/(?<=\.)\s+/).length <= 3 && b.summary.split(/\s+/).length <= 45, b.summary)
   }
+  // a briefing must not contradict the cards: it names the quest waiting for approval, never says no action is
+  // needed while cards wait, and never opens with the crowd being simulated
+  for (const [summary, problem] of [
+    ['No action is needed right now. Nibiru Central Stage is at 92%.', /does not mention the quest waiting|no action is needed/],
+    ['The crowd is simulated tonight. Approve Ursus Beer Station to Aryo Gaming.', /opens with the crowd being simulated/],
+  ]) {
+    const b = await getBriefing(s, actions, { fetchImpl: reply({ summary, recommend: [] }) })
+    assert.equal(b.source, 'template', summary)
+    assert.match(b.rejected.problems.join(), problem)
+  }
+  // no safety item: the template leads with the proposal itself
+  const quiet = busyNight()
+  quiet.entities[entityId('center-stage')].fill = 0.5
+  quiet.entities[entityId('center-stage')].occupancy = 1500
+  const qs = buildSnapshot(quiet, [])
+  assert.match(templateBriefing(qs, buildActions(quiet, [], qs.risks)).summary, /^Approve the quest Ursus Beer Station → Aryo Gaming: up to 600 people move\./)
+  // a new proposal (or one decided) changes the pending key, so the panel drops the older briefing
+  const before = pendingOf(actions)
+  assert.notEqual(before, pendingOf(actions.filter((a) => a.kind !== 'approve_quest')))
+  assert.equal(before, pendingOf([...actions].reverse()))
   // a long reply is rejected like an invented number
   const long = Array.from({ length: 5 }, () => 'Ursus Beer Station is at 7 min now and rising.').join(' ')
   const tooLong = await getBriefing(s, actions, { fetchImpl: reply({ summary: long, recommend: [] }) })

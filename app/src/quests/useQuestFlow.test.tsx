@@ -141,3 +141,23 @@ describe('useQuestFlow', () => {
     expect(result.current.done).toMatchObject([{ quest_id: 'q1', reward: 'sample', partner: 'Lemon Co' }])
   })
 })
+
+describe('a crowd quest sent at Approve', () => {
+  it('takes the place of a partner card the fan has not answered, never of an accepted quest', async () => {
+    const partnerCard = { ...card, quest_id: 'pq', campaign_id: 'c1' }
+    saveFlow({ s: 'offer', card: partnerCard, offer_id: 'p1' })
+    const popup = vi.fn().mockResolvedValue({ offer_id: 'crowd-1', quest: card })
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => [], { popup }))
+    await waitFor(() => expect(result.current.flow).toMatchObject({ s: 'offer', offer_id: 'crowd-1' }), { timeout: 6000 })
+    expect(result.current.showCard).toBe(true)
+    expect(mocks.questDecline).not.toHaveBeenCalled() // the partner card just goes; no decline is recorded for the fan
+  })
+
+  it('does not replace a crowd card that is showing', async () => {
+    saveFlow({ s: 'offer', card, offer_id: 'crowd-0' })
+    const popup = vi.fn().mockResolvedValue({ offer_id: 'crowd-1', quest: { ...card, quest_id: 'q2' } })
+    const { result } = renderHook(() => useQuestFlow('band', (id) => id, () => [], { popup }))
+    await new Promise((r) => setTimeout(r, 4500))
+    expect(result.current.flow).toMatchObject({ s: 'offer', offer_id: 'crowd-0' })
+  })
+})

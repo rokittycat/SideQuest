@@ -52,7 +52,9 @@ const KEY = 'sq:flow:v2' // v2: cards name places by entity UUID (to_entity); a 
 export function step(flow: Flow, ev: FlowEvent, now: number): Flow {
   switch (ev.t) {
     case 'pushed':
-      // like a tap's offer: a new card only when nothing is in progress
+      // like a tap's offer: a new card only when nothing is in progress, except that a crowd quest sent at Approve
+      // takes the place of a partner card the fan has not answered (the crowd quest is what ops asked for)
+      if (flow.s === 'offer' && flow.card.campaign_id && !ev.card.campaign_id && flow.offer_id !== ev.offer_id) return { s: 'offer', card: ev.card, offer_id: ev.offer_id }
       return flow.s === 'offer' || flow.s === 'accepting' || flow.s === 'active' ? flow : { s: 'offer', card: ev.card, offer_id: ev.offer_id }
     case 'tapReply': {
       const r = ev.reply
