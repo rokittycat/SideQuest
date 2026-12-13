@@ -51,7 +51,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     latest.current = { snapshot, actions }
   })
   const asked = useRef({ at: 0, sig: '' })
-  const sig = actions.map((a) => a.key).join('|')
+  const sig = [...actions.map((a) => a.key), ...snapshot.engine.holding.map((h) => `hold:${h.place}`)].join("|")
 
   const [rejected, setRejected] = useState<(NonNullable<Briefing['rejected']> & { clock: string }) | null>(null)
   const refresh = async (planted = false) => {
