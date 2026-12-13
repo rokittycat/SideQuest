@@ -20,7 +20,15 @@ const LABEL_AT = { stage: Infinity, 1: 2, 2: 0.95, 3: 0.42 }   // ... and at whi
 const STREET = 0.2                                     // m/px: below this every tier-3 icon shows, named or not
 const SIZE = { stage: 30, 1: 24, 2: 20, 3: 17 }        // dot diameter, px
 const PRIORITY = { stage: 100, gate: 92, medical: 88, vip: 70, camping: 68, toilet: 60, topup: 52, atm: 48, info: 46, police: 40, transport: 38, parking: 36, bar: 30, food: 28, coffee: 26, ride: 25, activity: 24, shop: 20 }
-const GENERIC = /^(bar|toilets?|wc|first aid|medical|medical tent|top-?up|atm|check-?in|lockers?|police|police \(mai\)|info|info point|help desk|cup return|tickets)$/i
+const GENERIC = /^(bar|toilets?|wc|first aid|medical|medical tent|top-?up|atm|check-?in|lockers?|police|police \(mai\)|info|info point|help desk|cup return|tickets|food|drinks|coffee|stand|kiosk|shop)$/i
+// No text label for a name that only says what the pin's icon already says: "Bar", "Toilets", or a
+// placeholder from the data that is a category plus a number ("BAR 11", "Bar 09", "Food 3", "Top-up 10").
+// Stages and entrances keep theirs ("Scena 01", "Entrance 2" are real names). The pin always stays.
+export function genericName(name, cat) {
+  const n = String(name || '').trim()
+  if (cat === 'stage' || cat === 'gate') return false
+  return GENERIC.test(n) || GENERIC.test(n.replace(/\s*#?\d+$/, ''))
+}
 
 export function createOverlay(container, ed, theme, { onSelect } = {}) {
   const root = document.createElement('div')
@@ -51,7 +59,7 @@ export function createOverlay(container, ed, theme, { onSelect } = {}) {
     items.push({
       p, el, size, tier: meta.tier,
       prio: (PRIORITY[p.cat] ?? 15) + (p.legend ? 1 : 0),
-      generic: GENERIC.test(name.trim()),
+      generic: genericName(name, p.cat),
       labelW: Math.min(244, Math.ceil(measure.measureText(name).width) + 8),   // the CSS caps a label at 240 px
       labelAt: stage ? LABEL_AT.stage : LABEL_AT[meta.tier],
       lift: stage ? 6 : 0,

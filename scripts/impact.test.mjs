@@ -28,7 +28,7 @@ test('proposals nobody approved, and partner campaigns, do not count', () => {
   ]), [])
 })
 
-const { impactCounts } = await vite.ssrLoadModule('/src/lib/impact.ts')
+const { impactCounts, movedLabel } = await vite.ssrLoadModule('/src/lib/impact.ts')
 
 test('people moved counts crowd quests only: partner campaigns never, and nothing before a crowd quest', () => {
   const kaf = q('kaf', { campaign_id: 'kaf', completed: 8, accepts: 12 })
@@ -41,4 +41,10 @@ test('a crowd quest: app arrivals from completed offers, the rest is the simulat
   const kaf = q('kaf', { campaign_id: 'kaf', completed: 12 })
   const offers = [{ quest_id: 'c', state: 'completed' }, { quest_id: 'c', state: 'accepted' }, { quest_id: 'kaf', state: 'completed' }]
   assert.deepEqual(impactCounts([crowd, kaf], offers), { live: true, moved: 9, withApp: 1, simulated: 8 })
+})
+
+test('"1 person moved", plural otherwise', () => {
+  assert.equal(movedLabel(1), 'Person moved')
+  assert.equal(movedLabel(0), 'People moved')
+  assert.equal(movedLabel(21), 'People moved')
 })

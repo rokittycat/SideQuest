@@ -82,3 +82,14 @@ test('an offline backlog replayed at once is not cut by the rate limit; taps mad
   for (let i = 0; i < 5; i++) tap({ band_id: 'band-f', entity_id: QUIET })
   assert.equal(tap({ band_id: 'band-f', entity_id: QUIET }).reason, 'rate_limited')
 })
+
+test('ops alerts name places in English: "Quest to Ferris wheel closed", never the Romanian name', () => {
+  const wheel = entityId('ferris-wheel')
+  game.update((d) => {
+    const q = { quest_id: 'qf', from_entity: HOT, to_entity: wheel, title: '', body: '', copy: {}, window_min: 5, cap: 10, accepts: 0, completed: 0,
+      declined: 0, status: 'approved', risk_tier: 'medium', created_at: Date.now(), expires_at: Date.now() + 60_000, closed_at: null, closed_reason: null }
+    d.quests.push(q)
+    rules.closeQuest(d, q, 'closed_full', 'cap reached')
+  })
+  assert.equal(game.getState().alerts[0].text, 'Quest to Ferris wheel closed: cap reached')
+})
