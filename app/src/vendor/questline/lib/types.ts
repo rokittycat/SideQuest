@@ -10,8 +10,10 @@ export interface TapEvent {
   band_id: string // uuid
   entity_id: string
   type: TapType
-  ts: number
+  ts: number // when the tap was made (the sender's clock)
   source: TapSource
+  /** The sender's clock when this attempt was sent. Lets a tap kept offline arrive late (0024_late_taps). */
+  sent_at?: number
 }
 
 export type EntityKind = 'bar' | 'stage' | 'gate' | 'activation' | 'rest' | 'stand'
@@ -74,6 +76,7 @@ export interface QuestPartner {
   reward: 'none' | 'fast_lane' | 'sample' | 'merch' | 'ride_pass'
   disclaimer: { en: string; ro: string } // the partner's own words
   promo_until?: number // end of the 10 minute promotion slot
+  alcohol?: boolean // the item is alcohol: 18+ only, never on the LED (src/lib/sponsors.ts)
 }
 
 export interface Quest {
@@ -124,6 +127,27 @@ export interface QuestOffer {
   completed_at: number | null
   deadline_at: number | null // accepted_at + window_min
   expires_at: number // how long the card can be answered
+  reasons?: string[] // why this fan was picked (src/lib/targeting.ts), e.g. near_tap, likes:hip-hop, walk:2
+}
+
+/** One targeting decision, logged when it is made (src/lib/targeting.ts). Never shown with the band id. */
+export interface TargetingRow {
+  quest_id: string
+  band_id: string
+  at: number
+  group: 'offered' | 'holdout'
+  /** Holdout only: they would have ranked inside the slots, so they compare fairly with the offered. */
+  would_offer?: boolean
+  reasons: string[]
+  score: number
+  /** When the band tapped the quest's destination after the decision, inside the quest's window. */
+  arrived_at: number | null
+}
+
+export interface TargetingLog {
+  rows: TargetingRow[]
+  /** The latest decision per quest: how many were eligible, ranked below the slots, or excluded and why. */
+  last: Record<string, { at: number; eligible: number; ranked_out: number; excluded: Record<string, number> }>
 }
 
 export interface Band {
@@ -174,6 +198,9 @@ export interface LiveState {
     running: boolean
     agents: number
     epoch?: number // bumped on every reset (Supabase), so the sim host restarts from the database
+    pace?: number // mock only: presenter pace, a share of 1x (0.5 = half speed)
+    held?: boolean // mock only: Hold, the festival clock is frozen
+    night?: number // mock only: which loop of the demo night this is, from 1
   }
   host: { tab_id: string; heartbeat: number } | null
   entities: Record<string, EntityState>
@@ -187,9 +214,10 @@ export interface LiveState {
   emergency: string | null
   outdated?: boolean // the database knows fewer places than the app: it needs the latest migrations
   tap_log: TapLogEntry[] // mock only
+  targeting?: TargetingLog // mock only: who was offered or held out (Supabase: target_decisions)
 }
 
-export type RejectReason = 'unknown_entity' | 'bad_request' | 'clock_skew' | 'rate_limited'
+export type RejectReason = 'unknown_entity' | 'bad_request' | 'clock_skew' | 'too_old' | 'rate_limited'
 
 // tap() reply (spec 5.2). Always returned, never thrown, for a valid request.
 export type TapReply =

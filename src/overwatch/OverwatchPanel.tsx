@@ -37,11 +37,15 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
   const [log, setLog] = useState<LogEntry[]>(readLog)
   useEffect(() => {
     const next = settle(log, state)
-    if (next) {
-      setLog(next)
-      if (!next.length) firstSeen.current.clear()
-    }
+    if (next) setLog(next)
   }, [log, state])
+  // a new run of the night (the demo loops) or a reset: suggestions start fresh
+  const night = state.sim.night ?? 1
+  const lastNight = useRef(night)
+  useEffect(() => {
+    if (night !== lastNight.current) firstSeen.current.clear()
+    lastNight.current = night
+  }, [night])
 
   // Quests approved outside Overwatch (the Needs approval card) or by the engine itself (v2, low risk) are
   // logged too, so every quest gets a measured result. The expectation is the one from while it waited.
@@ -65,7 +69,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
       setLog(
         addEntry({
           key: `quest:${q.quest_id}`, title, kind: 'approve_quest', suggested: before?.seen ?? snapshot.clock, decided: snapshot.clock,
-          decided_min: state.sim.clock, quest_id: q.quest_id, expect: e,
+          decided_min: state.sim.clock, night: state.sim.night ?? 1, quest_id: q.quest_id, expect: e,
           decision: auto ? 'auto-approved (low risk)' : 'approved', by: auto ? 'the engine' : 'Ops',
           note: auto ? undefined : 'on the Needs approval card',
         }),
@@ -113,7 +117,7 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
     setLog(
       addEntry({
         key: a.key, title: a.title, kind: a.kind, suggested: firstSeen.current.get(a.key) ?? snapshot.clock,
-        decided: snapshot.clock, decided_min: state.sim.clock, decision, note, quest_id: a.quest_id,
+        decided: snapshot.clock, decided_min: state.sim.clock, night: state.sim.night ?? 1, decision, note, quest_id: a.quest_id,
         expect: decision === 'approved' && a.kind === 'approve_quest' ? a.expect : undefined,
       }),
     )
@@ -340,10 +344,12 @@ function RiskRow({ risk }: { risk: Risk }) {
 }
 
 function LogRow({ entry: x, state }: { entry: LogEntry; state: LiveState }) {
-  const m = x.result ? { final: true, text: x.result } : measure(x, state)
+  const earlier = (x.night ?? 1) !== (state.sim.night ?? 1)
+  const m = x.result ? { final: true, text: x.result } : earlier ? null : measure(x, state)
   return (
-    <li className="border-l-2 border-edge pl-2">
+    <li className={`border-l-2 border-edge pl-2 ${earlier ? 'opacity-60' : ''}`}>
       <p className="text-white/80">
+        {earlier && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] uppercase text-white/60">Previous run</span>}
         <span className="font-mono text-white/50">{x.suggested}</span> Overwatch suggested “{x.title}” ·{' '}
         <span className={x.decision === 'approved' || x.decision === 'auto-approved (low risk)' || x.decision === 'assigned to staff' || x.decision === 'flagged for the safety officer' ? 'text-ok' : x.decision === 'refused' ? 'text-bad' : 'text-white/60'}>
           {x.decision} by {x.by}
