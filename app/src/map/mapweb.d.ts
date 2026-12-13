@@ -3,7 +3,7 @@ declare module '@map/core/data.js' {
   export type XY = [number, number]
   export interface Place {
     id: string; name: string; cat: string; x: number; y: number; lon: number; lat: number
-    building?: string; src?: string; err_m?: number; aka?: string[]
+    building?: string; src?: string; err_m?: number; aka?: string[]; brand?: string
     crowdX?: number; crowdY?: number; entry?: XY; face?: string; desc?: string; note?: string
   }
   export interface Edition {
