@@ -4,7 +4,7 @@
  "walk_speed_m_s": 1.0,
  "editions": {
   "nibiru": {
-   "key": "7f49a2bc35324be4",
+   "key": "65ccca7a26562113",
    "roles": {
     "stage": [
      "center-stage",
@@ -543,7 +543,7 @@
    }
   },
   "beach-please": {
-   "key": "4b4f4d6f91f1fcb1",
+   "key": "ed71b30705918900",
    "roles": {
     "stage": [
      "bp-main-stage",
@@ -551,10 +551,12 @@
      "bp-essence-stage"
     ],
     "activation": [
-     "aryo-gaming",
      "hype-play",
-     "energy-games-roller-rink",
-     "ferris-wheel"
+     "ferris-wheel",
+     "pista-cu-masinute",
+     "space-theater",
+     "poster-tiroliana-lidl",
+     "basketball-court"
     ],
     "bar": [
      "bp-bar-669x725",
@@ -599,7 +601,7 @@
      "in_enclosure": false
     },
     "bp-bar-669x725": {
-     "name": "Bar",
+     "name": "Bar · VIP platform",
      "point": [
       -245.0,
       15.0
@@ -609,7 +611,7 @@
      "err_m": 6.6
     },
     "bp-bar-678x700": {
-     "name": "Bar",
+     "name": "Bar · VIP platform, east",
      "point": [
       -239.0,
       31.0
@@ -619,7 +621,7 @@
      "err_m": 6.9
     },
     "bp-bar-896x683": {
-     "name": "Bar",
+     "name": "Bar · Basketball court",
      "point": [
       -87.0,
       49.0
@@ -628,7 +630,7 @@
      "in_enclosure": false
     },
     "bp-bar-889x820": {
-     "name": "Bar",
+     "name": "Bar · Zipline, south-west",
      "point": [
       -91.0,
       -45.0
@@ -638,7 +640,7 @@
      "err_m": 11.1
     },
     "bp-bar-859x940": {
-     "name": "Bar",
+     "name": "Bar · NIBIRU Arena, north-west",
      "point": [
       -109.0,
       -121.0
@@ -648,22 +650,13 @@
      "err_m": 10.7
     },
     "bp-bar-889x881": {
-     "name": "Bar",
+     "name": "Bar · Zipline",
      "point": [
       -91.0,
       -91.0
      ],
      "point_src": "entry",
      "in_enclosure": true
-    },
-    "aryo-gaming": {
-     "name": "Aryo Gaming / No Name Lounge",
-     "point": [
-      97.0,
-      -43.0
-     ],
-     "point_src": "entry",
-     "in_enclosure": false
     },
     "hype-play": {
      "name": "Hype Play",
@@ -674,20 +667,48 @@
      "point_src": "entry",
      "in_enclosure": false
     },
-    "energy-games-roller-rink": {
-     "name": "Energy Games Roller Rink",
+    "ferris-wheel": {
+     "name": "Ferris wheel",
      "point": [
-      -217.0,
-      107.0
+      -155.0,
+      89.0
      ],
      "point_src": "entry",
      "in_enclosure": false
     },
-    "ferris-wheel": {
-     "name": "Roata Panoramică",
+    "pista-cu-masinute": {
+     "name": "Funfair",
      "point": [
-      -155.0,
-      89.0
+      -133.0,
+      203.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "space-theater": {
+     "name": "Space Theatre",
+     "point": [
+      59.0,
+      -51.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false
+    },
+    "poster-tiroliana-lidl": {
+     "name": "Zipline",
+     "point": [
+      -69.0,
+      1.0
+     ],
+     "point_src": "entry",
+     "in_enclosure": false,
+     "err_m": 6.0
+    },
+    "basketball-court": {
+     "name": "Basketball court",
+     "point": [
+      -63.0,
+      91.0
      ],
      "point_src": "entry",
      "in_enclosure": false
@@ -722,10 +743,12 @@
      "bp-bar-889x820": 188,
      "bp-bar-859x940": 202,
      "bp-bar-889x881": 201,
-     "aryo-gaming": 358,
      "hype-play": 414,
-     "energy-games-roller-rink": 119,
      "ferris-wheel": 114,
+     "pista-cu-masinute": 231,
+     "space-theater": 344,
+     "poster-tiroliana-lidl": 188,
+     "basketball-court": 218,
      "gate-general-access-faleza": 603,
      "gate-general-access-parcare": 248
     },
@@ -739,10 +762,12 @@
      "bp-bar-889x820": 91,
      "bp-bar-859x940": 38,
      "bp-bar-889x881": 41,
-     "aryo-gaming": 210,
      "hype-play": 202,
-     "energy-games-roller-rink": 302,
      "ferris-wheel": 253,
+     "pista-cu-masinute": 358,
+     "space-theater": 179,
+     "poster-tiroliana-lidl": 134,
+     "basketball-court": 240,
      "gate-general-access-faleza": 391,
      "gate-general-access-parcare": 430
     },
@@ -756,10 +781,12 @@
      "bp-bar-889x820": 291,
      "bp-bar-859x940": 340,
      "bp-bar-889x881": 310,
-     "aryo-gaming": 107,
      "hype-play": 241,
-     "energy-games-roller-rink": 418,
      "ferris-wheel": 349,
+     "pista-cu-masinute": 383,
+     "space-theater": 143,
+     "poster-tiroliana-lidl": 260,
+     "basketball-court": 258,
      "gate-general-access-faleza": 415,
      "gate-general-access-parcare": 484
     },
@@ -773,10 +800,12 @@
      "bp-bar-889x820": 196,
      "bp-bar-859x940": 210,
      "bp-bar-889x881": 209,
-     "aryo-gaming": 366,
      "hype-play": 422,
-     "energy-games-roller-rink": 123,
      "ferris-wheel": 121,
+     "pista-cu-masinute": 234,
+     "space-theater": 352,
+     "poster-tiroliana-lidl": 196,
+     "basketball-court": 225,
      "gate-general-access-faleza": 611,
      "gate-general-access-parcare": 251
     },
@@ -790,10 +819,12 @@
      "bp-bar-889x820": 197,
      "bp-bar-859x940": 218,
      "bp-bar-889x881": 216,
-     "aryo-gaming": 367,
      "hype-play": 423,
-     "energy-games-roller-rink": 104,
      "ferris-wheel": 108,
+     "pista-cu-masinute": 216,
+     "space-theater": 352,
+     "poster-tiroliana-lidl": 196,
+     "basketball-court": 213,
      "gate-general-access-faleza": 612,
      "gate-general-access-parcare": 233
     },
@@ -807,10 +838,12 @@
      "bp-bar-889x820": 115,
      "bp-bar-859x940": 195,
      "bp-bar-889x881": 158,
-     "aryo-gaming": 222,
      "hype-play": 295,
-     "energy-games-roller-rink": 163,
      "ferris-wheel": 93,
+     "pista-cu-masinute": 176,
+     "space-theater": 208,
+     "poster-tiroliana-lidl": 59,
+     "basketball-court": 67,
      "gate-general-access-faleza": 484,
      "gate-general-access-parcare": 249
     },
@@ -824,10 +857,12 @@
      "bp-bar-889x820": 0,
      "bp-bar-859x940": 102,
      "bp-bar-889x881": 65,
-     "aryo-gaming": 207,
      "hype-play": 243,
-     "energy-games-roller-rink": 242,
      "ferris-wheel": 192,
+     "pista-cu-masinute": 288,
+     "space-theater": 173,
+     "poster-tiroliana-lidl": 56,
+     "basketball-court": 163,
      "gate-general-access-faleza": 432,
      "gate-general-access-parcare": 361
     },
@@ -841,10 +876,12 @@
      "bp-bar-889x820": 102,
      "bp-bar-859x940": 0,
      "bp-bar-889x881": 37,
-     "aryo-gaming": 238,
      "hype-play": 236,
-     "energy-games-roller-rink": 291,
      "ferris-wheel": 241,
+     "pista-cu-masinute": 351,
+     "space-theater": 203,
+     "poster-tiroliana-lidl": 145,
+     "basketball-court": 251,
      "gate-general-access-faleza": 426,
      "gate-general-access-parcare": 419
     },
@@ -858,29 +895,14 @@
      "bp-bar-889x820": 65,
      "bp-bar-859x940": 37,
      "bp-bar-889x881": 0,
-     "aryo-gaming": 208,
      "hype-play": 224,
-     "energy-games-roller-rink": 264,
      "ferris-wheel": 215,
+     "pista-cu-masinute": 319,
+     "space-theater": 172,
+     "poster-tiroliana-lidl": 109,
+     "basketball-court": 214,
      "gate-general-access-faleza": 413,
      "gate-general-access-parcare": 392
-    },
-    "aryo-gaming": {
-     "bp-main-stage": 358,
-     "bp-arena-stage": 210,
-     "bp-essence-stage": 107,
-     "bp-bar-669x725": 366,
-     "bp-bar-678x700": 367,
-     "bp-bar-896x683": 222,
-     "bp-bar-889x820": 207,
-     "bp-bar-859x940": 238,
-     "bp-bar-889x881": 208,
-     "aryo-gaming": 0,
-     "hype-play": 139,
-     "energy-games-roller-rink": 376,
-     "ferris-wheel": 307,
-     "gate-general-access-faleza": 318,
-     "gate-general-access-parcare": 453
     },
     "hype-play": {
      "bp-main-stage": 414,
@@ -892,29 +914,14 @@
      "bp-bar-889x820": 243,
      "bp-bar-859x940": 236,
      "bp-bar-889x881": 224,
-     "aryo-gaming": 139,
      "hype-play": 0,
-     "energy-games-roller-rink": 449,
      "ferris-wheel": 385,
+     "pista-cu-masinute": 468,
+     "space-theater": 128,
+     "poster-tiroliana-lidl": 243,
+     "basketball-court": 336,
      "gate-general-access-faleza": 193,
      "gate-general-access-parcare": 541
-    },
-    "energy-games-roller-rink": {
-     "bp-main-stage": 119,
-     "bp-arena-stage": 302,
-     "bp-essence-stage": 418,
-     "bp-bar-669x725": 123,
-     "bp-bar-678x700": 104,
-     "bp-bar-896x683": 163,
-     "bp-bar-889x820": 242,
-     "bp-bar-859x940": 291,
-     "bp-bar-889x881": 264,
-     "aryo-gaming": 376,
-     "hype-play": 449,
-     "energy-games-roller-rink": 0,
-     "ferris-wheel": 69,
-     "gate-general-access-faleza": 638,
-     "gate-general-access-parcare": 139
     },
     "ferris-wheel": {
      "bp-main-stage": 114,
@@ -926,12 +933,90 @@
      "bp-bar-889x820": 192,
      "bp-bar-859x940": 241,
      "bp-bar-889x881": 215,
-     "aryo-gaming": 307,
      "hype-play": 385,
-     "energy-games-roller-rink": 69,
      "ferris-wheel": 0,
+     "pista-cu-masinute": 136,
+     "space-theater": 292,
+     "poster-tiroliana-lidl": 146,
+     "basketball-court": 108,
      "gate-general-access-faleza": 574,
      "gate-general-access-parcare": 183
+    },
+    "pista-cu-masinute": {
+     "bp-main-stage": 231,
+     "bp-arena-stage": 358,
+     "bp-essence-stage": 383,
+     "bp-bar-669x725": 234,
+     "bp-bar-678x700": 216,
+     "bp-bar-896x683": 176,
+     "bp-bar-889x820": 288,
+     "bp-bar-859x940": 351,
+     "bp-bar-889x881": 319,
+     "hype-play": 468,
+     "ferris-wheel": 136,
+     "pista-cu-masinute": 0,
+     "space-theater": 361,
+     "poster-tiroliana-lidl": 232,
+     "basketball-court": 146,
+     "gate-general-access-faleza": 657,
+     "gate-general-access-parcare": 109
+    },
+    "space-theater": {
+     "bp-main-stage": 344,
+     "bp-arena-stage": 179,
+     "bp-essence-stage": 143,
+     "bp-bar-669x725": 352,
+     "bp-bar-678x700": 352,
+     "bp-bar-896x683": 208,
+     "bp-bar-889x820": 173,
+     "bp-bar-859x940": 203,
+     "bp-bar-889x881": 172,
+     "hype-play": 128,
+     "ferris-wheel": 292,
+     "pista-cu-masinute": 361,
+     "space-theater": 0,
+     "poster-tiroliana-lidl": 170,
+     "basketball-court": 220,
+     "gate-general-access-faleza": 317,
+     "gate-general-access-parcare": 438
+    },
+    "poster-tiroliana-lidl": {
+     "bp-main-stage": 188,
+     "bp-arena-stage": 134,
+     "bp-essence-stage": 260,
+     "bp-bar-669x725": 196,
+     "bp-bar-678x700": 196,
+     "bp-bar-896x683": 59,
+     "bp-bar-889x820": 56,
+     "bp-bar-859x940": 145,
+     "bp-bar-889x881": 109,
+     "hype-play": 243,
+     "ferris-wheel": 146,
+     "pista-cu-masinute": 232,
+     "space-theater": 170,
+     "poster-tiroliana-lidl": 0,
+     "basketball-court": 107,
+     "gate-general-access-faleza": 432,
+     "gate-general-access-parcare": 305
+    },
+    "basketball-court": {
+     "bp-main-stage": 218,
+     "bp-arena-stage": 240,
+     "bp-essence-stage": 258,
+     "bp-bar-669x725": 225,
+     "bp-bar-678x700": 213,
+     "bp-bar-896x683": 67,
+     "bp-bar-889x820": 163,
+     "bp-bar-859x940": 251,
+     "bp-bar-889x881": 214,
+     "hype-play": 336,
+     "ferris-wheel": 108,
+     "pista-cu-masinute": 146,
+     "space-theater": 220,
+     "poster-tiroliana-lidl": 107,
+     "basketball-court": 0,
+     "gate-general-access-faleza": 526,
+     "gate-general-access-parcare": 233
     },
     "gate-general-access-faleza": {
      "bp-main-stage": 603,
@@ -943,10 +1028,12 @@
      "bp-bar-889x820": 432,
      "bp-bar-859x940": 426,
      "bp-bar-889x881": 413,
-     "aryo-gaming": 318,
      "hype-play": 193,
-     "energy-games-roller-rink": 638,
      "ferris-wheel": 574,
+     "pista-cu-masinute": 657,
+     "space-theater": 317,
+     "poster-tiroliana-lidl": 432,
+     "basketball-court": 526,
      "gate-general-access-faleza": 0,
      "gate-general-access-parcare": 730
     },
@@ -960,10 +1047,12 @@
      "bp-bar-889x820": 361,
      "bp-bar-859x940": 419,
      "bp-bar-889x881": 392,
-     "aryo-gaming": 453,
      "hype-play": 541,
-     "energy-games-roller-rink": 139,
      "ferris-wheel": 183,
+     "pista-cu-masinute": 109,
+     "space-theater": 438,
+     "poster-tiroliana-lidl": 305,
+     "basketball-court": 233,
      "gate-general-access-faleza": 730,
      "gate-general-access-parcare": 0
     }
@@ -979,10 +1068,12 @@
      "bp-bar-889x820": 3.13,
      "bp-bar-859x940": 3.37,
      "bp-bar-889x881": 3.35,
-     "aryo-gaming": 5.97,
      "hype-play": 6.9,
-     "energy-games-roller-rink": 1.98,
      "ferris-wheel": 1.9,
+     "pista-cu-masinute": 3.85,
+     "space-theater": 5.73,
+     "poster-tiroliana-lidl": 3.13,
+     "basketball-court": 3.63,
      "gate-general-access-faleza": 10.05,
      "gate-general-access-parcare": 4.13
     },
@@ -996,10 +1087,12 @@
      "bp-bar-889x820": 1.52,
      "bp-bar-859x940": 0.63,
      "bp-bar-889x881": 0.68,
-     "aryo-gaming": 3.5,
      "hype-play": 3.37,
-     "energy-games-roller-rink": 5.03,
      "ferris-wheel": 4.22,
+     "pista-cu-masinute": 5.97,
+     "space-theater": 2.98,
+     "poster-tiroliana-lidl": 2.23,
+     "basketball-court": 4.0,
      "gate-general-access-faleza": 6.52,
      "gate-general-access-parcare": 7.17
     },
@@ -1013,10 +1106,12 @@
      "bp-bar-889x820": 4.85,
      "bp-bar-859x940": 5.67,
      "bp-bar-889x881": 5.17,
-     "aryo-gaming": 1.78,
      "hype-play": 4.02,
-     "energy-games-roller-rink": 6.97,
      "ferris-wheel": 5.82,
+     "pista-cu-masinute": 6.38,
+     "space-theater": 2.38,
+     "poster-tiroliana-lidl": 4.33,
+     "basketball-court": 4.3,
      "gate-general-access-faleza": 6.92,
      "gate-general-access-parcare": 8.07
     },
@@ -1030,10 +1125,12 @@
      "bp-bar-889x820": 3.27,
      "bp-bar-859x940": 3.5,
      "bp-bar-889x881": 3.48,
-     "aryo-gaming": 6.1,
      "hype-play": 7.03,
-     "energy-games-roller-rink": 2.05,
      "ferris-wheel": 2.02,
+     "pista-cu-masinute": 3.9,
+     "space-theater": 5.87,
+     "poster-tiroliana-lidl": 3.27,
+     "basketball-court": 3.75,
      "gate-general-access-faleza": 10.18,
      "gate-general-access-parcare": 4.18
     },
@@ -1047,10 +1144,12 @@
      "bp-bar-889x820": 3.28,
      "bp-bar-859x940": 3.63,
      "bp-bar-889x881": 3.6,
-     "aryo-gaming": 6.12,
      "hype-play": 7.05,
-     "energy-games-roller-rink": 1.73,
      "ferris-wheel": 1.8,
+     "pista-cu-masinute": 3.6,
+     "space-theater": 5.87,
+     "poster-tiroliana-lidl": 3.27,
+     "basketball-court": 3.55,
      "gate-general-access-faleza": 10.2,
      "gate-general-access-parcare": 3.88
     },
@@ -1064,10 +1163,12 @@
      "bp-bar-889x820": 1.92,
      "bp-bar-859x940": 3.25,
      "bp-bar-889x881": 2.63,
-     "aryo-gaming": 3.7,
      "hype-play": 4.92,
-     "energy-games-roller-rink": 2.72,
      "ferris-wheel": 1.55,
+     "pista-cu-masinute": 2.93,
+     "space-theater": 3.47,
+     "poster-tiroliana-lidl": 0.98,
+     "basketball-court": 1.12,
      "gate-general-access-faleza": 8.07,
      "gate-general-access-parcare": 4.15
     },
@@ -1081,10 +1182,12 @@
      "bp-bar-889x820": 0.0,
      "bp-bar-859x940": 1.7,
      "bp-bar-889x881": 1.08,
-     "aryo-gaming": 3.45,
      "hype-play": 4.05,
-     "energy-games-roller-rink": 4.03,
      "ferris-wheel": 3.2,
+     "pista-cu-masinute": 4.8,
+     "space-theater": 2.88,
+     "poster-tiroliana-lidl": 0.93,
+     "basketball-court": 2.72,
      "gate-general-access-faleza": 7.2,
      "gate-general-access-parcare": 6.02
     },
@@ -1098,10 +1201,12 @@
      "bp-bar-889x820": 1.7,
      "bp-bar-859x940": 0.0,
      "bp-bar-889x881": 0.62,
-     "aryo-gaming": 3.97,
      "hype-play": 3.93,
-     "energy-games-roller-rink": 4.85,
      "ferris-wheel": 4.02,
+     "pista-cu-masinute": 5.85,
+     "space-theater": 3.38,
+     "poster-tiroliana-lidl": 2.42,
+     "basketball-court": 4.18,
      "gate-general-access-faleza": 7.1,
      "gate-general-access-parcare": 6.98
     },
@@ -1115,29 +1220,14 @@
      "bp-bar-889x820": 1.08,
      "bp-bar-859x940": 0.62,
      "bp-bar-889x881": 0.0,
-     "aryo-gaming": 3.47,
      "hype-play": 3.73,
-     "energy-games-roller-rink": 4.4,
      "ferris-wheel": 3.58,
+     "pista-cu-masinute": 5.32,
+     "space-theater": 2.87,
+     "poster-tiroliana-lidl": 1.82,
+     "basketball-court": 3.57,
      "gate-general-access-faleza": 6.88,
      "gate-general-access-parcare": 6.53
-    },
-    "aryo-gaming": {
-     "bp-main-stage": 5.97,
-     "bp-arena-stage": 3.5,
-     "bp-essence-stage": 1.78,
-     "bp-bar-669x725": 6.1,
-     "bp-bar-678x700": 6.12,
-     "bp-bar-896x683": 3.7,
-     "bp-bar-889x820": 3.45,
-     "bp-bar-859x940": 3.97,
-     "bp-bar-889x881": 3.47,
-     "aryo-gaming": 0.0,
-     "hype-play": 2.32,
-     "energy-games-roller-rink": 6.27,
-     "ferris-wheel": 5.12,
-     "gate-general-access-faleza": 5.3,
-     "gate-general-access-parcare": 7.55
     },
     "hype-play": {
      "bp-main-stage": 6.9,
@@ -1149,29 +1239,14 @@
      "bp-bar-889x820": 4.05,
      "bp-bar-859x940": 3.93,
      "bp-bar-889x881": 3.73,
-     "aryo-gaming": 2.32,
      "hype-play": 0.0,
-     "energy-games-roller-rink": 7.48,
      "ferris-wheel": 6.42,
+     "pista-cu-masinute": 7.8,
+     "space-theater": 2.13,
+     "poster-tiroliana-lidl": 4.05,
+     "basketball-court": 5.6,
      "gate-general-access-faleza": 3.22,
      "gate-general-access-parcare": 9.02
-    },
-    "energy-games-roller-rink": {
-     "bp-main-stage": 1.98,
-     "bp-arena-stage": 5.03,
-     "bp-essence-stage": 6.97,
-     "bp-bar-669x725": 2.05,
-     "bp-bar-678x700": 1.73,
-     "bp-bar-896x683": 2.72,
-     "bp-bar-889x820": 4.03,
-     "bp-bar-859x940": 4.85,
-     "bp-bar-889x881": 4.4,
-     "aryo-gaming": 6.27,
-     "hype-play": 7.48,
-     "energy-games-roller-rink": 0.0,
-     "ferris-wheel": 1.15,
-     "gate-general-access-faleza": 10.63,
-     "gate-general-access-parcare": 2.32
     },
     "ferris-wheel": {
      "bp-main-stage": 1.9,
@@ -1183,12 +1258,90 @@
      "bp-bar-889x820": 3.2,
      "bp-bar-859x940": 4.02,
      "bp-bar-889x881": 3.58,
-     "aryo-gaming": 5.12,
      "hype-play": 6.42,
-     "energy-games-roller-rink": 1.15,
      "ferris-wheel": 0.0,
+     "pista-cu-masinute": 2.27,
+     "space-theater": 4.87,
+     "poster-tiroliana-lidl": 2.43,
+     "basketball-court": 1.8,
      "gate-general-access-faleza": 9.57,
      "gate-general-access-parcare": 3.05
+    },
+    "pista-cu-masinute": {
+     "bp-main-stage": 3.85,
+     "bp-arena-stage": 5.97,
+     "bp-essence-stage": 6.38,
+     "bp-bar-669x725": 3.9,
+     "bp-bar-678x700": 3.6,
+     "bp-bar-896x683": 2.93,
+     "bp-bar-889x820": 4.8,
+     "bp-bar-859x940": 5.85,
+     "bp-bar-889x881": 5.32,
+     "hype-play": 7.8,
+     "ferris-wheel": 2.27,
+     "pista-cu-masinute": 0.0,
+     "space-theater": 6.02,
+     "poster-tiroliana-lidl": 3.87,
+     "basketball-court": 2.43,
+     "gate-general-access-faleza": 10.95,
+     "gate-general-access-parcare": 1.82
+    },
+    "space-theater": {
+     "bp-main-stage": 5.73,
+     "bp-arena-stage": 2.98,
+     "bp-essence-stage": 2.38,
+     "bp-bar-669x725": 5.87,
+     "bp-bar-678x700": 5.87,
+     "bp-bar-896x683": 3.47,
+     "bp-bar-889x820": 2.88,
+     "bp-bar-859x940": 3.38,
+     "bp-bar-889x881": 2.87,
+     "hype-play": 2.13,
+     "ferris-wheel": 4.87,
+     "pista-cu-masinute": 6.02,
+     "space-theater": 0.0,
+     "poster-tiroliana-lidl": 2.83,
+     "basketball-court": 3.67,
+     "gate-general-access-faleza": 5.28,
+     "gate-general-access-parcare": 7.3
+    },
+    "poster-tiroliana-lidl": {
+     "bp-main-stage": 3.13,
+     "bp-arena-stage": 2.23,
+     "bp-essence-stage": 4.33,
+     "bp-bar-669x725": 3.27,
+     "bp-bar-678x700": 3.27,
+     "bp-bar-896x683": 0.98,
+     "bp-bar-889x820": 0.93,
+     "bp-bar-859x940": 2.42,
+     "bp-bar-889x881": 1.82,
+     "hype-play": 4.05,
+     "ferris-wheel": 2.43,
+     "pista-cu-masinute": 3.87,
+     "space-theater": 2.83,
+     "poster-tiroliana-lidl": 0.0,
+     "basketball-court": 1.78,
+     "gate-general-access-faleza": 7.2,
+     "gate-general-access-parcare": 5.08
+    },
+    "basketball-court": {
+     "bp-main-stage": 3.63,
+     "bp-arena-stage": 4.0,
+     "bp-essence-stage": 4.3,
+     "bp-bar-669x725": 3.75,
+     "bp-bar-678x700": 3.55,
+     "bp-bar-896x683": 1.12,
+     "bp-bar-889x820": 2.72,
+     "bp-bar-859x940": 4.18,
+     "bp-bar-889x881": 3.57,
+     "hype-play": 5.6,
+     "ferris-wheel": 1.8,
+     "pista-cu-masinute": 2.43,
+     "space-theater": 3.67,
+     "poster-tiroliana-lidl": 1.78,
+     "basketball-court": 0.0,
+     "gate-general-access-faleza": 8.77,
+     "gate-general-access-parcare": 3.88
     },
     "gate-general-access-faleza": {
      "bp-main-stage": 10.05,
@@ -1200,10 +1353,12 @@
      "bp-bar-889x820": 7.2,
      "bp-bar-859x940": 7.1,
      "bp-bar-889x881": 6.88,
-     "aryo-gaming": 5.3,
      "hype-play": 3.22,
-     "energy-games-roller-rink": 10.63,
      "ferris-wheel": 9.57,
+     "pista-cu-masinute": 10.95,
+     "space-theater": 5.28,
+     "poster-tiroliana-lidl": 7.2,
+     "basketball-court": 8.77,
      "gate-general-access-faleza": 0.0,
      "gate-general-access-parcare": 12.17
     },
@@ -1217,10 +1372,12 @@
      "bp-bar-889x820": 6.02,
      "bp-bar-859x940": 6.98,
      "bp-bar-889x881": 6.53,
-     "aryo-gaming": 7.55,
      "hype-play": 9.02,
-     "energy-games-roller-rink": 2.32,
      "ferris-wheel": 3.05,
+     "pista-cu-masinute": 1.82,
+     "space-theater": 7.3,
+     "poster-tiroliana-lidl": 5.08,
+     "basketball-court": 3.88,
      "gate-general-access-faleza": 12.17,
      "gate-general-access-parcare": 0.0
     }

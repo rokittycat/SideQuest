@@ -41,7 +41,9 @@ OUT_ENTITIES, OUT_ALL, OUT_FIELDS = DATA / "entity-walk.json", DATA / "walk-matr
 EDITIONS = ["nibiru", "beach-please"]
 WALK_SPEED_MS = 1.0  # festival crowd, not free-flow 1.34 m/s; see 03-routing.md
 
-ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # in both editions
+ACTIVATIONS = ["aryo-gaming", "hype-play", "energy-games-roller-rink", "ferris-wheel"]  # NIBIRU
+# Beach, Please!: the map no longer has NIBIRU tenants there (87a05b8); its rides and activities are these
+BP_ACTIVATIONS = ["hype-play", "ferris-wheel", "pista-cu-masinute", "space-theater", "poster-tiroliana-lidl", "basketball-court"]
 NIBIRU_ENTITIES = {"stage": ["center-stage", "nibiru-arena", "the-fool"],
                 "bar": ["ursus-beer-station", "ursus-remix", "ursus-cooler", "beer-garden"],
                 "activation": ACTIVATIONS}
@@ -180,7 +182,7 @@ def main(force=False):
     for ed in EDITIONS:
         E = Edition(ed)
         d, P = E.d, E.P
-        roles_ids = NIBIRU_ENTITIES if ed == "nibiru" else {"stage": BP_STAGES, "activation": ACTIVATIONS}
+        roles_ids = NIBIRU_ENTITIES if ed == "nibiru" else {"stage": BP_STAGES, "activation": BP_ACTIVATIONS}
         ref = sorted({p["id"] for p in d["places"] if p["cat"] in ("stage", "gate", "bar", "toilet", "medical")}
                      | {z for r in roles_ids.values() for z in r} | set(d["site"]["gates"]))
         sig = {p["id"]: [p.get("entry"), p.get("crowdX"), p.get("crowdY"), p["x"], p["y"]]

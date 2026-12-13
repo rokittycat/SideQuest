@@ -6,7 +6,9 @@ import type { PlannerProfile } from './planner'
 const NIBIRU_BARS = ['ursus-beer-station', 'ursus-remix', 'ursus-cooler', 'beer-garden'] // the app's 4 bar entities
 // Beach, Please! poster bars: 4 nearest the Main Stage crowd + 2 nearest the Arena (walkgraph.py bp_bars)
 const BP_BARS = ['bp-bar-669x725', 'bp-bar-678x700', 'bp-bar-896x683', 'bp-bar-889x820', 'bp-bar-859x940', 'bp-bar-889x881']
-const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // in both editions
+const ACTIVATIONS = ['aryo-gaming', 'hype-play', 'energy-games-roller-rink', 'ferris-wheel'] // NIBIRU
+// Beach, Please! (map 87a05b8 removed the NIBIRU tenants there): Funfair = pista-cu-masinute, Space Theatre, Zipline
+const BP_ACTIVATIONS = ['hype-play', 'ferris-wheel', 'pista-cu-masinute', 'space-theater', 'poster-tiroliana-lidl', 'basketball-court']
 
 export interface EventProfile extends PlannerProfile {
   label: string
@@ -34,13 +36,13 @@ export const BEACH_PLEASE: EventProfile = {
   name: 'beach-please',
   label: 'Beach, Please! Sat 11 Jul 2026: Main Stage changeover Future -> Che at 02:50',
   bars: BP_BARS,
-  activations: ACTIVATIONS,
+  activations: BP_ACTIVATIONS,
   // ASSUMPTION: crowd = mapped area x assumed density (lawn 15,436 m2 x 3 + overflow 12,184 m2 x 2 +
   // Golden Circle 3,609 m2 x 3 p/m2). No 2026 capacity is published; the 100k figure is 2025 design.
   stages: [{ entity: 'bp-main-stage', crowd: 81_500, leave_share: 0.35 }],
   drink_share: 0.15,
   modelled_bar_share: 0.56, // logit on walk over all 19 poster bars (beta 0.3)
-  activation_capacity: { 'aryo-gaming': 1500, 'hype-play': 2500, 'energy-games-roller-rink': 800, 'ferris-wheel': 400 },
+  activation_capacity: { 'hype-play': 2500, 'ferris-wheel': 400, 'pista-cu-masinute': 1500, 'space-theater': 1200, 'poster-tiroliana-lidl': 150, 'basketball-court': 300 }, // [EST]
   bar_capacity: Object.fromEntries(BP_BARS.map((b) => [b, 600])),
   service_rate: Object.fromEntries(BP_BARS.map((b) => [b, 14 * 1.45])), // 14 POS x 1.45/min
 }

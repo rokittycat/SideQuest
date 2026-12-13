@@ -16,6 +16,7 @@ export interface V2State {
   lastQueue: Record<string, { clock: number; L: number }>
   planned: Record<string, number> // "from->to" -> planned life in sim minutes
   liveSince: Record<string, number> // quest_id -> sim clock when first seen approved
+  holdSent: Record<string, number> // bar -> return wait in the last 'holding' alert (alerts once per hold, again on a material change)
   bars: Record<string, { forecast_wait_10: number; flag: 'bottleneck' | 'none'; confidence: number; hold: string | null }>
 }
 
@@ -38,7 +39,7 @@ const ACTIVATION_ITEM: Record<string, Item> = {
 }
 
 export function createV2State(): V2State {
-  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, bars: {} }
+  return { profile: PROFILES.nibiru, params: PARAMS, mem: newMemory(), lastPlanClock: null, setEndClock: SCRIPTED_SET_END, lastQueue: {}, planned: {}, liveSince: {}, holdSent: {}, bars: {} }
 }
 
 /** Join rate from consecutive queue lengths (fluid queue: lambda = mu + dL/dt). With real
@@ -139,6 +140,12 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       // how far over the threshold, not a probability
       confidence: res.flags[b] ? Math.min(0.95, 0.5 + (res.peak[b] - (st.params.T_on ?? 12)) / 20) : 0,
       hold: res.hold[b] ? holdText(res.hold[b], clock) : null,
+    }
+    const h = res.hold[b]
+    if (!h) delete st.holdSent[id]
+    else if (st.holdSent[id] === undefined || Math.abs(st.holdSent[id] - h.return_wait) >= 4) {
+      st.holdSent[id] = h.return_wait
+      alerts.push(`${entityName(id)}: holding, people sent now would return to a ${Math.round(h.return_wait)}-min queue. ${holdText(h, clock).replace(/^Holding: /, '')}`)
     }
     Object.assign(d.entities[id], st.bars[id])
   }

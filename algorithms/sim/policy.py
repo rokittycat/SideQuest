@@ -280,6 +280,7 @@ class V2Policy:
         F = {b: self.forecast(obs, b, t, profile) for b in self.BARS}
         F_hi = {b: self.forecast(obs, b, t, profile, surge_mult=k["guard_mult"]) for b in self.BARS}
         nH = rnd(k["H"] / STEP) + 1
+        self.peak = {b: max(F[b][:nH]) for b in self.BARS}  # read-only, for explanations (decision_card.py)
         for b in self.BARS:
             peak = max(F[b][:nH])
             if not self.flag[b] and peak >= k["T_on"]:
