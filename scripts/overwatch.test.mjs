@@ -137,9 +137,15 @@ test('actions: the engine’s proposed quest, with effect and cost from the engi
   assert.match(quest.effect, /Up to 600 people/)
   assert.match(quest.cost, /No partner cost/)
   // a planner quest with the destination partner's item as the reward says who pays
-  d.quests[0].partner = { demo: true, name: 'Aryo Gaming', reward: 'ride_pass', disclaimer: { en: '', ro: '' } }
+  // reward and walk words come from the quest record (questReward, questWalk), as on the LED and the ops card
+  d.quests[0].partner = { demo: true, name: 'Aryo Gaming', reward: 'ride_pass', item: { en: 'a free 15-minute gaming session', ro: '' }, disclaimer: { en: '', ro: '' } }
   d.quests[0].reward_lei = 12
-  assert.match(buildActions(d, [], s.risks).find((a) => a.kind === 'approve_quest').cost, /One partner item per arrival, funded by Aryo Gaming \(demo data\)\. The planner values it at 12 lei/)
+  d.quests[0].walk_min = 7
+  const paid = buildActions(d, [], s.risks).find((a) => a.kind === 'approve_quest')
+  assert.match(paid.cost, /One free 15-minute gaming session per arrival, funded by Aryo Gaming \(demo data\)\. The planner values it at 12 lei/)
+  assert.match(paid.headline, /Reward: Free 15-minute gaming session, funded by Aryo Gaming/)
+  assert.match(paid.reason, /7 min walk/)
+  delete d.quests[0].walk_min
   delete d.quests[0].partner
   const safety = actions.find((a) => a.level === 'safety')
   assert.equal(safety.kind, 'staff_task')
