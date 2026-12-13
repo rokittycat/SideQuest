@@ -5,7 +5,7 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, getBriefing, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { ask, getBriefing, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -107,7 +107,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
 
   // ---- briefing ----
   // with the run and festival minute it was written for: a reset or the night's loop makes it stale
-  const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number }) | null>(null)
+  const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number; pending: string }) | null>(null)
   const [loading, setLoading] = useState(false)
   // (night: the run of the night, from above)
   const latest = useRef({ snapshot, actions, night })
@@ -126,7 +126,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       const { snapshot: s, actions: list, night: n } = latest.current
       const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
       if (b.rejected) setRejected({ ...b.rejected, clock: b.clock })
-      setBriefing({ ...b, night: n, clock_min: s.clock_min })
+      setBriefing({ ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) })
     } finally {
       setLoading(false)
     }
@@ -136,7 +136,11 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   const keys = new Set(actions.map((a) => a.key))
   const outdated =
     !!briefing &&
-    (briefing.night !== night || briefing.clock_min > snapshot.clock_min + 0.5 || (briefing.source === 'model' && briefing.recommend.some((r) => !keys.has(r.key))))
+    (briefing.night !== night ||
+      briefing.clock_min > snapshot.clock_min + 0.5 ||
+      // written before the pending proposals changed (a new one appeared, or one was decided)
+      briefing.pending !== pendingOf(actions) ||
+      (briefing.source === 'model' && briefing.recommend.some((r) => !keys.has(r.key))))
   useEffect(() => {
     const since = Date.now() - asked.current.at
     const retry = briefing?.source === 'template' && since > RETRY_MS // the model was out: try again sooner
