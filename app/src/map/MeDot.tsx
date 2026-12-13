@@ -1,5 +1,5 @@
 // Your (simulated) position on the map, and the walking capsule.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMapHandle } from './useMapHandle'
 import { headingAt, position, usePositionValue } from './usePosition'
 import { walkMinutes, type Route } from './routing'
@@ -10,11 +10,17 @@ import { is3D } from './viewMode'
  * In 3D the renderer draws the puck itself, pointing along the walk (or along `route`, the directions
  * shown, before the walk starts).
  */
+const NOTE_MS = 5000
+
 export function MeDot({ route = null }: { route?: Route | null }) {
   const map = useMapHandle()
   const el = useRef<HTMLDivElement>(null)
   const planned = useRef(route)
   planned.current = route
+  // The "Simulated position" note shows for a few seconds after the map opens, then goes: left up, it
+  // covers whatever pin sits next to the dot. The dot keeps it as its accessible name.
+  const [note, setNote] = useState(true)
+  useEffect(() => { const t = setTimeout(() => setNote(false), NOTE_MS); return () => clearTimeout(t) }, [])
 
   useEffect(() => {
     if (!map) return
@@ -49,7 +55,7 @@ export function MeDot({ route = null }: { route?: Route | null }) {
     <div ref={el} className="me-dot" aria-label="Simulated position">
       <span className="me-pulse" />
       <span className="me-core" />
-      <span className="me-label">Simulated position</span>
+      {note && <span className="me-label">Simulated position</span>}
     </div>
   )
 }
