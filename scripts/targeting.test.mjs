@@ -400,6 +400,10 @@ test('mock: on Approve, a linked fan with location on near Ursus gets the quest 
   assert.equal(pop?.quest.quest_id, q.quest_id, 'offered at approval')
   assert.ok(game.getState().offers.find((o) => o.offer_id === pop.offer_id).reasons.includes('near_phone'))
   assert.equal(game.getState().offers.filter((o) => o.quest_id === q.quest_id).length, 9, 'the other slots went to simulated fans')
+  // one countdown: the phone's card ends when the quest ends, the same moment /led and /ops count down to
+  const ends = game.getState().quests.find((x) => x.quest_id === q.quest_id).expires_at
+  assert.equal(pop.quest.expires_at, ends, 'the phone counts down to the end of the quest')
+  assert.ok(game.getState().offers.filter((o) => o.quest_id === q.quest_id).every((o) => o.expires_at === ends), 'every card of it too')
   // the engine's simulated crowd fills the cap on its own, but not the slot the real phone holds
   game.update((d) => void (d.sim.running = true))
   for (let i = 0; i < 10; i++) sim.feedTick('feed', 2)
@@ -408,6 +412,22 @@ test('mock: on Approve, a linked fan with location on near Ursus gets the quest 
   assert.equal(now.status, 'approved')
   assert.equal(rules.questAccept(pop.offer_id, 'real-fan').result, 'accepted')
   assert.equal(game.getState().quests.find((x) => x.quest_id === q.quest_id).accepts, 9)
+})
+
+test('mock: a crowd card ends with its quest (ended: window); a partner card keeps its own window', async () => {
+  await person('f')
+  const q = crowdQuest(AryoGaming)
+  const r = tapAt('f', HOT)
+  assert.equal(r.result, 'quest')
+  const quest = game.getState().quests.find((x) => x.quest_id === q.quest_id)
+  assert.equal(r.quest.expires_at, quest.expires_at)
+  assert.ok(quest.expires_at - Date.now() > quest.window_min * 60_000, 'longer than the walking window')
+  game.update((d) => rules.closeQuest(d, d.quests.find((x) => x.quest_id === q.quest_id), 'closed_expired', 'time window ended'))
+  assert.equal(game.getState().offers.find((o) => o.offer_id === r.offer_id).ended, 'window')
+  const { makeOffer } = await load('/src/mock/targeting.ts')
+  const pq = { ...quest, quest_id: 'pq', campaign_id: 'c', window_min: 5, expires_at: Date.now() + 86_400_000 }
+  const o = makeOffer({ offers: [], quests: [pq], bands: {} }, pq, 'f', [], 1_000)
+  assert.equal(o.expires_at, 1_000 + 5 * 60_000, 'a partner card lasts its own window')
 })
 
 const proposeAndApprove = (to) => {

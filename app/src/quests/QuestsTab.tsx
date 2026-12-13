@@ -41,7 +41,7 @@ export function QuestsTab({ quest, ctx, now, onShowRoute }: { quest: Quest; ctx:
             <p className="mission-title">{offerText.title}</p>
             {offerText.reward ? <div className="quest-reward">{offerText.reward}</div> : <div className="quest-reward quiet">Crowd quest</div>}
             <p className="muted">
-              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · offer ends in {countdown(offering.card.expires_at - now)}
+              {offerText.why ? `${offerText.why} ` : ''}{offerText.numbers.map((n) => `${n.label}: ${n.value}`).join(' · ')} · ends in {countdown(offering.card.expires_at - now)}
             </p>
             <div className="row">
               <button className="btn" onClick={quest.notNow} disabled={flow.s === 'accepting'}>Not now</button>
