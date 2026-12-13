@@ -5,7 +5,7 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, briefingBadge, getBriefing, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { ask, BADGE_TEXT, briefingBadge, getBriefing, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -151,9 +151,10 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
 
   // a rejection from another run, or from a later minute than now (a reset), is gone
   const lastRejected = ofThisNight(rejected, night, snapshot.clock_min) ? rejected : null
-  // the template stands in while a fresh Gemini briefing is on its way: 'Updating…', not 'Offline briefing',
-  // which is kept for a call that failed, timed out, was rate-limited or was rejected
-  const updating = briefingBadge(briefing?.source ?? null, loading, outdated) === 'updating'
+  // the template stands in while a fresh Gemini briefing is on its way: 'Updating…'; after a reply the checks
+  // turned down: 'Template briefing'; 'Offline briefing' only for a call that failed, timed out or was rate-limited
+  const badge = briefingBadge(briefing?.source ?? null, loading, outdated, !!briefing?.rejected)
+  const updating = badge === 'updating'
   // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
   const shown: Briefing | null =
     briefing && (briefing.source === 'template' || outdated)
@@ -243,7 +244,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       <div className="flex items-center gap-2">
         <h2 className="font-semibold">Overwatch</h2>
         <span className="mr-auto text-[11px] text-white/40">{state.feed || state.sim.running ? 'simulated night' : ''}</span>
-        <SourceBadge briefing={shown} updating={updating} />
+        <SourceBadge briefing={shown} updating={updating} rejected={badge === 'template'} />
         <button onClick={() => refresh()} disabled={loading} className="rounded-lg border border-edge px-2.5 py-1 text-xs disabled:opacity-50">
           Refresh
         </button>
@@ -358,7 +359,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   )
 })
 
-function SourceBadge({ briefing, updating }: { briefing: Briefing | null; updating: boolean }) {
+function SourceBadge({ briefing, updating, rejected }: { briefing: Briefing | null; updating: boolean; rejected: boolean }) {
   if (!briefing) return updating ? <span className="text-xs text-white/50">Updating…</span> : null
   if (briefing.source !== 'model' && updating) {
     return (
@@ -373,7 +374,7 @@ function SourceBadge({ briefing, updating }: { briefing: Briefing | null; updati
     </span>
   ) : (
     <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={`Template briefing: ${briefing.note ?? ''}`}>
-      Offline briefing
+      {BADGE_TEXT[rejected ? 'template' : 'offline']}
     </span>
   )
 }

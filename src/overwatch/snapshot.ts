@@ -21,10 +21,8 @@ export const placeName = (id: string) => {
 
 /** Risk rules. Each has a fixed threshold; docs/overwatch.md lists them. */
 export const RULES = {
-  /** At or above this share of capacity a large area gets a staff safety check. */
-  SAFETY_FILL: 0.9,
-  /** Only areas this big: a full stand of 120 people is busy, not a crush risk. */
-  SAFETY_MIN_CAPACITY: 1000,
+  /** At or above this share of capacity (and not over it) a place reads "near capacity": a warning, not a safety flag. */
+  NEAR_FILL: 0.9,
   /** The density cap: quests stop sending people to a place this full (tapRules DENSITY_CAP). */
   FULL_FILL: 0.8,
   /** A queue is growing fast when the 10 minute forecast is this many minutes above the wait now. */
@@ -381,8 +379,9 @@ export function findRisks(state: LiveState, sets: Snapshot['sets']): Risk[] {
       risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is ${fillText(s.occupancy, z.capacity)}.` })
     } else if (z.capacity > 0 && Math.round(s.occupancy) === z.capacity) {
       risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is at capacity: ${z.capacity} of ${z.capacity} (100%). Quests no longer send people there.` })
-    } else if (s.fill >= RULES.SAFETY_FILL && z.capacity >= RULES.SAFETY_MIN_CAPACITY) {
-      risks.push({ key: `safety:${z.id}`, level: 'safety', rule: 'density_safety', place: placeName(z.id), text: `${placeName(z.id)} is at ${pct(s.fill)}% of its set capacity (${people} people).` })
+    } else if (z.capacity > 0 && s.occupancy / z.capacity >= RULES.NEAR_FILL) {
+      // 90–100% is near capacity: only above capacity is a safety flag
+      risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is near capacity: ${people} (${Math.round((s.occupancy / z.capacity) * 100)}%). Quests no longer send people there.` })
     } else if (s.fill >= RULES.FULL_FILL) {
       risks.push({ key: `full:${z.id}`, level: 'warn', rule: 'density_full', place: placeName(z.id), text: `${placeName(z.id)} is ${pct(s.fill)}% of its set capacity (${people}). Quests no longer send people there.` })
     }
