@@ -4,6 +4,8 @@
 
 Watch the loop in 80 seconds: [app/public/img/loop.mp4](app/public/img/loop.mp4)
 
+Narrated 3-minute demo: [demo-video/sidequest-demo.mp4](demo-video/sidequest-demo.mp4) (subtitles: [sidequest-demo.srt](demo-video/sidequest-demo.srt); script: [docs/demo-video-script.md](docs/demo-video-script.md))
+
 HACKSTAGE 2026 · Live & Festivals · table G180 · built for NIBIRU and Beach, Please!
 
 When a set ends, everyone wants the same bar, just as the phone network gives out.
