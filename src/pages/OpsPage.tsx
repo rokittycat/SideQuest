@@ -129,129 +129,162 @@ function OpsConsole() {
   const audienceBands = new Set(state.audience.map((a) => a.band_id)).size
 
   return (
-    <main className="sea-dark min-h-screen p-4 lg:p-6">
-      <header className="flex flex-wrap items-center gap-3 border-b border-edge pb-4">
-        <div className="mr-auto">
-          <p className="font-display text-xl leading-none">SideQuest Ops</p>
-          <p className="text-xs text-white/50">
-            Crowd-steering control room · Set ended {formatClock(SCENARIO.start_clock)} at{' '}
-            {displayName(SCENARIO.headliner_entity)} · next: {SCENARIO.headliner_event.title.split(' @ ')[0]}{' '}
-            {SCENARIO.headliner_event.start.slice(11, 16)}
+    <main className="night min-h-screen px-4 pb-10 pt-4 lg:px-6">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-edge pb-4">
+        <div className="mr-auto min-w-0">
+          <h1 className="text-[22px] leading-tight">SideQuest Ops</h1>
+          <p className="soft text-[13px]">
+            Crowd control room · set ended {formatClock(SCENARIO.start_clock)} at {displayName(SCENARIO.headliner_entity)} · next:{' '}
+            {SCENARIO.headliner_event.title.split(' @ ')[0]} {SCENARIO.headliner_event.start.slice(11, 16)}
           </p>
-          <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
+          <div className="faint text-[12px]">
+            <Timelapse clock={state.sim.clock} speed={state.sim.speed * (state.sim.pace ?? 1)} />
+          </div>
         </div>
-        <div className="rounded-xl bg-panel px-4 py-2 text-center">
-          <p className="font-mono text-2xl font-bold tabular-nums">{formatClock(state.sim.clock)}</p>
-          <p className="text-[10px] uppercase tracking-wider text-white/50">
+        <div className="text-right">
+          <p className="h text-[32px] leading-none">{formatClock(state.sim.clock)}</p>
+          <p className="faint mt-1 whitespace-nowrap text-[11px]">
             {state.sim.running ? 'Simulated night' : 'Night stopped'} · {audienceBands} bands tapped in the last 90 s
           </p>
         </div>
-        <Link to="/admin" className="rounded-xl border border-edge px-3 py-2 text-sm">
-          Simulation: {state.sim.running ? 'on' : 'off'}
-        </Link>
-        {needsPasscode && (
-          <button
-            onClick={() => {
-              forgetPasscode()
-              window.location.reload()
-            }}
-            className="rounded-xl border border-edge px-3 py-2 text-sm"
-          >
-            Lock
-          </button>
-        )}
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-bold ${badgeOk ? 'bg-ok/20 text-ok' : 'bg-warn/20 text-warn'}`}
-        >
-          {badge}
-        </span>
-        {hostsInBrowser && !demo && otherHostLive && (
-          <button onClick={() => takeOverHost(tabId)} className="text-xs text-sea underline">
-            Take over
-          </button>
-        )}
+        <div className="flex flex-col items-end gap-1.5">
+          <span className={`pill whitespace-nowrap ${badgeOk ? '' : 'text-warn'}`}>
+            <span className={`dot ${badgeOk ? 'bg-ok' : 'bg-warn'}`} />
+            {badge.charAt(0) + badge.slice(1).toLowerCase()}
+          </span>
+          <div className="flex items-center gap-2 text-[12px]">
+            <Link to="/admin" className="soft whitespace-nowrap underline">
+              Simulation: {state.sim.running ? 'on' : 'off'}
+            </Link>
+            {needsPasscode && (
+              <button
+                onClick={() => {
+                  forgetPasscode()
+                  window.location.reload()
+                }}
+                className="soft underline"
+              >
+                Lock
+              </button>
+            )}
+            {hostsInBrowser && !demo && otherHostLive && (
+              <button onClick={() => takeOverHost(tabId)} className="underline">
+                Take over
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
       {state.outdated && (
-        <div role="alert" className="mt-4 rounded-xl border border-warn p-3 text-sm text-warn">
+        <div role="alert" className="mt-4 rounded-2xl border border-warn p-3 text-sm text-warn">
           The database is behind the app: places are missing, so their numbers show as empty. Run{' '}
           <code className="font-mono">npm run db:update</code>, then Reset.
         </div>
       )}
 
       {state.emergency && (
-        <div role="alert" className="mt-4 rounded-xl bg-bad p-3 font-bold text-night">
-          ⚠ Emergency broadcast live on every screen: {state.emergency}
+        <div role="alert" className="mt-4 rounded-2xl bg-bad p-4 font-bold text-white">
+          Emergency broadcast live on every screen: {state.emergency}
         </div>
       )}
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
         <section className="min-w-0 space-y-4">
-          <div className="rounded-2xl border border-edge bg-panel p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <p className="mr-auto font-semibold">Live heatmap</p>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
-                <span className="inline-block h-2 w-2 rounded-full bg-white/70" /> Simulated
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
-                <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Audience
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={showPhones} onChange={(e) => setShowPhones(e.target.checked)} />
-                <span className="inline-block h-2 w-2 rounded-full bg-sea" /> Phones
-              </label>
+          <div className="card phones-layer p-4">
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h2 className="step-label mr-auto">
+                <span className="step-num">1</span> Busy now
+              </h2>
+              <span className="faint flex items-center gap-3 text-[12px]">
+                <span className="flex items-center gap-1.5"><span className="dot" style={{ background: 'var(--st-free)' }} /> Free</span>
+                <span className="flex items-center gap-1.5"><span className="dot" style={{ background: 'var(--st-busy)' }} /> Busy</span>
+                <span className="flex items-center gap-1.5"><span className="dot" style={{ background: 'var(--st-packed)' }} /> Packed</span>
+              </span>
+              <span className="flex items-center gap-3 text-[12px]">
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} />
+                  Simulated crowd
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
+                  <span className="inline-block h-2 w-2 rounded-full bg-hot" /> Taps
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={showPhones} onChange={(e) => setShowPhones(e.target.checked)} />
+                  <span className="inline-block h-2 w-2 rounded-full bg-sea" /> Phones
+                </label>
+              </span>
             </div>
             <div className="relative">
               <SiteMap state={state} showSim={showSim} showAudience={showAudience} className="w-full rounded-2xl" />
               <PhoneLayer state={state} show={showPhones} showSim={showSim} />
             </div>
           </div>
-          <EntityTable state={state} />
+          <BusiestPlaces state={state} />
+          <details className="fold card">
+            <summary className="px-4 py-3">
+              <span className="font-semibold">All places</span>
+              <span className="faint text-[13px]">wait, 10-minute forecast, fill, taps and phones for all {ENTITIES.length}</span>
+            </summary>
+            <EntityTable state={state} />
+          </details>
         </section>
 
         {/* on a phone the decisions come first: approvals, active quests and the kill switch */}
         <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-none">
-          <div className="order-4 xl:order-1">
-            <OverwatchPanel state={state} />
-          </div>
-
-          <section className="order-1 rounded-2xl border border-edge bg-panel p-4 xl:order-2">
-            <h2 className="mb-3 font-semibold">Needs approval</h2>
-            {proposed.length === 0 && <p className="text-sm text-white/50">No quests waiting.</p>}
+          <section className="card order-1 p-4">
+            <h2 className="step-label mb-3">
+              <span className={`step-num ${proposed.length ? 'is-accent' : ''}`}>2</span> Proposed quest
+              <span className="faint ml-auto text-[12px] font-medium" style={{ fontFamily: 'Inter, system-ui' }}>
+                {proposed.length ? 'needs your approval' : ''}
+              </span>
+            </h2>
+            {proposed.length === 0 && (
+              <p className="soft text-sm">No quest waiting. When a queue is forecast to build, the planner proposes one here.</p>
+            )}
             {proposed.map((q) => (
               <ProposedQuest key={q.quest_id} quest={q} now={now} state={state} />
             ))}
           </section>
 
-          <section className="order-2 rounded-2xl border border-edge bg-panel p-4 xl:order-3">
-            <h2 className="mb-3 font-semibold">Active crowd quests</h2>
-            {active.length === 0 && <p className="text-sm text-white/50">None running.</p>}
-            {active.map((q) => (
-              <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />
-            ))}
-          </section>
-
-          <div className="order-5 xl:order-4">
-            <PartnerCampaigns />
+          <div className="order-4 xl:order-2">
+            <OverwatchPanel state={state} />
           </div>
 
-          <div className="order-6 xl:order-5">
+          {active.length > 0 && (
+            <section className="card order-2 p-4 xl:order-3">
+              <h2 className="mb-3 font-semibold">Quest running</h2>
+              {active.map((q) => (
+                <ActiveQuest key={q.quest_id} quest={q} now={now} state={state} />
+              ))}
+            </section>
+          )}
+
+          <div className="order-5 xl:order-4">
             <ImpactCard state={state} />
           </div>
 
-          <section className="order-7 rounded-2xl border border-edge bg-panel p-4 xl:order-6">
-            <h2 className="mb-3 font-semibold">Alert feed</h2>
-            <ul className="max-h-72 space-y-2 overflow-y-auto pr-1 text-sm">
-              {state.alerts.length === 0 && <li className="text-white/50">Quiet so far.</li>}
-              {state.alerts.map((a) => (
-                <AlertRow key={a.id} alert={a} />
-              ))}
-            </ul>
-          </section>
+          <details className="fold card order-6 xl:order-5">
+            <summary className="px-4 py-3">
+              <span className="font-semibold">Details</span>
+              <span className="faint text-[13px]">partner campaigns · alert feed ({state.alerts.length})</span>
+            </summary>
+            <div className="space-y-4 px-4 pb-4">
+              <PartnerCampaigns />
+              <section>
+                <h2 className="mb-2 font-semibold">Alert feed</h2>
+                <ul className="max-h-72 space-y-2 overflow-y-auto pr-1 text-sm">
+                  {state.alerts.length === 0 && <li className="soft">Quiet so far.</li>}
+                  {state.alerts.map((a) => (
+                    <AlertRow key={a.id} alert={a} />
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </details>
 
-          <div className="order-3 xl:order-7">
+          <div className="order-3 xl:order-6">
             <KillSwitch active={!!state.emergency} />
           </div>
         </aside>
@@ -260,12 +293,54 @@ function OpsConsole() {
   )
 }
 
+/** The five places with the longest forecast queue: the first thing to read on the map. */
+function BusiestPlaces({ state }: { state: LiveState }) {
+  const rank = { bad: 0, busy: 1, ok: 2 } as const
+  const rows = ENTITIES.filter((z) => state.entities[z.id])
+    .map((z) => ({ z, s: state.entities[z.id] }))
+    .sort((a, b) => rank[entityLevel(a.s)] - rank[entityLevel(b.s)] || b.s.forecast_wait_10 - a.s.forecast_wait_10 || b.s.fill - a.s.fill)
+    .slice(0, 5)
+  return (
+    <div className="card p-4">
+      <div className="mb-2 flex items-baseline gap-3">
+        <h3 className="font-semibold">Busiest places</h3>
+        <span className="faint text-[12px]">queue now and forecast in 10 min</span>
+      </div>
+      <ul className="divide-y divide-edge">
+        {rows.map(({ z, s }) => {
+          const over = isOverCapacity(s.occupancy, z.capacity)
+          return (
+            <li key={z.id} className="grid grid-cols-[minmax(0,1fr)_76px_92px_minmax(0,220px)] items-center gap-3 py-2 text-[14px]">
+              <span className="flex min-w-0 items-center gap-2 font-medium">
+                <span className="dot" style={{ background: LEVEL_COLOR[entityLevel(s)] }} />
+                <span className="truncate">{displayName(z.id)}</span>
+              </span>
+              <span className="tabular-nums">
+                {s.wait_min.toFixed(0)} min <span className="faint text-[12px]">now</span>
+              </span>
+              <span className="tabular-nums">
+                {s.forecast_wait_10.toFixed(0)} min <span className="faint text-[12px]">in 10′</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <span className="block h-full" style={{ width: `${Math.min(100, Math.round(s.fill * 100))}%`, background: LEVEL_COLOR[entityLevel(s)] }} />
+                </span>
+                <span className={`mt-0.5 block truncate text-[11px] ${over ? 'font-bold text-bad' : 'faint'}`}>{fillText(s.occupancy, z.capacity)}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function EntityTable({ state }: { state: LiveState }) {
   const phones = usePhoneCounts()
   return (
-    <div className="overflow-x-auto rounded-2xl border border-edge bg-panel">
+    <div className="overflow-x-auto border-t border-edge">
       <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wider text-white/50">
+        <thead className="eyebrow text-left">
           <tr>
             <th className="px-3 py-2">Place</th>
             <th className="px-3 py-2">Wait</th>
@@ -328,29 +403,40 @@ const roomFor = (id: string, fill: number) => Math.max(0, Math.round((0.8 - fill
 
 function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state: LiveState }) {
   const destFill = state.entities[quest.to_entity]?.fill ?? 0
+  const reward = questReward(quest)
   return (
-    <div className="mb-3 rounded-xl border border-warn/50 bg-warn/10 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <p className="font-semibold">
-          {displayName(quest.from_entity)} → {displayName(quest.to_entity)}
+    <div className="well mb-3 p-4 last:mb-0">
+      <div className="flex items-start justify-between gap-3">
+        <p className="h text-[20px] leading-tight">
+          {displayName(quest.from_entity)} <span className="soft">→</span> {displayName(quest.to_entity)}
         </p>
-        <span className="font-mono text-xs text-warn">auto-expires {formatCountdown(quest.expires_at - now)}</span>
+        <span className="pill shrink-0 tabular-nums">auto-expires {formatCountdown(quest.expires_at - now)}</span>
       </div>
-      <p className="mt-1 text-sm text-white/80">
-        {displayName(quest.from_entity)}: queue forecast {Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min.{' '}
-        {displayName(quest.to_entity)}: {fillText(state.entities[quest.to_entity]?.occupancy ?? 0, ENTITIES.find((z) => z.id === quest.to_entity)?.capacity ?? 0)}.
+      <div className="mt-3 grid grid-cols-3 gap-2 text-[13px]">
+        <div className="rounded-xl bg-white/5 px-3 py-2">
+          <p className="faint truncate text-[11px]">Queue forecast</p>
+          <p className="font-semibold">{Math.round(state.entities[quest.from_entity]?.forecast_wait_10 ?? 0)} min</p>
+        </div>
+        <div className="rounded-xl bg-white/5 px-3 py-2">
+          <p className="faint truncate text-[11px]">{displayName(quest.to_entity)}</p>
+          <p className="font-semibold">{fillText(state.entities[quest.to_entity]?.occupancy ?? 0, ENTITIES.find((z) => z.id === quest.to_entity)?.capacity ?? 0)}</p>
+        </div>
+        <div className="rounded-xl bg-white/5 px-3 py-2">
+          <p className="faint text-[11px]">Walk</p>
+          <p className="font-semibold">{questWalk(quest, walkMinutes(quest.from_entity, quest.to_entity))} min</p>
+        </div>
+      </div>
+      <p className="mt-3 text-[14px]">
+        <span className="soft">Reward:</span> {reward ?? 'none (information only)'}
       </p>
-      <p className="mt-1 text-sm text-white/80">
-        {questWalk(quest, walkMinutes(quest.from_entity, quest.to_entity))} min walk · reward: {questReward(quest) ?? 'none (information only)'}
-      </p>
-      <p className="mt-1 text-xs text-white/50">
+      <p className="faint mt-1 text-[12px]">
         Up to {quest.cap} people (room for {roomFor(quest.to_entity, destFill)} before the 80% cap) · risk {quest.risk_tier}
       </p>
-      <div className="mt-3 flex gap-2">
-        <button onClick={() => opsApprove(quest.quest_id)} className="flex-1 rounded-lg bg-ok py-2 font-bold text-night">
+      <div className="mt-4 flex gap-2">
+        <button onClick={() => opsApprove(quest.quest_id)} className="btn btn-accent flex-1 py-3 text-[16px]">
           Approve
         </button>
-        <button onClick={() => opsCloseQuest(quest.quest_id, 'rejected by ops')} className="rounded-lg border border-edge px-4 py-2">
+        <button onClick={() => opsCloseQuest(quest.quest_id, 'rejected by ops')} className="btn btn-quiet px-5">
           Reject
         </button>
       </div>
@@ -361,12 +447,12 @@ function ProposedQuest({ quest, now, state }: { quest: Quest; now: number; state
 function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: LiveState }) {
   const destFill = state.entities[quest.to_entity]?.fill ?? 0
   return (
-    <div className="mb-3 rounded-xl border border-hot/50 bg-hot/10 p-3 text-sm">
+    <div className="well mb-3 p-3 text-sm last:mb-0">
       <div className="flex justify-between">
         <p className="font-semibold">
           {displayName(quest.from_entity)} → {displayName(quest.to_entity)}
         </p>
-        <span className="font-mono">{formatCountdown(quest.expires_at - now)}</span>
+        <span className="pill tabular-nums">{formatCountdown(quest.expires_at - now)}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
         <div className="h-full bg-hot" style={{ width: `${Math.min(100, (quest.accepts / quest.cap) * 100)}%` }} />
@@ -375,7 +461,7 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
         {quest.accepts}/{quest.cap} accepted · {quest.completed} completed · destination{' '}
         {Math.round(destFill * 100)}% (cap 80%)
       </p>
-      <button onClick={() => opsCloseQuest(quest.quest_id)} className="mt-2 text-xs text-white/60 underline">
+      <button onClick={() => opsCloseQuest(quest.quest_id)} className="btn btn-line mt-2 px-3 py-1 text-xs">
         End quest
       </button>
     </div>
@@ -383,7 +469,7 @@ function ActiveQuest({ quest, now, state }: { quest: Quest; now: number; state: 
 }
 
 function Sparkline({ points }: { points: HistoryPoint[] }) {
-  if (points.length < 2) return <div className="h-24 rounded-lg bg-white/5" />
+  if (points.length < 2) return <div className="h-24 rounded-xl bg-white/5" />
   const w = 300
   const h = 96
   const max = 25
@@ -396,7 +482,7 @@ function Sparkline({ points }: { points: HistoryPoint[] }) {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full">
       <path d={line('forecast_no_quest')} fill="none" style={{ stroke: 'var(--color-bad)' }} strokeWidth="2" strokeDasharray="5 4" />
-      <path d={line('actual')} fill="none" style={{ stroke: 'var(--color-ok)' }} strokeWidth="2.5" />
+      <path d={line('actual')} fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="2.5" />
     </svg>
   )
 }
@@ -408,28 +494,35 @@ function ImpactCard({ state }: { state: LiveState }) {
   const last = state.history[state.history.length - 1]
   const sources = impactSources(state.quests)
   return (
-    <section className="rounded-2xl border border-sea/50 bg-panel p-4">
-      <h2 className="font-semibold">
-        {sources.length ? `Impact · quests from ${sources.map(displayName).join(', ')}` : `Impact · ${displayName(SCENARIO.hot_bar_entity)} queue`}
+    <section className="card p-4">
+      <h2 className="step-label">
+        <span className={`step-num ${live ? 'is-accent' : ''}`}>3</span>
+        Impact
+        <span className="faint ml-auto truncate text-[12px] font-medium" style={{ fontFamily: 'Inter, system-ui' }}>
+          {sources.length ? `quests from ${sources.map(displayName).join(', ')}` : `${displayName(SCENARIO.hot_bar_entity)} queue`}
+        </span>
       </h2>
-      {!live && <p className="mt-2 text-sm text-white/70">No crowd quest has gone out tonight yet, so nobody has been moved.</p>}
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      {!live && <p className="soft mt-2 text-sm">No crowd quest has gone out tonight yet, so nobody has been moved.</p>}
+      <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat label={movedLabel(moved)} value={moved.toLocaleString()} />
         <Stat label="With the app" value={withApp.toLocaleString()} />
         <Stat label="Queue min saved (est.)" value={Math.round(state.impact.queue_min_saved).toLocaleString()} />
       </div>
-      <p className="mt-2 text-xs text-white/50">
+      <details className="fold mt-2 text-xs">
+        <summary className="faint">How these are counted</summary>
+      <p className="soft mt-1">
         People moved counts arrivals on crowd quests only (partner campaigns are not counted): {withApp.toLocaleString()} tapped in with
-        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate: each person moved saves
-        the wait they left minus the wait where they went.
+        the app, {simulated.toLocaleString()} in the simulated crowd. Queue minutes saved is the model's estimate, fixed for each person when
+        they arrive: the wait they left minus the wait where they went, less the walk (at most 20 min each).
       </p>
+      </details>
       <div className="mt-3">
-        <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs text-white/60">
+        <div className="soft mb-1 flex flex-wrap justify-between gap-x-2 text-xs">
           <span>{displayName(SCENARIO.hot_bar_entity)} wait</span>
           <span>
             <span className="text-bad">- - without quests (model) {last ? `${last.forecast_no_quest.toFixed(0)}′` : ''}</span>
             {' · '}
-            <span className="text-ok">— now {last ? `${last.actual.toFixed(0)}′` : ''}</span>
+            <span style={{ color: 'var(--ink)' }}>— now {last ? `${last.actual.toFixed(0)}′` : ''}</span>
           </span>
         </div>
         <Sparkline points={state.history} />
@@ -440,9 +533,9 @@ function ImpactCard({ state }: { state: LiveState }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-white/5 p-2">
-      <p className="font-mono text-2xl font-bold tabular-nums">{value}</p>
-      <p className="text-[10px] uppercase tracking-wider text-white/50">{label}</p>
+    <div className="well px-3 py-2.5">
+      <p className="h text-[28px] leading-none tabular-nums">{value}</p>
+      <p className="soft mt-1 text-[12px] leading-tight">{label}</p>
     </div>
   )
 }
@@ -451,7 +544,7 @@ function AlertRow({ alert }: { alert: Alert }) {
   const tone = alert.level === 'critical' ? 'border-bad text-bad' : alert.level === 'warn' ? 'border-warn' : 'border-edge'
   return (
     <li className={`border-l-2 pl-3 ${tone}`}>
-      <span className="mr-2 font-mono text-xs text-white/50">{formatClock(alert.sim_clock)}</span>
+      <span className="faint mr-2 text-xs tabular-nums">{formatClock(alert.sim_clock)}</span>
       <span className="text-white/90">{alert.text}</span>
     </li>
   )
@@ -460,29 +553,35 @@ function AlertRow({ alert }: { alert: Alert }) {
 function KillSwitch({ active }: { active: boolean }) {
   const [message, setMessage] = useState(DEFAULT_EMERGENCY)
   return (
-    <section className="rounded-2xl border border-bad/60 bg-bad/10 p-4">
-      <h2 className="font-semibold text-bad">Kill switch</h2>
-      <p className="mt-1 text-xs text-white/60">Closes every quest and overrides all LED walls and phones.</p>
-      {active ? (
-        <button onClick={() => setEmergency(null)} className="mt-3 w-full rounded-lg border border-bad py-2 font-bold">
-          Clear emergency broadcast
-        </button>
-      ) : (
-        <>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={2}
-            className="mt-3 w-full rounded-lg border border-edge bg-night p-2 text-sm"
-          />
-          <button
-            onClick={() => message.trim() && confirm('Broadcast emergency message to every screen?') && setEmergency(message.trim())}
-            className="mt-2 w-full rounded-lg bg-bad py-2 font-bold text-night"
-          >
-            Broadcast emergency
+    <details className="fold card" open={active || undefined}>
+      <summary className="px-4 py-3">
+        <span className="dot bg-bad" />
+        <span className="font-semibold">Kill switch</span>
+        <span className="faint text-[13px]">emergency message to every screen</span>
+      </summary>
+      <div className="px-4 pb-4">
+        <p className="soft text-xs">Closes every quest and overrides all LED walls and phones.</p>
+        {active ? (
+          <button onClick={() => setEmergency(null)} className="btn btn-line mt-3 w-full border-bad font-bold">
+            Clear emergency broadcast
           </button>
-        </>
-      )}
-    </section>
+        ) : (
+          <>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={2}
+              className="mt-3 w-full rounded-xl border p-2 text-sm"
+            />
+            <button
+              onClick={() => message.trim() && confirm('Broadcast emergency message to every screen?') && setEmergency(message.trim())}
+              className="btn mt-2 w-full bg-bad font-bold text-white"
+            >
+              Broadcast emergency
+            </button>
+          </>
+        )}
+      </div>
+    </details>
   )
 }

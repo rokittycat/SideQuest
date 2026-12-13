@@ -1,4 +1,4 @@
-# QUESTLINE: Design brief
+# SideQuest: Design brief
 
 **Last updated:** 2026-12-12 · **Version:** 0.2
 
@@ -26,7 +26,7 @@ QUESTLINE is a crowd-steering game for Beach, Please! × NIBIRU. A wristband tap
 
 ## 3. Surfaces
 
-| | `/tap` (fan) | `/ops` (crowd manager) | `/led` (projector) |
+| | `/tap` (fan) | `/ops` (crowd manager) | `/led` (LED wall) |
 | --- | --- | --- | --- |
 | Viewed | Phone, one hand, outdoors | Laptop, seated, for long periods | From several metres away |
 | Density | Low | High | Very low |
@@ -99,7 +99,7 @@ So: **text on a solid bright fill is `night`**.
 - Display text is short. Never set a sentence in it.
 - Eyebrow style: display, uppercase, `tracking-[0.3em]`, `hot`. Used for "NIBIRU · Costinești" (the site the data and zones come from).
 - Every changing number uses `tabular-nums` so it does not jitter.
-- Wordmark is `QUESTLINE`, all caps, one word.
+- Wordmark is `SideQuest`, one word, capital S and Q. (QUESTLINE is the internal code name only.)
 
 ### 4.5 Shape, depth and motion
 

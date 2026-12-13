@@ -195,7 +195,6 @@ export default function SiteMap({
         // brands are small unlabelled dots until a quest points at them, so 26 places fit on a phone
         const minor = z.kind === 'stand' && !highlighted
         const radius = minor ? 5 : R
-        const lp = layout[z.id] ?? { ...labelProps(z), showMetric: true }
         const metric = metricOf(z)
         return (
           <g
@@ -228,37 +227,6 @@ export default function SiteMap({
               className={`entity-dot ${flagged ? 'flag-pulse' : ''}`}
               style={{ fill: LEVEL_COLOR[level], stroke: LEVEL_COLOR[level] }}
             />
-            {!minor && (
-              <>
-                <text
-                  x={lp.x}
-                  y={lp.y}
-                  textAnchor={lp.anchor}
-                  fontSize="11"
-                  fontWeight="700"
-                  fill="var(--ink)"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                  style={{ stroke: 'var(--halo)' }}
-                >
-                  {z.short}
-                </text>
-                {lp.showMetric && <text
-                  x={lp.x}
-                  y={lp.y + 10}
-                  textAnchor={lp.anchor}
-                  fontSize="9.5"
-                  fill="var(--ink-soft)"
-                  strokeWidth="3"
-                  paintOrder="stroke"
-                  pointerEvents="none"
-                  style={{ stroke: 'var(--halo)' }}
-                >
-                  {metric}
-                </text>}
-              </>
-            )}
           </g>
         )
       })}
@@ -283,6 +251,48 @@ export default function SiteMap({
             />
           )
         })}
+      {/* labels last, so markers, taps and dots never cover them */}
+      {entities.map((z) => {
+        const highlighted = highlightEntities.includes(z.id)
+        const minor = z.kind === 'stand' && !highlighted
+        const lp = layout[z.id] ?? { ...labelProps(z), showMetric: true }
+        const metric = metricOf(z)
+        return (
+          <g key={`label-${z.id}`} pointerEvents="none">
+            {!minor && (
+              <>
+                <text
+                  x={lp.x}
+                  y={lp.y}
+                  textAnchor={lp.anchor}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill="var(--ink)"
+                  strokeWidth="4"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--halo)' }}
+                >
+                  {z.short}
+                </text>
+                {lp.showMetric && <text
+                  x={lp.x}
+                  y={lp.y + 10}
+                  textAnchor={lp.anchor}
+                  fontSize="9.5"
+                  fill="var(--ink-soft)"
+                  strokeWidth="4"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  style={{ stroke: 'var(--halo)' }}
+                >
+                  {metric}
+                </text>}
+              </>
+            )}
+          </g>
+        )
+      })}
     </svg>
   )
 }

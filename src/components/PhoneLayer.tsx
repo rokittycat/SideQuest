@@ -33,7 +33,7 @@ export default function PhoneLayer({ state, show, showSim }: Props) {
         aria-hidden="true"
       >
         {sim.map((d) => (
-          <circle key={`${d.entity_id}-${d.i}`} cx={d.x} cy={d.y} r="2.2" style={{ fill: 'var(--color-sea)' }} opacity="0.9" />
+          <circle key={`${d.entity_id}-${d.i}`} cx={d.x} cy={d.y} r="2.2" style={{ fill: 'var(--color-sea)' }} opacity="0.6" />
         ))}
         {live.map((p, i) => {
           const { x, y } = toMapPoint(p.lat, p.lon)

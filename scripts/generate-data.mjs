@@ -7,6 +7,7 @@
 //
 // Re-run after changing demo-data/:  npm run db:generate
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { NOT_PARTNERS } from './lib/notPartners.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -112,7 +113,7 @@ const scenario = {
 // ---------- partners: the demo brands, one entry per name --------------------
 const brandIds = new Set(places.filter((p) => p.kind === 'stand').map((p) => p.id))
 const byName = new Map()
-for (const e of entities.filter((x) => brandIds.has(x.id))) {
+for (const e of entities.filter((x) => brandIds.has(x.id) && !NOT_PARTNERS.has(x.name))) {
   const [x, y] = project(e.lng, e.lat)
   const stands = byName.get(e.name) ?? byName.set(e.name, []).get(e.name)
   stands.push({ id: e.id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: e.lat, lng: e.lng })

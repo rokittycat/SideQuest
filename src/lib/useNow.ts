@@ -3,8 +3,16 @@ import { useEffect, useState } from 'react'
 export function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs)
-    return () => clearInterval(id)
+    // Tick just after each whole interval of the clock (not every interval from mount), so /led, /ops and the phone
+    // all change their countdowns at the same moment and show the same second.
+    let id: ReturnType<typeof setTimeout>
+    const next = () => intervalMs - (Date.now() % intervalMs) + 5
+    const tick = () => {
+      setNow(Date.now())
+      id = setTimeout(tick, next())
+    }
+    id = setTimeout(tick, next())
+    return () => clearTimeout(id)
   }, [intervalMs])
   return now
 }

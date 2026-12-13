@@ -38,6 +38,31 @@ export function briefingBadge(last: 'model' | 'template' | null, loading: boolea
   return rejected ? 'template' : 'offline'
 }
 
+/** "Updating…" never shows longer than this; the call is cut at the same time. */
+export const UPDATING_MAX_MS = 8000
+
+type Stamped = { source: 'model' | 'template'; night: number; clock_min: number; pending: string; recommend: { key: string }[]; rejected?: unknown }
+
+/**
+ * What the panel shows. The last good Gemini briefing stays, with its festival time, while it still fits the
+ * cards: a failed, rate-limited or rejected refresh does not throw it away. When it no longer fits (a new
+ * proposal, a decided card, a reset) the template, live from the numbers on screen, stands in.
+ * Badge: 'updating' only while a call is in flight (the panel cuts the call at UPDATING_MAX_MS); 'offline' only when
+ * there has never been a good Gemini briefing this run and the call failed; otherwise 'template'.
+ */
+export function chooseBriefing(o: {
+  last: Stamped | null; good: Stamped | null; loading: boolean
+  night: number; clockMin: number; pending: string; keys: Set<string>
+}): { show: 'good' | 'template' | null; badge: 'gemini' | 'updating' | 'offline' | 'template' | null } {
+  const fits = !!o.good && ofThisNight(o.good, o.night, o.clockMin) && o.good.pending === o.pending && o.good.recommend.every((r) => o.keys.has(r.key))
+  const updating = o.loading
+  if (fits) return { show: 'good', badge: 'gemini' }
+  if (!o.last) return { show: null, badge: updating ? 'updating' : null }
+  if (updating) return { show: 'template', badge: 'updating' }
+  const hadGood = !!o.good && ofThisNight(o.good, o.night, o.clockMin)
+  return { show: 'template', badge: hadGood || (o.last.source === 'template' && o.last.rejected) ? 'template' : 'offline' }
+}
+
 /** The words on the badge. */
 export const BADGE_TEXT = { gemini: 'Gemini', updating: 'Updating…', offline: 'Offline briefing', template: 'Template briefing' } as const
 

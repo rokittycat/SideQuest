@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-13
 
-Overwatch sits on `/ops` (top of the right column) and on `/partner` (top of the portal). It reads the
+Overwatch sits on `/ops` (top of the right column) and on `/partner` (top of the partner panel). It reads the
 same numbers those screens show, says what it would do and why, and waits for a person to approve.
 It is built so that the language model can be switched off, slow or wrong without the screen getting worse:
 every decision and every number comes from deterministic code, and the model only writes sentences about them.
@@ -13,7 +13,7 @@ flowchart LR
   SNAP --> ACT["2 · Actions<br/>from the quest engine + rules"]
   SNAP --> LLM
   ACT --> LLM["3 · Gemini writes words<br/>(briefing, answers)"]
-  LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 6 s"}
+  LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 7 s"}
   CHECK -->|yes| UI["/ops panel"]
   CHECK -->|no| TPL["template briefing<br/>'Template briefing' (rejected)<br/>'Offline briefing' (no reply)"] --> UI
   ACT --> UI
@@ -88,8 +88,8 @@ Only over capacity is a safety flag: a main stage at 92% is near capacity, not a
 
 ## 2. Actions
 
-Overwatch does not decide what quest to run. The quest engine proposes quests (v1 rules or the v2 planner,
-`?engine=v2`); the partner rules launch partner offers by themselves once ops has approved a campaign.
+Overwatch does not decide what quest to run. The quest engine proposes quests (the v2 planner by default, or the v1 rule with
+`?engine=v1`); the partner rules launch partner offers by themselves once ops has approved a campaign.
 Overwatch turns each pending decision into an action with a reason, an expected effect and a cost:
 
 - **Approve quest** (the engine's proposal). Expected people: in the scripted night the simulated crowd follows a
@@ -130,8 +130,13 @@ A reply that fails a check is listed, with the reasons, in "Grounded in these nu
 bad reply (an action that does not exist, a number in no fact) through the same checks, labelled as planted, so the
 rejection can be seen on stage. **Grounded in these numbers** opens the exact JSON sent with every request.
 
-If the call takes more than 6 s, fails or is rate-limited, the panel shows the deterministic template briefing
-with a small "Offline briefing" label (hover for the reason). If Gemini answered but the reply failed a check, the
+A Gemini briefing is a snapshot and says so: "As of 22:15 ·" before its text and "Gemini · as of 22:15" on the
+badge, so its numbers are not read as live next to the table. If a refresh fails, times out or is rate-limited,
+the last good Gemini briefing stays, with its time, as long as it still fits the cards. Only when it no longer
+fits (a new proposal, a decided card, a reset) does the live template take over, labelled "Template briefing".
+"Offline briefing" means there has never been a good Gemini briefing this run and the call failed. "Updating…"
+shows only while a call is in flight, and the client cuts the call at 8 s (the request itself at 7 s, including
+a reply that stalls half-way). Hover the badge for the reason. If Gemini answered but the reply failed a check, the
 same template carries "Template briefing" instead: Gemini is not offline. While a fresh call is on its way the
 label is "Updating…". The template follows every
 tick; a Gemini briefing carries "as of hh:mm". The briefing is asked for when the set of actions changes (at most

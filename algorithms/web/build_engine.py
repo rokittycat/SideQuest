@@ -218,7 +218,7 @@ Machine-readable copy: `data/ranges.json`.
 - Simple rule: {out['breach_nights_rule_total']} of {out['nights_planner_total']:,}.
 
 ## Copy that matches these numbers
-"12% less bar queueing vs 10% for a simple rule, over 100 simulated nights (the planner is better on {h['nights_better']} of them). About {abs(100*(h['lei_planner']['mean']-h['lei_rule']['mean'])/h['lei_rule']['mean']):.0f}% more reward cost. About 5x steadier signal. The gain depends on partner rewards: with information alone it is about {out['info_only_beach_please_nominal']['mean']:.0f}%."
+"13% less bar queueing vs 10% for a simple rule, over 100 simulated nights (the planner is better on {h['nights_better']} of them). About {abs(100*(h['lei_planner']['mean']-h['lei_rule']['mean'])/h['lei_rule']['mean']):.0f}% more reward cost. About 5x steadier signal. The gain depends on partner rewards: with information alone it is about {out['info_only_beach_please_nominal']['mean']:.0f}%."
 """
     (ALG / "RANGES.md").write_text(md, encoding="utf8")
     print("wrote", ALG / "RANGES.md")

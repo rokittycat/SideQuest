@@ -1,4 +1,4 @@
-# QUESTLINE: Crowd control and partner activations
+# SideQuest: Crowd control and partner activations
 
 **Last updated:** 2026-12-12
 
@@ -25,13 +25,15 @@ Two kinds of quest carry this idea today.
 
 ## 3. Crowd quests
 
-These steps are the v2 planner (`src/engine/v2`), which decides once per simulated minute. It runs when the control room is opened with `?engine=v2`; without it the older rule picker (v1, `src/engine/engine.ts`) runs.
+These steps are the v2 planner (`src/engine/v2`), which decides once per simulated minute. It is the default engine in SideQuest Ops; opening `/ops` with `?engine=v1` runs the older rule picker (v1, `src/engine/engine.ts`) instead, for comparison.
 
 1. **Trigger.** A bar's forecast wait in the next 10 minutes reaches about 9.5 minutes. It clears below about 4.5.
 2. **Destination.** Another bar that is not flagged, or an activation so fans come back when the queue is shorter. It picks the one that saves the most waiting.
 3. **Approval.** Up to 214 people starts by itself. More needs ops within 2 minutes. The server refuses a destination that is 80% full or more.
 4. **Running.** A short quest, a few simulated minutes, sized to the people that need to move. A fan taps at the crowded place, accepts, and taps at the destination within the window.
 5. **Closing.** When time runs out, the cap is reached, the destination fills, the queue clears, a better destination appears, ops ends it, or the kill switch is used.
+
+**The activation partner's view.** The free item on a crowd quest to an activation (Aryo Gaming, Hype Play, Energy Games Roller Rink) is funded by that partner. They log in to `/partner` (the "Activations" group) and see that night's crowd quests to their place: people moved (counted as on the `/ops` impact card: fans with the app plus the simulated crowd), how many have the app, items given on arrival, and the cost (items × the planner's value of the item, in lei). Counts only, never who. Code: `funderResults` in `src/lib/impact.ts`, `FUNDERS` in `src/lib/partners.ts`. It reads the live state, as `/led` does; the cost needs the planner's `reward_lei`, which the mock keeps on the quest.
 
 ## 4. Partner activations
 

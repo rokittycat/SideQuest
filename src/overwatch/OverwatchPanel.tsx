@@ -5,7 +5,8 @@ import { opsApprove, opsCloseQuest } from '../lib/api'
 import { partner, usePolled } from '../lib/partnerApi'
 import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
-import { ask, BADGE_TEXT, briefingBadge, getBriefing, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
+import { FAILURE_TEXT } from './gemini'
+import { ask, BADGE_TEXT, chooseBriefing, getBriefing, UPDATING_MAX_MS, ofThisNight, pendingOf, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, persist, readLog, settled, type Decision, type LogEntry } from './log'
 import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
@@ -110,6 +111,8 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   // ---- briefing ----
   // with the run and festival minute it was written for: a reset or the night's loop makes it stale
   const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number; pending: string }) | null>(null)
+  // the last briefing Gemini wrote that passed the checks: a failed or rate-limited refresh keeps it, with its time
+  const [good, setGood] = useState<(Briefing & { night: number; clock_min: number; pending: string }) | null>(null)
   const [loading, setLoading] = useState(false)
   // (night: the run of the night, from above)
   const latest = useRef({ snapshot, actions, night })
@@ -127,9 +130,15 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     asked.current = { at: Date.now(), sig }
     try {
       const { snapshot: s, actions: list, night: n } = latest.current
-      const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
+      // "Updating…" is capped: the call is cut at UPDATING_MAX_MS, whatever the network does
+      const cut = new Promise<Briefing>((done) =>
+        setTimeout(() => done({ ...templateBriefing(s, list), source: 'template', note: FAILURE_TEXT.timeout, clock: s.clock, at: Date.now() }), UPDATING_MAX_MS),
+      )
+      const b = await Promise.race([getBriefing(s, list, { timeoutMs: UPDATING_MAX_MS - 1000, ...(planted ? plantedReply(s, list) : {}) }), cut])
       if (b.rejected) setRejected({ ...b.rejected, clock: b.clock, night: n, clock_min: s.clock_min })
-      setBriefing({ ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) })
+      const stamped = { ...b, night: n, clock_min: s.clock_min, pending: pendingOf(list) }
+      setBriefing(stamped)
+      if (b.source === 'model') setGood(stamped)
     } finally {
       setLoading(false)
     }
@@ -151,15 +160,17 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
 
   // a rejection from another run, or from a later minute than now (a reset), is gone
   const lastRejected = ofThisNight(rejected, night, snapshot.clock_min) ? rejected : null
-  // the template stands in while a fresh Gemini briefing is on its way: 'Updating…'; after a reply the checks
-  // turned down: 'Template briefing'; 'Offline briefing' only for a call that failed, timed out or was rate-limited
-  const badge = briefingBadge(briefing?.source ?? null, loading, outdated, !!briefing?.rejected)
-  const updating = badge === 'updating'
-  // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
+  // 'Updating…' only while a call is in flight, and the call is cut at UPDATING_MAX_MS
+  const chosen = chooseBriefing({ last: briefing, good, loading, night, clockMin: snapshot.clock_min, pending: pendingOf(actions), keys })
+  const badge = chosen.badge
+  // The last good Gemini briefing while it fits the cards, stamped with its festival time; otherwise the
+  // template, which never goes stale: it follows every tick.
   const shown: Briefing | null =
-    briefing && (briefing.source === 'template' || outdated)
-      ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: outdated ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
-      : briefing
+    chosen.show === 'good'
+      ? good
+      : chosen.show === 'template' && briefing
+        ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: good ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
+        : null
   const why = new Map((shown?.recommend ?? []).map((r) => [r.key, r.why]))
 
   // ---- decisions ----
@@ -240,29 +251,39 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     return ''
   }, [log, state])
   return (
-    <section aria-label="Overwatch" className="rounded-2xl border border-edge bg-panel p-4">
+    <section aria-label="Overwatch" className="card p-4">
       <div className="flex items-center gap-2">
-        <h2 className="font-semibold">Overwatch</h2>
-        <span className="mr-auto text-[11px] text-white/40">{state.feed || state.sim.running ? 'simulated night' : ''}</span>
-        <SourceBadge briefing={shown} updating={updating} rejected={badge === 'template'} />
-        <button onClick={() => refresh()} disabled={loading} className="rounded-lg border border-edge px-2.5 py-1 text-xs disabled:opacity-50">
+        <h2 className="whitespace-nowrap font-semibold">Overwatch briefing</h2>
+        <span className="faint mr-auto truncate text-[11px]">{state.feed || state.sim.running ? 'AI assistant · simulated night' : 'AI assistant'}</span>
+        <SourceBadge briefing={shown} badge={badge} />
+        <button onClick={() => refresh()} disabled={loading} className="btn btn-line px-3 py-1 text-xs">
           Refresh
         </button>
       </div>
 
-      <p className="mt-2 text-[15px] leading-snug text-white/90">{shown ? shown.summary : <span className="text-white/50">Reading the situation…</span>}</p>
+      <p className="mt-2 text-[15px] leading-snug">
+        {shown ? (
+          <>
+            {/* a Gemini briefing is a snapshot: it says when, so its numbers are not read as live next to the table */}
+            {shown.source === 'model' && <span className="faint">As of {shown.clock} · </span>}
+            {shown.summary}
+          </>
+        ) : (
+          <span className="text-white/50">Reading the situation…</span>
+        )}
+      </p>
 
 
       {actions.length > 0 && (
         <>
-          <h3 className="mt-3 text-xs font-semibold uppercase tracking-wider text-white/50">Recommended · you approve</h3>
+          <h3 className="eyebrow mt-3">Recommended · you approve</h3>
           <ul className="mt-1.5 space-y-2">
             {(moreActions ? actions : actions.slice(0, 1)).map((a) => (
               <ActionCard key={a.key} action={a} why={why.get(a.key)} whyAt={shown?.source === 'model' ? shown.clock : undefined} busy={busy === a.key} onDecide={(ok) => decide(a, ok)} />
             ))}
           </ul>
           {actions.length > 1 && (
-            <button onClick={() => setMoreActions((v) => !v)} className="mt-1 text-xs text-sea">
+            <button onClick={() => setMoreActions((v) => !v)} className="soft mt-1 text-xs underline">
               {moreActions ? 'Show less' : `+${actions.length - 1} more`}
             </button>
           )}
@@ -270,10 +291,10 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       )}
 
       {holding.length > 0 && (
-        <div className="mt-2 rounded-lg border border-sea/40 bg-sea/5 px-2.5 py-1.5 text-xs text-white/80">
+        <div className="well soft mt-2 px-3 py-2 text-xs">
           {(moreHolds ? holding : holding.slice(0, 1)).map((h) => <p key={h.place} className="py-0.5">{h.short}</p>)}
           {holding.length > 1 && (
-            <button onClick={() => setMoreHolds((v) => !v)} className="text-sea">
+            <button onClick={() => setMoreHolds((v) => !v)} className="underline">
               {moreHolds ? 'Show less' : `+${holding.length - 1} more`}
             </button>
           )}
@@ -292,16 +313,21 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
         </details>
       )}
 
-      <form onSubmit={submit} className="mt-3 flex gap-2">
+      <details className="fold mt-3 border-t border-edge pt-2 text-xs">
+        <summary className="soft py-1">
+          <span className="font-semibold">Ask Overwatch · decisions · sources</span>
+          {lastResult && <span className="faint truncate">{lastResult}</span>}
+        </summary>
+      <form onSubmit={submit} className="mt-2 flex gap-2">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={300}
           placeholder="Ask Overwatch, e.g. why this quest?"
           aria-label="Ask Overwatch"
-          className="min-w-0 flex-1 rounded-lg border border-edge bg-night px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-full border px-3 py-2 text-sm"
         />
-        <button disabled={asking || !question.trim()} className="rounded-lg border border-sea px-3 text-sm font-semibold text-sea disabled:opacity-50">
+        <button disabled={asking || !question.trim()} className="btn btn-quiet px-4 py-2 text-sm">
           {asking ? '…' : 'Ask'}
         </button>
       </form>
@@ -327,7 +353,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
       </details>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <button onClick={() => setGrounded(true)} className="text-sea underline">Grounded in these numbers</button>
+        <button onClick={() => setGrounded(true)} className="underline">Grounded in these numbers</button>
         <button onClick={() => refresh(true)} disabled={loading} className="text-white/50 underline disabled:opacity-50" title="Sends a planted bad reply through the same checks as a real one">
           Test the checks (demo)
         </button>
@@ -337,6 +363,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
           {lastRejected.clock}: the planted test reply was rejected ({lastRejected.problems.join('; ')}); the template briefing was shown.
         </p>
       )}
+      </details>
       {grounded && (
         <div role="dialog" aria-label="Grounded in these numbers" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setGrounded(false)}>
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl border border-edge bg-panel p-4" onClick={(e) => e.stopPropagation()}>
@@ -359,22 +386,17 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   )
 })
 
-function SourceBadge({ briefing, updating, rejected }: { briefing: Briefing | null; updating: boolean; rejected: boolean }) {
-  if (!briefing) return updating ? <span className="text-xs text-white/50">Updating…</span> : null
-  if (briefing.source !== 'model' && updating) {
-    return (
-      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title="Gemini is writing a fresh briefing for the new cards; until it arrives, the briefing comes from the numbers on screen">
-        Updating…
-      </span>
-    )
-  }
-  return briefing.source === 'model' ? (
-    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/70" title="Written by Gemini from the facts below, checked before it is shown">
-      Gemini · as of {briefing.clock}
-    </span>
-  ) : (
-    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={`Template briefing: ${briefing.note ?? ''}`}>
-      {BADGE_TEXT[rejected ? 'template' : 'offline']}
+function SourceBadge({ briefing, badge }: { briefing: Briefing | null; badge: 'gemini' | 'updating' | 'offline' | 'template' | null }) {
+  if (!badge) return null
+  const title =
+    badge === 'gemini'
+      ? 'Written by Gemini from the facts below at the festival time shown, checked before it is shown'
+      : badge === 'updating'
+        ? 'Gemini is writing a fresh briefing; until it arrives, the briefing comes from the numbers on screen'
+        : `Template briefing, from the numbers on screen: ${briefing?.note ?? ''}`
+  return (
+    <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60" title={title}>
+      {badge === 'gemini' && briefing ? `Gemini · as of ${briefing.clock}` : BADGE_TEXT[badge]}
     </span>
   )
 }
@@ -382,17 +404,17 @@ function SourceBadge({ briefing, updating, rejected }: { briefing: Briefing | nu
 function ActionCard({ action: a, why, whyAt, busy, onDecide }: { action: Action; why?: string; whyAt?: string; busy: boolean; onDecide: (approve: boolean) => void }) {
   const staff = a.kind === 'staff_task'
   return (
-    <li className={`rounded-lg border border-edge border-l-4 bg-night/40 p-3 text-sm ${STRIPE[a.level]}`}>
+    <li className={`well border-l-4 p-3 text-sm ${STRIPE[a.level]}`}>
       <p className="font-semibold">
         <span className={`mr-2 text-[11px] font-bold uppercase ${LEVEL_TEXT[a.level]}`}>{LEVEL_LABEL[a.level]}</span>
         {a.title}
       </p>
       <p className="mt-1 text-white/80">{a.headline}</p>
       <div className="mt-2 flex gap-2">
-        <button onClick={() => onDecide(true)} disabled={busy} className="flex-1 rounded-lg bg-ok py-1.5 text-sm font-bold text-night disabled:opacity-50">
+        <button onClick={() => onDecide(true)} disabled={busy} className="btn btn-quiet flex-1 py-1.5 text-sm">
           {staff ? (a.level === 'safety' ? 'Flag for the safety officer' : 'Assign to staff') : a.kind === 'end_quest' ? 'End quest' : 'Approve'}
         </button>
-        <button onClick={() => onDecide(false)} disabled={busy} className="rounded-lg border border-edge px-3 py-1.5 text-sm disabled:opacity-50">
+        <button onClick={() => onDecide(false)} disabled={busy} className="btn btn-line px-3 py-1.5 text-sm">
           Dismiss
         </button>
       </div>
