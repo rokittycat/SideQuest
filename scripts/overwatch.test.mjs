@@ -25,7 +25,7 @@ const ENGINE = 'v1'
 const AHEAD_SHORT = 'on the 10 minute trend'
 const AT_APPROVAL = 'The trend at approval said'
 const { buildActions, expectQuest } = await load('/src/overwatch/actions.ts')
-const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf, briefingBadge, approvalLine, ofThisNight } = await load('/src/overwatch/briefing.ts')
+const { checkBriefing, checkAnswer, getBriefing, ask, templateBriefing, unsupportedNumbers, plantedReply, pendingOf, briefingBadge, approvalLine, ofThisNight, chooseBriefing, UPDATING_MAX_MS } = await load('/src/overwatch/briefing.ts')
 const { addEntry, measure, readLog, settle } = await load('/src/overwatch/log.ts')
 const { RUN_MIN } = await load('/src/engine/engine.ts')
 const { footprint, plan, draftCopy, briefFor, checkAdvice, advise } = await load('/src/overwatch/partnerPlan.ts')
@@ -311,6 +311,32 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   assert.equal(planted.rejected.planted, true)
   assert.match(planted.rejected.problems.join(), /unknown action A\d+/)
   assert.match(planted.rejected.problems.join(), /numbers not in the facts/)
+})
+
+test('a failed or rate-limited refresh keeps the last good Gemini briefing with its time; "Offline" only if there never was one', async () => {
+  const keys = new Set(['quest:q-1'])
+  const good = { source: 'model', night: 1, clock_min: 1335, pending: 'quest:q-1', recommend: [{ key: 'quest:q-1' }] }
+  const failed = { source: 'template', night: 1, clock_min: 1338, pending: 'quest:q-1', recommend: [] }
+  const base = { night: 1, clockMin: 1338, pending: 'quest:q-1', keys, loading: false }
+  // the refresh at 22:18 failed: the 22:15 Gemini text stays, labelled with its own time
+  assert.deepEqual(chooseBriefing({ ...base, last: failed, good }), { show: 'good', badge: 'gemini' })
+  // the cards changed since: the live template, and not "Offline" (Gemini answered before)
+  assert.deepEqual(chooseBriefing({ ...base, pending: '', keys: new Set(), last: failed, good }), { show: 'template', badge: 'template' })
+  // a call in flight: "Updating…" (the panel cuts the call at UPDATING_MAX_MS)
+  assert.equal(chooseBriefing({ ...base, pending: '', keys: new Set(), last: failed, good, loading: true }).badge, 'updating')
+  assert.ok(UPDATING_MAX_MS <= 8000)
+  // never a good one this run: "Offline briefing"; a reset drops the old night's good one
+  assert.deepEqual(chooseBriefing({ ...base, last: failed, good: null }), { show: 'template', badge: 'offline' })
+  assert.equal(chooseBriefing({ ...base, night: 2, last: { ...failed, night: 2 }, good }).badge, 'offline')
+  // a reply the checks turned down is not "offline" either
+  assert.equal(chooseBriefing({ ...base, last: { ...failed, rejected: { problems: [] } }, good: null }).badge, 'template')
+  // a reply that stalls half-way through its body is cut by the client timeout too
+  const d = busyNight()
+  const s = buildSnapshot(d, [])
+  const stall = async () => ({ ok: true, status: 200, json: () => new Promise(() => {}) })
+  const b = await getBriefing(s, buildActions(d, [], s.risks), { fetchImpl: stall, timeoutMs: 50 })
+  assert.equal(b.source, 'template')
+  assert.match(b.note, /longer than/)
 })
 
 test('Ask Overwatch offline answers from the snapshot for a named place', async () => {
