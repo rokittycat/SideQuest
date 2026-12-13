@@ -222,13 +222,16 @@
       </div>
     </div>
 
-    <figure class="rec" style="margin:0" aria-label="Example of one engine decision">
-      <div class="rec-h"><span><b>Decision 0412</b> · 23:47 · Beach, Please!</span><span class="sim">Simulated night</span></div>
+    <!-- Decision card: decision 1 of algorithms/data/decision-card.md (simulated held-out night 501, Beach, Please!).
+         Flag 02:46 at forecast 12.8 vs threshold 12.4 with wait 0.0; at 03:11 wait 9.4; up to 37 people; Space Theatre 5.9 min walk, 35% full;
+         about 15 lei partner item; tap within 11 min. Gauge scale 0-20 min: 12.8 -> 64%, threshold 12.4 -> 62%. -->
+    <figure class="rec" style="margin:0" aria-label="One real decision by the planner, from a simulated night">
+      <div class="rec-h"><span><b>Night 501</b> · 03:11 · Beach, Please!</span><span class="sim">Simulated night</span></div>
       <dl>
-        <div class="r"><dt>Context</dt><dd>Headliner ends in 6 min. Bar B forecast wait 14.2 min.<div class="gauge"><span style="width:76%;--c:var(--warn)"></span><em style="left:66%"></em></div><small>Starts above 12.4 min, the tuned threshold</small></dd></div>
-        <div class="r"><dt>Question</dt><dd>Who can move, to where, without crowding it?<small>Bar D: 3 min walk, density well under its cap</small></dd></div>
-        <div class="r act"><dt>Action</dt><dd>Offer 40 fans a free sample at Bar D<small>18+, partner offers on, about to queue at Bar B. Phone and LED wall.</small></dd></div>
-        <div class="r"><dt>Measure</dt><dd>Taps at Bar D within 15 min<small>Counts only, no names</small></dd></div>
+        <div class="r"><dt>Context</dt><dd>The Main Stage set ended 21 min ago. Bar 678×700: 9.4 min wait now.<div class="gauge"><span style="width:64%;--c:var(--warn)"></span><em style="left:62%"></em></div><small>Flagged at 02:46, before any queue: forecast 12.8 min against the 12.4-min threshold</small></dd></div>
+        <div class="r"><dt>Question</dt><dd>Who can step away now and come back to a short queue?<small>Space Theatre: 5.9 min walk, 35% full</small></dd></div>
+        <div class="r act"><dt>Action</dt><dd>Offer up to 37 people a partner item at the Space Theatre<small>Worth about 15 lei. Tap there within 11 min, then come back.</small></dd></div>
+        <div class="r"><dt>Measure</dt><dd>Taps at the Space Theatre within 11 min<small>Counts only, no names</small></dd></div>
       </dl>
     </figure>
   </div>
@@ -265,20 +268,33 @@
   <div class="wrap">
     <p class="label">Results (simulated)</p>
     <h2>Measured on simulated nights the planner never saw.</h2>
-    <p class="intro">Beach, Please! site, normal night. Compared with a simple rule that sends people away when a bar is full.</p>
+    <!-- Every figure in this section: algorithms/RANGES.md and algorithms/data/ranges.json (100 held-out nights per scenario, seeds 500-599),
+         except the peak wait, from algorithms/web/engine.html ("Peak waits do not drop. About 16 min"). -->
+    <p class="intro">Beach, Please!, the Main Stage changeover, a normal crowd, 100 nights. Compared with a simple rule that sends people away when a bar is full. Each figure is the mean, with the middle 80% of nights in brackets.</p>
     <div class="nums">
-      <div class="num"><b>12.0% <small>vs 8.0%</small></b><p>less time spent queueing at bars than with no quests</p></div>
-      <div class="num"><b>0 <small>of 144</small></b><p>nights with a density breach. The simple rule breached in 1 of 12 scenarios.</p></div>
-      <div class="num"><b>6 <small>vs 28</small></b><p>busy/quiet flag flips a night, so ops and fans see a steady signal</p></div>
-      <div class="num"><b>+19%</b><p>reward cost for that relief: 2,975 against 2,501 lei of partner items a night</p></div>
+      <!-- ranges.json headline_beach_please_nominal.saved_planner / saved_rule -->
+      <div class="num"><b>12.9% <small>vs 9.8%</small></b><p>less time queueing at bars than with no quests (8.9–17.1% against 5.7–14.7%)</p></div>
+      <!-- ranges.json headline_beach_please_nominal.nights_better / n -->
+      <div class="num"><b>81 <small>of 100</small></b><p>nights where the planner beat the simple rule on the same crowd</p></div>
+      <!-- ranges.json breach_nights_planner_total / nights_planner_total -->
+      <div class="num"><b>0 <small>of 2,400</small></b><p>nights with a density breach, both events, crowds up to 1.5× normal. The simple rule: also 0.</p></div>
+      <!-- ranges.json headline_beach_please_nominal.lei_planner / lei_rule -->
+      <div class="num"><b>+14%</b><p>reward cost for that relief: 3,210 against 2,806 lei of partner items a night</p></div>
     </div>
     <ul class="caveat">
-      <li><b>Simulation, not field data.</b> The crowd is modelled on the real map.</li>
+      <li><b>Simulation, not field data.</b> The crowd is modelled on the real map, and the simulator shares some structure with the planner.</li>
+      <!-- ranges.json info_only_beach_please_nominal / info_only_nibiru_nominal -->
+      <li><b>The gain needs partner rewards.</b> With information alone, the same planner saves 1.6% (2.1% at NIBIRU).</li>
+      <!-- engine.html limits -->
       <li><b>Peak waits do not drop.</b> About 16 minutes either way. The gain is a shorter tail: less time in queues, not no long queues.</li>
-      <li><b>The live test is next.</b> The holdout is built into the targeting; it needs a real night to measure.</li>
+      <!-- ranges.json set_end_jitter_5min_* gap_pts -->
+      <li><b>Late or early sets cost it.</b> If a set ends up to 5 minutes off the published time, the lead over the simple rule shrinks to 1.3 points, and to none at NIBIRU.</li>
+      <!-- ranges.json flips_planner / flips_rule -->
+      <li><b>A steadier signal.</b> 5.5 busy/quiet flag flips a night against 29.1 for the rule, so ops and fans aren't chasing noise.</li>
+      <li><b>The live test is next.</b> The holdout is part of the design; it needs a real night to measure.</li>
       <li><b>Is it AI?</b> Forecasting and optimisation (model-predictive control), tuned in a simulator on the real site map, plus a Gemini copilot that explains each plan. Nothing is learned from festival data yet; that starts with the first real night and the holdout.</li>
     </ul>
-    <p class="src">Every number above comes from the planner's results page, <a href="/engine/">/engine</a>, regenerated from the test data in the repository.</p>
+    <p class="src">Sources: <code>algorithms/RANGES.md</code> in the repository and the planner's results page, <a href="/engine/">/engine</a>, both generated from the same test runs.</p>
   </div>
 </section>
 
