@@ -33,8 +33,10 @@ test('every brand gets crowded and has room at some point', () => {
   }
 })
 
-test('the partners are the 15 brands', () => {
+test('the partners are the brands: every stand but Scena, the second stage; it has no campaigns', () => {
   const partners = read('src/data/partners.json')
   const publicId = new Map(read('demo-data/entities.json').map((e) => [e.id, e.public_id]))
-  assert.deepEqual(partners.flatMap((p) => p.stands.map((s) => publicId.get(s.id))).sort(), [...BRANDS].sort())
+  assert.deepEqual(partners.flatMap((p) => p.stands.map((s) => publicId.get(s.id))).sort(), BRANDS.filter((b) => b !== 'scena-2').sort())
+  assert.ok(!read('src/data/mocks.json').campaigns.some((c) => c.partner_name === 'Scena'))
+  assert.ok(!read('demo-data/mocks/campaigns.json').some((c) => c.partner_name === 'Scena'))
 })
