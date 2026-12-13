@@ -68,6 +68,8 @@ The status object (also broadcast as `{ kind: 'status', ... }`):
 - `night`: counts the loops, from 1.
 - `director`: for example `director:/ops`.
 
+To retry a command, send it again with the **same** `id`. The director remembers each id for 60 s and answers a repeat with the first result instead of running the command again, so a director that was only slow (a busy machine) never runs a command twice. A new director after a handover does not have that memory.
+
 If nothing replies within about 3 s, no SideQuest tab is open to lead. Every Questline screen (`/ops`, `/led`, `/admin`, `/partner`, `/tap`, `/profile`) and the fan app at `/nibiru/` can lead, so a page that embeds any of them in an iframe has a director.
 
 ## For the fan app (Local mode)
