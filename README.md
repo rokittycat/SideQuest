@@ -106,6 +106,19 @@ One NIBIRU night in 2027.
 | `docs/` | The product plan, the tap contract, the campaign flow and the database notes. |
 | `docs/superpowers/`, `docs/rebuild/`, `CLAUDE.md` | The specs and plans we gave our AI coding agents. |
 
+## Docs
+
+| Read this | For |
+| --- | --- |
+| [docs/how-it-works.md](docs/how-it-works.md) | The loop, the screens, the architecture, and what's real and what's simulated, on one page |
+| [docs/decisions.md](docs/decisions.md) | The key design decisions: why, what we rejected, what it costs |
+| [docs/review-log.md](docs/review-log.md) | How the work was checked: audits, verification rounds, tests, known limits |
+| [docs/demo-script.md](docs/demo-script.md) | The 5- and 8-minute demo scripts and likely questions |
+| [algorithms/README.md](algorithms/README.md) | The planner, the simulator and the results ([RANGES.md](algorithms/RANGES.md), [WHAT-IS-AI.md](algorithms/WHAT-IS-AI.md)) |
+| [app/README.md](app/README.md), [app/docs/](app/docs/) | The fan app: design, quests, routing, the simulated crowd, performance |
+| [docs/targeting.md](docs/targeting.md), [docs/overwatch.md](docs/overwatch.md), [docs/tap-contract.md](docs/tap-contract.md), [docs/database.md](docs/database.md) | Targeting, the Overwatch copilot, the tap contract, the database |
+| [map/README.md](map/README.md) | The site maps and their build tools |
+
 ## How we built it
 
 Two people, in 24 hours. We wrote the product plan, the contracts and the acceptance tests, and split the work across several AI coding agents running in parallel: one each for the fan app, the ops screens, the map, the planner and this page. Each agent worked on its own branch and folder. We reviewed and merged their work, and threw away what didn't meet the bar. The specs we gave them are in `docs/superpowers/` and `docs/rebuild/`.

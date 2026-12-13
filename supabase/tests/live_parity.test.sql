@@ -37,15 +37,15 @@ begin
   select * into q from quests where quest_id = qid;
   assert q.status = 'closed_expired', format('the planner''s close is closed_expired, as in the mock: %s', q.status);
   assert q.closed_reason = 'queue back to normal', format('with the planner''s reason: %s', q.closed_reason);
-  assert (select ended from quest_offers where offer_id = oid) = 'window',
-         'the card it withdrew ends as the mock''s endedReason says (closed_expired: window)';
+  assert (select ended from quest_offers where offer_id = oid) = 'cleared',
+         'the card it withdrew ends as the mock''s endedReason says (queue back to normal: cleared, 0029)';
   delete from live_cache where true;
   r := public_snapshot(a);
-  assert (select o ->> 'ended' from jsonb_array_elements(r -> 'offers') o where o ->> 'offer_id' = oid::text) = 'window',
+  assert (select o ->> 'ended' from jsonb_array_elements(r -> 'offers') o where o ->> 'offer_id' = oid::text) = 'cleared',
          format('public_snapshot sends the offer''s ended reason: %s', r -> 'offers');
   perform publish_snapshot(pass);
   r := public_snapshot(a);
-  assert (select o ->> 'ended' from jsonb_array_elements(r -> 'offers') o where o ->> 'offer_id' = oid::text) = 'window',
+  assert (select o ->> 'ended' from jsonb_array_elements(r -> 'offers') o where o ->> 'offer_id' = oid::text) = 'cleared',
          'and so does the published snapshot';
   begin
     perform host_close_quest('wrong', qid, 'x');

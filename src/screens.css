@@ -95,7 +95,8 @@
 }
 .night details.fold[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
 
-.night input, .night textarea { background: var(--s2); border-color: var(--hairline); color: var(--ink); }
+.night .keep-teal { --color-sea: #2dd4bf; }
+.night input, .night textarea, .night select { background: var(--s2); border-color: var(--hairline); color: var(--ink); }
 .night input[type="checkbox"] { accent-color: var(--accent); }
 .night ::placeholder { color: var(--ink-faint); }
 .night a { text-underline-offset: 3px; }
