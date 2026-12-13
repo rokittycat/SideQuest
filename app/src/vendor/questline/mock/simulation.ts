@@ -34,13 +34,15 @@ function step(d: LiveState) {
   const now = Date.now()
   if (d.feed && Object.keys(d.feed.taps).length) {
     fromTaps(d, d.feed.taps, trend, fanCounts(d, now))
-    distill(
+    const point = distill(
       d,
       d.offers.filter((o) => o.state === 'completed').flatMap((o) => {
         const q = d.quests.find((x) => x.quest_id === o.quest_id)
         return q ? [{ from_entity: q.from_entity, to_entity: q.to_entity, completed: 1 }] : []
       }),
     )
+    // the dashed "without quests" line: the engine's baseline when the feed sends one
+    if (point && d.feed.baseline != null) point.forecast_no_quest = d.feed.baseline
   }
 
   // Quest lifecycle (the database does this in Supabase mode)
@@ -116,7 +118,9 @@ export function feedTick(tab_id: string, realSeconds: number): boolean {
     advance(truth, Math.min(left, realSeconds * SIM_MIN_PER_SEC * d.sim.speed * (d.sim.pace ?? 1)), carry)
     d.sim.clock = truth.sim.clock
     d.quests = truth.quests
-    d.feed = { tab_id, at: Date.now(), taps: toTaps(truth) }
+    // the engine's own no-quest baseline for the hot bar, so /ops draws its dashed line from the model
+    const baseline = truth.history[truth.history.length - 1]?.forecast_no_quest
+    d.feed = { tab_id, at: Date.now(), taps: toTaps(truth), ...(baseline != null ? { baseline } : {}) }
     return true
   })
 }

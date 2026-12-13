@@ -149,7 +149,7 @@ export default function PartnerCopilot({ partnerName, partnerId, stands, campaig
 const pctText = (n: number | null) => (n == null ? '–' : `${n}%`)
 const countText = (n: number | null) => (n == null ? 'under 50' : n.toLocaleString('en-US'))
 
-// Tonight against earlier evenings, per campaign. No holdout yet, so no claim of lift: only "usual".
+// Tonight against earlier evenings, per campaign, and the offered against the held-out fans once both groups reach 50.
 function Results({ rows }: { rows: RoiRow[] }) {
   if (!rows.length) return null
   return (
@@ -180,6 +180,11 @@ function Results({ rows }: { rows: RoiRow[] }) {
                 )}
               </div>
             </div>
+            <p className="mt-1 text-white/60">
+              {r.holdout.ready
+                ? `Against fans held back: ${r.holdout.offered_pct}% of offered fans visited, ${r.holdout.held_out_pct}% of held-back fans did (${(r.holdout.lift_pts ?? 0) >= 0 ? '+' : ''}${r.holdout.lift_pts} points).`
+                : 'Against fans held back: shown once 50 fans are held back (1 in 10 qualifying fans gets no offer, for a fair comparison).'}
+            </p>
           </li>
         ))}
       </ul>

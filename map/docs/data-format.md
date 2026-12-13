@@ -106,6 +106,8 @@ Every name in `places` is unique within an edition (tested), and reads as a fan 
   Side-by-side courts are numbered ("Padel Court 1", "Padel Court 2", west to east). Anything else that repeats
   ("Toilets", "Bar", "First aid") gets the nearest landmark a fan navigates by (a stage, entrance, the Beer Garden,
   the Ferris wheel…), each its own where possible, else that landmark's side: "Bar · Space Theatre, north-east".
+- **Area suffixes use the landmark's own pin name**, so "First aid · NIBIRU Central Stage" matches the stage pin
+  "NIBIRU Central Stage" (place names starting "Nibiru " are written "NIBIRU ", as the brand writes it).
 - **Display names win over official short forms** ("MAI" → "Police (MAI)", the official label kept in `aka`), and a few
   cryptic labels are glossed ("BG 5" → "Coffee · Beer Garden", "BT" → "BT (Banca Transilvania)").
 - **Descriptions are English.** NIBIRU's Romanian CMS text is translated in `map/data/src/desc-en.json` (Romanian

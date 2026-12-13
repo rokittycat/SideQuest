@@ -7,7 +7,7 @@ import type { LiveState } from '../lib/types'
 import { buildActions, expectQuest, type Action, type Expect } from './actions'
 import { ask, getBriefing, plantedReply, templateBriefing, type Answer, type Briefing } from './briefing'
 import { addEntry, logFacts, measure, readLog, settle, type Decision, type LogEntry } from './log'
-import { buildSnapshot, questRefs, type Level, type Risk } from './snapshot'
+import { buildSnapshot, questRefs, type Level, type Risk, type TargetingRow } from './snapshot'
 
 /** The model is asked again at most this often by itself; Refresh asks at once. */
 const AUTO_GAP_MS = 30_000
@@ -21,7 +21,11 @@ const LEVEL_LABEL: Record<Level, string> = { safety: 'Safety', warn: 'Act', info
 export default function OverwatchPanel({ state }: { state: LiveState }) {
   const [campaigns, refreshCampaigns] = usePolled(() => partner.opsCampaigns(), 3000)
   const [shared] = usePolled(() => partner.opsLocations(), 5000)
-  const snapshot = useMemo(() => buildSnapshot(state, campaigns, shared?.length), [state, campaigns, shared])
+  const [targeting] = usePolled(() => partner.opsTargeting(), 5000)
+  const snapshot = useMemo(() => buildSnapshot(state, campaigns, shared?.length, targeting), [state, campaigns, shared, targeting])
+  // targeting counts per quest, by its ref (Q1..), for the decisions log
+  const targetingByRef = useMemo(() => new Map((snapshot.targeting?.quests ?? []).map((t) => [t.quest, t])), [snapshot.targeting])
+  const refOf = useMemo(() => questRefs(state), [state])
   const allActions = useMemo(() => buildActions(state, campaigns, snapshot.risks), [state, campaigns, snapshot.risks])
 
   // staff tasks handled here stay hidden while they last
@@ -256,7 +260,9 @@ export default function OverwatchPanel({ state }: { state: LiveState }) {
       <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/50">Decisions</h3>
       {log.length === 0 && <p className="mt-1 text-sm text-white/50">No decisions yet.</p>}
       <ul className="mt-1 max-h-56 space-y-2 overflow-y-auto pr-1 text-xs">
-        {log.slice(0, 10).map((x) => <LogRow key={x.id} entry={x} state={state} />)}
+        {log.slice(0, 10).map((x) => (
+          <LogRow key={x.id} entry={x} state={state} targeting={x.quest_id ? targetingByRef.get(refOf.get(x.quest_id) ?? '') : undefined} />
+        ))}
       </ul>
 
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -343,7 +349,7 @@ function RiskRow({ risk }: { risk: Risk }) {
   )
 }
 
-function LogRow({ entry: x, state }: { entry: LogEntry; state: LiveState }) {
+function LogRow({ entry: x, state, targeting: t }: { entry: LogEntry; state: LiveState; targeting?: TargetingRow }) {
   const earlier = (x.night ?? 1) !== (state.sim.night ?? 1)
   const m = x.result ? { final: true, text: x.result } : earlier ? null : measure(x, state)
   return (
@@ -360,6 +366,15 @@ function LogRow({ entry: x, state }: { entry: LogEntry; state: LiveState }) {
       {m && (
         <p className="mt-0.5 text-white/60">
           <span className={m.final ? 'font-semibold text-sea' : 'text-white/50'}>{m.final ? 'Result' : 'So far'}:</span> {m.text}
+        </p>
+      )}
+      {t && !earlier && t.offered + t.held_out > 0 && (
+        <p className="mt-0.5 text-white/50">
+          Targeting (simulated fans): {t.offered} offered, {t.held_out} held out for comparison. Arrived: {t.arrived.offered} offered, {t.arrived.held_out} held out
+          {t.arrived.lift_pts == null ? `; ${t.arrived.note ?? 'too few to say'}.` : ` (${t.arrived.lift_pts >= 0 ? '+' : ''}${t.arrived.lift_pts} pts).`}
+          {Object.keys(t.why_offered).length > 0 && (
+            <> Picked for: {Object.entries(t.why_offered).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}`).join(' · ')}.</>
+          )}
         </p>
       )}
     </li>
