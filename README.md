@@ -102,7 +102,7 @@ One NIBIRU night in 2027.
 | `algorithms/` | The planner, the simulator, the tuning runs and the results page. See [algorithms/README.md](algorithms/README.md). |
 | `map/` | Site data for NIBIRU and Beach, Please!, the build tools and the 2D/3D renderer. |
 | `supabase/` | Database migrations and SQL tests. The same rules as the mock. |
-| `api/`, `worker/` | The small server side: the night host and the Overwatch call. |
+| `api/`, `worker/` | The night host for Supabase mode (`api/host.js`, `worker/host.ts`). Overwatch's Gemini call goes through an nginx proxy at `/api/overwatch` ([app/deploy/overwatch-nginx.md](app/deploy/overwatch-nginx.md)); its code is in `src/overwatch/`. |
 | `docs/` | The product plan, the tap contract, the campaign flow and the database notes. |
 | `docs/superpowers/`, `docs/rebuild/`, `CLAUDE.md` | The specs and plans we gave our AI coding agents. |
 
