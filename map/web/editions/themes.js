@@ -226,6 +226,7 @@ export function fanText(p) {
 }
 // Accuracy in one short line, or null when the position is as good as the venue's own model.
 export function accuracyLine(p) {
+  if (p.inferred && !p.err_m) return 'Approximate location, inferred from the site plan'
   if (!p.err_m || p.err_m < 6) return null
   const how = p.src === 'inferred' || p.inferred ? 'Approximate location' : 'Location'
   return `${how}, within about ${Math.round(p.err_m / 5) * 5 || 5} m`
