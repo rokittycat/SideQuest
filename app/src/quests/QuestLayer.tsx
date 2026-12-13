@@ -17,7 +17,7 @@ import { QuestCard } from './QuestCard'
 import { QuestCapsule } from './QuestCapsule'
 import { HoldToTap } from './HoldToTap'
 import { CLOSED, CROWD_THANKS, countdown, pendingText } from './copy'
-import { missionText, rewardAt, shortName, type Spot } from './missionCopy'
+import { missionText, rewardAt, rewardItem, shortName, type Spot } from './missionCopy'
 import './quests.css'
 
 type Quest = ReturnType<typeof useQuestFlow>
@@ -141,7 +141,7 @@ function CheckIn({ ed, flow, name, online, onTap }: {
   )
 }
 
-/** "Mission passed" right after completing, then the reward screen (straight to it after a reload). */
+/** "Quest complete" right after completing, then the reward screen (straight to it after a reload). */
 function Completion({ flow, nameOf, time, onDone }: { flow: Extract<Flow, { s: 'complete' }>; nameOf: (id: string) => string; time: string; onDone: () => void }) {
   const left = flow.at ? flow.at + BANNER_MS - Date.now() : 0
   const [banner, setBanner] = useState(left > 0)
@@ -158,18 +158,18 @@ function Completion({ flow, nameOf, time, onDone }: { flow: Extract<Flow, { s: '
         <motion.div key="banner" className="mission-passed" role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setBanner(false)}>
           <motion.div className="mp-band" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 30 }}>
             <motion.p className="mp-title" initial={{ opacity: 0, letterSpacing: '0.5em' }} animate={{ opacity: 1, letterSpacing: '0.16em' }} transition={{ delay: 0.12, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>
-              Mission passed
+              Quest complete
             </motion.p>
             {sub && <motion.p className="mp-sub" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>{sub}</motion.p>}
           </motion.div>
         </motion.div>
       ) : (
         <motion.div key="reward" className="float-panel glass-thick reward-screen" role="status" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
-          <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Mission passed</div>
+          <div className="mission-eyebrow"><span className="mission-mark" aria-hidden="true" />Quest complete</div>
           {flow.reward ? (
             <>
-              <p className="big-credit">{rewardAt(flow.reward, where)}</p>
-              <p>{flow.title ? <>{flow.title}. </> : null}From {flow.partner}. Show this screen at <strong>{where}</strong> to collect it.</p>
+              <p className="big-credit">{rewardItem(flow.reward)}</p>
+              <p>{flow.partner && flow.partner !== where ? <>From {flow.partner}. </> : null}Show this screen at <strong>{where}</strong> to collect it.</p>
               <LiveStamp time={time} />
             </>
           ) : <p>{CROWD_THANKS}</p>}

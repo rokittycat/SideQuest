@@ -91,6 +91,18 @@ class NibiruBuildTest(unittest.TestCase):
         for p in self.ed["places"]:
             self.assertIsNone(ro.search(p.get("desc", "")), (p["id"], p.get("desc")))
 
+    def test_separate_points_of_one_kind_share_a_base_name(self):
+        # Directions, 13 Dec: "Medical", "Medical tent" and "First aid" were three names for one kind;
+        # "B10 · Redbull" stood apart from two "Red Bull". Separate places, so each gets an area.
+        names = lambda cat: sorted(p["name"] for p in self.ed["places"] if p["cat"] == cat)
+        self.assertEqual(len(names("medical")), 5)
+        self.assertTrue(all(n.startswith("First aid · ") for n in names("medical")), names("medical"))
+        self.assertTrue(all(n.startswith("Toilets · ") for n in names("toilet")), names("toilet"))
+        rb = [p["name"] for p in self.ed["places"] if p["id"] in ("red-bull", "redbull", "nib-b10-redbull")]
+        self.assertTrue(all(n.startswith("Red Bull · ") for n in rb), rb)
+        self.assertNotIn("water", {p["cat"] for p in self.ed["places"]})  # no source places one
+        self.assertTrue(any("water" in u for u in self.ed["ops"]["unknown"]))
+
     def test_arena_is_one_stage_pin(self):
         # The Arena and its stage (Scena 02) were two overlapping stage pins (MapRework, 13 Dec).
         P = {p["id"]: p for p in self.ed["places"]}
