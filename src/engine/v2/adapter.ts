@@ -2,6 +2,7 @@
 // expects, plus the quests to close. The planner also sets forecast / flag / confidence on the bars.
 import { SET_END_MIN, type Proposal } from '../engine'
 import { isOpenQuest, type LiveState } from '../../lib/types'
+import { alcoholAt, competes } from '../../lib/sponsors'
 import { SCENARIO, ENTITY_BY_ID, entityId, entityName } from '../../lib/entities'
 import { newMemory, plan, type HoldReason, type NewQuest, type PlannerMemory, type PlannerObs, type PlannerParams } from './planner'
 import { PROFILES, type EventProfile } from './profiles'
@@ -142,8 +143,9 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       hold: res.hold[b] ? holdText(res.hold[b], clock) : null,
     }
     const h = res.hold[b]
-    if (!h) delete st.holdSent[id]
-    else if (st.holdSent[id] === undefined || Math.abs(st.holdSent[id] - h.return_wait) >= 4) {
+    // one alert per bar per hold: re-armed only when the flag clears or a quest is created from this bar
+    if (!res.flags[b] || res.create.some((c) => c.from_entity === b)) delete st.holdSent[id]
+    else if (h && st.holdSent[id] === undefined) {
       st.holdSent[id] = h.return_wait
       alerts.push(`${entityName(id)}: holding, people sent now would return to a ${Math.round(h.return_wait)}-min queue. ${holdText(h, clock).replace(/^Holding: /, '')}`)
     }
@@ -154,6 +156,8 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
   for (const q of res.create) {
     const ids = { ...q, from_entity: entityId(q.from_entity), to_entity: entityId(q.to_entity) }
     const waitNow = Math.round(d.entities[ids.from_entity].wait_min)
+    // a sponsor's place never sends people to a competitor in its category (targeting would refuse to offer it)
+    if (competes(ids.from_entity, ids.to_entity)) continue
     const item = ACTIVATION_ITEM[q.to_entity]
     const c = copy(ids, waitNow, item)
     const reward = q.reward_lei > 0 && item
@@ -168,7 +172,7 @@ export function proposeV2(d: LiveState, st: V2State): { proposals: Proposal[]; a
       cap: q.cap,
       reward_lei: q.reward_lei,
       partner: reward
-        ? { demo: true, name: item.name, reward: item.reward, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
+        ? { demo: true, alcohol: alcoholAt(ids.to_entity), name: item.name, reward: item.reward, disclaimer: { en: `${item.name} funds this item. Demo data, not a real offer.`, ro: `${item.name} oferă acest articol. Date demo, nu o ofertă reală.` } }
         : null,
       alert: `${entityName(ids.from_entity)} forecast to reach ${Math.round(res.peak[q.from_entity])} min. ` +
         `Move ${q.cap} people → ${entityName(ids.to_entity)} (${q.kind === 'bar' ? 'substitute bar' : 'come back later'}), ` +
