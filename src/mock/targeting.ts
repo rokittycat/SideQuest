@@ -10,11 +10,13 @@ import {
   NEAR_PHONE_M, NEAR_TAP_MS, PHONE_FRESH_MS, decide, phoneCounts as countPhones, type Candidate, type Decision, type Pick, type Target,
 } from '../lib/targeting'
 import type { LiveState, Quest, QuestOffer, TargetingLog, TargetingRow } from '../lib/types'
+import mocks from '../data/mocks.json'
 import { card, type PartnerState } from './partner'
 import { uid } from './store'
 import { DENSITY_CAP, closeQuest } from './tapRules'
 
 const MAX_ROWS = 3000
+const SIMULATED = new Set(mocks.fans.map((f) => f.band_id)) // the demo fans: never a welcome quest
 /** After the quest's window, an arrival no longer counts for the decision. */
 const ARRIVAL_GRACE_MS = 5 * 60_000
 
@@ -75,6 +77,7 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
   const log = targetingLog(game)
   const decided = new Set(log.rows.filter((r) => r.quest_id === q.quest_id).map((r) => r.band_id))
   for (const o of game.offers) if (o.quest_id === q.quest_id) decided.add(o.band_id)
+  const everDecided = new Set([...log.rows.map((r) => r.band_id), ...game.offers.map((o) => o.band_id)])
   const offers = new Map<string, number>()
   for (const o of game.offers) offers.set(o.band_id, (offers.get(o.band_id) ?? 0) + 1)
   return [...new Set([...tapMs.keys(), ...phones.keys()])].map((band_id): Candidate => {
@@ -89,6 +92,7 @@ export function candidates(game: LiveState, p: PartnerState, q: Quest, now: numb
       offers_tonight: offers.get(band_id) ?? 0,
       last_offer_ms: last === null ? null : now - last,
       decided: decided.has(band_id),
+      welcome: !SIMULATED.has(band_id) && !everDecided.has(band_id),
     }
   })
 }

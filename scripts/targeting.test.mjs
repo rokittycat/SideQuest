@@ -107,6 +107,10 @@ test('lift compares arrivals among the offered with the comparable holdout', () 
     { group: 'holdout', would_offer: false, arrived_at: 1 }, // would not have been offered: not comparable
   ]
   assert.deepEqual(lift(rows), { offered: { fans: 10, arrived: 4 }, holdout: { fans: 5, arrived: 1 }, lift_pts: 20 })
+  const withWelcome = [...rows, { group: 'offered', reasons: ['welcome'], arrived_at: 1 }]
+  assert.deepEqual(lift(withWelcome).offered, { fans: 10, arrived: 4 }, 'welcome quests are left out')
+  const d = decide(target(), [fan('new', { welcome: true })], 5, 's', 1)
+  assert.equal(d.offered[0].band_id, 'new', 'a welcome quest is never held out')
   assert.equal(lift([]).lift_pts, null)
   assert.deepEqual(reasonCounts([['near_tap', 'walk:2'], ['near_tap', 'walk:4', 'likes:trap']]), { near_tap: 2, walk: 2, 'likes:trap': 1 })
 })
@@ -258,9 +262,16 @@ test('mock: a partner audience ranks the fitting fan first, and a phone within 4
 test('mock: held-out fans get nothing, are logged, and their arrivals count for the lift', async () => {
   setHoldout(1) // everyone held out
   await person('a')
+  // a's first quest since linking is a welcome quest, never held out
+  const first = crowdQuest(entityId('hype-play'))
+  const welcome = tapAt('a', HOT)
+  assert.equal(welcome.result, 'quest')
+  assert.ok(game.getState().offers.find((o) => o.offer_id === welcome.offer_id).reasons.includes('welcome'))
+  rules.opsCloseQuest(first.quest_id)
+  game.update((d) => void (d.bands.a.last_interrupt_at = 0))
   const q = crowdQuest(AryoGaming)
   assert.equal(tapAt('a', HOT).result, 'ok')
-  const row = game.getState().targeting.rows.find((x) => x.band_id === 'a')
+  const row = game.getState().targeting.rows.find((x) => x.band_id === 'a' && x.quest_id === q.quest_id)
   assert.equal(row.group, 'holdout')
   tapAt('a', AryoGaming) // went anyway
   const summary = await p.opsTargeting()
