@@ -1,6 +1,6 @@
 // The crowd-steering engine for the scripted demo night. Pure functions over a LiveState draft,
 // shared by the in-browser mock and by the sim host that publishes to Supabase.
-//   advance(): sense + predict   (entity numbers, flags, impact, simulated agents following a quest)
+//   advance(): sense + predict   (entity numbers, flags, simulated agents following a quest)
 //   propose(): the v1 rule picker. ./pick.ts chooses between it and ./v2 (URL ?engine=).
 // Quest lifecycle (expiry, caps, density block) is NOT here: it is enforced server-side.
 import { isOpenQuest, type LiveState, type Quest, type Wave } from '../lib/types'
@@ -170,12 +170,7 @@ export function advance(d: LiveState, dtSimMin: number, carry: CarryRef) {
     s.queue_len = z.service_rate ? Math.round(s.wait_min * z.service_rate) : 0
   })
 
-  // Impact: each person moved saves the gap between the two queues
-  const gained = moved - d.impact.people_moved
-  if (gained > 0) {
-    d.impact.queue_min_saved += gained * Math.max(0, hotWait - d.entities[QUIET].wait_min)
-    d.impact.people_moved = moved
-  }
+  // Impact (people moved, queue minutes saved) is not worked out here: ./distill.ts does it from the arrivals.
 
   const last = d.history[d.history.length - 1]
   if (!last || d.sim.clock - last.clock >= 0.5) {
