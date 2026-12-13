@@ -73,6 +73,7 @@ RENAME = {"bg-5": ("Coffee · Beer Garden", True), "bt": ("BT (Banca Transilvani
 NOT_A_DESTINATION = {"poster-promotors"}  # the promoters' (staff) point
 # OMNIS descriptions that describe a different place (found while translating; e.g. "Altos" carries Nuba's text).
 WRONG_DESC = {"nuba-2", "miniaturi", "dahlia", "hama", "secret-fashion-society-2"}
+STAGE_OF_VENUE = {"scena": "nibiru-arena"}  # Scena 02 is the Arena's stage (NIBIRU edition)
 GENERIC_NAMES = {"Scena"}  # use the building's own name ("Scena 01", "Scena 02") instead
 DISPLAY_NAME = [(r"^Poarta Acces (\d+)$", r"Entrance \1"), (r"^Cort Medical$", "Medical tent"), (r"^WC( \d+)?$", "Toilets"),
                 (r"^MAI$", "Police (MAI)"), (r"^Receptie$", "Reception")]
@@ -164,6 +165,20 @@ def fan_names(ed):
 def finish(ed):
     fan_names(ed)
     access.apply(ed, load_json(SRC / "osm-context.json"))
+    # A stage that is the stage OF a walled venue is one destination with it: one pin, the venue's id, the
+    # stage's crowd point (the official map labels both nib-155 "Nibiru Arena" and its stage nib-189 "Scena 02").
+    for stage_id, venue_id in STAGE_OF_VENUE.items():
+        st = next((q for q in ed["places"] if q["id"] == stage_id), None)
+        ve = next((q for q in ed["places"] if q["id"] == venue_id), None)
+        if st and ve:
+            for k in ("crowdX", "crowdY", "crowd_src"):
+                if k in st:
+                    ve[k] = st[k]
+            ve.setdefault("aka", []).append(st["name"])
+            ve["merged"] = ve.get("merged", []) + [st["id"]]
+            ve["parts"] = ve.get("parts", []) + [st["building"]]
+            ed["places"].remove(st)
+            ed["accuracy"]["notes"].append(f"{stage_id} ({st['name']}) is the stage of {venue_id}: merged into it")
     # Staff and production places (Tehnic, Backstage, Depozitare, Birou) are kept for ops and routing but out of
     # "places", so no fan surface (search, chips, pins, deep links) can reach them.
     ed["staffPlaces"] = ed.get("staffPlaces", []) + [{**p, "staff": True} for p in ed["places"] if p["cat"] == "staff"]
