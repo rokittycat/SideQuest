@@ -69,7 +69,8 @@ export interface Measured {
 export function measure(entry: LogEntry, state: LiveState): Measured | null {
   if (!entry.quest_id || !entry.expect) return null
   const q = state.quests.find((x) => x.quest_id === entry.quest_id)
-  if (!q) return null
+  // the engine can close a quest and drop it from the night's data before anything is measured
+  if (!q) return { final: false, text: 'The engine closed this quest and dropped it from the night’s data, so there is nothing to measure.' }
   const e = entry.expect
   const runOver = state.sim.clock >= SCENARIO.start_clock + RUN_MIN - 0.01
   // still 'proposed' just after Approve: another tab runs the night and the new status is on its way

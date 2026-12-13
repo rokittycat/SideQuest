@@ -42,6 +42,7 @@ const RULES_TEXT = [
   'Do not say Overwatch or the AI picks individual people: fixed targeting rules choose who gets an offer (FACTS.targeting).',
   'When you mention a holdout comparison, give both group sizes and say the fans are simulated; when lift_pts is null say it is too few to say.',
   'If FACTS.engine.holding is not empty, name only its first bar (the most important) in one short clause: the planner is holding on purpose. Never repeat the hold for other bars.',
+  'The second sentence says what you would do: one action from ACTIONS, or, with none, what to watch next and when. No filler such as "we continue monitoring".',
   `The summary is at most ${BRIEF_MAX_SENTENCES} short sentences and ${BRIEF_MAX_WORDS} words: what is happening, what you would do, why, one number each. Each "why" is one sentence under ${WHY_MAX_WORDS} words.`,
   'If the question cannot be answered from the facts, answer exactly: "I don\'t have that data."',
   'Write plain, concrete English for a busy operator: short sentences, no hype, no emojis, no markdown.',

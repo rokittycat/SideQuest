@@ -54,7 +54,7 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   const refOf = useMemo(() => questRefs(state), [state])
   const allActions = useMemo(() => buildActions(state, campaigns, snapshot.risks), [state, campaigns, snapshot.risks])
 
-  // staff tasks handled here stay hidden while they last
+  // staff tasks handled here stay hidden while they last, and so do decided cards until the next state shows it
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const actions = allActions.filter((a) => !hidden.has(a.key))
 
@@ -106,11 +106,13 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
   }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- briefing ----
-  const [briefing, setBriefing] = useState<Briefing | null>(null)
+  // with the run and festival minute it was written for: a reset or the night's loop makes it stale
+  const [briefing, setBriefing] = useState<(Briefing & { night: number; clock_min: number }) | null>(null)
   const [loading, setLoading] = useState(false)
-  const latest = useRef({ snapshot, actions })
+  // (night: the run of the night, from above)
+  const latest = useRef({ snapshot, actions, night })
   useEffect(() => {
-    latest.current = { snapshot, actions }
+    latest.current = { snapshot, actions, night }
   })
   const asked = useRef({ at: 0, sig: '' })
   const sig = [...actions.map((a) => a.key), ...snapshot.engine.holding.map((h) => `hold:${h.place}`)].join("|")
@@ -121,22 +123,31 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
     setLoading(true)
     asked.current = { at: Date.now(), sig }
     try {
-      const { snapshot: s, actions: list } = latest.current
+      const { snapshot: s, actions: list, night: n } = latest.current
       const b = await getBriefing(s, list, planted ? plantedReply(s, list) : {})
       if (b.rejected) setRejected({ ...b.rejected, clock: b.clock })
-      setBriefing(b)
+      setBriefing({ ...b, night: n, clock_min: s.clock_min })
     } finally {
       setLoading(false)
     }
   }
+  // a briefing written for another run, or for a later minute than now (a reset), no longer applies
+  // ...and so does one that recommends a card that has since been decided or closed
+  const keys = new Set(actions.map((a) => a.key))
+  const outdated =
+    !!briefing &&
+    (briefing.night !== night || briefing.clock_min > snapshot.clock_min + 0.5 || (briefing.source === 'model' && briefing.recommend.some((r) => !keys.has(r.key))))
   useEffect(() => {
     const since = Date.now() - asked.current.at
     const retry = briefing?.source === 'template' && since > RETRY_MS // the model was out: try again sooner
-    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry) void refresh()
-  }, [sig, snapshot.clock]) // eslint-disable-line react-hooks/exhaustive-deps
+    if ((asked.current.sig !== sig && since > AUTO_GAP_MS) || since > STALE_MS || retry || (outdated && since > RETRY_MS / 2)) void refresh()
+  }, [sig, snapshot.clock, outdated]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The template never goes stale: while the model is out it follows every tick.
-  const shown: Briefing | null = briefing?.source === 'template' ? { ...briefing, ...templateBriefing(snapshot, actions), clock: snapshot.clock } : briefing
+  // The template never goes stale: while the model is out (or its briefing is outdated) it follows every tick.
+  const shown: Briefing | null =
+    briefing && (briefing.source === 'template' || outdated)
+      ? { ...briefing, ...templateBriefing(snapshot, actions), source: 'template', clock: snapshot.clock, note: outdated ? 'the last Gemini briefing no longer matches the cards' : briefing.note }
+      : briefing
   const why = new Map((shown?.recommend ?? []).map((r) => [r.key, r.why]))
 
   // ---- decisions ----
@@ -157,10 +168,13 @@ const OverwatchPanel = memo(function OverwatchPanel({ state }: { state: LiveStat
         record(a, approve ? (a.level === 'safety' ? 'flagged for the safety officer' : 'assigned to staff') : 'dismissed')
         setHidden((h) => new Set(h).add(a.key))
       } else if (a.kind === 'approve_quest' && a.quest_id) {
+        setHidden((h) => new Set(h).add(a.key))
         if (approve) {
           mine.current.add(a.quest_id)
           const r = await opsApprove(a.quest_id)
-          record(a, r.result === 'approved' ? 'approved' : 'refused', r.result === 'refused' ? `refused: ${r.reason}` : undefined)
+          // already approved (a second click, or on the Needs approval card): nothing new to log
+          const already = r.result === 'refused' && r.reason === 'not_proposed' && log.some((x) => x.quest_id === a.quest_id && x.decision === 'approved')
+          if (!already) record(a, r.result === 'approved' ? 'approved' : 'refused', r.result === 'refused' ? `refused: ${r.reason}` : undefined)
         } else {
           await opsCloseQuest(a.quest_id, 'rejected by ops (Overwatch)')
           record(a, 'dismissed')
