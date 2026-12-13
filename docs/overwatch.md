@@ -15,7 +15,7 @@ flowchart LR
   ACT --> LLM["3 · Gemini writes words<br/>(briefing, answers)"]
   LLM --> CHECK{"checked?<br/>refs exist, numbers in facts,<br/>under 6 s"}
   CHECK -->|yes| UI["/ops panel"]
-  CHECK -->|no| TPL["template briefing<br/>'Offline briefing'"] --> UI
+  CHECK -->|no| TPL["template briefing<br/>'Template briefing' (rejected)<br/>'Offline briefing' (no reply)"] --> UI
   ACT --> UI
   UI -->|Approve / Dismiss| OPS["4 · Existing ops calls<br/>opsApprove, opsCloseQuest, opsDecide"]
   OPS --> STATE
@@ -46,10 +46,11 @@ cost"; other actions behind "+N more"), one hold line for the most important bar
 the rules that fired, the decisions log (its header shows the latest measured result), Ask, "Grounded in these
 numbers" and "Test the checks". While a quest waits for approval, the briefing's first sentence is always Overwatch's own approval line
 ("Approve the quest X → Y: up to N people move."), verbatim; Gemini writes only the rest, inside the same
-45 words, with its numbers checked. A rejected reply never appears in the panel body: a planted test reply gets
+45 words, with its numbers checked; the line is not counted against the 3 sentences, so Gemini has two after
+it (a loose copy of the line in its reply is dropped). A rejected reply never appears in the panel body: a planted test reply gets
 one muted line under "Test the checks", a real one is listed in "Grounded in these numbers", and both are dropped
-on a reset or a new night. Exactly full reads "at capacity: 120 of 120 (100%)"; only above capacity is
-"over capacity" and a safety flag. The model's reply is checked for length as well; a longer one is rejected and
+on a reset or a new night. 90–99% reads "near capacity: 2,760 of 3,000 (92%)" (a warning), exactly full reads
+"at capacity: 120 of 120 (100%)"; only above capacity is "over capacity" and a safety flag. The model's reply is checked for length as well; a longer one is rejected and
 the template, which keeps the same limit, is shown.
 
 The panel reads the night at most once a second: a follower `/ops` tab re-reads the shared state on every
@@ -76,14 +77,14 @@ rest of `/ops`. The panel shows the exact object sent to the model under "What O
 
 | Rule | Fires when | Level |
 | --- | --- | --- |
-| `density_safety` | a place with capacity ≥ 1,000 is at ≥ 90% | Safety: staff task |
-| `density_full` | any place at ≥ 80% (the density cap: quests stop sending people there) | Act |
+| `density_safety` | a place is over capacity (more people than its set capacity) | Safety: staff task |
+| `density_full` | any place at ≥ 80% (the density cap: quests stop sending people there); 90–99% reads "near capacity", 100% "at capacity" | Act |
 | `queue_bottleneck` | the engine flags a bottleneck (10 minute trend ≥ 17 min) | Act |
 | `queue_rising` | a bar's 10 minute trend is ≥ 4 min above its wait now | Act |
 | `quiet` | the engine flags a stage or activation as quiet (< 30% full) | Info |
 | `set_ending` | a set ends within 15 min | Info |
 
-Safety needs a big area on purpose: a 120-person stand at 92% is busy, not a crush risk.
+Only over capacity is a safety flag: a main stage at 92% is near capacity, not a matter for the safety officer.
 
 ## 2. Actions
 
@@ -125,12 +126,14 @@ numbers, recommend only the actions given (by ref, `A1`, `A2` ...), treat safety
 3. every number in its text appears in the facts (rounding allowed; counts up to 3 and a few rule constants
    such as 10 minutes and 80% are allowed).
 
-A reply that fails a check is shown on the panel with the reasons, and **Test the checks (demo)** sends a planted
+A reply that fails a check is listed, with the reasons, in "Grounded in these numbers" (never in the panel body), and **Test the checks (demo)** sends a planted
 bad reply (an action that does not exist, a number in no fact) through the same checks, labelled as planted, so the
 rejection can be seen on stage. **Grounded in these numbers** opens the exact JSON sent with every request.
 
-If the call takes more than 6 s, fails, is rate-limited or fails a check, the panel shows the deterministic
-template briefing with a small "Offline briefing" label (hover for the reason). The template follows every
+If the call takes more than 6 s, fails or is rate-limited, the panel shows the deterministic template briefing
+with a small "Offline briefing" label (hover for the reason). If Gemini answered but the reply failed a check, the
+same template carries "Template briefing" instead: Gemini is not offline. While a fresh call is on its way the
+label is "Updating…". The template follows every
 tick; a Gemini briefing carries "as of hh:mm". The briefing is asked for when the set of actions changes (at most
 every 30 s), every 3 minutes, on Refresh, and again after 20 s if the last try failed. Never every tick.
 

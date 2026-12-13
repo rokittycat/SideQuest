@@ -27,14 +27,19 @@ export interface Answer {
 
 /**
  * The panel's badge. 'Updating…' while a call is in flight, or while the last good Gemini briefing no longer
- * matches the cards (a fresh one is about to be asked for); 'Offline briefing' only when the last call failed,
- * timed out, was rate-limited or its reply was rejected.
+ * matches the cards (a fresh one is about to be asked for); 'Template briefing' when the reply was rejected by
+ * the checks; 'Offline briefing' only when the last call failed, timed out or was rate-limited.
  */
-export function briefingBadge(last: 'model' | 'template' | null, loading: boolean, outdated: boolean): 'gemini' | 'updating' | 'offline' | null {
+export function briefingBadge(last: 'model' | 'template' | null, loading: boolean, outdated: boolean, rejected = false): 'gemini' | 'updating' | 'offline' | 'template' | null {
   if (loading || (outdated && last === 'model')) return 'updating'
   if (!last) return null
-  return last === 'model' ? 'gemini' : 'offline'
+  if (last === 'model') return 'gemini'
+  // Gemini answered but the checks turned the reply down: the template stands in, and Gemini is not offline
+  return rejected ? 'template' : 'offline'
 }
+
+/** The words on the badge. */
+export const BADGE_TEXT = { gemini: 'Gemini', updating: 'Updating…', offline: 'Offline briefing', template: 'Template briefing' } as const
 
 /** A briefing or a rejection note belongs to this run of the night and to a minute that has happened: a reset or a new night drops it. */
 export const ofThisNight = (x: { night: number; clock_min: number } | null | undefined, night: number, clockMin: number) =>
@@ -148,13 +153,17 @@ export function checkBriefing(raw: unknown, snapshot: Snapshot, actions: Action[
   const lead = approvalLine(actions)
   let rest = r.summary.trim()
   if (lead && rest.startsWith(lead)) rest = rest.slice(lead.length).trim()
+  // a loose copy of it ("Approve the quest X → Y …" in other words) is dropped too: the line is already there
+  else if (lead && /^approve the quest\b/i.test(rest)) rest = rest.replace(/^[^.!?]*[.!?]\s*/, '').trim()
   const summary = lead ? `${lead} ${rest}`.trim() : rest
   if (/^\W*(tonight,?\s+)?(the\s+)?(crowd|night|numbers?|data)\b[^.]*\bsimulated/i.test(rest)) problems.push('opens with the crowd being simulated')
   if (actions.length && /no (further )?action (is )?(needed|required)|nothing to (do|approve)/i.test(summary)) problems.push('says no action is needed while actions are waiting')
   const n = wordCount(summary)
   if (n > BRIEF_MAX_WORDS + 5) problems.push(`too long: ${n} words (at most ${BRIEF_MAX_WORDS})`)
-  const sentences = sentenceCount(summary)
-  if (sentences > BRIEF_MAX_SENTENCES) problems.push(`too long: ${sentences} sentences (at most ${BRIEF_MAX_SENTENCES})`)
+  // the approval line is ours and does not count: after it Gemini has the other two sentences
+  const maxSentences = lead ? BRIEF_MAX_SENTENCES - 1 : BRIEF_MAX_SENTENCES
+  const sentences = sentenceCount(rest)
+  if (sentences > maxSentences) problems.push(`too long: ${sentences} sentences${lead ? ' after the approval line' : ''} (at most ${maxSentences})`)
   for (const x of recommend) if (wordCount(x.why) > WHY_MAX_WORDS + 5) problems.push(`reason too long: ${wordCount(x.why)} words`)
   const known = knownNumbers(snapshot, actions)
   const text = [summary, ...recommend.map((x) => x.why)].join(' ')

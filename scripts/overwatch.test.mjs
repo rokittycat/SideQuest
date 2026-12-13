@@ -120,24 +120,31 @@ test('over capacity is read from occupancy and capacity, not the clamped fill, a
   assert.ok(buildActions(d, [], buildSnapshot(d, []).risks).some((a) => a.title === 'Flag for the safety officer: Cartofisserie'))
 })
 
-test('risk rules: safety only for big areas, full, bottleneck, quiet, sets', () => {
+test('risk rules: 90–100% is near capacity (no safety flag), full, bottleneck, quiet, sets', () => {
   const d = busyNight()
-  d.entities[entityId('cartofisserie-2')].fill = 0.92 // a stand of 120: full, not a safety risk
+  d.entities[entityId('cartofisserie-2')].fill = 0.92
   d.entities[entityId('cartofisserie-2')].occupancy = 110
-  const risks = buildSnapshot(d, []).risks
+  const snap = buildSnapshot(d, [])
+  const risks = snap.risks
   const stage = risks.find((r) => r.place === 'Nibiru Central Stage')
-  assert.equal(stage.level, 'safety') // 92% of 3,000
+  assert.equal(stage.level, 'warn') // 92% of 3,000: near capacity, not over it
+  assert.match(stage.text, /near capacity: 2,760 of 3,000 \(92%\)/)
+  assert.ok(!risks.some((r) => r.level === 'safety'), 'nothing is over capacity: no safety item')
+  assert.ok(!buildActions(d, [], risks).some((a) => a.level === 'safety'), 'no "flag for the safety officer" under capacity')
+  assert.ok(!/safety officer/i.test(templateBriefing(snap, buildActions(d, [], risks)).summary))
   assert.equal(risks.find((r) => r.place === 'Cartofisserie').rule, 'density_full')
   assert.ok(risks.some((r) => r.rule === 'queue_bottleneck' && r.place === 'Ursus Beer Station'))
-  assert.equal(risks[0].level, 'safety', 'safety first')
+  d.entities[entityId('center-stage')].occupancy = 3100
+  assert.equal(buildSnapshot(d, []).risks[0].level, 'safety', 'over capacity comes first')
   d.sim.clock = SCENARIO.headliner_end_clock - 6
   const set = buildSnapshot(d, []).risks.find((r) => r.rule === 'set_ending')
   assert.match(set.text, /Smiley ends in 6 min/)
-  assert.ok(RULES.SAFETY_MIN_CAPACITY > 120)
+  assert.equal(RULES.NEAR_FILL, 0.9)
 })
 
 test('actions: the engine’s proposed quest, with effect and cost from the engine model', () => {
   const d = busyNight()
+  Object.assign(d.entities[entityId('center-stage')], { fill: 1, occupancy: 3100 }) // over capacity: a safety item
   const s = buildSnapshot(d, [pending])
   const actions = buildActions(d, [pending], s.risks)
   const quest = actions.find((a) => a.kind === 'approve_quest')
@@ -207,6 +214,7 @@ const reply = (obj) => async () => new Response(JSON.stringify({ candidates: [{ 
 
 test('fallback: no key (503), rate limit, timeout, invalid reply → template briefing with a reason', async () => {
   const d = busyNight()
+  Object.assign(d.entities[entityId('center-stage')], { fill: 1, occupancy: 3100 }) // over capacity: a safety item
   const s = buildSnapshot(d, [])
   const actions = buildActions(d, [], s.risks)
   const cases = [
@@ -243,6 +251,15 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   assert.equal(m1.summary, `${lead} Ursus Beer Station is at 7 min, 21 min forecast.`)
   const m2 = await getBriefing(s, actions, { fetchImpl: reply({ summary: `${lead} Aryo Gaming has room.`, recommend: [] }) })
   assert.equal(m2.summary, `${lead} Aryo Gaming has room.`, 'a repeated first sentence is not doubled')
+  // the approval line does not count against the sentence limit: two sentences after it pass, three do not
+  const m3 = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station is at 7 min. Aryo Gaming has room.', recommend: [] }) })
+  assert.equal(m3.source, 'model', JSON.stringify(m3.rejected))
+  const m4 = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Ursus Beer Station is at 7 min. Aryo Gaming has room. Go now.', recommend: [] }) })
+  assert.match(m4.rejected.problems.join(), /3 sentences after the approval line \(at most 2\)/)
+  // a loose copy of the approval line is dropped, not counted
+  const m5 = await getBriefing(s, actions, { fetchImpl: reply({ summary: 'Approve the quest from Ursus Beer Station to Aryo Gaming now. Ursus Beer Station is at 7 min. Aryo Gaming has room.', recommend: [] }) })
+  assert.equal(m5.source, 'model', JSON.stringify(m5.rejected))
+  assert.equal(m5.summary, `${lead} Ursus Beer Station is at 7 min. Aryo Gaming has room.`)
   // (3) a rejection note or briefing from night 1 at 22:23 is gone in night 2, and after a reset to 22:00
   const note = { night: 1, clock_min: 1343 }
   assert.equal(ofThisNight(note, 1, 1350), true)
@@ -252,6 +269,7 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   // (4) never "no action is needed" while any card waits, safety included
   const safe = busyNight()
   safe.quests = []
+  safe.entities[entityId('center-stage')].occupancy = 3100 // over capacity: the only safety story
   const ss = buildSnapshot(safe, [])
   const safeActions = buildActions(safe, [], ss.risks)
   assert.ok(safeActions.some((a) => a.level === 'safety') && !safeActions.some((a) => a.kind === 'approve_quest'))
@@ -274,7 +292,9 @@ test('fallback: no key (503), rate limit, timeout, invalid reply → template br
   assert.equal(briefingBadge('model', false, true), 'updating') // proposals changed, fresh call about to go
   assert.equal(briefingBadge('model', true, true), 'updating') // the call is in flight
   assert.equal(briefingBadge('template', true, false), 'updating') // retrying after a failure
-  assert.equal(briefingBadge('template', false, true), 'offline') // the last call failed or was rejected
+  assert.equal(briefingBadge('template', false, true), 'offline') // the last call failed, timed out or was rate-limited
+  assert.equal(briefingBadge('template', false, false, true), 'template') // Gemini answered, the checks turned it down
+  assert.equal(briefingBadge('template', false, true, true), 'template')
   assert.equal(briefingBadge('model', false, false), 'gemini')
   assert.equal(briefingBadge(null, false, false), null)
   // a long reply is rejected like an invented number
