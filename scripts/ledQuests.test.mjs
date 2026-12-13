@@ -40,3 +40,10 @@ test('the reward and walk come from the approved quest record, the same on the L
   assert.equal(questReward(quest('qn', { partner: null })), null)
   assert.equal(questWalk(quest('qw', {}), 3.6), 4, 'without walk_min: the fallback, rounded')
 })
+
+test('English screens name Roata Panoramică "Ferris wheel"; other places keep their own name', async () => {
+  const { displayName, entityName } = await vite.ssrLoadModule('/src/lib/entities.ts')
+  assert.equal(displayName(entityId('ferris-wheel')), 'Ferris wheel')
+  assert.equal(entityName(entityId('ferris-wheel')), 'Roata Panoramică')
+  assert.equal(displayName(entityId('aryo-gaming')), entityName(entityId('aryo-gaming')))
+})

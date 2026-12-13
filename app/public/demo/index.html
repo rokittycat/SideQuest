@@ -134,7 +134,7 @@
           <button type="button"><span class="t">0:00–0:20</span><span class="h">The problem</span></button>
           <div class="say">
             <q>A set ends and everyone wants the same bar, just when the phones stop working. SideQuest is built for that moment.</q>
-            <p class="do">Press Start night (after Reset it is already running from 22:00). The set ends at 22:02.</p>
+            <p class="do">Press Start night (after Reset it is already running from 22:00). The set ends at 22:00, as the ops header shows.</p>
           </div>
         </li>
         <li class="step" data-view="ops">
@@ -165,7 +165,7 @@
           <div class="say">
             <q>The quest reached this phone the moment it was approved, because the fan is at that bar, 18+ with partner perks on. Only the right fans get it: near that queue, a good fit, not offered anything recently. Partner campaigns also hold about one in ten back at random, to measure the lift.</q>
             <q>It works offline. The tap waits on the phone and syncs when the signal comes back.</q>
-            <p class="do">Start the quest, then at the destination press Move me here, switch Offline on, press and hold Tap wristband, and switch back on: Quest complete. Leave the Quest complete card open while you talk; it keeps the night on hold.</p>
+            <p class="do">Start the quest. Before you move: tap the Demo night chip at the top of the phone and switch Offline on. Then press Move me here at the destination: the phone says “Checked in on your phone” and the chip reads “Offline · 1 waiting to sync”. Switch Offline off in the same panel: Quest complete. (Arrival checks in by itself, so Offline must be on before Move me here.) Leave the Quest complete card open while you talk; it keeps the night on hold.</p>
           </div>
         </li>
         <li class="step" data-view="ops">
@@ -305,7 +305,7 @@
   if (!('BroadcastChannel' in window)) { say('This browser cannot reach the night controls. Use Chrome or Edge.'); return; }
   const ch = new BroadcastChannel('questline-rpc-v1');
   const waiting = new Map();
-  let last = null, lastAt = 0, pace = 0.5;
+  let last = null, lastAt = 0, pace = 0.5, shownOver = false;
 
   // One request id for every retry, so a slow director that answers late doesn't run the command twice.
   function call(name, args = [], tries = 3, id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) {
@@ -336,11 +336,14 @@
     const fresh = last && Date.now() - lastAt < 4000;
     if (!fresh) { statusEl.dataset.s = 'wait'; statusText.textContent = 'Waiting for the night…'; return; }
     const s = last;
-    const state = s.held ? 'held' : s.running ? 'running' : 'stopped';
+    const over = s.end_clock != null && s.clock >= s.end_clock;
+    const state = over ? 'stopped' : s.held ? 'held' : s.running ? 'running' : 'stopped';
+    if (over && !shownOver) { shownOver = true; say('Night over. Press Reset for a fresh night.'); }
+    if (!over) shownOver = false;
     statusEl.dataset.s = state;
-    statusText.innerHTML = '<b>' + hhmm(s.clock) + '</b> · ' + (state === 'held' ? 'on hold' : state === 'running' ? 'running' : 'stopped') + ' · ' + s.pace + '×' + (s.night > 1 ? ' · night ' + s.night : '');
-    startBtn.textContent = s.held ? 'On hold' : s.running ? 'Night running' : (s.clock > s.start_clock ? 'Continue night' : 'Start night');
-    startBtn.disabled = !!s.running;
+    statusText.innerHTML = '<b>' + hhmm(s.clock) + '</b> · ' + (over ? 'night over' : state === 'held' ? 'on hold' : state === 'running' ? 'running' : 'stopped') + ' · ' + s.pace + '×' + (s.night > 1 ? ' · night ' + s.night : '');
+    startBtn.textContent = over ? 'Night over' : s.held ? 'On hold' : s.running ? 'Night running' : (s.clock > s.start_clock ? 'Continue night' : 'Start night');
+    startBtn.disabled = over || !!s.running;
     holdBtn.setAttribute('aria-pressed', String(!!s.held));
     holdBtn.textContent = s.held ? 'Release hold' : 'Hold';
     pace = s.pace;
